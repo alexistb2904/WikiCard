@@ -2,13 +2,22 @@ import { calculateCardStats, calculateRarity, CARD_STATS_ENGINE_VERSION, type Ar
 import type { Prisma } from "../../generated/prisma/client.js";
 import { prisma } from "../lib/prisma.js";
 import { env } from "../lib/config.js";
+import { evaluateWikipediaEligibility, type WikipediaRejectionReason } from "./wikipedia-eligibility.js";
 
 const MEDIAWIKI_API = "https://fr.wikipedia.org/w/api.php";
 const WIKIDATA_API = "https://www.wikidata.org/w/api.php";
 const PAGEVIEWS_API = "https://wikimedia.org/api/rest_v1/metrics/pageviews/per-article/fr.wikipedia.org/all-access/user";
 
 interface SearchResult { pageid: number; title: string; snippet: string }
-interface CatalogPage { pageid: number; title: string }
+interface CatalogPage {
+  pageid: number;
+  title: string;
+  extract: string;
+  imageUrl: string;
+  articleLength: number;
+  url: string;
+  description: string | null;
+}
 
 function ymd(date: Date): string {
   return `${date.getUTCFullYear()}${String(date.getUTCMonth() + 1).padStart(2, "0")}${String(date.getUTCDate()).padStart(2, "0")}00`;
@@ -53,15 +62,66 @@ export class WikipediaService {
     return payload.query?.search ?? [];
   }
 
-  async catalogPage(continueFrom?: string): Promise<{ pages: CatalogPage[]; next?: string }> {
+  async catalogPage(continueFrom?: string): Promise<{
+    pages: CatalogPage[];
+    rejected: number;
+    rejectionReasons: Partial<Record<WikipediaRejectionReason, number>>;
+    next?: string;
+  }> {
     const params: Record<string, string> = {
-      action: "query", format: "json", list: "allpages", apnamespace: "0", apfilterredir: "nonredirects", aplimit: "max", utf8: "1",
+      action: "query",
+      format: "json",
+      generator: "allpages",
+      gapnamespace: "0",
+      gapfilterredir: "nonredirects",
+      gaplimit: "max",
+      prop: "extracts|pageimages|info|pageprops",
+      exintro: "1",
+      explaintext: "1",
+      exchars: "900",
+      piprop: "thumbnail|original",
+      pithumbsize: "1200",
+      inprop: "url",
+      ppprop: "disambiguation|wikibase_item",
+      utf8: "1",
     };
-    if (continueFrom) params.apcontinue = continueFrom;
+    if (continueFrom) params.gapcontinue = continueFrom;
     const url = new URL(MEDIAWIKI_API);
     url.search = new URLSearchParams(params).toString();
-    const payload = await fetchJson<{ query?: { allpages?: CatalogPage[] }; continue?: { apcontinue?: string } }>(url);
-    return { pages: payload.query?.allpages ?? [], ...(payload.continue?.apcontinue ? { next: payload.continue.apcontinue } : {}) };
+    const payload = await fetchJson<{
+      query?: { pages?: Record<string, any> };
+      continue?: { gapcontinue?: string };
+    }>(url);
+
+    const pages: CatalogPage[] = [];
+    const rejectionReasons: Partial<Record<WikipediaRejectionReason, number>> = {};
+    const candidates = Object.values(payload.query?.pages ?? {});
+    for (const page of candidates) {
+      const eligibility = evaluateWikipediaEligibility(page);
+      if (!eligibility.eligible) {
+        const reason = eligibility.reason ?? "missing-page";
+        rejectionReasons[reason] = (rejectionReasons[reason] ?? 0) + 1;
+        continue;
+      }
+      const title = String(page.title);
+      const extract = eligibility.extract ?? "";
+      pages.push({
+        pageid: Number(page.pageid),
+        title,
+        extract,
+        imageUrl: eligibility.imageUrl ?? "",
+        articleLength: Number(page.length ?? 0),
+        url: page.fullurl ?? `https://fr.wikipedia.org/wiki/${encodeURIComponent(title.replaceAll(" ", "_"))}`,
+        description: extract.split(". ")[0]?.slice(0, 260) ?? null,
+      });
+    }
+
+    return {
+      pages,
+      rejected: candidates.length - pages.length,
+      rejectionReasons,
+      ...(payload.continue?.gapcontinue ? { next: payload.continue.gapcontinue } : {}),
+    };
   }
 
   private async pageviews(title: string, days: number): Promise<number[]> {
