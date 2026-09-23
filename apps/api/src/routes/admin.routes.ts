@@ -273,7 +273,7 @@ export async function adminRoutes(app: FastifyInstance) {
     const ids = Array.from({ length: body.quantity }, () => randomUUID());
     await prisma.$transaction(async (tx) => {
       await tx.cardInstance.createMany({ data: ids.map((instanceId) => ({ id: instanceId, cardDefinitionId: id, ownerId: user.id })) });
-      await tx.auditLog.create({ data: { actorUserId: admin.id, action: "CARD_GRANT", targetType: "CardDefinition", targetId: id, reason: body.reason, after: { userId: user.id, username: user.username, quantity: body.quantity, instanceIds: ids, title: definition.article.title } } });
+      await tx.auditLog.create({ data: { actorUserId: admin.id, action: "CARD_GRANT", targetType: "CardDefinition", targetId: id, reason: body.reason, after: { userId: user.id, quantity: body.quantity, instanceIds: ids, title: definition.article.title } } });
     });
     return { ok: true, created: ids.length, instanceIds: ids, userId: user.id };
   });
