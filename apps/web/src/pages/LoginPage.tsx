@@ -28,4 +28,6 @@ export function LoginPage() {
       <Button disabled={mutation.isPending}>{mutation.isPending ? "Connexion…" : mode === "login" ? "Entrer dans WikiCard" : "Créer ma collection"}</Button>
       <button type="button" className="text-button" onClick={() => { setMode(mode === "login" ? "register" : "login"); setError(""); }}>{mode === "login" ? "Pas encore de compte ? S’inscrire" : "Déjà inscrit ? Se connecter"}</button>
     </form>
-    <SiteFooter/>\n  </div>;\n}
+    <SiteFooter/>
+  </div>;
+}
