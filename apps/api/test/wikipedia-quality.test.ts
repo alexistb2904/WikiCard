@@ -41,22 +41,42 @@ test("eligibility rejects placeholder/system artwork", () => {
   assert.deepEqual(result, { eligible: false, reason: "placeholder-image" });
 });
 
-test("catalog scan filters invalid candidates and preserves gap continuation", async () => {
+test("catalog scan enriches listed pages in bounded detail batches and preserves continuation", async () => {
   const originalFetch = globalThis.fetch;
-  globalThis.fetch = async () => new Response(JSON.stringify({
-    continue: { gapcontinue: "Alan Turing", continue: "gapcontinue||" },
-    query: {
-      pages: {
-        "42": validPage,
-        "43": { ...validPage, pageid: 43, title: "Sans image", thumbnail: undefined, original: undefined },
-        "44": { ...validPage, pageid: 44, title: "Homonymie", pageprops: { disambiguation: "" } },
+  const requests: URL[] = [];
+  globalThis.fetch = async (input) => {
+    const url = new URL(String(input));
+    requests.push(url);
+    if (url.searchParams.get("list") === "allpages") {
+      return new Response(JSON.stringify({
+        continue: { apcontinue: "Alan Turing", continue: "-||" },
+        query: {
+          allpages: [
+            { pageid: 42, ns: 0, title: "Ada Lovelace" },
+            { pageid: 43, ns: 0, title: "Sans image" },
+            { pageid: 44, ns: 0, title: "Homonymie" },
+          ],
+        },
+      }), { status: 200, headers: { "content-type": "application/json" } });
+    }
+    assert.equal(url.searchParams.get("prop"), "extracts|pageimages|info|pageprops");
+    assert.equal(url.searchParams.get("exlimit"), "max");
+    assert.equal(url.searchParams.get("pilimit"), "max");
+    return new Response(JSON.stringify({
+      query: {
+        pages: {
+          "42": validPage,
+          "43": { ...validPage, pageid: 43, title: "Sans image", thumbnail: undefined, original: undefined },
+          "44": { ...validPage, pageid: 44, title: "Homonymie", pageprops: { disambiguation: "" } },
+        },
       },
-    },
-  }), { status: 200, headers: { "content-type": "application/json" } });
+    }), { status: 200, headers: { "content-type": "application/json" } });
+  };
 
   try {
     const service = new WikipediaService();
     const result = await service.catalogPage();
+    assert.equal(requests.length, 2);
     assert.equal(result.pages.length, 1);
     assert.equal(result.pages[0]?.title, "Ada Lovelace");
     assert.equal(result.next, "Alan Turing");
