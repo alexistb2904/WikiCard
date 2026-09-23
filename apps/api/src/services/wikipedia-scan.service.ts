@@ -13,14 +13,14 @@ export interface WikipediaScanSnapshot {
   requestedBy: string;
   startedAt: number;
   updatedAt: number;
-  finishedAt?: number;
+  finishedAt?: number | undefined;
   pageNumber: number;
-  cursor?: string;
+  cursor?: string | undefined;
   scanned: number;
   imported: number;
   rejected: number;
   rejectionReasons: Partial<Record<WikipediaRejectionReason, number>>;
-  lastError?: string;
+  lastError?: string | undefined;
 }
 
 function key(scanId: string) {
