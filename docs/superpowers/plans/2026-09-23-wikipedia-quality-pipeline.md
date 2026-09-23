@@ -24,7 +24,7 @@
 - A valid image override must keep a legacy card pack-playable even if article.imageUrl is null.
 - Existing invalid card cleanup must be idempotent across repeated hydrations.
 - A rejected hydration must not call pageviews/backlinks/Wikidata endpoints.
-- Catalogue continuation must preserve `gapcontinue` exactly.
+- Catalogue continuation must preserve `apcontinue` exactly across the listing stage.
 
 ---
 
@@ -46,15 +46,16 @@
   - short/blank extract rejected;
   - disambiguation rejected;
   - placeholder image rejected;
-  - catalogue response filters invalid pages and returns `gapcontinue`.
+  - catalogue listing is enriched in bounded 20-page detail batches, filters invalid pages, and returns `apcontinue`.
 
 - [ ] **Step 2: Run RED**
   - Run: `node --import tsx --test test/wikipedia-quality.test.ts` from `apps/api`
   - Expected: FAIL because eligibility module/filtering do not exist.
 
-- [ ] **Step 3: Implement policy and generator scan**
+- [ ] **Step 3: Implement policy and bounded catalogue enrichment**
   - Add exact rejection union from the spec.
-  - Add `generator=allpages` metadata request.
+  - List titles through `list=allpages` and `apcontinue`.
+  - Enrich listed page IDs in groups of 20 with Extracts/PageImages/Info/PageProps.
   - Map accepted pages to catalogue rows with extract/image/length/url.
   - Add rejection counters.
 
@@ -81,23 +82,25 @@
 - [ ] **Step 1: Add failing hydration tests**
   - rejected page makes no pageview/backlink/Wikidata calls;
   - legacy linked card becomes inactive;
+  - image-only rejection preserves an explicit administrator image override;
   - repeated invalid hydration stays successful/idempotent.
 
 - [ ] **Step 2: Add failing pack test**
-  - seed at least five valid cards plus one active invalid no-image card;
-  - opening never returns the invalid definition.
+  - seed valid cards plus active invalid no-image and short-article definitions;
+  - image override remains eligible;
+  - opening predicates exclude the invalid definitions.
 
 - [ ] **Step 3: Run RED**
   - Target API tests; expect failures on current behavior.
 
 - [ ] **Step 4: Implement hydrate preflight**
   - apply eligibility immediately after `details()`;
-  - update legacy metadata + `active=false` when invalid;
+  - update legacy metadata + `active=false` for content failures or image failures without a usable admin override;
   - return structured skip;
   - persist eligibility marker when valid.
 
 - [ ] **Step 5: Implement pack media predicate**
-  - availability and random selection use the same effective-image requirement.
+  - availability and random selection use the same effective-image, non-empty extract, and `articleLength >= 500` requirement.
 
 - [ ] **Step 6: Run GREEN**
   - targeted Wikipedia and pack tests pass.
