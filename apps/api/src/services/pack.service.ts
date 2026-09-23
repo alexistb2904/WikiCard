@@ -12,7 +12,7 @@ function bestRarity(rarities: Rarity[]): Rarity {
 export function playableCardWhere(): Prisma.CardDefinitionWhereInput {
   return {
     active: true,
-    article: { extract: { not: null } },
+    article: { extract: { not: null }, articleLength: { gte: 500 } },
     NOT: { article: { extract: "" } },
     OR: [
       { imageOverrideUrl: { not: null } },
