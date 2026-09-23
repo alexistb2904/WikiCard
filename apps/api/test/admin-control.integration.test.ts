@@ -23,6 +23,11 @@ async function register(app: Awaited<ReturnType<typeof buildApp>>, prefix: strin
   return { user, email, username, cookie: cookieHeader(response.headers["set-cookie"]) };
 }
 
+async function cleanupUsers(ids: string[]) {
+  await prisma.walletTransaction.deleteMany({ where: { wallet: { userId: { in: ids } } } });
+  await prisma.user.deleteMany({ where: { id: { in: ids } } });
+}
+
 test("admin can inspect and operate a player account", async () => {
   const app = await buildApp();
   const admin = await register(app, "admin");
@@ -64,7 +69,7 @@ test("admin can inspect and operate a player account", async () => {
     const me = await app.inject({ method: "GET", url: "/me", headers: { cookie: target.cookie } });
     assert.equal(me.statusCode, 401);
   } finally {
-    await prisma.user.deleteMany({ where: { id: { in: [admin.user.id, target.user.id] } } });
+    await cleanupUsers([admin.user.id, target.user.id]);
     await app.close();
   }
 });
@@ -130,7 +135,7 @@ test("admin can grant and remove a card instance from a player inventory", async
     await prisma.cardInstance.deleteMany({ where: { ownerId: target.user.id, cardDefinitionId: definition.id } });
     await prisma.cardDefinition.delete({ where: { id: definition.id } }).catch(() => undefined);
     await prisma.wikipediaArticle.delete({ where: { id: article.id } }).catch(() => undefined);
-    await prisma.user.deleteMany({ where: { id: { in: [admin.user.id, target.user.id] } } });
+    await cleanupUsers([admin.user.id, target.user.id]);
     await app.close();
   }
 });
@@ -184,7 +189,7 @@ test("admin account deletion anonymizes the player and revokes access", async ()
     });
     assert.equal(credits.statusCode, 409);
   } finally {
-    await prisma.user.deleteMany({ where: { id: { in: [admin.user.id, target.user.id] } } });
+    await cleanupUsers([admin.user.id, target.user.id]);
     await app.close();
   }
 });
