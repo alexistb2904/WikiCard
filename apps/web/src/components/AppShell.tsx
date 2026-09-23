@@ -5,6 +5,7 @@ import { BookOpen, Boxes, Coins, Crown, Home, LogOut, Menu, ShieldCheck, Swords,
 import { useState } from "react";
 import { api } from "../lib/api";
 import { useAudioStore } from "../stores/audio";
+import { SiteFooter } from "./SiteFooter";
 
 interface Me { username: string; role: "USER" | "VIP" | "ADMIN"; level: number; xp: number; wallet?: { balance: string } }
 
@@ -80,6 +81,7 @@ export function AppShell() {
     </header>
 
     <main className="game-main atlas-main"><Outlet/></main>
+    <SiteFooter/>
 
     <nav className="atlas-mobile-dock" aria-label="Navigation mobile">
       {primaryRoutes.map(([to, label, Icon]) => <Link key={to} to={to} activeProps={{ className: "active" }}><Icon size={20}/><span>{label}</span></Link>)}
