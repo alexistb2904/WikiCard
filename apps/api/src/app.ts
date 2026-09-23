@@ -10,7 +10,8 @@ import { ZodError } from "zod";
 import { env } from "./lib/config.js";
 import { prisma } from "./lib/prisma.js";
 import { hashToken } from "./lib/security.js";
-import { redis } from "./lib/redis.js";
+import { bullConnection, redis } from "./lib/redis.js";
+import { closeApiQueues } from "./lib/queues.js";
 import { authRoutes } from "./routes/auth.routes.js";
 import { wikipediaRoutes } from "./routes/wikipedia.routes.js";
 import { packRoutes } from "./routes/pack.routes.js";
@@ -118,7 +119,8 @@ export async function buildApp() {
   });
 
   app.addHook("onClose", async () => {
-    await Promise.allSettled([pub.quit(), sub.quit(), prisma.$disconnect(), redis.quit()]);
+    await closeApiQueues();
+    await Promise.allSettled([io.close(), pub.quit(), sub.quit(), prisma.$disconnect(), redis.quit(), bullConnection.quit()]);
   });
   return app;
 }

@@ -1,11 +1,9 @@
 import type { FastifyInstance } from "fastify";
-import { Queue } from "bullmq";
 import { z } from "zod";
-import { bullConnection } from "../lib/redis.js";
+import { wikipediaQueue } from "../lib/queues.js";
 import { requireAdmin, requireUser } from "../services/auth.service.js";
 import { wikipediaService } from "../services/wikipedia.service.js";
 
-const wikipediaQueue = new Queue("wikipedia", { connection: bullConnection });
 
 export async function wikipediaRoutes(app: FastifyInstance) {
   app.get("/wikipedia/search", async (request) => {

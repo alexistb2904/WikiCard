@@ -1,14 +1,12 @@
 import type { FastifyInstance } from "fastify";
-import { Queue } from "bullmq";
 import { z } from "zod";
 import { prisma } from "../lib/prisma.js";
-import { bullConnection } from "../lib/redis.js";
+import { auctionQueue } from "../lib/queues.js";
 import { jsonSafe } from "../lib/json.js";
 import { requireUser } from "../services/auth.service.js";
 import { getRuntimeGameConfig } from "../services/config.service.js";
 import { createAuction, placeBid } from "../services/market.service.js";
 
-const auctionQueue = new Queue("auction", { connection: bullConnection });
 
 export async function marketRoutes(app: FastifyInstance) {
   app.get("/market", async (request) => {

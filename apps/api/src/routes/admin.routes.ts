@@ -1,16 +1,12 @@
 import type { FastifyInstance } from "fastify";
 import type { Prisma } from "../../generated/prisma/client.js";
-import { Queue } from "bullmq";
 import { z } from "zod";
 import { prisma } from "../lib/prisma.js";
-import { bullConnection } from "../lib/redis.js";
+import { auctionQueue, maintenanceQueue, wikipediaQueue } from "../lib/queues.js";
 import { jsonSafe } from "../lib/json.js";
 import { requireAdmin } from "../services/auth.service.js";
 import { invalidateGameConfigCache } from "../services/config.service.js";
 
-const wikipediaQueue = new Queue("wikipedia", { connection: bullConnection });
-const auctionQueue = new Queue("auction", { connection: bullConnection });
-const maintenanceQueue = new Queue("maintenance", { connection: bullConnection });
 
 export async function adminRoutes(app: FastifyInstance) {
   app.get("/admin/dashboard", async (request) => {
