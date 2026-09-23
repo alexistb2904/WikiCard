@@ -1,7 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowRight } from "lucide-react";
 import { LayoutGroup, motion } from "framer-motion";
-import { LayoutGroup, motion } from "framer-motion";
 import { useEffect, useState } from "react";
 import { api, idempotencyKey } from "../lib/api";
 import type { PackOpening as PackOpeningData } from "../lib/types";
