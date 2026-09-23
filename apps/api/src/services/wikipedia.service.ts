@@ -7,6 +7,48 @@ import { evaluateWikipediaEligibility, type WikipediaRejectionReason } from "./w
 const MEDIAWIKI_API = "https://fr.wikipedia.org/w/api.php";
 const WIKIDATA_API = "https://www.wikidata.org/w/api.php";
 const PAGEVIEWS_API = "https://wikimedia.org/api/rest_v1/metrics/pageviews/per-article/fr.wikipedia.org/all-access/user";
+const MAX_WIKIMEDIA_CONCURRENCY = 2;
+const MIN_REQUEST_SPACING_MS = 180;
+const MAX_REQUEST_ATTEMPTS = 7;
+
+let activeWikimediaRequests = 0;
+let nextRequestAt = 0;
+const requestWaiters: Array<() => void> = [];
+
+function sleep(ms: number) {
+  return new Promise<void>((resolve) => setTimeout(resolve, ms));
+}
+
+async function acquireRequestSlot() {
+  if (activeWikimediaRequests >= MAX_WIKIMEDIA_CONCURRENCY) {
+    await new Promise<void>((resolve) => requestWaiters.push(resolve));
+  }
+  activeWikimediaRequests += 1;
+  const delay = Math.max(0, nextRequestAt - Date.now());
+  if (delay) await sleep(delay);
+  nextRequestAt = Date.now() + MIN_REQUEST_SPACING_MS;
+}
+
+function releaseRequestSlot() {
+  activeWikimediaRequests = Math.max(0, activeWikimediaRequests - 1);
+  requestWaiters.shift()?.();
+}
+
+function retryAfterMs(value: string | null): number | null {
+  if (!value) return null;
+  const seconds = Number(value);
+  if (Number.isFinite(seconds)) return Math.max(0, seconds * 1000);
+  const timestamp = Date.parse(value);
+  return Number.isFinite(timestamp) ? Math.max(0, timestamp - Date.now()) : null;
+}
+
+function withMaxLag(input: URL | string): URL {
+  const url = new URL(String(input));
+  if ((url.hostname.endsWith("wikipedia.org") || url.hostname.endsWith("wikidata.org")) && url.pathname.endsWith("/w/api.php") && !url.searchParams.has("maxlag")) {
+    url.searchParams.set("maxlag", "5");
+  }
+  return url;
+}
 
 interface SearchResult { pageid: number; title: string; snippet: string }
 interface CatalogPage {
@@ -43,13 +85,51 @@ function keywordScore(text: string, terms: string[]): number {
   return Math.min(1, hits / Math.max(1, Math.min(4, terms.length)));
 }
 
-async function fetchJson<T>(url: URL | string): Promise<T> {
-  const response = await fetch(url, {
-    headers: { "user-agent": env.WIKIMEDIA_USER_AGENT, accept: "application/json" },
-    signal: AbortSignal.timeout(12_000),
-  });
-  if (!response.ok) throw new Error(`Wikimedia request failed (${response.status}) for ${String(url)}`);
-  return response.json() as Promise<T>;
+async function fetchJson<T>(input: URL | string): Promise<T> {
+  const url = withMaxLag(input);
+  let lastError: Error | null = null;
+  for (let attempt = 0; attempt < MAX_REQUEST_ATTEMPTS; attempt += 1) {
+    await acquireRequestSlot();
+    try {
+      const response = await fetch(url, {
+        headers: { "user-agent": env.WIKIMEDIA_USER_AGENT, accept: "application/json" },
+        signal: AbortSignal.timeout(20_000),
+      });
+      const retryableStatus = response.status === 429 || response.status === 503 || response.status === 502 || response.status === 504;
+      if (!response.ok) {
+        const error = new Error(`Wikimedia request failed (${response.status}) for ${String(url)}`);
+        if (!retryableStatus || attempt >= MAX_REQUEST_ATTEMPTS - 1) throw error;
+        lastError = error;
+        const retry = retryAfterMs(response.headers.get("retry-after"));
+        const fallback = Math.min(60_000, 5_000 * 2 ** attempt) + Math.floor(Math.random() * 400);
+        releaseRequestSlot();
+        await sleep(retry ?? fallback);
+        continue;
+      }
+      const payload = await response.json() as T & { error?: { code?: string; info?: string } };
+      if (payload?.error?.code === "maxlag") {
+        const error = new Error(`Wikimedia maxlag for ${String(url)}: ${payload.error.info ?? "server overloaded"}`);
+        if (attempt >= MAX_REQUEST_ATTEMPTS - 1) throw error;
+        lastError = error;
+        const retry = retryAfterMs(response.headers.get("retry-after"));
+        releaseRequestSlot();
+        await sleep(retry ?? Math.min(60_000, 5_000 * 2 ** attempt));
+        continue;
+      }
+      return payload;
+    } catch (error) {
+      const normalized = error instanceof Error ? error : new Error(String(error));
+      const transient = normalized.name === "TimeoutError" || normalized.name === "AbortError" || /fetch|network|socket/i.test(normalized.message);
+      if (!transient || attempt >= MAX_REQUEST_ATTEMPTS - 1) throw normalized;
+      lastError = normalized;
+      releaseRequestSlot();
+      await sleep(Math.min(60_000, 5_000 * 2 ** attempt) + Math.floor(Math.random() * 400));
+      continue;
+    } finally {
+      if (activeWikimediaRequests > 0) releaseRequestSlot();
+    }
+  }
+  throw lastError ?? new Error(`Wikimedia request failed for ${String(url)}`);
 }
 
 export class WikipediaService {
