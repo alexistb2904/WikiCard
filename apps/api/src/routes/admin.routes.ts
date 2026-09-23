@@ -126,6 +126,8 @@ export async function adminRoutes(app: FastifyInstance) {
       const admins = await prisma.user.count({ where: { role: "ADMIN", status: "ACTIVE" } });
       if (admins <= 1) throw Object.assign(new Error("The last active administrator cannot be deleted"), { statusCode: 409 });
     }
+    const ownedActiveGuilds = await prisma.guild.count({ where: { ownerId: id, active: true } });
+    if (ownedActiveGuilds > 0) throw Object.assign(new Error("Transfer or deactivate the player's owned guilds before deleting the account"), { statusCode: 409 });
     const passwordHash = await hashPassword(secureToken(48));
     const anonymized = {
       email: `deleted+${id}@invalid.wikicard`,
@@ -133,13 +135,22 @@ export async function adminRoutes(app: FastifyInstance) {
       avatarUrl: null,
       emailVerifiedAt: null,
       passwordHash,
+      role: "USER" as const,
       status: "DELETED" as const,
     };
     await prisma.$transaction(async (tx) => {
       await tx.user.update({ where: { id }, data: anonymized });
-      await tx.session.updateMany({ where: { userId: id, revokedAt: null }, data: { revokedAt: new Date() } });
+      await tx.session.deleteMany({ where: { userId: id } });
       await tx.passwordResetToken.deleteMany({ where: { userId: id } });
       await tx.notification.deleteMany({ where: { userId: id } });
+      await tx.auditLog.updateMany({
+        where: { targetType: "User", targetId: id, action: "USER_UPDATE" },
+        data: {
+          reason: "Historique d'identité anonymisé après suppression du compte",
+          before: { redacted: true },
+          after: { redacted: true },
+        },
+      });
       await tx.auditLog.create({
         data: {
           actorUserId: admin.id,
@@ -147,9 +158,9 @@ export async function adminRoutes(app: FastifyInstance) {
           targetType: "User",
           targetId: id,
           reason,
-          before: { email: before.email, username: before.username, role: before.role, status: before.status, avatarUrl: before.avatarUrl },
-          after: { email: anonymized.email, username: anonymized.username, status: anonymized.status },
-          metadata: { mode: "anonymize", personalDataRemoved: true },
+          before: { role: before.role, status: before.status, hadAvatar: Boolean(before.avatarUrl) },
+          after: { role: anonymized.role, status: anonymized.status },
+          metadata: { mode: "anonymize", directIdentifiersRemoved: true },
         },
       });
     });
@@ -249,12 +260,15 @@ export async function adminRoutes(app: FastifyInstance) {
       reason: z.string().trim().min(5).max(500),
     }).refine((value) => Boolean(value.userId || value.recipient), { message: "A player is required" }).parse(request.body);
     const definition = await prisma.cardDefinition.findUniqueOrThrow({ where: { id }, include: { article: { select: { title: true } } } });
+    const recipientUuid = body.recipient ? z.string().uuid().safeParse(body.recipient) : null;
     const user = body.userId
       ? await prisma.user.findUniqueOrThrow({ where: { id: body.userId }, select: { id: true, username: true, status: true } })
-      : await prisma.user.findFirstOrThrow({
-          where: { OR: [{ username: { equals: body.recipient!, mode: "insensitive" } }, { email: { equals: body.recipient!.toLocaleLowerCase("fr-FR") } }] },
-          select: { id: true, username: true, status: true },
-        });
+      : recipientUuid?.success
+        ? await prisma.user.findUniqueOrThrow({ where: { id: recipientUuid.data }, select: { id: true, username: true, status: true } })
+        : await prisma.user.findFirstOrThrow({
+            where: { OR: [{ username: { equals: body.recipient!, mode: "insensitive" } }, { email: { equals: body.recipient!.toLocaleLowerCase("fr-FR") } }] },
+            select: { id: true, username: true, status: true },
+          });
     if (user.status === "DELETED") throw Object.assign(new Error("Cannot grant cards to a deleted account"), { statusCode: 409 });
     const ids = Array.from({ length: body.quantity }, () => randomUUID());
     await prisma.$transaction(async (tx) => {
