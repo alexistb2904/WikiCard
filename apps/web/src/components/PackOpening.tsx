@@ -240,7 +240,7 @@ export function PackOpening({ opening, onClose, onContinue, canContinue, continu
       <motion.div
         className={`reveal-card-stage ${flow.gathering ? "is-final-card" : ""}`}
         key={current.id}
-        layoutId={flow.gathering ? sharedLastId : undefined}
+        {...(flow.gathering && sharedLastId ? { layoutId: sharedLastId } : {})}
         data-rarity={rarity}
         initial={reduceMotion ? false : { opacity: .98, x: -34, y: 10, rotateZ: -1.1, scale: .965, filter: "brightness(1.08)" }}
         animate={reduceMotion ? { opacity: 1 } : { opacity: 1, x: 0, y: 0, rotateZ: 0, scale: 1, filter: "brightness(1)" }}
@@ -282,7 +282,7 @@ export function PackOpening({ opening, onClose, onContinue, canContinue, continu
         return <motion.div
           className={`gather-card ${last ? "is-last-shared" : ""}`}
           key={entry.id}
-          layoutId={last ? sharedLastId : undefined}
+          {...(last && sharedLastId ? { layoutId: sharedLastId } : {})}
           initial={reduceMotion || last ? false : { opacity: 0, x: -24, y: 20, rotate: (index - 1.5) * -1.5, scale: .93 }}
           animate={{ opacity: 1, x: 0, y: 0, rotate: 0, scale: 1 }}
           transition={last
