@@ -12,7 +12,7 @@ export function WikiCard({ card, compact = false, onClick }: { card: CardDefinit
   const reduceMotion = useReducedMotion();
   const image = card.imageOverrideUrl ?? card.article.imageUrl;
   function move(event: ReactPointerEvent<HTMLButtonElement>) {
-    if (reduceMotion || !ref.current) return;
+    if (reduceMotion || !ref.current || event.pointerType !== "mouse" || !window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
     const box = ref.current.getBoundingClientRect();
     const x = (event.clientX - box.left) / box.width;
     const y = (event.clientY - box.top) / box.height;
@@ -42,7 +42,7 @@ export function WikiCard({ card, compact = false, onClick }: { card: CardDefinit
     <div className="card-frame">
       <div className="card-topline"><span className="rarity-pill"><Sparkles size={12} />{rarityLabels[card.rarity]}</span><span className="power-chip">PWR {card.power}</span></div>
       <div className="card-art">
-        {image ? <img src={image} alt="" loading="lazy" decoding="async" /> : <div className="card-art-fallback"><BookOpen size={42} /><span>W</span></div>}
+        {image ? <img src={image} alt={`Illustration de l’article Wikipédia « ${card.article.title} »`} loading="lazy" decoding="async" /> : <div className="card-art-fallback"><BookOpen size={42} /><span>W</span></div>}
         <div className="card-art-vignette" />
       </div>
       <div className="card-copy">

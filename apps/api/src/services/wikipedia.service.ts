@@ -2,13 +2,22 @@ import { calculateCardStats, calculateRarity, CARD_STATS_ENGINE_VERSION, type Ar
 import type { Prisma } from "../../generated/prisma/client.js";
 import { prisma } from "../lib/prisma.js";
 import { env } from "../lib/config.js";
+import { evaluateWikipediaEligibility, type WikipediaRejectionReason } from "./wikipedia-eligibility.js";
 
 const MEDIAWIKI_API = "https://fr.wikipedia.org/w/api.php";
 const WIKIDATA_API = "https://www.wikidata.org/w/api.php";
 const PAGEVIEWS_API = "https://wikimedia.org/api/rest_v1/metrics/pageviews/per-article/fr.wikipedia.org/all-access/user";
 
 interface SearchResult { pageid: number; title: string; snippet: string }
-interface CatalogPage { pageid: number; title: string }
+interface CatalogPage {
+  pageid: number;
+  title: string;
+  extract: string;
+  imageUrl: string;
+  articleLength: number;
+  url: string;
+  description: string | null;
+}
 
 function ymd(date: Date): string {
   return `${date.getUTCFullYear()}${String(date.getUTCMonth() + 1).padStart(2, "0")}${String(date.getUTCDate()).padStart(2, "0")}00`;
@@ -53,15 +62,87 @@ export class WikipediaService {
     return payload.query?.search ?? [];
   }
 
-  async catalogPage(continueFrom?: string): Promise<{ pages: CatalogPage[]; next?: string }> {
-    const params: Record<string, string> = {
-      action: "query", format: "json", list: "allpages", apnamespace: "0", apfilterredir: "nonredirects", aplimit: "max", utf8: "1",
+  async catalogPage(continueFrom?: string): Promise<{
+    pages: CatalogPage[];
+    rejected: number;
+    rejectionReasons: Partial<Record<WikipediaRejectionReason, number>>;
+    next?: string;
+  }> {
+    const listParams: Record<string, string> = {
+      action: "query",
+      format: "json",
+      list: "allpages",
+      apnamespace: "0",
+      apfilterredir: "nonredirects",
+      aplimit: "max",
+      utf8: "1",
     };
-    if (continueFrom) params.apcontinue = continueFrom;
-    const url = new URL(MEDIAWIKI_API);
-    url.search = new URLSearchParams(params).toString();
-    const payload = await fetchJson<{ query?: { allpages?: CatalogPage[] }; continue?: { apcontinue?: string } }>(url);
-    return { pages: payload.query?.allpages ?? [], ...(payload.continue?.apcontinue ? { next: payload.continue.apcontinue } : {}) };
+    if (continueFrom) listParams.apcontinue = continueFrom;
+
+    const listUrl = new URL(MEDIAWIKI_API);
+    listUrl.search = new URLSearchParams(listParams).toString();
+    const listPayload = await fetchJson<{
+      query?: { allpages?: Array<{ pageid: number; ns: number; title: string }> };
+      continue?: { apcontinue?: string };
+    }>(listUrl);
+    const listed = listPayload.query?.allpages ?? [];
+
+    // TextExtracts caps a multi-page request at 20 results. Enriching the
+    // large allpages cursor in bounded batches avoids silently treating pages
+    // beyond a prop-module limit as empty or imageless.
+    const candidates: any[] = [];
+    for (let offset = 0; offset < listed.length; offset += 20) {
+      const batch = listed.slice(offset, offset + 20);
+      if (!batch.length) continue;
+      const detailUrl = new URL(MEDIAWIKI_API);
+      detailUrl.search = new URLSearchParams({
+        action: "query",
+        format: "json",
+        pageids: batch.map((page) => String(page.pageid)).join("|"),
+        prop: "extracts|pageimages|info|pageprops",
+        exintro: "1",
+        explaintext: "1",
+        exchars: "900",
+        exlimit: "max",
+        piprop: "thumbnail|original",
+        pithumbsize: "1200",
+        pilimit: "max",
+        inprop: "url",
+        ppprop: "disambiguation|wikibase_item",
+        utf8: "1",
+      }).toString();
+      const detailPayload = await fetchJson<{ query?: { pages?: Record<string, any> } }>(detailUrl);
+      candidates.push(...Object.values(detailPayload.query?.pages ?? {}));
+    }
+
+    const pages: CatalogPage[] = [];
+    const rejectionReasons: Partial<Record<WikipediaRejectionReason, number>> = {};
+    for (const page of candidates) {
+      const eligibility = evaluateWikipediaEligibility(page);
+      if (!eligibility.eligible) {
+        const reason = eligibility.reason ?? "missing-page";
+        rejectionReasons[reason] = (rejectionReasons[reason] ?? 0) + 1;
+        continue;
+      }
+      const title = String(page.title);
+      const extract = eligibility.extract ?? "";
+      pages.push({
+        pageid: Number(page.pageid),
+        title,
+        extract,
+        imageUrl: eligibility.imageUrl ?? "",
+        articleLength: Number(page.length ?? 0),
+        url: page.fullurl ?? `https://fr.wikipedia.org/wiki/${encodeURIComponent(title.replaceAll(" ", "_"))}`,
+        description: extract.split(". ")[0]?.slice(0, 260) ?? null,
+      });
+    }
+
+    return {
+      pages,
+      rejected: listed.length - pages.length,
+      rejectionReasons,
+      ...(listPayload.continue?.apcontinue ? { next: listPayload.continue.apcontinue } : {}),
+    };
   }
 
   private async pageviews(title: string, days: number): Promise<number[]> {
@@ -140,10 +221,50 @@ export class WikipediaService {
   async hydrate(title: string) {
     const page = await this.details(title);
     const canonicalTitle = String(page.title);
+    const eligibility = evaluateWikipediaEligibility(page);
+    if (!eligibility.eligible) {
+      const reason = eligibility.reason ?? "missing-page";
+      const existing = await prisma.wikipediaArticle.findUnique({
+        where: { pageId: BigInt(page.pageid) },
+        select: { id: true, card: { select: { imageOverrideUrl: true } } },
+      });
+      if (existing) {
+        const extract = String(page.extract ?? "").replace(/\s+/g, " ").trim() || null;
+        const imageUrl = page.thumbnail?.source ?? page.original?.source ?? null;
+        const imageOnlyRejection = reason === "missing-image" || reason === "placeholder-image";
+        const hasPlayableOverride = Boolean(existing.card?.imageOverrideUrl);
+        await prisma.$transaction(async (tx) => {
+          await tx.wikipediaArticle.update({
+            where: { id: existing.id },
+            data: {
+              title: canonicalTitle,
+              normalizedTitle: canonicalTitle.toLocaleLowerCase("fr-FR"),
+              description: extract?.split(". ")[0]?.slice(0, 260) ?? null,
+              extract,
+              imageUrl,
+              articleLength: Number(page.length ?? 0),
+              rawMetadata: { eligibility: { eligible: false, reason } },
+              hydratedAt: new Date(),
+              statsUpdatedAt: new Date(),
+            },
+          });
+          if (!imageOnlyRejection || !hasPlayableOverride) {
+            await tx.cardDefinition.updateMany({
+              where: { wikipediaArticleId: existing.id },
+              data: { active: false },
+            });
+          }
+        });
+      }
+      return { status: "skipped" as const, reason, title: canonicalTitle };
+    }
+
+    const eligibleExtract = eligibility.extract ?? "";
+    const eligibleImageUrl = eligibility.imageUrl ?? "";
     const wikitext = String(page.revisions?.[0]?.slots?.main?.["*"] ?? page.revisions?.[0]?.slots?.main?.content ?? "");
     const categories = (page.categories ?? []).map((entry: { title: string }) => entry.title.replace(/^Catégorie:/, ""));
     const categoryText = categories.join(" ");
-    const text = `${canonicalTitle} ${page.extract ?? ""} ${categoryText}`;
+    const text = `${canonicalTitle} ${eligibleExtract} ${categoryText}`;
 
     const [views365, incomingLinks, wikidataSitelinks, firstRevisionAt] = await Promise.all([
       this.pageviews(canonicalTitle, 365).catch(() => []),
@@ -198,24 +319,24 @@ export class WikipediaService {
       where: { pageId: BigInt(page.pageid) },
       create: {
         pageId: BigInt(page.pageid), title: canonicalTitle, normalizedTitle: canonicalTitle.toLocaleLowerCase("fr-FR"),
-        description: String(page.extract ?? "").split(". ")[0]?.slice(0, 260) ?? null,
-        extract: page.extract ?? null, url: page.fullurl ?? `https://fr.wikipedia.org/wiki/${encodeURIComponent(canonicalTitle.replaceAll(" ", "_"))}`,
-        imageUrl: page.thumbnail?.source ?? page.original?.source ?? null, wikidataId: page.pageprops?.wikibase_item ?? null,
+        description: eligibleExtract.split(". ")[0]?.slice(0, 260) ?? null,
+        extract: eligibleExtract, url: page.fullurl ?? `https://fr.wikipedia.org/wiki/${encodeURIComponent(canonicalTitle.replaceAll(" ", "_"))}`,
+        imageUrl: eligibleImageUrl, wikidataId: page.pageprops?.wikibase_item ?? null,
         articleLength: signals.articleLength, categories, tags: categories.slice(0, 12), avgDailyViews90d: signals.avgDailyViews90d,
         avgDailyViews365d: signals.avgDailyViews365d, viewsStdDev90d: signals.viewsStdDev90d, incomingLinks,
         referenceCount, languageCount: signals.languageCount, wikidataSitelinks, ageDays, franceRelevance,
         culturalSignal, historicalSignal, internetSignal, uniquenessSignal, qualitySignal,
-        rawMetadata: { headingCount, pageviewsDays: views365.length }, hydratedAt: new Date(), statsUpdatedAt: new Date(),
+        rawMetadata: { headingCount, pageviewsDays: views365.length, eligibility: { eligible: true } }, hydratedAt: new Date(), statsUpdatedAt: new Date(),
       },
       update: {
         title: canonicalTitle, normalizedTitle: canonicalTitle.toLocaleLowerCase("fr-FR"),
-        description: String(page.extract ?? "").split(". ")[0]?.slice(0, 260) ?? null,
-        extract: page.extract ?? null, url: page.fullurl, imageUrl: page.thumbnail?.source ?? page.original?.source ?? null,
+        description: eligibleExtract.split(". ")[0]?.slice(0, 260) ?? null,
+        extract: eligibleExtract, url: page.fullurl, imageUrl: eligibleImageUrl,
         wikidataId: page.pageprops?.wikibase_item ?? null, articleLength: signals.articleLength, categories, tags: categories.slice(0, 12),
         avgDailyViews90d: signals.avgDailyViews90d, avgDailyViews365d: signals.avgDailyViews365d, viewsStdDev90d: signals.viewsStdDev90d,
         incomingLinks, referenceCount, languageCount: signals.languageCount, wikidataSitelinks, ageDays, franceRelevance,
         culturalSignal, historicalSignal, internetSignal, uniquenessSignal, qualitySignal,
-        rawMetadata: { headingCount, pageviewsDays: views365.length }, hydratedAt: new Date(), statsUpdatedAt: new Date(),
+        rawMetadata: { headingCount, pageviewsDays: views365.length, eligibility: { eligible: true } }, hydratedAt: new Date(), statsUpdatedAt: new Date(),
       },
     });
 

@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import test from "node:test";
 import { buildApp } from "../src/app.js";
 import { prisma } from "../src/lib/prisma.js";
+import * as packService from "../src/services/pack.service.js";
 
 function cookieHeader(setCookie: string | string[] | undefined): string {
   const rows = Array.isArray(setCookie) ? setCookie : setCookie ? [setCookie] : [];
@@ -13,13 +14,13 @@ test("register -> wallet -> open pack is idempotent", async () => {
   const suffix = randomUUID().slice(0, 8);
   const pageId = BigInt(Date.now()) * 1000n + BigInt(Math.floor(Math.random() * 999));
   const article = await prisma.wikipediaArticle.create({
-    data: { pageId, title: `Carte test ${suffix}`, normalizedTitle: `carte test ${suffix}`, url: `https://fr.wikipedia.org/wiki/Test_${suffix}`, hydratedAt: new Date(), statsUpdatedAt: new Date() },
+    data: { pageId, title: `Carte test ${suffix}`, normalizedTitle: `carte test ${suffix}`, url: `https://fr.wikipedia.org/wiki/Test_${suffix}`, imageUrl: `https://upload.wikimedia.org/test-${suffix}.jpg`, extract: "Article de test illustré avec suffisamment de contenu pour représenter une carte jouable dans le catalogue WikiCard.", articleLength: 2_000, hydratedAt: new Date(), statsUpdatedAt: new Date() },
   });
   const definition = await prisma.cardDefinition.create({
     data: { wikipediaArticleId: article.id, rarity: "BASIC", rarityScore: .1, rarityVersion: "test", rarityFactors: {}, attack: 1200, defense: 1300, power: 1250, statsVersion: "test", baseValue: 100n, marketValue: 100n },
   });
   const extras = await Promise.all(Array.from({ length: 4 }, async (_, index) => {
-    const extra = await prisma.wikipediaArticle.create({ data: { pageId: pageId + BigInt(index + 1), title: `Carte test ${suffix} ${index + 1}`, normalizedTitle: `carte test ${suffix} ${index + 1}`, url: `https://fr.wikipedia.org/wiki/Test_${suffix}_${index + 1}`, hydratedAt: new Date(), statsUpdatedAt: new Date() } });
+    const extra = await prisma.wikipediaArticle.create({ data: { pageId: pageId + BigInt(index + 1), title: `Carte test ${suffix} ${index + 1}`, normalizedTitle: `carte test ${suffix} ${index + 1}`, url: `https://fr.wikipedia.org/wiki/Test_${suffix}_${index + 1}`, imageUrl: `https://upload.wikimedia.org/test-${suffix}-${index + 1}.jpg`, extract: "Article de test illustré avec suffisamment de contenu pour représenter une carte jouable dans le catalogue WikiCard.", articleLength: 2_000, hydratedAt: new Date(), statsUpdatedAt: new Date() } });
     const card = await prisma.cardDefinition.create({ data: { wikipediaArticleId: extra.id, rarity: "BASIC", rarityScore: .1, rarityVersion: "test", rarityFactors: {}, attack: 1200, defense: 1300, power: 1250, statsVersion: "test", baseValue: 100n, marketValue: 100n } });
     return { extra, card };
   }));
@@ -63,5 +64,50 @@ test("register -> wallet -> open pack is idempotent", async () => {
       await prisma.wikipediaArticle.delete({ where: { id: extra.id } }).catch(() => undefined);
     }
     await app.close();
+  }
+});
+
+
+test("playable pack predicate excludes cards without any effective image", async () => {
+  const suffix = randomUUID().slice(0, 8);
+  const basePageId = BigInt(Date.now()) * 10_000n + BigInt(Math.floor(Math.random() * 1000));
+  const articles = await Promise.all([
+    prisma.wikipediaArticle.create({ data: { pageId: basePageId, title: `Playable ${suffix}`, normalizedTitle: `playable ${suffix}`, url: `https://fr.wikipedia.org/wiki/Playable_${suffix}`, imageUrl: "https://upload.wikimedia.org/playable.jpg", extract: "Article valide avec suffisamment de contenu encyclopédique pour être utilisé comme carte WikiCard dans le catalogue actif.", articleLength: 2_000 } }),
+    prisma.wikipediaArticle.create({ data: { pageId: basePageId + 1n, title: `Invalid ${suffix}`, normalizedTitle: `invalid ${suffix}`, url: `https://fr.wikipedia.org/wiki/Invalid_${suffix}`, imageUrl: null, extract: "Article historiquement importé mais sans image et qui ne doit plus pouvoir sortir dans un paquet de cartes.", articleLength: 2_000 } }),
+    prisma.wikipediaArticle.create({ data: { pageId: basePageId + 2n, title: `Override ${suffix}`, normalizedTitle: `override ${suffix}`, url: `https://fr.wikipedia.org/wiki/Override_${suffix}`, imageUrl: null, extract: "Article sans image Wikipédia mais disposant d'une image administrateur explicite et donc encore jouable dans les packs.", articleLength: 2_000 } }),
+    prisma.wikipediaArticle.create({ data: { pageId: basePageId + 3n, title: `Too short ${suffix}`, normalizedTitle: `too short ${suffix}`, url: `https://fr.wikipedia.org/wiki/Too_short_${suffix}`, imageUrl: "https://upload.wikimedia.org/short.jpg", extract: "Texte non vide mais article trop court pour constituer une carte jouable de qualité.", articleLength: 120 } }),
+    prisma.wikipediaArticle.create({ data: { pageId: basePageId + 4n, title: `Placeholder ${suffix}`, normalizedTitle: `placeholder ${suffix}`, url: `https://fr.wikipedia.org/wiki/Placeholder_${suffix}`, imageUrl: "https://upload.wikimedia.org/Question_book-new.svg.png", extract: "Article historique suffisamment long mais dont l’image est un visuel système Wikimedia et ne doit donc jamais être distribué.", articleLength: 2_000 } }),
+  ]);
+  const cards = await Promise.all(articles.map((article, index) => prisma.cardDefinition.create({
+    data: {
+      wikipediaArticleId: article.id,
+      rarity: "BASIC",
+      rarityScore: .1,
+      rarityVersion: "test",
+      rarityFactors: {},
+      attack: 1000,
+      defense: 1000,
+      power: 1000,
+      statsVersion: "test",
+      baseValue: 100n,
+      marketValue: 100n,
+      active: true,
+      ...(index === 2 ? { imageOverrideUrl: "https://cdn.example.com/override.jpg" } : {}),
+    },
+  })));
+
+  try {
+    const playableCardWhere = (packService as any).playableCardWhere;
+    assert.equal(typeof playableCardWhere, "function");
+    const rows = await prisma.cardDefinition.findMany({ where: playableCardWhere(), select: { id: true } });
+    const ids = new Set(rows.map((row) => row.id));
+    assert.equal(ids.has(cards[0]!.id), true);
+    assert.equal(ids.has(cards[1]!.id), false);
+    assert.equal(ids.has(cards[2]!.id), true);
+    assert.equal(ids.has(cards[3]!.id), false, "short legacy articles must not be pack-playable");
+    assert.equal(ids.has(cards[4]!.id), false, "placeholder-image legacy cards must not be pack-playable");
+  } finally {
+    await prisma.cardDefinition.deleteMany({ where: { id: { in: cards.map((card) => card.id) } } });
+    await prisma.wikipediaArticle.deleteMany({ where: { id: { in: articles.map((article) => article.id) } } });
   }
 });

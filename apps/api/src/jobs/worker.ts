@@ -17,14 +17,28 @@ new Worker("wikipedia", async (job) => {
     if (page.pages.length) {
       await prisma.wikipediaArticle.createMany({
         data: page.pages.map((item) => ({
-          pageId: BigInt(item.pageid), title: item.title, normalizedTitle: item.title.toLocaleLowerCase("fr-FR"),
-          url: `https://fr.wikipedia.org/wiki/${encodeURIComponent(item.title.replaceAll(" ", "_"))}`,
+          pageId: BigInt(item.pageid),
+          title: item.title,
+          normalizedTitle: item.title.toLocaleLowerCase("fr-FR"),
+          description: item.description,
+          extract: item.extract,
+          url: item.url,
+          imageUrl: item.imageUrl,
+          articleLength: item.articleLength,
+          rawMetadata: { eligibility: { eligible: true, source: "catalog" } },
         })),
         skipDuplicates: true,
       });
     }
     if (page.next) await wikipediaQueue.add("catalog-page", { cursor: page.next }, { jobId: jobKey("catalog", page.next), removeOnComplete: 50, removeOnFail: 1000 });
-    return { imported: page.pages.length, next: page.next ?? null };
+    const scanned = page.pages.length + page.rejected;
+    return {
+      scanned,
+      imported: page.pages.length,
+      rejected: page.rejected,
+      rejectionReasons: page.rejectionReasons,
+      next: page.next ?? null,
+    };
   }
   if (job.name === "hydrate-stale") {
     const staleBefore = new Date(Date.now() - 14 * 86_400_000);
