@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { api, idempotencyKey } from "../lib/api";
 import type { PackOpening as PackOpeningData } from "../lib/types";
 import { PackOpening } from "../components/PackOpening";
+import { PackVisual } from "../components/PackVisual";
 import { Button } from "../components/ui";
 
 interface PackBalance {
@@ -66,12 +67,8 @@ export function HomePage() {
       </div>
 
       <div className="home-pack-focus">
-        <span className="home-orbit orbit-one" aria-hidden="true"/>
-        <span className="home-orbit orbit-two" aria-hidden="true"/>
-        <button className="hero-pack home-hero-pack" type="button" onClick={startOpening} disabled={!canOpen} aria-label={live.count ? `Ouvrir un pack de ${packs?.cardsPerPack ?? 5} cartes` : "Aucun pack disponible"}>
-          <span className="hero-pack-notch"/>
-          <span className="hero-pack-inner"><span className="hero-pack-emblem">W</span><strong>WIKICARD</strong><span>FR ARCHIVE</span><small>{packs?.cardsPerPack ?? 5} CARTES</small></span>
-          <span className="hero-pack-seal">OPEN <ArrowRight size={15}/></span>
+        <button className="pack-visual-button home-pack-button" type="button" onClick={startOpening} disabled={!canOpen} aria-label={live.count ? `Ouvrir un pack de ${packs?.cardsPerPack ?? 5} cartes` : "Aucun pack disponible"}>
+          <PackVisual cards={packs?.cardsPerPack ?? 5} action="OUVRIR"/>
         </button>
       </div>
 
