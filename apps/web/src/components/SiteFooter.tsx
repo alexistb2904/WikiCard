@@ -5,6 +5,7 @@ export function SiteFooter() {
     <div className="site-footer-brand"><span>W</span><div><b>WikiCard</b><small>ENCYCLOPEDIA TCG</small></div></div>
     <nav aria-label="Informations légales">
       <Link to="/privacy">Confidentialité</Link>
+      <Link to="/data-rights">Vos droits & données</Link>
       <Link to="/cookies">Cookies & stockage</Link>
       <Link to="/terms">CGU</Link>
       <Link to="/legal">Mentions légales</Link>
