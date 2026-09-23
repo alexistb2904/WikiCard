@@ -108,7 +108,7 @@ export async function adminRoutes(app: FastifyInstance) {
     const instance = await prisma.cardInstance.findUniqueOrThrow({ where: { id: instanceId }, include: { definition: { include: { article: { select: { title: true } } } }, deckCard: true, auction: true } });
     if (instance.ownerId !== id) throw Object.assign(new Error("This card does not belong to this player"), { statusCode: 409 });
     if (instance.deckCard) throw Object.assign(new Error("Remove this card from its deck before deleting it"), { statusCode: 409 });
-    if (instance.auction && instance.auction.status === "ACTIVE") throw Object.assign(new Error("Cancel the active auction before deleting this card"), { statusCode: 409 });
+    if (instance.auction) throw Object.assign(new Error("This card has auction history and cannot be physically deleted without breaking market history"), { statusCode: 409 });
     await prisma.cardInstance.delete({ where: { id: instanceId } });
     await prisma.auditLog.create({ data: { actorUserId: admin.id, action: "USER_CARD_REMOVE", targetType: "User", targetId: id, reason, before: { instanceId, cardDefinitionId: instance.cardDefinitionId, title: instance.definition.article.title, status: instance.status } } });
     return { ok: true };
