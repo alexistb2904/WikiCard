@@ -104,7 +104,7 @@ export function PackOpening({ opening, onClose, onContinue, canContinue, continu
 
     <AnimatePresence>{tearBurst && <motion.div className="instant-tear" initial={{ opacity: 1 }} animate={{ opacity: 0 }} exit={{ opacity: 0 }} transition={{ duration: reduceMotion ? .01 : .42 }} aria-hidden="true"><span className="instant-tear-line"/><span className="instant-tear-flash"/></motion.div>}</AnimatePresence>
 
-    <AnimatePresence mode="wait">
+    <AnimatePresence>
       {phase === "sealed" && <motion.div className="opening-sealed" key="sealed" initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 1.08 }}>
         <div className="opening-kicker">WIKICARD / FR</div>
         <button className="pack-object sealed-pack" type="button" onClick={tear} aria-label="Déchirer le paquet">
