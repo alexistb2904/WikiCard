@@ -1415,3 +1415,28 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .rarity-field, .reveal-epic:after, .reveal-jackpot:after { display:none !important; }
   .wiki-card { transform:none !important; }
 }
+
+
+/* Wikipedia ingestion telemetry */
+.admin-scan-history { display:grid; gap:8px; margin:18px 0 22px; }
+.admin-scan-history>.eyebrow { margin-bottom:2px; }
+.admin-scan-result {
+  display:grid;
+  grid-template-columns:120px minmax(0,1fr) auto;
+  align-items:center;
+  gap:18px;
+  padding:12px 14px;
+  border-radius:0;
+  border-inline:0;
+  background:#0f1112;
+}
+.admin-scan-score { display:grid; border-right:1px solid #2a2d30; }
+.admin-scan-score strong { font:700 24px "Bricolage Grotesque",sans-serif; color:#e7d198; }
+.admin-scan-score small,
+.admin-scan-copy small { color:#73797d; font-size:9px; }
+.admin-scan-copy { min-width:0; display:grid; gap:3px; }
+.admin-scan-copy b { font-size:11px; }
+@media (max-width:720px) {
+  .admin-scan-result { grid-template-columns:82px 1fr; gap:10px; }
+  .admin-scan-result>.admin-tag { grid-column:1/-1; justify-self:start; }
+}
