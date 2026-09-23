@@ -238,8 +238,21 @@ export async function adminRoutes(app: FastifyInstance) {
     const auctionQueue = getAuctionQueue();
     const maintenanceQueue = getMaintenanceQueue();
     const [wiki, auction, maintenance] = await Promise.all([wikipedia.getJobCounts(), auctionQueue.getJobCounts(), maintenanceQueue.getJobCounts()]);
-    const failed = await Promise.all([wikipedia.getFailed(0, 25), auctionQueue.getFailed(0, 25), maintenanceQueue.getFailed(0, 25)]);
-    return { counts: { wikipedia: wiki, auction, maintenance }, failed: failed.flat().map((job) => ({ id: job.id, queue: job.queueName, name: job.name, failedReason: job.failedReason, timestamp: job.timestamp })) };
+    const [failed, completedWikipedia] = await Promise.all([
+      Promise.all([wikipedia.getFailed(0, 25), auctionQueue.getFailed(0, 25), maintenanceQueue.getFailed(0, 25)]),
+      wikipedia.getCompleted(0, 14),
+    ]);
+    return {
+      counts: { wikipedia: wiki, auction, maintenance },
+      failed: failed.flat().map((job) => ({ id: job.id, queue: job.queueName, name: job.name, failedReason: job.failedReason, timestamp: job.timestamp })),
+      recentWikipedia: completedWikipedia.map((job) => ({
+        id: job.id,
+        name: job.name,
+        timestamp: job.timestamp,
+        finishedOn: job.finishedOn,
+        result: job.returnvalue ?? null,
+      })),
+    };
   });
   app.post("/admin/jobs/:queue/:id/retry", async (request) => {
     const admin = await requireAdmin(request);
