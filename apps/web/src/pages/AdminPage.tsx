@@ -130,7 +130,7 @@ export function AdminPage() {
               <div className="admin-list">{rows.map((u) => <Panel className={`admin-item admin-user-row ${selectedUserId === u.id ? "selected" : ""}`} key={u.id}>
                 <button className="admin-row-open" onClick={() => setSelectedUserId(u.id)} aria-label={`Ouvrir @${u.username}`}><span className="admin-avatar">{u.username.slice(0, 1).toUpperCase()}</span><div className="admin-item-main"><b>@{u.username}</b><small>{u.email} · niv. {u.level} · {u._count?.cards ?? 0} cartes · {u._count?.decks ?? 0} decks</small></div></button>
                 <span className={`admin-tag status-${String(u.status).toLowerCase()}`}>{u.status}</span><span className="admin-tag">{u.role}</span><strong>{u.wallet?.balance ?? 0} C</strong>
-                <div className="admin-item-actions"><button onClick={() => setSelectedUserId(u.id)}><Eye size={14}/> Ouvrir</button><button onClick={() => editUser(u)}><UserCog size={14}/> Compte</button><button onClick={() => creditsUser(u)}><Coins size={14}/> Crédits</button></div>
+                <div className="admin-item-actions"><button onClick={() => setSelectedUserId(u.id)}><Eye size={14}/> Ouvrir</button>{u.status !== "DELETED" && <><button onClick={() => editUser(u)}><UserCog size={14}/> Compte</button><button onClick={() => creditsUser(u)}><Coins size={14}/> Crédits</button></>}</div>
               </Panel>)}</div>
               <Pagination page={page} total={data.total} onChange={setPage}/>
             </div>
