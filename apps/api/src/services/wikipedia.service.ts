@@ -68,34 +68,55 @@ export class WikipediaService {
     rejectionReasons: Partial<Record<WikipediaRejectionReason, number>>;
     next?: string;
   }> {
-    const params: Record<string, string> = {
+    const listParams: Record<string, string> = {
       action: "query",
       format: "json",
-      generator: "allpages",
-      gapnamespace: "0",
-      gapfilterredir: "nonredirects",
-      gaplimit: "max",
-      prop: "extracts|pageimages|info|pageprops",
-      exintro: "1",
-      explaintext: "1",
-      exchars: "900",
-      piprop: "thumbnail|original",
-      pithumbsize: "1200",
-      inprop: "url",
-      ppprop: "disambiguation|wikibase_item",
+      list: "allpages",
+      apnamespace: "0",
+      apfilterredir: "nonredirects",
+      aplimit: "max",
       utf8: "1",
     };
-    if (continueFrom) params.gapcontinue = continueFrom;
-    const url = new URL(MEDIAWIKI_API);
-    url.search = new URLSearchParams(params).toString();
-    const payload = await fetchJson<{
-      query?: { pages?: Record<string, any> };
-      continue?: { gapcontinue?: string };
-    }>(url);
+    if (continueFrom) listParams.apcontinue = continueFrom;
+
+    const listUrl = new URL(MEDIAWIKI_API);
+    listUrl.search = new URLSearchParams(listParams).toString();
+    const listPayload = await fetchJson<{
+      query?: { allpages?: Array<{ pageid: number; ns: number; title: string }> };
+      continue?: { apcontinue?: string };
+    }>(listUrl);
+    const listed = listPayload.query?.allpages ?? [];
+
+    // TextExtracts caps a multi-page request at 20 results. Enriching the
+    // large allpages cursor in bounded batches avoids silently treating pages
+    // beyond a prop-module limit as empty or imageless.
+    const candidates: any[] = [];
+    for (let offset = 0; offset < listed.length; offset += 20) {
+      const batch = listed.slice(offset, offset + 20);
+      if (!batch.length) continue;
+      const detailUrl = new URL(MEDIAWIKI_API);
+      detailUrl.search = new URLSearchParams({
+        action: "query",
+        format: "json",
+        pageids: batch.map((page) => String(page.pageid)).join("|"),
+        prop: "extracts|pageimages|info|pageprops",
+        exintro: "1",
+        explaintext: "1",
+        exchars: "900",
+        exlimit: "max",
+        piprop: "thumbnail|original",
+        pithumbsize: "1200",
+        pilimit: "max",
+        inprop: "url",
+        ppprop: "disambiguation|wikibase_item",
+        utf8: "1",
+      }).toString();
+      const detailPayload = await fetchJson<{ query?: { pages?: Record<string, any> } }>(detailUrl);
+      candidates.push(...Object.values(detailPayload.query?.pages ?? {}));
+    }
 
     const pages: CatalogPage[] = [];
     const rejectionReasons: Partial<Record<WikipediaRejectionReason, number>> = {};
-    const candidates = Object.values(payload.query?.pages ?? {});
     for (const page of candidates) {
       const eligibility = evaluateWikipediaEligibility(page);
       if (!eligibility.eligible) {
@@ -118,9 +139,9 @@ export class WikipediaService {
 
     return {
       pages,
-      rejected: candidates.length - pages.length,
+      rejected: listed.length - pages.length,
       rejectionReasons,
-      ...(payload.continue?.gapcontinue ? { next: payload.continue.gapcontinue } : {}),
+      ...(listPayload.continue?.apcontinue ? { next: listPayload.continue.apcontinue } : {}),
     };
   }
 
