@@ -1855,3 +1855,16 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .legal-grid section { grid-template-columns:1fr; }
   .legal-grid section>span { font-size:16px; }
 }
+
+.admin-deleted-account {
+  display:flex;
+  align-items:flex-start;
+  gap:10px;
+  padding:12px;
+  border:1px solid #513033;
+  background:#181011;
+  color:#d78c8f;
+}
+.admin-deleted-account>svg { flex:0 0 auto;margin-top:1px; }
+.admin-deleted-account b { font-size:10px; }
+.admin-deleted-account p { margin:4px 0 0;color:#9d7476;font-size:9px;line-height:1.5; }
