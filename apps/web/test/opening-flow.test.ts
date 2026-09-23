@@ -17,11 +17,11 @@ test("advance opening increments exactly one card", () => {
   assert.deepEqual(advanceOpening(state, 5), { phase: "revealing", index: 1, gathering: false });
 });
 
-test("advancing the final card enters gathering and extra advance is idempotent", () => {
-  const finalVisible = { phase: "revealing" as const, index: 4, gathering: false };
-  const gathering = advanceOpening(finalVisible, 5);
-  assert.deepEqual(gathering, { phase: "revealing", index: 4, gathering: true });
-  assert.deepEqual(advanceOpening(gathering, 5), gathering);
+test("advancing to the final card marks gathering without an extra click", () => {
+  const penultimate = { phase: "revealing" as const, index: 3, gathering: false };
+  const finalReveal = advanceOpening(penultimate, 5);
+  assert.deepEqual(finalReveal, { phase: "revealing", index: 4, gathering: true });
+  assert.deepEqual(advanceOpening(finalReveal, 5), finalReveal);
 });
 
 test("completing gathering enters summary", () => {
