@@ -76,6 +76,7 @@ test("playable pack predicate excludes cards without any effective image", async
     prisma.wikipediaArticle.create({ data: { pageId: basePageId + 1n, title: `Invalid ${suffix}`, normalizedTitle: `invalid ${suffix}`, url: `https://fr.wikipedia.org/wiki/Invalid_${suffix}`, imageUrl: null, extract: "Article historiquement importé mais sans image et qui ne doit plus pouvoir sortir dans un paquet de cartes.", articleLength: 2_000 } }),
     prisma.wikipediaArticle.create({ data: { pageId: basePageId + 2n, title: `Override ${suffix}`, normalizedTitle: `override ${suffix}`, url: `https://fr.wikipedia.org/wiki/Override_${suffix}`, imageUrl: null, extract: "Article sans image Wikipédia mais disposant d'une image administrateur explicite et donc encore jouable dans les packs.", articleLength: 2_000 } }),
     prisma.wikipediaArticle.create({ data: { pageId: basePageId + 3n, title: `Too short ${suffix}`, normalizedTitle: `too short ${suffix}`, url: `https://fr.wikipedia.org/wiki/Too_short_${suffix}`, imageUrl: "https://upload.wikimedia.org/short.jpg", extract: "Texte non vide mais article trop court pour constituer une carte jouable de qualité.", articleLength: 120 } }),
+    prisma.wikipediaArticle.create({ data: { pageId: basePageId + 4n, title: `Placeholder ${suffix}`, normalizedTitle: `placeholder ${suffix}`, url: `https://fr.wikipedia.org/wiki/Placeholder_${suffix}`, imageUrl: "https://upload.wikimedia.org/Question_book-new.svg.png", extract: "Article historique suffisamment long mais dont l’image est un visuel système Wikimedia et ne doit donc jamais être distribué.", articleLength: 2_000 } }),
   ]);
   const cards = await Promise.all(articles.map((article, index) => prisma.cardDefinition.create({
     data: {
@@ -104,6 +105,7 @@ test("playable pack predicate excludes cards without any effective image", async
     assert.equal(ids.has(cards[1]!.id), false);
     assert.equal(ids.has(cards[2]!.id), true);
     assert.equal(ids.has(cards[3]!.id), false, "short legacy articles must not be pack-playable");
+    assert.equal(ids.has(cards[4]!.id), false, "placeholder-image legacy cards must not be pack-playable");
   } finally {
     await prisma.cardDefinition.deleteMany({ where: { id: { in: cards.map((card) => card.id) } } });
     await prisma.wikipediaArticle.deleteMany({ where: { id: { in: articles.map((article) => article.id) } } });
