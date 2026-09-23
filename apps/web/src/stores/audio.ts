@@ -1,3 +1,4 @@
+import type { Rarity } from "../lib/types";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
@@ -92,4 +93,21 @@ export function playTone(kind: Sound) {
     note(kind === "mythic" ? 130 : 165, .01, .75, "triangle", .55, kind === "mythic" ? 98 : 110);
     noise(.18, .55, .14, 4000);
   }
+}
+
+
+export function playRevealTone(rarity: Rarity) {
+  if (rarity === "MYTHIC") {
+    playTone("mythic");
+    return;
+  }
+  if (rarity === "LEGENDARY") {
+    playTone("legendary");
+    return;
+  }
+  if (rarity === "RARE" || rarity === "ULTRA_RARE") {
+    playTone("rare");
+    return;
+  }
+  playTone("success");
 }
