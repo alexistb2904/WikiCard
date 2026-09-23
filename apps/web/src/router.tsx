@@ -14,10 +14,15 @@ const BattleDetailPage = lazy(() => import("./pages/BattleDetailPage").then((mod
 const GuildsPage = lazy(() => import("./pages/GuildsPage").then((module) => ({ default: module.GuildsPage })));
 const LeaderboardPage = lazy(() => import("./pages/LeaderboardPage").then((module) => ({ default: module.LeaderboardPage })));
 const AdminPage = lazy(() => import("./pages/AdminPage").then((module) => ({ default: module.AdminPage })));
+const LegalPage = lazy(() => import("./pages/LegalPage").then((module) => ({ default: module.LegalPage })));
 
 export interface RouterContext { queryClient: QueryClient }
 const rootRoute = createRootRouteWithContext<RouterContext>()({ component: () => <Suspense fallback={<div className="route-loading" role="status">Chargement de la page…</div>}><Outlet /></Suspense> });
 const loginRoute = createRoute({ getParentRoute: () => rootRoute, path: "/login", component: LoginPage });
+const privacyRoute = createRoute({ getParentRoute: () => rootRoute, path: "/privacy", component: () => <LegalPage kind="privacy"/> });
+const cookiesRoute = createRoute({ getParentRoute: () => rootRoute, path: "/cookies", component: () => <LegalPage kind="cookies"/> });
+const termsRoute = createRoute({ getParentRoute: () => rootRoute, path: "/terms", component: () => <LegalPage kind="terms"/> });
+const legalRoute = createRoute({ getParentRoute: () => rootRoute, path: "/legal", component: () => <LegalPage kind="legal"/> });
 const authenticated = createRoute({
   getParentRoute: () => rootRoute,
   id: "_authenticated",
@@ -37,6 +42,6 @@ const battleDetailRoute = createRoute({ getParentRoute: () => authenticated, pat
 const guildsRoute = createRoute({ getParentRoute: () => authenticated, path: "/guilds", component: GuildsPage });
 const leaderboardRoute = createRoute({ getParentRoute: () => authenticated, path: "/leaderboard", component: LeaderboardPage });
 const adminRoute = createRoute({ getParentRoute: () => authenticated, path: "/admin", component: AdminPage });
-const routeTree = rootRoute.addChildren([loginRoute, authenticated.addChildren([homeRoute, collectionRoute, libraryRoute, marketRoute, questsRoute, battleRoute, battleDetailRoute, guildsRoute, leaderboardRoute, adminRoute])]);
+const routeTree = rootRoute.addChildren([loginRoute, privacyRoute, cookiesRoute, termsRoute, legalRoute, authenticated.addChildren([homeRoute, collectionRoute, libraryRoute, marketRoute, questsRoute, battleRoute, battleDetailRoute, guildsRoute, leaderboardRoute, adminRoute])]);
 export const router = createRouter({ routeTree, context: { queryClient: undefined as unknown as QueryClient }, defaultPreload: "intent" });
 declare module "@tanstack/react-router" { interface Register { router: typeof router } }
