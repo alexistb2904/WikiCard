@@ -90,6 +90,12 @@ async function fetchJson<T>(input: URL | string): Promise<T> {
   let lastError: Error | null = null;
   for (let attempt = 0; attempt < MAX_REQUEST_ATTEMPTS; attempt += 1) {
     await acquireRequestSlot();
+    let released = false;
+    const release = () => {
+      if (released) return;
+      released = true;
+      releaseRequestSlot();
+    };
     try {
       const response = await fetch(url, {
         headers: { "user-agent": env.WIKIMEDIA_USER_AGENT, accept: "application/json" },
@@ -101,8 +107,8 @@ async function fetchJson<T>(input: URL | string): Promise<T> {
         if (!retryableStatus || attempt >= MAX_REQUEST_ATTEMPTS - 1) throw error;
         lastError = error;
         const retry = retryAfterMs(response.headers.get("retry-after"));
+        release();
         const fallback = Math.min(60_000, 5_000 * 2 ** attempt) + Math.floor(Math.random() * 400);
-        releaseRequestSlot();
         await sleep(retry ?? fallback);
         continue;
       }
@@ -112,7 +118,7 @@ async function fetchJson<T>(input: URL | string): Promise<T> {
         if (attempt >= MAX_REQUEST_ATTEMPTS - 1) throw error;
         lastError = error;
         const retry = retryAfterMs(response.headers.get("retry-after"));
-        releaseRequestSlot();
+        release();
         await sleep(retry ?? Math.min(60_000, 5_000 * 2 ** attempt));
         continue;
       }
@@ -122,11 +128,11 @@ async function fetchJson<T>(input: URL | string): Promise<T> {
       const transient = normalized.name === "TimeoutError" || normalized.name === "AbortError" || /fetch|network|socket/i.test(normalized.message);
       if (!transient || attempt >= MAX_REQUEST_ATTEMPTS - 1) throw normalized;
       lastError = normalized;
-      releaseRequestSlot();
+      release();
       await sleep(Math.min(60_000, 5_000 * 2 ** attempt) + Math.floor(Math.random() * 400));
       continue;
     } finally {
-      if (activeWikimediaRequests > 0) releaseRequestSlot();
+      release();
     }
   }
   throw lastError ?? new Error(`Wikimedia request failed for ${String(url)}`);
