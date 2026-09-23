@@ -99,10 +99,29 @@ export async function authRoutes(app: FastifyInstance) {
     await prisma.$transaction(async (tx) => {
       await tx.user.update({
         where: { id: auth.id },
-        data: { status: "DELETED", email: `deleted+${auth.id}@invalid.wikicard`, username: `deleted_${auth.id.slice(0, 8)}`, passwordHash: await hashPassword(secureToken()) },
+        data: {
+          status: "DELETED",
+          role: "USER",
+          email: `deleted+${auth.id}@invalid.wikicard`,
+          username: `deleted_${auth.id.replaceAll("-", "").slice(0, 12)}`,
+          avatarUrl: null,
+          emailVerifiedAt: null,
+          passwordHash: await hashPassword(secureToken(48)),
+        },
       });
-      await tx.session.updateMany({ where: { userId: auth.id, revokedAt: null }, data: { revokedAt: new Date() } });
-      await tx.auditLog.create({ data: { actorUserId: auth.id, action: "ACCOUNT_DELETE", targetType: "User", targetId: auth.id, reason: "User requested account deletion" } });
+      await tx.guild.updateMany({ where: { ownerId: auth.id, active: true }, data: { active: false } });
+      await tx.session.deleteMany({ where: { userId: auth.id } });
+      await tx.passwordResetToken.deleteMany({ where: { userId: auth.id } });
+      await tx.notification.deleteMany({ where: { userId: auth.id } });
+      await tx.auditLog.updateMany({
+        where: { targetType: "User", targetId: auth.id, action: "USER_UPDATE" },
+        data: {
+          reason: "Historique d'identité anonymisé après suppression du compte",
+          before: { redacted: true },
+          after: { redacted: true },
+        },
+      });
+      await tx.auditLog.create({ data: { actorUserId: auth.id, action: "ACCOUNT_DELETE", targetType: "User", targetId: auth.id, reason: "User requested account deletion", metadata: { directIdentifiersRemoved: true } } });
     });
     await revokeCurrentSession(request, reply);
     return { ok: true };
