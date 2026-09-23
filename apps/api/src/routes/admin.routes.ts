@@ -83,7 +83,8 @@ export async function adminRoutes(app: FastifyInstance) {
       losses: z.number().int().min(0).max(1_000_000).optional(),
       reason: z.string().trim().min(5).max(500),
     }).refine((value) => ["xp", "level", "packCount", "pityCounter", "wins", "losses"].some((key) => value[key as keyof typeof value] !== undefined), { message: "At least one progression value is required" }).parse(request.body);
-    const before = await prisma.user.findUniqueOrThrow({ where: { id }, select: { xp: true, level: true, packCount: true, pityCounter: true, wins: true, losses: true } });
+    const before = await prisma.user.findUniqueOrThrow({ where: { id }, select: { status: true, xp: true, level: true, packCount: true, pityCounter: true, wins: true, losses: true } });
+    if (before.status === "DELETED") throw Object.assign(new Error("Deleted accounts are immutable"), { statusCode: 409 });
     const { reason, ...candidate } = body;
     const data = Object.fromEntries(Object.entries(candidate).filter(([, value]) => value !== undefined)) as Prisma.UserUpdateInput;
     const after = await prisma.user.update({ where: { id }, data, select: { xp: true, level: true, packCount: true, pityCounter: true, wins: true, losses: true } });
@@ -168,6 +169,7 @@ export async function adminRoutes(app: FastifyInstance) {
     }).parse(request.body);
     if (id === admin.id && (change.role && change.role !== "ADMIN" || change.status && change.status !== "ACTIVE")) throw Object.assign(new Error("You cannot remove your own admin access"), { statusCode: 409 });
     const before = await prisma.user.findUniqueOrThrow({ where: { id }, select: { username: true, email: true, avatarUrl: true, role: true, status: true } });
+    if (before.status === "DELETED") throw Object.assign(new Error("Deleted accounts cannot be reactivated or edited"), { statusCode: 409 });
     const after = await prisma.user.update({
       where: { id },
       data: {
@@ -192,6 +194,8 @@ export async function adminRoutes(app: FastifyInstance) {
       const duplicate = await tx.walletTransaction.findUnique({ where: { idempotencyKey: body.idempotencyKey } });
       if (duplicate) return duplicate;
       await tx.$queryRaw`SELECT id FROM "Wallet" WHERE "userId" = ${id}::uuid FOR UPDATE`;
+      const user = await tx.user.findUniqueOrThrow({ where: { id }, select: { status: true } });
+      if (user.status === "DELETED") throw Object.assign(new Error("Deleted accounts cannot receive wallet adjustments"), { statusCode: 409 });
       const wallet = await tx.wallet.findUniqueOrThrow({ where: { userId: id } });
       const after = wallet.balance + body.amount;
       if (after < 0n) throw Object.assign(new Error("Cannot make wallet negative"), { statusCode: 409 });
