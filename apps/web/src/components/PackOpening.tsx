@@ -94,13 +94,15 @@ export function PackOpening({ opening, onClose, onContinue, canContinue, continu
   }, [opening]);
 
   useEffect(() => {
-    if (!opening || flow.phase !== "revealing") return;
-    const source = effectiveImage(opening, flow.index + 1);
-    if (!source) return;
-    const image = new Image();
-    image.decoding = "async";
-    image.src = source;
-  }, [opening, flow.index, flow.phase]);
+    if (!opening) return;
+    opening.cards.forEach((_card, index) => {
+      const source = effectiveImage(opening, index);
+      if (!source) return;
+      const image = new Image();
+      image.decoding = "async";
+      image.src = source;
+    });
+  }, [opening?.id]);
 
   function finish(playSound = true) {
     clearGatherTimer();
