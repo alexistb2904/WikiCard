@@ -213,3 +213,69 @@ test("hydrate deactivates a legacy card when the article is no longer eligible",
     await prisma.wikipediaArticle.delete({ where: { id: article.id } }).catch(() => undefined);
   }
 });
+
+
+test("hydrate keeps an image-overridden legacy card active when only the Wikipedia image is missing", async () => {
+  const suffix = randomUUID().slice(0, 8);
+  const pageid = Number(BigInt(Date.now()) % 2_000_000_000n) + 80_000 + Math.floor(Math.random() * 1000);
+  const title = `Legacy override ${suffix}`;
+  const article = await prisma.wikipediaArticle.create({
+    data: {
+      pageId: BigInt(pageid),
+      title,
+      normalizedTitle: title.toLocaleLowerCase("fr-FR"),
+      url: `https://fr.wikipedia.org/wiki/${suffix}`,
+      imageUrl: null,
+      extract: validPage.extract,
+      articleLength: 12_000,
+      hydratedAt: new Date(),
+      statsUpdatedAt: new Date(),
+    },
+  });
+  const card = await prisma.cardDefinition.create({
+    data: {
+      wikipediaArticleId: article.id,
+      rarity: "BASIC",
+      rarityScore: .1,
+      rarityVersion: "test",
+      rarityFactors: {},
+      attack: 1000,
+      defense: 1000,
+      power: 1000,
+      statsVersion: "test",
+      baseValue: 100n,
+      marketValue: 100n,
+      active: true,
+      imageOverrideUrl: "https://cdn.example.com/override.jpg",
+    },
+  });
+
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (input) => {
+    const url = String(input);
+    if (url.includes("prop=extracts%7Cpageimages")) {
+      return wikipediaDetailsResponse({
+        pageid,
+        ns: 0,
+        title,
+        extract: validPage.extract,
+        length: 12_000,
+        fullurl: article.url,
+        pageprops: {},
+        revisions: [{ slots: { main: { "*": "== Texte ==" } } }],
+      });
+    }
+    return new Response(JSON.stringify({ query: { pages: {} }, items: [] }), { status: 200, headers: { "content-type": "application/json" } });
+  };
+
+  try {
+    const result = await new WikipediaService().hydrate(title) as any;
+    assert.equal(result.status, "skipped");
+    assert.equal(result.reason, "missing-image");
+    assert.equal((await prisma.cardDefinition.findUniqueOrThrow({ where: { id: card.id } })).active, true);
+  } finally {
+    globalThis.fetch = originalFetch;
+    await prisma.cardDefinition.delete({ where: { id: card.id } }).catch(() => undefined);
+    await prisma.wikipediaArticle.delete({ where: { id: article.id } }).catch(() => undefined);
+  }
+});
