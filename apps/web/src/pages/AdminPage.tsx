@@ -14,7 +14,7 @@ const sections: Array<[Section, string, typeof Gauge]> = [
   ["economy", "Économie", Coins], ["auctions", "Enchères", Gavel], ["battles", "Combats", Swords], ["jobs", "Tâches", Workflow], ["audit", "Journal", ShieldAlert],
 ];
 const rarityNames: Record<string, string> = { BASIC: "Basique", COMMON: "Commune", ULTRA_COMMON: "Ultra commune", RARE: "Rare", ULTRA_RARE: "Ultra rare", LEGENDARY: "Légendaire", MYTHIC: "Mythique" };
-const endpoint: Record<Section, string> = { dashboard: "/admin/dashboard", users: "/admin/users", cards: "/admin/cards", wikipedia: "/admin/jobs", guilds: "/admin/guilds", quests: "/admin/quests", rarities: "/admin/settings", settings: "/admin/settings", economy: "/admin/economy", auctions: "/admin/auctions", battles: "/admin/battles", jobs: "/admin/jobs", audit: "/admin/audit-logs" };
+const endpoint: Record<Section, string> = { dashboard: "/admin/dashboard", users: "/admin/users", cards: "/admin/cards", wikipedia: "/admin/wikipedia/status", guilds: "/admin/guilds", quests: "/admin/quests", rarities: "/admin/settings", settings: "/admin/settings", economy: "/admin/economy", auctions: "/admin/auctions", battles: "/admin/battles", jobs: "/admin/jobs", audit: "/admin/audit-logs" };
 type Field = { name: string; label: string; value?: string; type?: string; options?: string[]; required?: boolean; placeholder?: string };
 type Action = { title: string; path: string; method: "POST" | "PATCH" | "PUT" | "DELETE"; fields: Field[]; payload(form: FormData): Record<string, unknown>; danger?: boolean; description?: string };
 const reason: Field = { name: "reason", label: "Motif (conservé dans le journal)", required: true };
@@ -41,7 +41,7 @@ export function AdminPage() {
       ? `?page=${page}&limit=30${search ? `&q=${encodeURIComponent(search)}` : ""}${rarityFilter ? `&rarity=${rarityFilter}` : ""}${activeFilter ? `&active=${activeFilter}` : ""}`
       : "";
 
-  const query = useQuery({ queryKey: ["admin", section, params], queryFn: () => api<any>(endpoint[section] + params) });
+  const query = useQuery({ queryKey: ["admin", section, params], queryFn: () => api<any>(endpoint[section] + params), refetchInterval: section === "wikipedia" ? 4_000 : false });
   const userDetail = useQuery({ queryKey: ["admin", "user-detail", selectedUserId], queryFn: () => api<any>(`/admin/users/${selectedUserId}`), enabled: Boolean(selectedUserId) });
   const cardDetail = useQuery({ queryKey: ["admin", "card-detail", selectedCardId], queryFn: () => api<any>(`/admin/cards/${selectedCardId}`), enabled: Boolean(selectedCardId) });
   const members = useQuery({ queryKey: ["admin", "guild-members", selectedGuildId], queryFn: () => api<Array<{ id: string; role: string; user: { username: string; level: number; status: string } }>>(`/admin/guilds/${selectedGuildId}/members`), enabled: section === "guilds" && Boolean(selectedGuildId) });
@@ -149,7 +149,7 @@ export function AdminPage() {
             {selectedCardId && <CardInspector data={cardDetail.data} loading={cardDetail.isPending} error={cardDetail.error} onClose={() => setSelectedCardId(null)} open={open} onSelectUser={(id) => { setSelectedUserId(id); setSection("users"); }}/>}
           </div>}
 
-          {section === "wikipedia" && <><Panel className="admin-feature"><BookOpen/><div><h3>Alimenter le catalogue</h3><p>Scanner Wikipédia FR, filtrer les pages invalides puis enrichir les cartes.</p></div><Button onClick={() => open({ title: "Synchroniser le catalogue", path: "/admin/wikipedia/catalog-sync", method: "POST", fields: [], payload: () => ({}) })}>Lancer le scan</Button></Panel><WikipediaSearch onHydrate={(title) => open({ title: `Créer « ${title} »`, path: "/admin/wikipedia/hydrate", method: "POST", fields: [], payload: () => ({ title }) })}/><Jobs data={data} onRetry={(job) => open({ title: `Relancer ${job.name}`, path: `/admin/jobs/${job.queue}/${encodeURIComponent(job.id)}/retry`, method: "POST", fields: [reason], payload: (form) => ({ reason: form.get("reason") }) })}/></>}
+          {section === "wikipedia" && <><Panel className="admin-feature"><BookOpen/><div><h3>Alimenter le catalogue</h3><p>Scan durable de Wikipédia FR : préfiltre longueur/image, validation finale puis hydratation limitée pour respecter Wikimedia.</p></div><Button onClick={() => open({ title: data.scan ? "Un scan est déjà actif" : "Lancer un scan Wikipédia", path: "/admin/wikipedia/catalog-sync", method: "POST", fields: [], payload: () => ({}) })}>{data.scan ? "SCAN EN COURS" : "LANCER LE SCAN"}</Button></Panel><WikipediaOperations data={data} onRetry={(job) => open({ title: `Relancer ${job.name}`, path: `/admin/jobs/wikipedia/${encodeURIComponent(job.id)}/retry`, method: "POST", fields: [reason], payload: (form) => ({ reason: form.get("reason") }) })}/><WikipediaSearch onHydrate={(title) => open({ title: `Créer « ${title} »`, path: "/admin/wikipedia/hydrate", method: "POST", fields: [], payload: () => ({ title }) })}/></>}
 
           {section === "guilds" && <>
             <SimpleRows rows={rows} render={(g) => <><div className="admin-item-main"><b>[{g.tag}] {g.name}</b><small>Chef : @{g.owner.username} · {g._count?.members ?? 0} membres</small></div><span className="admin-tag">{g.active ? "Active" : "Désactivée"}</span><button onClick={() => setSelectedGuildId(g.id)}>Membres</button><button onClick={() => open({ title: `Gérer ${g.name}`, path: `/admin/guilds/${g.id}`, method: "PATCH", fields: [{ name: "name", label: "Nom", value: g.name, required: true }, { name: "description", label: "Description", value: g.description ?? "" }, { name: "active", label: "Statut", value: String(g.active), options: ["true", "false"] }, reason], payload: (form) => ({ name: form.get("name"), description: form.get("description"), active: form.get("active") === "true", reason: form.get("reason") }) })}>Gérer</button></>}/>
@@ -300,6 +300,64 @@ function Data({ label, value }: { label: string; value: unknown }) { return <div
 function Kpis({ values }: { values: Array<[string, unknown]> }) { return <div className="admin-kpis">{values.map(([label, value]) => <Panel key={label}><small>{label}</small><strong>{String(value ?? "—")}</strong></Panel>)}</div>; }
 function Pagination({ page, total, onChange }: { page: number; total: number; onChange(page: number): void }) { return <div className="admin-pagination"><button disabled={page === 1} onClick={() => onChange(page - 1)}>Précédent</button><span>Page {page} · {total} résultats</span><button disabled={page * 30 >= total} onClick={() => onChange(page + 1)}>Suivant</button></div>; }
 function SimpleRows({ rows, render }: { rows: any[]; render(row: any): ReactNode }) { return <div className="admin-list">{rows.length ? rows.map((row) => <Panel className="admin-item" key={row.id}>{render(row)}</Panel>) : <Panel>Aucune donnée à afficher.</Panel>}</div>; }
+function WikipediaOperations({ data, onRetry }: { data: any; onRetry(job: { id: string; name: string }): void }) {
+  const scan = data.scan ?? data.scans?.[0] ?? null;
+  const rejectionReasons = Object.entries(scan?.rejectionReasons ?? {}).filter(([, count]) => Number(count) > 0);
+  const hydrateBusy = [...(data.hydrates?.active ?? []), ...(data.hydrates?.waiting ?? []), ...(data.hydrates?.delayed ?? [])];
+  return <div className="wiki-ops">
+    <div className="admin-kpis wiki-catalog-kpis">
+      <Panel><small>Pages cataloguées</small><strong>{data.catalog?.articleCount ?? 0}</strong></Panel>
+      <Panel><small>Hydratées</small><strong>{data.catalog?.hydratedCount ?? 0}</strong></Panel>
+      <Panel><small>Avec image</small><strong>{data.catalog?.imageCount ?? 0}</strong></Panel>
+      <Panel><small>Cartes actives</small><strong>{data.catalog?.activeCards ?? 0}</strong></Panel>
+    </div>
+
+    <Panel className={`wiki-scan-monitor ${scan ? `is-${scan.status}` : ""}`}>
+      <div className="wiki-scan-head">
+        <div><span className="eyebrow">SCAN CATALOGUE / PERSISTANT</span><h3>{scan ? scan.status === "completed" ? "Dernier scan terminé" : scan.status === "failed" ? "Dernier scan en erreur" : "Scan en cours" : "Aucun scan enregistré"}</h3></div>
+        {scan && <span className={`admin-tag status-${scan.status === "completed" ? "active" : scan.status === "failed" ? "banned" : "suspended"}`}>{String(scan.status).toUpperCase()}</span>}
+      </div>
+      {scan ? <>
+        <div className="wiki-scan-numbers">
+          <Data label="Lot courant" value={scan.pageNumber}/>
+          <Data label="Pages parcourues" value={scan.scanned}/>
+          <Data label="Importées" value={scan.imported}/>
+          <Data label="Rejetées" value={scan.rejected}/>
+        </div>
+        <div className="wiki-scan-meta">
+          <span><b>ID</b> {scan.scanId}</span>
+          <span><b>Démarré</b> {dateTime(scan.startedAt)}</span>
+          <span><b>Dernière activité</b> {dateTime(scan.updatedAt)}</span>
+          {scan.finishedAt && <span><b>Terminé</b> {dateTime(scan.finishedAt)}</span>}
+          {scan.cursor && <span className="wiki-scan-cursor"><b>Curseur</b> {scan.cursor}</span>}
+        </div>
+        {rejectionReasons.length > 0 && <div className="wiki-rejection-grid">{rejectionReasons.map(([key, value]) => <span key={key}><b>{String(value)}</b>{wikipediaReason(key)}</span>)}</div>}
+        {scan.lastError && <div className="wiki-scan-error"><ShieldAlert size={16}/><span>{scan.lastError}</span></div>}
+      </> : <p className="muted">Lancez un scan : sa progression restera disponible ici même après avoir quitté l’administration.</p>}
+    </Panel>
+
+    <div className="wiki-queue-grid">
+      <Panel><span className="eyebrow">HYDRATATION</span><h3>{hydrateBusy.length} tâche{hydrateBusy.length > 1 ? "s" : ""} visible{hydrateBusy.length > 1 ? "s" : ""}</h3><p>{data.hydrates?.active?.length ?? 0} active · {data.hydrates?.waiting?.length ?? 0} en attente · {data.hydrates?.delayed?.length ?? 0} en backoff</p>{hydrateBusy.slice(0, 8).map((job: any) => <div className="wiki-job-line" key={job.id}><span>{job.title ?? job.name}</span><b>{job.state}{job.attemptsMade ? ` · essai ${job.attemptsMade + 1}/${job.attempts}` : ""}</b></div>)}</Panel>
+      <Panel><span className="eyebrow">CATALOGUE</span><h3>Derniers signaux</h3><p>Dernière page ajoutée : <b>{data.catalog?.lastCatalogued?.title ?? "—"}</b><br/>Dernière hydratation : <b>{data.catalog?.lastHydrated?.title ?? "—"}</b></p><p className="muted">Le scan préfiltre côté API puis revalide chaque ligne juste avant insertion en base.</p></Panel>
+    </div>
+
+    {(data.hydrates?.failed?.length ?? 0) > 0 && <Panel className="wiki-failures"><div className="admin-section-inline"><h3>Échecs d’hydratation récents</h3><span>{data.hydrates.failed.length}</span></div>{data.hydrates.failed.map((job: any) => <div className="wiki-failure-row" key={job.id}><div><b>{job.title ?? "Article inconnu"}</b><small>{job.failedReason}</small></div><span>essais {job.attemptsMade}/{job.attempts}</span><button onClick={() => onRetry(job)}>Relancer</button></div>)}</Panel>}
+
+    {(data.scans?.length ?? 0) > 1 && <div className="admin-scan-history"><span className="eyebrow">HISTORIQUE DES SCANS</span>{data.scans.slice(0, 8).map((item: any) => <Panel className="admin-scan-result" key={item.scanId}><div className="admin-scan-score"><strong>{item.imported}</strong><small>importées / {item.scanned}</small></div><div className="admin-scan-copy"><b>Lot {item.pageNumber} · {item.status}</b><small>{item.rejected} rejetées · dernière activité {dateTime(item.updatedAt)}</small></div><span className="admin-tag">{String(item.status).toUpperCase()}</span></Panel>)}</div>}
+  </div>;
+}
+
+function wikipediaReason(reason: string) {
+  return ({
+    "missing-page": "page absente",
+    disambiguation: "homonymie",
+    "empty-extract": "intro insuffisante",
+    "article-too-short": "article trop court",
+    "missing-image": "sans image",
+    "placeholder-image": "image générique",
+  } as Record<string, string>)[reason] ?? reason;
+}
+
 function Jobs({ data, onRetry }: { data: any; onRetry(job: { id: string; queue: string; name: string }): void }) { const scans = (data?.recentWikipedia ?? []).filter((job: any) => job.name === "catalog-page"); return <><Kpis values={Object.entries(data?.counts ?? {}).map(([name, counts]) => [name, `${(counts as any).waiting ?? 0} en attente · ${(counts as any).failed ?? 0} échecs`])}/>{scans.length > 0 && <div className="admin-scan-history"><span className="eyebrow">DERNIERS LOTS WIKIPÉDIA</span>{scans.slice(0, 8).map((job: any) => { const result = job.result ?? {}; const reasons = Object.entries(result.rejectionReasons ?? {}).filter(([, count]) => Number(count) > 0); return <Panel className="admin-scan-result" key={job.id}><div className="admin-scan-score"><strong>{result.imported ?? 0}</strong><small>acceptées / {result.scanned ?? 0}</small></div><div className="admin-scan-copy"><b>{result.rejected ?? 0} pages écartées</b><small>{reasons.length ? reasons.map(([key,count]) => `${key}: ${count}`).join(" · ") : "Aucun rejet sur ce lot"}</small></div><span className="admin-tag">{result.next ? "SUITE PLANIFIÉE" : "FIN DU SCAN"}</span></Panel>; })}</div>}<SimpleRows rows={data?.failed ?? []} render={(job) => <><div className="admin-item-main"><b>{job.queue} · {job.name}</b><small>{job.failedReason}</small></div><button onClick={() => onRetry(job)}>Relancer</button></>}/></>; }
 function WikipediaSearch({ onHydrate }: { onHydrate(title: string): void }) { const [term, setTerm] = useState(""); const search = useQuery({ queryKey: ["admin", "wiki-search", term], queryFn: () => api<Array<{ pageid: number; title: string }>>(`/wikipedia/search?q=${encodeURIComponent(term)}`), enabled: term.trim().length >= 2, staleTime: 60_000 }); return <Panel className="admin-wiki-search"><h3>Ajouter un article précis</h3><label className="admin-search"><Search size={16}/><input value={term} onChange={(event) => setTerm(event.target.value)} placeholder="Rechercher dans Wikipédia FR"/></label>{search.isError && <p className="form-error">{search.error.message}</p>}{search.data?.map((result) => <div className="admin-wiki-result" key={result.pageid}><span>{result.title}</span><button onClick={() => onHydrate(result.title)}>Créer la carte</button></div>)}</Panel>; }
 function dateTime(value: string | Date | null | undefined) { return value ? new Date(value).toLocaleString("fr-FR") : "—"; }
