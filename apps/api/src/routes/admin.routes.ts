@@ -2,7 +2,7 @@ import type { FastifyInstance } from "fastify";
 import type { Prisma } from "../../generated/prisma/client.js";
 import { z } from "zod";
 import { prisma } from "../lib/prisma.js";
-import { auctionQueue, maintenanceQueue, wikipediaQueue } from "../lib/queues.js";
+import { getAuctionQueue, getMaintenanceQueue, getWikipediaQueue } from "../lib/queues.js";
 import { jsonSafe } from "../lib/json.js";
 import { requireAdmin } from "../services/auth.service.js";
 import { invalidateGameConfigCache } from "../services/config.service.js";
@@ -24,7 +24,7 @@ export async function adminRoutes(app: FastifyInstance) {
       prisma.wallet.aggregate({ _sum: { balance: true } }),
       prisma.walletTransaction.count({ where: { createdAt: { gte: since24h } } }),
       prisma.cardDefinition.groupBy({ by: ["rarity"], _count: { _all: true } }),
-      Promise.all([wikipediaQueue.getJobCounts(), auctionQueue.getJobCounts(), maintenanceQueue.getJobCounts()]),
+      Promise.all([getWikipediaQueue().getJobCounts(), getAuctionQueue().getJobCounts(), getMaintenanceQueue().getJobCounts()]),
     ]);
     return jsonSafe({ users, activeUsers, newUsers, packsOpened24h: packs, cardInstances: cards, auctions24h: auctions, battles24h: battles, guilds, creditsInCirculation: wallet._sum.balance ?? 0n, transactions24h: transactions, rarityDistribution, queues: { wikipedia: queueCounts[0], auction: queueCounts[1], maintenance: queueCounts[2] } });
   });
@@ -91,7 +91,7 @@ export async function adminRoutes(app: FastifyInstance) {
     const admin = await requireAdmin(request);
     const { id } = z.object({ id: z.string().uuid() }).parse(request.params);
     const card = await prisma.cardDefinition.findUniqueOrThrow({ where: { id }, include: { article: true } });
-    const job = await wikipediaQueue.add("hydrate", { title: card.article.title, requestedBy: admin.id, recalculateCardId: id }, { jobId: `recalc:${id}:${Date.now()}`, removeOnComplete: 1000 });
+    const job = await getWikipediaQueue().add("hydrate", { title: card.article.title, requestedBy: admin.id, recalculateCardId: id }, { jobId: `recalc:${id}:${Date.now()}`, removeOnComplete: 1000 });
     return { queued: true, jobId: job.id };
   });
 
@@ -136,7 +136,7 @@ export async function adminRoutes(app: FastifyInstance) {
   app.get("/admin/battles", async (request) => { await requireAdmin(request); return jsonSafe(await prisma.battle.findMany({ orderBy: { createdAt: "desc" }, take: 100, include: { challenger: { select: { username: true } }, opponent: { select: { username: true } }, turns: { orderBy: { turn: "asc" } } } })); });
   app.get("/admin/jobs", async (request) => {
     await requireAdmin(request);
-    const [wiki, auction, maintenance] = await Promise.all([wikipediaQueue.getJobCounts(), auctionQueue.getJobCounts(), maintenanceQueue.getJobCounts()]);
+    const [wiki, auction, maintenance] = await Promise.all([getWikipediaQueue().getJobCounts(), getAuctionQueue().getJobCounts(), getMaintenanceQueue().getJobCounts()]);
     const failed = await Promise.all([wikipediaQueue.getFailed(0, 25), auctionQueue.getFailed(0, 25), maintenanceQueue.getFailed(0, 25)]);
     return { counts: { wikipedia: wiki, auction, maintenance }, failed: failed.flat().map((job) => ({ id: job.id, queue: job.queueName, name: job.name, failedReason: job.failedReason, timestamp: job.timestamp })) };
   });

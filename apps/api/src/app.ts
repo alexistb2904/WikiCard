@@ -37,7 +37,7 @@ function parseCookie(header: string | undefined): Record<string, string> {
   return Object.fromEntries(entries);
 }
 
-export async function buildApp() {
+export async function buildApp(options: { enableRealtime?: boolean } = {}) {
   const app = Fastify({
     trustProxy: true,
     genReqId: () => randomUUID(),
@@ -80,47 +80,60 @@ export async function buildApp() {
     return reply.code(statusCode).send({ error: statusCode >= 500 ? "INTERNAL_ERROR" : "REQUEST_ERROR", message: statusCode >= 500 ? "Unexpected server error" : errorMessage, requestId: request.id });
   });
 
-  const io = new SocketIOServer(app.server, { cors: { origin: env.WEB_ORIGIN, credentials: true }, transports: ["websocket", "polling"], pingTimeout: 20_000 });
-  const pub = redis.duplicate();
-  const sub = redis.duplicate();
-  await Promise.all([pub.connect(), sub.connect()]);
-  io.adapter(createAdapter(pub, sub));
+  const enableRealtime = options.enableRealtime ?? env.NODE_ENV !== "test";
+  let io: SocketIOServer | undefined;
+  let pub: ReturnType<typeof redis.duplicate> | undefined;
+  let sub: ReturnType<typeof redis.duplicate> | undefined;
 
-  io.use(async (socket, next) => {
-    try {
-      const cookies = parseCookie(socket.request.headers.cookie);
-      const raw = cookies[env.SESSION_COOKIE_NAME];
-      if (!raw) return next(new Error("unauthorized"));
-      const session = await prisma.session.findUnique({ where: { accessTokenHash: hashToken(raw) }, include: { user: { select: { id: true, status: true } } } });
-      if (!session || session.revokedAt || session.expiresAt <= new Date() || session.user.status !== "ACTIVE") return next(new Error("unauthorized"));
-      socket.data.userId = session.userId;
-      next();
-    } catch (error) { next(error as Error); }
-  });
+  if (enableRealtime) {
+    io = new SocketIOServer(app.server, { cors: { origin: env.WEB_ORIGIN, credentials: true }, transports: ["websocket", "polling"], pingTimeout: 20_000 });
+    pub = redis.duplicate();
+    sub = redis.duplicate();
+    await Promise.all([pub.connect(), sub.connect()]);
+    io.adapter(createAdapter(pub, sub));
 
-  io.on("connection", (socket) => {
-    const userId = String(socket.data.userId);
-    void socket.join(`user:${userId}`);
-    socket.on("battle:join", async (battleId: string, ack?: (payload: unknown) => void) => {
-      const battle = await prisma.battle.findUnique({ where: { id: battleId }, select: { challengerId: true, opponentId: true } }).catch(() => null);
-      if (!battle || (battle.challengerId !== userId && battle.opponentId !== userId)) return ack?.({ ok: false });
-      await socket.join(`battle:${battleId}`);
-      ack?.({ ok: true });
-    });
-    socket.on("battle:action", async (payload: { battleId: string; cardInstanceId: string }, ack?: (payload: unknown) => void) => {
+    io.use(async (socket, next) => {
       try {
-        const result = await submitBattleAction({ battleId: payload.battleId, userId, cardInstanceId: payload.cardInstanceId });
-        io.to(`battle:${payload.battleId}`).emit("battle:update", result);
-        ack?.({ ok: true, result });
-      } catch (error) {
-        ack?.({ ok: false, message: error instanceof Error ? error.message : "Battle action failed" });
-      }
+        const cookies = parseCookie(socket.request.headers.cookie);
+        const raw = cookies[env.SESSION_COOKIE_NAME];
+        if (!raw) return next(new Error("unauthorized"));
+        const session = await prisma.session.findUnique({ where: { accessTokenHash: hashToken(raw) }, include: { user: { select: { id: true, status: true } } } });
+        if (!session || session.revokedAt || session.expiresAt <= new Date() || session.user.status !== "ACTIVE") return next(new Error("unauthorized"));
+        socket.data.userId = session.userId;
+        next();
+      } catch (error) { next(error as Error); }
     });
-  });
+
+    io.on("connection", (socket) => {
+      const userId = String(socket.data.userId);
+      void socket.join(`user:${userId}`);
+      socket.on("battle:join", async (battleId: string, ack?: (payload: unknown) => void) => {
+        const battle = await prisma.battle.findUnique({ where: { id: battleId }, select: { challengerId: true, opponentId: true } }).catch(() => null);
+        if (!battle || (battle.challengerId !== userId && battle.opponentId !== userId)) return ack?.({ ok: false });
+        await socket.join(`battle:${battleId}`);
+        ack?.({ ok: true });
+      });
+      socket.on("battle:action", async (payload: { battleId: string; cardInstanceId: string }, ack?: (payload: unknown) => void) => {
+        try {
+          const result = await submitBattleAction({ battleId: payload.battleId, userId, cardInstanceId: payload.cardInstanceId });
+          io?.to(`battle:${payload.battleId}`).emit("battle:update", result);
+          ack?.({ ok: true, result });
+        } catch (error) {
+          ack?.({ ok: false, message: error instanceof Error ? error.message : "Battle action failed" });
+        }
+      });
+    });
+  }
 
   app.addHook("onClose", async () => {
     await closeApiQueues();
-    await Promise.allSettled([io.close(), pub.quit(), sub.quit(), prisma.$disconnect(), redis.quit(), bullConnection.quit()]);
+    const closers: Array<Promise<unknown>> = [prisma.$disconnect(), redis.quit()];
+    if (io) closers.push(io.close());
+    if (pub) closers.push(pub.quit());
+    if (sub) closers.push(sub.quit());
+    if (bullConnection.status === "wait") bullConnection.disconnect();
+    else if (bullConnection.status !== "end") closers.push(bullConnection.quit());
+    await Promise.allSettled(closers);
   });
   return app;
 }

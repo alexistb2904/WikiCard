@@ -1,14 +1,29 @@
 import { Queue } from "bullmq";
 import { bullConnection } from "./redis.js";
 
-export const wikipediaQueue = new Queue("wikipedia", { connection: bullConnection });
-export const auctionQueue = new Queue("auction", { connection: bullConnection });
-export const maintenanceQueue = new Queue("maintenance", { connection: bullConnection });
+let wikipediaQueue: Queue | undefined;
+let auctionQueue: Queue | undefined;
+let maintenanceQueue: Queue | undefined;
+
+export function getWikipediaQueue(): Queue {
+  wikipediaQueue ??= new Queue("wikipedia", { connection: bullConnection });
+  return wikipediaQueue;
+}
+
+export function getAuctionQueue(): Queue {
+  auctionQueue ??= new Queue("auction", { connection: bullConnection });
+  return auctionQueue;
+}
+
+export function getMaintenanceQueue(): Queue {
+  maintenanceQueue ??= new Queue("maintenance", { connection: bullConnection });
+  return maintenanceQueue;
+}
 
 export async function closeApiQueues(): Promise<void> {
-  await Promise.allSettled([
-    wikipediaQueue.close(),
-    auctionQueue.close(),
-    maintenanceQueue.close(),
-  ]);
+  const active = [wikipediaQueue, auctionQueue, maintenanceQueue].filter((queue): queue is Queue => Boolean(queue));
+  wikipediaQueue = undefined;
+  auctionQueue = undefined;
+  maintenanceQueue = undefined;
+  await Promise.allSettled(active.map((queue) => queue.close()));
 }

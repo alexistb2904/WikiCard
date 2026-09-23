@@ -1,7 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { prisma } from "../lib/prisma.js";
-import { auctionQueue } from "../lib/queues.js";
+import { getAuctionQueue } from "../lib/queues.js";
 import { jsonSafe } from "../lib/json.js";
 import { requireUser } from "../services/auth.service.js";
 import { getRuntimeGameConfig } from "../services/config.service.js";
@@ -29,7 +29,7 @@ export async function marketRoutes(app: FastifyInstance) {
     const input = z.object({ cardInstanceId: z.string().uuid(), startingPrice: z.coerce.bigint().positive(), durationMinutes: z.coerce.number().int().min(5).max(10080).default(1440) }).parse(request.body);
     const auction = await createAuction({ sellerId: user.id, ...input });
     const delay = Math.max(0, auction.endsAt.getTime() - Date.now());
-    await auctionQueue.add("settle", { auctionId: auction.id }, { jobId: `settle:${auction.id}:${auction.endsAt.getTime()}`, delay, removeOnComplete: 1000, removeOnFail: 5000 });
+    await getAuctionQueue().add("settle", { auctionId: auction.id }, { jobId: `settle:${auction.id}:${auction.endsAt.getTime()}`, delay, removeOnComplete: 1000, removeOnFail: 5000 });
     return jsonSafe(auction);
   });
 
@@ -42,7 +42,7 @@ export async function marketRoutes(app: FastifyInstance) {
     const config = await getRuntimeGameConfig();
     const bid = await placeBid({ auctionId: id, bidderId: user.id, amount, idempotencyKey, antiSnipeWindowSeconds: config.auctionAntiSnipeWindowSeconds, antiSnipeExtensionSeconds: config.auctionAntiSnipeExtensionSeconds });
     const auction = await prisma.auction.findUniqueOrThrow({ where: { id } });
-    await auctionQueue.add("settle", { auctionId: id }, { jobId: `settle:${id}:${auction.endsAt.getTime()}`, delay: Math.max(0, auction.endsAt.getTime() - Date.now()), removeOnComplete: 1000, removeOnFail: 5000 });
+    await getAuctionQueue().add("settle", { auctionId: id }, { jobId: `settle:${id}:${auction.endsAt.getTime()}`, delay: Math.max(0, auction.endsAt.getTime() - Date.now()), removeOnComplete: 1000, removeOnFail: 5000 });
     return jsonSafe(bid);
   });
 }
