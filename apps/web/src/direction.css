@@ -497,7 +497,8 @@ h1, h2, h3, .brand-lockup b, .atlas-brand-copy b, .home-pack-count strong, .home
   top: 50%;
   width: 152px;
   height: 218px;
-  transform: translateY(-50%) rotate(-5deg);
+  translate: 0 -50%;
+  rotate: -5deg;
   transition: filter .16s ease;
 }
 .draw-pack-button:not(:disabled):hover { filter: brightness(1.04); }
