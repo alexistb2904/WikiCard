@@ -31,7 +31,12 @@ export async function claimWikipediaScan(input: { scanId: string; requestedBy: s
   const claimed = await redis.set(ACTIVE_KEY, input.scanId, "EX", TTL_SECONDS, "NX");
   if (claimed !== "OK") {
     const activeId = await redis.get(ACTIVE_KEY);
-    return { claimed: false, scan: activeId ? await getWikipediaScan(activeId) : null };
+    const activeScan = activeId ? await getWikipediaScan(activeId) : null;
+    if (activeId && !activeScan) {
+      await redis.del(ACTIVE_KEY);
+      return claimWikipediaScan(input);
+    }
+    return { claimed: false, scan: activeScan };
   }
   const now = Date.now();
   const scan: WikipediaScanSnapshot = {
