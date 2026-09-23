@@ -4,6 +4,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { BookOpen, LockKeyhole, Sparkles } from "lucide-react";
 import { api } from "../lib/api";
 import { Button } from "../components/ui";
+import { SiteFooter } from "../components/SiteFooter";
 
 export function LoginPage() {
   const [mode, setMode] = useState<"login" | "register">("login");
@@ -27,5 +28,6 @@ export function LoginPage() {
       <Button disabled={mutation.isPending}>{mutation.isPending ? "Connexion…" : mode === "login" ? "Entrer dans WikiCard" : "Créer ma collection"}</Button>
       <button type="button" className="text-button" onClick={() => { setMode(mode === "login" ? "register" : "login"); setError(""); }}>{mode === "login" ? "Pas encore de compte ? S’inscrire" : "Déjà inscrit ? Se connecter"}</button>
     </form>
+    <SiteFooter/>
   </div>;
 }

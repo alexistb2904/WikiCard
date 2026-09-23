@@ -48,7 +48,7 @@ export async function buildApp(options: { enableRealtime?: boolean } = {}) {
   await app.register(cookie);
   await app.register(cors, { origin: env.WEB_ORIGIN, credentials: true, methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"] });
   await app.register(helmet, { contentSecurityPolicy: { directives: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] } } });
-  await app.register(rateLimit, { max: 240, timeWindow: "1 minute", redis });
+  if (env.NODE_ENV !== "test") await app.register(rateLimit, { max: 240, timeWindow: "1 minute", redis });
 
   app.get("/health", async () => ({ status: "ok", service: "wikicard-api" }));
   app.get("/ready", async (_request, reply) => {

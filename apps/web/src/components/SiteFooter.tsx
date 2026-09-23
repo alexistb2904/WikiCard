@@ -1,0 +1,14 @@
+import { Link } from "@tanstack/react-router";
+
+export function SiteFooter() {
+  return <footer className="site-footer">
+    <div className="site-footer-brand"><span>W</span><div><b>WikiCard</b><small>ENCYCLOPEDIA TCG</small></div></div>
+    <nav aria-label="Informations légales">
+      <Link to="/privacy">Confidentialité</Link>
+      <Link to="/cookies">Cookies & stockage</Link>
+      <Link to="/terms">CGU</Link>
+      <Link to="/legal">Mentions légales</Link>
+    </nav>
+    <small>© {new Date().getFullYear()} WikiCard · Projet indépendant, non affilié à Wikimedia Foundation.</small>
+  </footer>;
+}

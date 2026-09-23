@@ -1,5 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Activity, BookOpen, Coins, Gavel, Gauge, RefreshCw, Search, Settings, ShieldAlert, Swords, Users, Workflow } from "lucide-react";
+import {
+  Activity, BookOpen, Coins, Database, Eye, Gavel, Gauge, Gift, LogOut, PackagePlus,
+  RefreshCw, Search, Settings, ShieldAlert, Swords, Trash2, UserCog, Users, Workflow, X,
+} from "lucide-react";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { api, idempotencyKey } from "../lib/api";
 import { Button, Modal, Panel } from "../components/ui";
@@ -12,8 +15,8 @@ const sections: Array<[Section, string, typeof Gauge]> = [
 ];
 const rarityNames: Record<string, string> = { BASIC: "Basique", COMMON: "Commune", ULTRA_COMMON: "Ultra commune", RARE: "Rare", ULTRA_RARE: "Ultra rare", LEGENDARY: "Légendaire", MYTHIC: "Mythique" };
 const endpoint: Record<Section, string> = { dashboard: "/admin/dashboard", users: "/admin/users", cards: "/admin/cards", wikipedia: "/admin/jobs", guilds: "/admin/guilds", quests: "/admin/quests", rarities: "/admin/settings", settings: "/admin/settings", economy: "/admin/economy", auctions: "/admin/auctions", battles: "/admin/battles", jobs: "/admin/jobs", audit: "/admin/audit-logs" };
-type Field = { name: string; label: string; value?: string; type?: string; options?: string[]; required?: boolean };
-type Action = { title: string; path: string; method: "POST" | "PATCH" | "PUT" | "DELETE"; fields: Field[]; payload(form: FormData): Record<string, unknown> };
+type Field = { name: string; label: string; value?: string; type?: string; options?: string[]; required?: boolean; placeholder?: string };
+type Action = { title: string; path: string; method: "POST" | "PATCH" | "PUT" | "DELETE"; fields: Field[]; payload(form: FormData): Record<string, unknown>; danger?: boolean; description?: string };
 const reason: Field = { name: "reason", label: "Motif (conservé dans le journal)", required: true };
 
 export function AdminPage() {
@@ -22,58 +25,282 @@ export function AdminPage() {
   const [page, setPage] = useState(1);
   const [action, setAction] = useState<Action | null>(null);
   const [selectedGuildId, setSelectedGuildId] = useState<string | null>(null);
+  const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
+  const [selectedCardId, setSelectedCardId] = useState<string | null>(null);
+  const [roleFilter, setRoleFilter] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
+  const [rarityFilter, setRarityFilter] = useState("");
+  const [activeFilter, setActiveFilter] = useState("");
   const [notice, setNotice] = useState("");
   const [formError, setFormError] = useState("");
   const qc = useQueryClient();
-  const params = section === "users" || section === "cards" ? `?page=${page}&limit=30${search ? `&q=${encodeURIComponent(search)}` : ""}` : "";
+
+  const params = section === "users"
+    ? `?page=${page}&limit=30${search ? `&q=${encodeURIComponent(search)}` : ""}${roleFilter ? `&role=${roleFilter}` : ""}${statusFilter ? `&status=${statusFilter}` : ""}`
+    : section === "cards"
+      ? `?page=${page}&limit=30${search ? `&q=${encodeURIComponent(search)}` : ""}${rarityFilter ? `&rarity=${rarityFilter}` : ""}${activeFilter ? `&active=${activeFilter}` : ""}`
+      : "";
+
   const query = useQuery({ queryKey: ["admin", section, params], queryFn: () => api<any>(endpoint[section] + params) });
+  const userDetail = useQuery({ queryKey: ["admin", "user-detail", selectedUserId], queryFn: () => api<any>(`/admin/users/${selectedUserId}`), enabled: Boolean(selectedUserId) });
+  const cardDetail = useQuery({ queryKey: ["admin", "card-detail", selectedCardId], queryFn: () => api<any>(`/admin/cards/${selectedCardId}`), enabled: Boolean(selectedCardId) });
   const members = useQuery({ queryKey: ["admin", "guild-members", selectedGuildId], queryFn: () => api<Array<{ id: string; role: string; user: { username: string; level: number; status: string } }>>(`/admin/guilds/${selectedGuildId}/members`), enabled: section === "guilds" && Boolean(selectedGuildId) });
+
   const mutation = useMutation({
     mutationFn: ({ path, method, payload }: { path: string; method: string; payload: unknown }) => api(path, { method, body: JSON.stringify(payload) }),
-    onSuccess: async () => { setAction(null); setNotice("Modification enregistrée."); await qc.invalidateQueries({ queryKey: ["admin"] }); },
+    onSuccess: async () => {
+      setAction(null);
+      setNotice("Modification enregistrée et journalisée.");
+      await qc.invalidateQueries({ queryKey: ["admin"] });
+    },
   });
+
   const open = (next: Action) => { mutation.reset(); setNotice(""); setFormError(""); setAction(next); };
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!action) return;
-    try { mutation.mutate({ path: action.path, method: action.method, payload: action.payload(new FormData(event.currentTarget)) }); }
-    catch { setFormError("Valeur JSON invalide."); }
+    try {
+      mutation.mutate({ path: action.path, method: action.method, payload: action.payload(new FormData(event.currentTarget)) });
+    } catch (error) {
+      setFormError(error instanceof Error ? error.message : "Valeur invalide.");
+    }
   }
+
   const data = query.data;
   const rows: any[] = Array.isArray(data) ? data : data?.items ?? [];
   const label = sections.find(([key]) => key === section)?.[1];
-  return <div className="page admin-page">
-    <header className="page-header"><div><span className="eyebrow">CONSOLE DE PILOTAGE</span><h1>Administration</h1><p>Catalogue, joueurs et économie. Chaque modification est tracée.</p></div><button className="admin-refresh" onClick={() => query.refetch()} aria-label="Actualiser"><RefreshCw size={18}/></button></header>
-    <div className="admin-layout"><nav className="admin-nav" aria-label="Sections d’administration">{sections.map(([key, title, Icon]) => <button key={key} className={section === key ? "active" : ""} onClick={() => { setSection(key); setPage(1); setSearch(""); setNotice(""); }}><Icon size={17}/>{title}</button>)}</nav>
+
+  const editUser = (u: any) => open({
+    title: `Compte · @${u.username}`, path: `/admin/users/${u.id}`, method: "PATCH",
+    description: "Modifie les données principales du compte. L’action apparaît dans le journal administrateur.",
+    fields: [
+      { name: "username", label: "Pseudo", value: u.username, required: true },
+      { name: "email", label: "E-mail", value: u.email, type: "email", required: true },
+      { name: "avatarUrl", label: "URL avatar", value: u.avatarUrl ?? "" },
+      { name: "role", label: "Rôle", value: u.role, options: ["USER", "VIP", "ADMIN"] },
+      { name: "status", label: "Statut", value: u.status, options: ["ACTIVE", "SUSPENDED", "BANNED"] },
+      reason,
+    ],
+    payload: (form) => ({ username: form.get("username"), email: form.get("email"), avatarUrl: form.get("avatarUrl") || null, role: form.get("role"), status: form.get("status"), reason: form.get("reason") }),
+  });
+
+  const creditsUser = (u: any) => open({
+    title: `Crédits · @${u.username}`, path: `/admin/users/${u.id}/credits`, method: "POST",
+    fields: [{ name: "amount", label: "Montant signé (+ ou −)", type: "number", required: true }, reason],
+    payload: (form) => ({ amount: String(form.get("amount")), reason: form.get("reason"), idempotencyKey: idempotencyKey() }),
+  });
+
+  return <div className="page admin-page admin-control-center">
+    <header className="page-header admin-hero">
+      <div><span className="eyebrow">CONTROL CENTER / AUDIT ENABLED</span><h1>Administration</h1><p>Joueurs, inventaires, catalogue, économie et opérations sensibles dans une seule console.</p></div>
+      <button className="admin-refresh" onClick={() => query.refetch()} aria-label="Actualiser"><RefreshCw size={18}/></button>
+    </header>
+
+    <div className="admin-layout">
+      <nav className="admin-nav" aria-label="Sections d’administration">
+        <div className="admin-nav-title"><span>W</span><div><b>CONTROL</b><small>WIKICARD OPS</small></div></div>
+        {sections.map(([key, title, Icon]) => <button key={key} className={section === key ? "active" : ""} onClick={() => {
+          setSection(key); setPage(1); setSearch(""); setNotice(""); setSelectedUserId(null); setSelectedCardId(null);
+        }}><Icon size={17}/>{title}</button>)}
+      </nav>
+
       <div className="admin-content">
-        <div className="admin-section-head"><div><span className="eyebrow">WIKICARD / ADMIN</span><h2>{label}</h2></div>{(section === "users" || section === "cards") && <label className="admin-search"><Search size={16}/><input aria-label="Rechercher" placeholder={section === "users" ? "Pseudo ou e-mail" : "Titre de carte"} value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }}/></label>}</div>
+        <div className="admin-section-head">
+          <div><span className="eyebrow">WIKICARD / ADMIN</span><h2>{label}</h2></div>
+          {(section === "users" || section === "cards") && <label className="admin-search"><Search size={16}/><input aria-label="Rechercher" placeholder={section === "users" ? "Pseudo ou e-mail" : "Titre de carte"} value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }}/></label>}
+        </div>
+
+        {section === "users" && <div className="admin-filter-rail">
+          <label>Rôle<select value={roleFilter} onChange={(event) => { setRoleFilter(event.target.value); setPage(1); }}><option value="">Tous</option><option>USER</option><option>VIP</option><option>ADMIN</option></select></label>
+          <label>Statut<select value={statusFilter} onChange={(event) => { setStatusFilter(event.target.value); setPage(1); }}><option value="">Tous</option><option>ACTIVE</option><option>SUSPENDED</option><option>BANNED</option><option>DELETED</option></select></label>
+        </div>}
+        {section === "cards" && <div className="admin-filter-rail">
+          <label>Rareté<select value={rarityFilter} onChange={(event) => { setRarityFilter(event.target.value); setPage(1); }}><option value="">Toutes</option>{Object.keys(rarityNames).map((rarity) => <option key={rarity} value={rarity}>{rarityNames[rarity]}</option>)}</select></label>
+          <label>Catalogue<select value={activeFilter} onChange={(event) => { setActiveFilter(event.target.value); setPage(1); }}><option value="">Tout</option><option value="true">Actives</option><option value="false">Masquées</option></select></label>
+        </div>}
+
         {notice && <p className="admin-notice" role="status">{notice}</p>}
         {query.isPending && <Panel>Chargement…</Panel>}
         {query.isError && <Panel><p className="form-error" role="alert">{query.error.message}</p><Button onClick={() => query.refetch()}>Réessayer</Button></Panel>}
+
         {!query.isPending && !query.isError && <>
-          {section === "dashboard" && <Kpis values={[["Joueurs", data.users], ["Actifs 24 h", data.activeUsers], ["Packs 24 h", data.packsOpened24h], ["Cartes distribuées", data.cardInstances], ["Guildes", data.guilds], ["Crédits en circulation", data.creditsInCirculation], ["Combats 24 h", data.battles24h], ["Transactions 24 h", data.transactions24h]]}/>}
-          {section === "users" && <><div className="admin-list">{rows.map((u) => <Panel className="admin-item" key={u.id}><div className="admin-item-main"><b>@{u.username}</b><small>{u.email} · niveau {u.level} · {u._count?.cards ?? 0} cartes</small></div><span className="admin-tag">{u.role}</span><span className="admin-tag">{u.status}</span><strong>{u.wallet?.balance ?? 0} C</strong><div className="admin-item-actions"><button onClick={() => open({ title: `Modifier @${u.username}`, path: `/admin/users/${u.id}`, method: "PATCH", fields: [{ name: "role", label: "Rôle", value: u.role, options: ["USER", "VIP", "ADMIN"] }, { name: "status", label: "Statut", value: u.status, options: ["ACTIVE", "SUSPENDED", "BANNED"] }, reason], payload: (f) => ({ role: f.get("role"), status: f.get("status"), reason: f.get("reason") }) })}>Modifier</button><button onClick={() => open({ title: `Crédits · @${u.username}`, path: `/admin/users/${u.id}/credits`, method: "POST", fields: [{ name: "amount", label: "Montant signé (+ ou −)", type: "number", required: true }, reason], payload: (f) => ({ amount: String(f.get("amount")), reason: f.get("reason"), idempotencyKey: idempotencyKey() }) })}>Crédits</button></div></Panel>)}</div><Pagination page={page} total={data.total} onChange={setPage}/></>}
-          {section === "cards" && <><div className="admin-list">{rows.map((c) => <Panel className="admin-item" key={c.id}><div className="admin-item-main"><b>{c.article.title}</b><small>{rarityNames[c.rarity]} · {c._count?.instances ?? 0} exemplaires · ATK {c.attack} / DEF {c.defense}</small></div><span className="admin-tag">{c.active ? "Active" : "Masquée"}</span><div className="admin-item-actions"><button onClick={() => open({ title: `Modifier ${c.article.title}`, path: `/admin/cards/${c.id}`, method: "PATCH", fields: [{ name: "rarityOverride", label: "Rareté", value: c.rarityOverride ?? c.rarity, options: Object.keys(rarityNames) }, { name: "attackOverride", label: "Attaque", type: "number", value: String(c.attackOverride ?? c.attack) }, { name: "defenseOverride", label: "Défense", type: "number", value: String(c.defenseOverride ?? c.defense) }, { name: "imageOverrideUrl", label: "URL de l’image", value: c.imageOverrideUrl ?? "" }, { name: "active", label: "Visibilité", value: String(c.active), options: ["true", "false"] }, reason], payload: (f) => ({ rarityOverride: f.get("rarityOverride"), attackOverride: Number(f.get("attackOverride")), defenseOverride: Number(f.get("defenseOverride")), imageOverrideUrl: f.get("imageOverrideUrl") || null, active: f.get("active") === "true", reason: f.get("reason") }) })}>Modifier</button><button onClick={() => open({ title: `Recalculer ${c.article.title}`, path: `/admin/cards/${c.id}/recalculate`, method: "POST", fields: [], payload: () => ({}) })}>Recalculer</button></div></Panel>)}</div><Pagination page={page} total={rows.length === 30 ? (page + 1) * 30 : (page - 1) * 30 + rows.length} onChange={setPage}/></>}
-          {section === "wikipedia" && <><Panel className="admin-feature"><BookOpen/><div><h3>Alimenter le catalogue</h3><p>Importer les titres de Wikipédia et enrichir les cartes dans la file de traitement.</p></div><Button onClick={() => open({ title: "Synchroniser le catalogue", path: "/admin/wikipedia/catalog-sync", method: "POST", fields: [], payload: () => ({}) })}>Lancer le scan</Button></Panel><WikipediaSearch onHydrate={(title) => open({ title: `Créer « ${title} »`, path: "/admin/wikipedia/hydrate", method: "POST", fields: [], payload: () => ({ title }) })}/><Jobs data={data} onRetry={(job) => open({ title: `Relancer ${job.name}`, path: `/admin/jobs/${job.queue}/${encodeURIComponent(job.id)}/retry`, method: "POST", fields: [reason], payload: (f) => ({ reason: f.get("reason") }) })}/></>}
+          {section === "dashboard" && <Dashboard data={data}/>}
+          {section === "users" && <div className={`admin-master-detail ${selectedUserId ? "has-detail" : ""}`}>
+            <div>
+              <div className="admin-list">{rows.map((u) => <Panel className={`admin-item admin-user-row ${selectedUserId === u.id ? "selected" : ""}`} key={u.id}>
+                <button className="admin-row-open" onClick={() => setSelectedUserId(u.id)} aria-label={`Ouvrir @${u.username}`}><span className="admin-avatar">{u.username.slice(0, 1).toUpperCase()}</span><div className="admin-item-main"><b>@{u.username}</b><small>{u.email} · niv. {u.level} · {u._count?.cards ?? 0} cartes · {u._count?.decks ?? 0} decks</small></div></button>
+                <span className={`admin-tag status-${String(u.status).toLowerCase()}`}>{u.status}</span><span className="admin-tag">{u.role}</span><strong>{u.wallet?.balance ?? 0} C</strong>
+                <div className="admin-item-actions"><button onClick={() => setSelectedUserId(u.id)}><Eye size={14}/> Ouvrir</button>{u.status !== "DELETED" && <><button onClick={() => editUser(u)}><UserCog size={14}/> Compte</button><button onClick={() => creditsUser(u)}><Coins size={14}/> Crédits</button></>}</div>
+              </Panel>)}</div>
+              <Pagination page={page} total={data.total} onChange={setPage}/>
+            </div>
+            {selectedUserId && <UserInspector data={userDetail.data} loading={userDetail.isPending} error={userDetail.error} onClose={() => setSelectedUserId(null)} open={open} onSelectCard={(id) => { setSelectedCardId(id); setSection("cards"); }}/>}
+          </div>}
+
+          {section === "cards" && <div className={`admin-master-detail ${selectedCardId ? "has-detail" : ""}`}>
+            <div>
+              <div className="admin-list admin-card-list">{rows.map((c) => <Panel className={`admin-item admin-card-row ${selectedCardId === c.id ? "selected" : ""}`} key={c.id}>
+                <button className="admin-row-open" onClick={() => setSelectedCardId(c.id)}><span className="admin-mini-art">{(c.imageOverrideUrl || c.article.imageUrl) ? <img src={c.imageOverrideUrl || c.article.imageUrl} alt=""/> : c.article.title.slice(0, 1)}</span><div className="admin-item-main"><b>{c.article.title}</b><small>{rarityNames[c.rarity]} · {c._count?.instances ?? 0} exemplaires · {c._count?.packCards ?? 0} drops</small></div></button>
+                <span className="admin-tag">PWR {c.power}</span><span className={`admin-tag ${c.active ? "status-active" : "status-banned"}`}>{c.active ? "ACTIVE" : "MASQUÉE"}</span>
+                <div className="admin-item-actions"><button onClick={() => setSelectedCardId(c.id)}><Eye size={14}/> Ouvrir</button><button onClick={() => open(cardEditAction(c))}><Settings size={14}/> Modifier</button></div>
+              </Panel>)}</div>
+              <Pagination page={page} total={data.total} onChange={setPage}/>
+            </div>
+            {selectedCardId && <CardInspector data={cardDetail.data} loading={cardDetail.isPending} error={cardDetail.error} onClose={() => setSelectedCardId(null)} open={open} onSelectUser={(id) => { setSelectedUserId(id); setSection("users"); }}/>}
+          </div>}
+
+          {section === "wikipedia" && <><Panel className="admin-feature"><BookOpen/><div><h3>Alimenter le catalogue</h3><p>Scanner Wikipédia FR, filtrer les pages invalides puis enrichir les cartes.</p></div><Button onClick={() => open({ title: "Synchroniser le catalogue", path: "/admin/wikipedia/catalog-sync", method: "POST", fields: [], payload: () => ({}) })}>Lancer le scan</Button></Panel><WikipediaSearch onHydrate={(title) => open({ title: `Créer « ${title} »`, path: "/admin/wikipedia/hydrate", method: "POST", fields: [], payload: () => ({ title }) })}/><Jobs data={data} onRetry={(job) => open({ title: `Relancer ${job.name}`, path: `/admin/jobs/${job.queue}/${encodeURIComponent(job.id)}/retry`, method: "POST", fields: [reason], payload: (form) => ({ reason: form.get("reason") }) })}/></>}
+
           {section === "guilds" && <>
-            <SimpleRows rows={rows} render={(g) => <><div className="admin-item-main"><b>[{g.tag}] {g.name}</b><small>Chef : @{g.owner.username} · {g._count?.members ?? 0} membres</small></div><span className="admin-tag">{g.active ? "Active" : "Désactivée"}</span><button onClick={() => setSelectedGuildId(g.id)}>Membres</button><button onClick={() => open({ title: `Gérer ${g.name}`, path: `/admin/guilds/${g.id}`, method: "PATCH", fields: [{ name: "name", label: "Nom", value: g.name, required: true }, { name: "description", label: "Description", value: g.description ?? "" }, { name: "active", label: "Statut", value: String(g.active), options: ["true", "false"] }, reason], payload: (f) => ({ name: f.get("name"), description: f.get("description"), active: f.get("active") === "true", reason: f.get("reason") }) })}>Gérer</button></>}/>
-            {selectedGuildId && <Panel className="admin-members"><h3>Membres de {rows.find((g) => g.id === selectedGuildId)?.name}</h3>{members.isPending && <p>Chargement…</p>}{members.isError && <p className="form-error">{members.error.message}</p>}{members.data?.map((member) => <div className="admin-member" key={member.id}><div><b>@{member.user.username}</b><small>Niveau {member.user.level} · {member.role}</small></div>{member.role !== "OWNER" && <><button onClick={() => open({ title: `Rôle de @${member.user.username}`, path: `/admin/guilds/${selectedGuildId}/members/${member.id}`, method: "PATCH", fields: [{ name: "role", label: "Rôle", value: member.role, options: ["MEMBER", "OFFICER"] }, reason], payload: (f) => ({ role: f.get("role"), reason: f.get("reason") }) })}>Rôle</button><button onClick={() => open({ title: `Nommer @${member.user.username} chef`, path: `/admin/guilds/${selectedGuildId}/transfer`, method: "POST", fields: [reason], payload: (f) => ({ memberId: member.id, reason: f.get("reason") }) })}>Nommer chef</button><button onClick={() => open({ title: `Retirer @${member.user.username}`, path: `/admin/guilds/${selectedGuildId}/members/${member.id}`, method: "DELETE", fields: [reason], payload: (f) => ({ reason: f.get("reason") }) })}>Retirer</button></>}</div>)}</Panel>}
+            <SimpleRows rows={rows} render={(g) => <><div className="admin-item-main"><b>[{g.tag}] {g.name}</b><small>Chef : @{g.owner.username} · {g._count?.members ?? 0} membres</small></div><span className="admin-tag">{g.active ? "Active" : "Désactivée"}</span><button onClick={() => setSelectedGuildId(g.id)}>Membres</button><button onClick={() => open({ title: `Gérer ${g.name}`, path: `/admin/guilds/${g.id}`, method: "PATCH", fields: [{ name: "name", label: "Nom", value: g.name, required: true }, { name: "description", label: "Description", value: g.description ?? "" }, { name: "active", label: "Statut", value: String(g.active), options: ["true", "false"] }, reason], payload: (form) => ({ name: form.get("name"), description: form.get("description"), active: form.get("active") === "true", reason: form.get("reason") }) })}>Gérer</button></>}/>
+            {selectedGuildId && <Panel className="admin-members"><h3>Membres de {rows.find((g) => g.id === selectedGuildId)?.name}</h3>{members.isPending && <p>Chargement…</p>}{members.isError && <p className="form-error">{members.error.message}</p>}{members.data?.map((member) => <div className="admin-member" key={member.id}><div><b>@{member.user.username}</b><small>Niveau {member.user.level} · {member.role}</small></div>{member.role !== "OWNER" && <><button onClick={() => open({ title: `Rôle de @${member.user.username}`, path: `/admin/guilds/${selectedGuildId}/members/${member.id}`, method: "PATCH", fields: [{ name: "role", label: "Rôle", value: member.role, options: ["MEMBER", "OFFICER"] }, reason], payload: (form) => ({ role: form.get("role"), reason: form.get("reason") }) })}>Rôle</button><button onClick={() => open({ title: `Nommer @${member.user.username} chef`, path: `/admin/guilds/${selectedGuildId}/transfer`, method: "POST", fields: [reason], payload: (form) => ({ memberId: member.id, reason: form.get("reason") }) })}>Nommer chef</button><button onClick={() => open({ title: `Retirer @${member.user.username}`, path: `/admin/guilds/${selectedGuildId}/members/${member.id}`, method: "DELETE", fields: [reason], payload: (form) => ({ reason: form.get("reason") }) })}>Retirer</button></>}</div>)}</Panel>}
           </>}
-          {section === "quests" && <SimpleRows rows={rows} render={(q) => <><div className="admin-item-main"><b>{q.title}</b><small>{q.cadence} · objectif {q.target} · {q._count?.progress ?? 0} progressions</small></div><span className="admin-tag">{q.active ? "Active" : "Suspendue"}</span><button onClick={() => open({ title: `Modifier ${q.title}`, path: `/admin/quests/${q.id}`, method: "PATCH", fields: [{ name: "title", label: "Titre", value: q.title, required: true }, { name: "description", label: "Description", value: q.description, required: true }, { name: "target", label: "Objectif", type: "number", value: String(q.target), required: true }, { name: "creditReward", label: "Crédits", type: "number", value: String(q.creditReward), required: true }, { name: "xpReward", label: "XP", type: "number", value: String(q.xpReward), required: true }, { name: "packReward", label: "Packs", type: "number", value: String(q.packReward), required: true }, { name: "active", label: "Statut", value: String(q.active), options: ["true", "false"] }, reason], payload: (f) => ({ title: f.get("title"), description: f.get("description"), target: Number(f.get("target")), creditReward: String(f.get("creditReward")), xpReward: Number(f.get("xpReward")), packReward: Number(f.get("packReward")), active: f.get("active") === "true", reason: f.get("reason") }) })}>Modifier</button></>}/>}
-          {section === "rarities" && <Panel><h3>Probabilités de tirage</h3><p className="muted">La somme doit être égale à 100 %. Si une rareté n’a plus de carte active disponible, le tirage utilise la rareté disponible la plus proche. Les doublons d’un même pack sont évités tant que le catalogue compte assez de cartes distinctes.</p><form className="admin-rate-form" onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget); mutation.mutate({ path: "/admin/rarities", method: "PUT", payload: { rates: Object.fromEntries(data.rarities.map((r: any) => [r.rarity, Number(f.get(r.rarity))])), reason: f.get("reason") } }); }}><div className="admin-rate-grid">{data.rarities?.map((r: any) => <label key={r.rarity}>{rarityNames[r.rarity]}<input name={r.rarity} type="number" min="0" max="100" step="0.01" defaultValue={r.dropRate} required/><span>% · {data.catalogAvailability?.[r.rarity] ?? 0} carte{(data.catalogAvailability?.[r.rarity] ?? 0) > 1 ? "s" : ""} active{(data.catalogAvailability?.[r.rarity] ?? 0) > 1 ? "s" : ""}</span></label>)}</div><label className="admin-field">Motif<input name="reason" minLength={5} required/></label>{mutation.isError && <p className="form-error">{mutation.error.message}</p>}<Button disabled={mutation.isPending}>Enregistrer</Button></form></Panel>}
-          {section === "settings" && <SimpleRows rows={data.game ?? []} render={(item) => <><div className="admin-item-main"><b>{item.key}</b><small>{JSON.stringify(item.value)} · version {item.version}</small></div><button onClick={() => open({ title: `Modifier ${item.key}`, path: `/admin/settings/${encodeURIComponent(item.key)}`, method: "PUT", fields: [{ name: "value", label: "Valeur JSON", value: JSON.stringify(item.value), required: true }, reason], payload: (f) => ({ value: JSON.parse(String(f.get("value"))), reason: f.get("reason") }) })}>Modifier</button></>}/>}
+
+          {section === "quests" && <SimpleRows rows={rows} render={(q) => <><div className="admin-item-main"><b>{q.title}</b><small>{q.cadence} · objectif {q.target} · {q._count?.progress ?? 0} progressions</small></div><span className="admin-tag">{q.active ? "Active" : "Suspendue"}</span><button onClick={() => open({ title: `Modifier ${q.title}`, path: `/admin/quests/${q.id}`, method: "PATCH", fields: [{ name: "title", label: "Titre", value: q.title, required: true }, { name: "description", label: "Description", value: q.description, required: true }, { name: "target", label: "Objectif", type: "number", value: String(q.target), required: true }, { name: "creditReward", label: "Crédits", type: "number", value: String(q.creditReward), required: true }, { name: "xpReward", label: "XP", type: "number", value: String(q.xpReward), required: true }, { name: "packReward", label: "Packs", type: "number", value: String(q.packReward), required: true }, { name: "active", label: "Statut", value: String(q.active), options: ["true", "false"] }, reason], payload: (form) => ({ title: form.get("title"), description: form.get("description"), target: Number(form.get("target")), creditReward: String(form.get("creditReward")), xpReward: Number(form.get("xpReward")), packReward: Number(form.get("packReward")), active: form.get("active") === "true", reason: form.get("reason") }) })}>Modifier</button></>}/>}
+          {section === "rarities" && <Panel><h3>Probabilités de tirage</h3><p className="muted">La somme doit être égale à 100 %. La sélection retombe sur la rareté disponible la plus proche lorsqu’un pool est vide.</p><form className="admin-rate-form" onSubmit={(event) => { event.preventDefault(); const form = new FormData(event.currentTarget); mutation.mutate({ path: "/admin/rarities", method: "PUT", payload: { rates: Object.fromEntries(data.rarities.map((row: any) => [row.rarity, Number(form.get(row.rarity))])), reason: form.get("reason") } }); }}><div className="admin-rate-grid">{data.rarities?.map((row: any) => <label key={row.rarity}>{rarityNames[row.rarity]}<input name={row.rarity} type="number" min="0" max="100" step="0.01" defaultValue={row.dropRate} required/><span>% · {data.catalogAvailability?.[row.rarity] ?? 0} cartes actives</span></label>)}</div><label className="admin-field">Motif<input name="reason" minLength={5} required/></label>{mutation.isError && <p className="form-error">{mutation.error.message}</p>}<Button disabled={mutation.isPending}>Enregistrer</Button></form></Panel>}
+          {section === "settings" && <SimpleRows rows={data.game ?? []} render={(item) => <><div className="admin-item-main"><b>{item.key}</b><small>{JSON.stringify(item.value)} · version {item.version}</small></div><button onClick={() => open({ title: `Modifier ${item.key}`, path: `/admin/settings/${encodeURIComponent(item.key)}`, method: "PUT", fields: [{ name: "value", label: "Valeur JSON", value: JSON.stringify(item.value), required: true }, reason], payload: (form) => ({ value: JSON.parse(String(form.get("value"))), reason: form.get("reason") }) })}>Modifier</button></>}/>}
           {section === "economy" && <Kpis values={[["Masse monétaire", data.mass?._sum?.balance], ["Créés 24 h", data.created24h], ["Dépensés 24 h", data.spentOrHeld24h], ["Ventes 24 h", data.sales24h?._count?.id]]}/>}
-          {section === "jobs" && <Jobs data={data} onRetry={(job) => open({ title: `Relancer ${job.name}`, path: `/admin/jobs/${job.queue}/${encodeURIComponent(job.id)}/retry`, method: "POST", fields: [reason], payload: (f) => ({ reason: f.get("reason") }) })}/>}
-          {section === "auctions" && <SimpleRows rows={rows} render={(r) => <><div className="admin-item-main"><b>{r.cardInstance?.definition?.article?.title ?? "Carte"}</b><small>@{r.seller?.username} · {r.status} · {r.currentPrice} C</small></div>{r.status === "ACTIVE" && <button onClick={() => open({ title: "Annuler cette enchère", path: `/admin/auctions/${r.id}/cancel`, method: "POST", fields: [reason], payload: (f) => ({ reason: f.get("reason") }) })}>Annuler</button>}</>}/>}
-          {section === "battles" && <SimpleRows rows={rows} render={(r) => <div className="admin-item-main"><b>@{r.challenger?.username} contre @{r.opponent?.username}</b><small>{r.status} · {new Date(r.createdAt).toLocaleString("fr-FR")}</small></div>}/>}
-          {section === "audit" && <SimpleRows rows={rows} render={(r) => <div className="admin-item-main"><b>{r.action} · @{r.actor?.username}</b><small>{r.reason} · {new Date(r.createdAt).toLocaleString("fr-FR")}</small></div>}/>}
+          {section === "jobs" && <Jobs data={data} onRetry={(job) => open({ title: `Relancer ${job.name}`, path: `/admin/jobs/${job.queue}/${encodeURIComponent(job.id)}/retry`, method: "POST", fields: [reason], payload: (form) => ({ reason: form.get("reason") }) })}/>}
+          {section === "auctions" && <SimpleRows rows={rows} render={(row) => <><div className="admin-item-main"><b>{row.cardInstance?.definition?.article?.title ?? "Carte"}</b><small>@{row.seller?.username} · {row.status} · {row.currentPrice} C</small></div>{row.status === "ACTIVE" && <button onClick={() => open({ title: "Annuler cette enchère", path: `/admin/auctions/${row.id}/cancel`, method: "POST", fields: [reason], payload: (form) => ({ reason: form.get("reason") }) })}>Annuler</button>}</>}/>}
+          {section === "battles" && <SimpleRows rows={rows} render={(row) => <div className="admin-item-main"><b>@{row.challenger?.username} contre @{row.opponent?.username}</b><small>{row.status} · {dateTime(row.createdAt)}</small></div>}/>}
+          {section === "audit" && <SimpleRows rows={rows} render={(row) => <div className="admin-item-main"><b>{row.action} · @{row.actor?.username ?? "système"}</b><small>{row.reason ?? "Sans motif"} · {dateTime(row.createdAt)}</small></div>}/>}
         </>}
-      </div></div>
-    <Modal open={Boolean(action)} onClose={() => setAction(null)} {...(action ? { title: action.title } : {})}>{action && <form className="stack-form admin-action-form" onSubmit={submit}>{action.fields.map((field) => <label key={field.name}>{field.label}{field.options ? <select name={field.name} defaultValue={field.value}>{field.options.map((option) => <option key={option} value={option}>{option === "true" ? "Actif" : option === "false" ? "Désactivé" : rarityNames[option] ?? option}</option>)}</select> : <input name={field.name} type={field.type ?? "text"} defaultValue={field.value} required={field.required} minLength={field.name === "reason" ? 5 : undefined}/>}</label>)}{!action.fields.length && <p>Cette action sera placée dans la file de traitement.</p>}{formError && <p className="form-error" role="alert">{formError}</p>}{mutation.isError && <p className="form-error" role="alert">{mutation.error.message}</p>}<Button type="submit" disabled={mutation.isPending}>{mutation.isPending ? "Enregistrement…" : "Confirmer"}</Button></form>}</Modal>
+      </div>
+    </div>
+
+    <Modal open={Boolean(action)} onClose={() => setAction(null)} {...(action ? { title: action.title } : {})}>
+      {action && <form className={`stack-form admin-action-form ${action.danger ? "is-danger" : ""}`} onSubmit={submit}>
+        {action.description && <p className="muted">{action.description}</p>}
+        {action.fields.map((field) => <label key={field.name}>{field.label}{field.options ? <select name={field.name} defaultValue={field.value}>{field.options.map((option) => <option key={option} value={option}>{option === "true" ? "Actif" : option === "false" ? "Désactivé" : rarityNames[option] ?? option}</option>)}</select> : <input name={field.name} type={field.type ?? "text"} defaultValue={field.value} required={field.required} placeholder={field.placeholder} minLength={field.name === "reason" ? 5 : undefined}/>}</label>)}
+        {!action.fields.length && <p>Cette action sera exécutée immédiatement et journalisée.</p>}
+        {formError && <p className="form-error" role="alert">{formError}</p>}
+        {mutation.isError && <p className="form-error" role="alert">{mutation.error.message}</p>}
+        <Button type="submit" disabled={mutation.isPending}>{mutation.isPending ? "Enregistrement…" : action.danger ? "Confirmer l’action sensible" : "Confirmer"}</Button>
+      </form>}
+    </Modal>
   </div>;
 }
+
+function Dashboard({ data }: { data: any }) {
+  return <>
+    <Kpis values={[["Joueurs", data.users], ["Actifs 24 h", data.activeUsers], ["Nouveaux 24 h", data.newUsers], ["Packs 24 h", data.packsOpened24h], ["Cartes distribuées", data.cardInstances], ["Crédits en circulation", data.creditsInCirculation], ["Combats 24 h", data.battles24h], ["Transactions 24 h", data.transactions24h]]}/>
+    <div className="admin-dashboard-grid">
+      <Panel><Database size={20}/><h3>Catalogue</h3><p>{data.cardInstances ?? 0} exemplaires distribués. Les opérations de carte sont disponibles dans la section Catalogue.</p></Panel>
+      <Panel><Users size={20}/><h3>Support joueurs</h3><p>Ouvrez une fiche joueur pour consulter son inventaire, ses sessions, ses transactions et son activité.</p></Panel>
+      <Panel><ShieldAlert size={20}/><h3>Audit</h3><p>Toute opération sensible du back-office conserve l’acteur, la cible, le motif et les valeurs avant/après.</p></Panel>
+    </div>
+  </>;
+}
+
+function UserInspector({ data, loading, error, onClose, open, onSelectCard }: { data: any; loading: boolean; error: Error | null; onClose(): void; open(action: Action): void; onSelectCard(id: string): void }) {
+  const [tab, setTab] = useState<"overview" | "inventory" | "economy" | "activity">("overview");
+  if (loading) return <aside className="admin-inspector"><Panel>Chargement de la fiche…</Panel></aside>;
+  if (error || !data) return <aside className="admin-inspector"><Panel><p className="form-error">{error?.message ?? "Fiche introuvable"}</p><button onClick={onClose}>Fermer</button></Panel></aside>;
+  const u = data.user;
+  const edit = () => open({
+    title: `Compte · @${u.username}`, path: `/admin/users/${u.id}`, method: "PATCH",
+    fields: [
+      { name: "username", label: "Pseudo", value: u.username, required: true }, { name: "email", label: "E-mail", value: u.email, type: "email", required: true },
+      { name: "avatarUrl", label: "URL avatar", value: u.avatarUrl ?? "" }, { name: "role", label: "Rôle", value: u.role, options: ["USER", "VIP", "ADMIN"] },
+      { name: "status", label: "Statut", value: u.status, options: ["ACTIVE", "SUSPENDED", "BANNED"] }, reason,
+    ],
+    payload: (form) => ({ username: form.get("username"), email: form.get("email"), avatarUrl: form.get("avatarUrl") || null, role: form.get("role"), status: form.get("status"), reason: form.get("reason") }),
+  });
+  const progression = () => open({
+    title: `Progression · @${u.username}`, path: `/admin/users/${u.id}/progression`, method: "PATCH",
+    fields: [
+      { name: "xp", label: "XP", type: "number", value: String(u.xp), required: true }, { name: "level", label: "Niveau", type: "number", value: String(u.level), required: true },
+      { name: "packCount", label: "Packs disponibles", type: "number", value: String(u.packCount), required: true }, { name: "pityCounter", label: "Compteur pity", type: "number", value: String(u.pityCounter), required: true },
+      { name: "wins", label: "Victoires", type: "number", value: String(u.wins), required: true }, { name: "losses", label: "Défaites", type: "number", value: String(u.losses), required: true }, reason,
+    ],
+    payload: (form) => ({ xp: Number(form.get("xp")), level: Number(form.get("level")), packCount: Number(form.get("packCount")), pityCounter: Number(form.get("pityCounter")), wins: Number(form.get("wins")), losses: Number(form.get("losses")), reason: form.get("reason") }),
+  });
+
+  return <aside className="admin-inspector">
+    <div className="admin-inspector-head"><div className="admin-profile"><span>{u.username.slice(0, 1).toUpperCase()}</span><div><small>PLAYER / {u.id.slice(0, 8)}</small><h3>@{u.username}</h3><p>{u.email}</p></div></div><button onClick={onClose} aria-label="Fermer"><X size={18}/></button></div>
+    <div className="admin-detail-tags"><span className="admin-tag">{u.role}</span><span className={`admin-tag status-${String(u.status).toLowerCase()}`}>{u.status}</span><span className="admin-tag">Créé {dateShort(u.createdAt)}</span></div>
+    <div className="admin-inspector-kpis"><div><small>Solde</small><strong>{u.wallet?.balance ?? 0} C</strong></div><div><small>Cartes</small><strong>{u._count?.cards ?? 0}</strong></div><div><small>Decks</small><strong>{u._count?.decks ?? 0}</strong></div><div><small>Packs</small><strong>{u.packCount}</strong></div></div>
+    <div className="admin-detail-tabs">{(["overview","inventory","economy","activity"] as const).map((value) => <button className={tab === value ? "active" : ""} key={value} onClick={() => setTab(value)}>{value === "overview" ? "Compte" : value === "inventory" ? "Inventaire" : value === "economy" ? "Économie" : "Activité"}</button>)}</div>
+
+    {tab === "overview" && <div className="admin-detail-body">
+      <section><h4>Progression</h4><div className="admin-data-grid"><Data label="Niveau" value={u.level}/><Data label="XP" value={u.xp}/><Data label="Pity" value={u.pityCounter}/><Data label="Victoires" value={u.wins}/><Data label="Défaites" value={u.losses}/><Data label="Dernier pack regen." value={dateTime(u.lastPackGenerationAt)}/></div></section>
+      <section><h4>Actions compte</h4>{u.status === "DELETED"
+        ? <div className="admin-deleted-account"><ShieldAlert size={17}/><div><b>Compte anonymisé</b><p>État terminal : les données et historiques conservés restent consultables, mais aucune progression, identité ou balance ne peut être modifiée.</p></div></div>
+        : <div className="admin-action-grid">
+          <button onClick={edit}><UserCog size={16}/> Modifier le compte</button>
+          <button onClick={progression}><Gauge size={16}/> Progression & packs</button>
+          <button onClick={() => open({ title: `Crédits · @${u.username}`, path: `/admin/users/${u.id}/credits`, method: "POST", fields: [{ name: "amount", label: "Montant signé (+ ou −)", type: "number", required: true }, reason], payload: (form) => ({ amount: String(form.get("amount")), reason: form.get("reason"), idempotencyKey: idempotencyKey() }) })}><Coins size={16}/> Ajouter / retirer crédits</button>
+          <button onClick={() => open({ title: `Déconnecter @${u.username}`, path: `/admin/users/${u.id}/sessions/revoke`, method: "POST", fields: [reason], payload: (form) => ({ reason: form.get("reason") }) })}><LogOut size={16}/> Révoquer les sessions</button>
+          <button className="danger" onClick={() => open({ title: `Supprimer @${u.username}`, path: `/admin/users/${u.id}`, method: "DELETE", danger: true, description: "Le compte sera anonymisé et ses sessions révoquées. L’historique de jeu non personnel reste attaché à un identifiant anonymisé.", fields: [{ name: "confirm", label: `Tapez ${u.username} pour confirmer`, required: true }, reason], payload: (form) => { if (form.get("confirm") !== u.username) throw new Error(`Confirmation incorrecte : tapez ${u.username}.`); return { reason: form.get("reason") }; } })}><Trash2 size={16}/> Supprimer / anonymiser</button>
+        </div>}</section>
+      <section><h4>Sessions</h4><div className="admin-compact-list">{data.sessions.map((session: any) => <div key={session.id}><div><b>{session.revokedAt ? "Révoquée" : "Active"}</b><small>{session.userAgent || "Agent inconnu"}</small></div><span>{dateTime(session.lastSeenAt)}</span></div>)}</div></section>
+    </div>}
+
+    {tab === "inventory" && <div className="admin-detail-body">
+      <section><div className="admin-section-inline"><h4>Cartes ({data.cards.length}{u._count?.cards > data.cards.length ? "+" : ""})</h4><small>100 dernières</small></div><div className="admin-inventory-list">{data.cards.map((instance: any) => <div key={instance.id} className="admin-inventory-row"><button onClick={() => onSelectCard(instance.definition.id)}><span className="admin-mini-art">{instance.definition.article.imageUrl ? <img src={instance.definition.article.imageUrl} alt=""/> : instance.definition.article.title.slice(0, 1)}</span><div><b>{instance.definition.article.title}</b><small>#{instance.serialNumber} · {rarityNames[instance.definition.rarity]} · {instance.status}</small></div></button><button className="icon-danger" onClick={() => open({ title: `Retirer ${instance.definition.article.title}`, path: `/admin/users/${u.id}/cards/${instance.id}`, method: "DELETE", danger: true, description: instance.deckCard ? "Cette carte est dans un deck et devra d’abord en être retirée." : instance.auction?.status === "ACTIVE" ? "Cette carte possède une enchère active qui devra d’abord être annulée." : "L’exemplaire sera définitivement retiré de l’inventaire.", fields: [reason], payload: (form) => ({ reason: form.get("reason") }) })}><Trash2 size={14}/></button></div>)}</div></section>
+      <section><h4>Decks</h4>{data.decks.length ? data.decks.map((deck: any) => <div className="admin-deck" key={deck.id}><div><b>{deck.name}</b><small>{deck.active ? "ACTIF" : "INACTIF"} · {deck.cards.length} cartes</small></div><div>{deck.cards.map((entry: any) => <span key={entry.id}>{entry.slot + 1}. {entry.cardInstance.definition.article.title}</span>)}</div></div>) : <p className="muted">Aucun deck.</p>}</section>
+    </div>}
+
+    {tab === "economy" && <div className="admin-detail-body">
+      <section><h4>50 dernières transactions</h4><div className="admin-ledger">{data.walletTransactions.map((tx: any) => <div key={tx.id}><span className={Number(tx.amount) >= 0 ? "positive" : "negative"}>{Number(tx.amount) >= 0 ? "+" : ""}{tx.amount} C</span><div><b>{tx.type}</b><small>{tx.originType}{tx.originId ? ` · ${tx.originId.slice(0, 8)}` : ""}</small></div><time>{dateTime(tx.createdAt)}</time></div>)}</div></section>
+      <section><h4>Enchères récentes</h4><div className="admin-compact-list">{data.auctions.map((auction: any) => <div key={auction.id}><div><b>{auction.cardInstance?.definition?.article?.title ?? "Carte"}</b><small>{auction.status} · vendeur @{auction.seller?.username}{auction.winner ? ` · gagnant @${auction.winner.username}` : ""}</small></div><span>{auction.currentPrice} C</span></div>)}</div></section>
+    </div>}
+
+    {tab === "activity" && <div className="admin-detail-body">
+      <section><h4>Packs récents</h4><div className="admin-compact-list">{data.packOpenings.map((pack: any) => <div key={pack.id}><div><b>{rarityNames[pack.bestRarity]} max</b><small>{pack.cards.map((card: any) => card.definition.article.title).join(" · ")}</small></div><span>{dateTime(pack.createdAt)}</span></div>)}</div></section>
+      <section><h4>Combats</h4><div className="admin-compact-list">{data.battles.map((battle: any) => <div key={battle.id}><div><b>@{battle.challenger.username} vs @{battle.opponent.username}</b><small>{battle.status}</small></div><span>{dateTime(battle.createdAt)}</span></div>)}</div></section>
+      <section><h4>Journal ciblé</h4><div className="admin-compact-list">{data.auditLogs.map((log: any) => <div key={log.id}><div><b>{log.action}</b><small>@{log.actor?.username ?? "système"} · {log.reason ?? "Sans motif"}</small></div><span>{dateTime(log.createdAt)}</span></div>)}</div></section>
+    </div>}
+  </aside>;
+}
+
+function CardInspector({ data, loading, error, onClose, open, onSelectUser }: { data: any; loading: boolean; error: Error | null; onClose(): void; open(action: Action): void; onSelectUser(id: string): void }) {
+  const [tab, setTab] = useState<"overview" | "owners" | "drops" | "audit">("overview");
+  if (loading) return <aside className="admin-inspector"><Panel>Chargement de la carte…</Panel></aside>;
+  if (error || !data) return <aside className="admin-inspector"><Panel><p className="form-error">{error?.message ?? "Carte introuvable"}</p><button onClick={onClose}>Fermer</button></Panel></aside>;
+  const c = data.definition;
+  const image = c.imageOverrideUrl || c.article.imageUrl;
+  return <aside className="admin-inspector">
+    <div className="admin-inspector-head"><div className="admin-card-title">{image ? <img src={image} alt=""/> : <span>{c.article.title.slice(0, 1)}</span>}<div><small>CARD / {c.id.slice(0, 8)}</small><h3>{c.article.title}</h3><p>{rarityNames[c.rarity]} · {c.active ? "active" : "masquée"}</p></div></div><button onClick={onClose} aria-label="Fermer"><X size={18}/></button></div>
+    <div className="admin-inspector-kpis"><div><small>ATK</small><strong>{c.attack}</strong></div><div><small>DEF</small><strong>{c.defense}</strong></div><div><small>PWR</small><strong>{c.power}</strong></div><div><small>Exemplaires</small><strong>{c._count?.instances ?? 0}</strong></div></div>
+    <div className="admin-detail-tabs">{(["overview","owners","drops","audit"] as const).map((value) => <button className={tab === value ? "active" : ""} key={value} onClick={() => setTab(value)}>{value === "overview" ? "Carte" : value === "owners" ? "Propriétaires" : value === "drops" ? "Drops" : "Journal"}</button>)}</div>
+
+    {tab === "overview" && <div className="admin-detail-body">
+      <section><h4>Valeurs & source</h4><div className="admin-data-grid"><Data label="Valeur base" value={`${c.baseValue} C`}/><Data label="Marché" value={`${c.marketValue} C`}/><Data label="Score rareté" value={Number(c.rarityScore).toFixed(4)}/><Data label="Pageviews/j" value={Math.round(c.article.avgDailyViews365d ?? 0)}/><Data label="Longueur article" value={c.article.articleLength}/><Data label="Références" value={c.article.referenceCount}/></div><a className="admin-source-link" href={c.article.url} target="_blank" rel="noreferrer">Ouvrir l’article Wikipédia</a></section>
+      <section><h4>Actions catalogue</h4><div className="admin-action-grid">
+        <button onClick={() => open(cardEditAction(c))}><Settings size={16}/> Overrides & visibilité</button>
+        <button onClick={() => open({ title: `Attribuer ${c.article.title}`, path: `/admin/cards/${c.id}/grant`, method: "POST", description: "Le destinataire peut être indiqué par pseudo, e-mail ou UUID.", fields: [{ name: "recipient", label: "Joueur", placeholder: "pseudo ou e-mail", required: true }, { name: "quantity", label: "Quantité (1–25)", type: "number", value: "1", required: true }, reason], payload: (form) => ({ recipient: form.get("recipient"), quantity: Number(form.get("quantity")), reason: form.get("reason") }) })}><Gift size={16}/> Attribuer à un joueur</button>
+        <button onClick={() => open({ title: `Recalculer ${c.article.title}`, path: `/admin/cards/${c.id}/recalculate`, method: "POST", fields: [], payload: () => ({}) })}><RefreshCw size={16}/> Recalculer via Wikipédia</button>
+        <button onClick={() => open({ title: c.active ? `Masquer ${c.article.title}` : `Réactiver ${c.article.title}`, path: `/admin/cards/${c.id}`, method: "PATCH", danger: c.active, fields: [reason], payload: (form) => ({ active: !c.active, reason: form.get("reason") }) })}>{c.active ? <Trash2 size={16}/> : <PackagePlus size={16}/>} {c.active ? "Retirer des futurs packs" : "Réactiver dans le catalogue"}</button>
+      </div></section>
+    </div>}
+
+    {tab === "owners" && <div className="admin-detail-body"><section><h4>100 derniers exemplaires</h4><div className="admin-compact-list">{data.instances.map((instance: any) => <button className="admin-owner-row" key={instance.id} onClick={() => onSelectUser(instance.owner.id)}><div><b>@{instance.owner.username}</b><small>#{instance.serialNumber} · {instance.status}{instance.auction ? ` · enchère ${instance.auction.status}` : ""}</small></div><span>{dateTime(instance.mintedAt)}</span></button>)}</div></section></div>}
+    {tab === "drops" && <div className="admin-detail-body"><section><h4>50 derniers packs contenant cette carte</h4><div className="admin-compact-list">{data.recentPackCards.map((drop: any) => <div key={drop.id}><div><b>@{drop.packOpening.user.username}</b><small>Pack {drop.packOpening.id.slice(0, 8)} · meilleure rareté {rarityNames[drop.packOpening.bestRarity]}</small></div><span>{dateTime(drop.packOpening.createdAt)}</span></div>)}</div></section></div>}
+    {tab === "audit" && <div className="admin-detail-body"><section><h4>Journal carte</h4><div className="admin-compact-list">{data.auditLogs.map((log: any) => <div key={log.id}><div><b>{log.action}</b><small>@{log.actor?.username ?? "système"} · {log.reason ?? "Sans motif"}</small></div><span>{dateTime(log.createdAt)}</span></div>)}</div></section></div>}
+  </aside>;
+}
+
+function cardEditAction(c: any): Action {
+  return {
+    title: `Modifier ${c.article.title}`, path: `/admin/cards/${c.id}`, method: "PATCH",
+    fields: [
+      { name: "rarityOverride", label: "Rareté", value: c.rarityOverride ?? c.rarity, options: Object.keys(rarityNames) },
+      { name: "attackOverride", label: "Attaque", type: "number", value: String(c.attackOverride ?? c.attack) },
+      { name: "defenseOverride", label: "Défense", type: "number", value: String(c.defenseOverride ?? c.defense) },
+      { name: "baseValueOverride", label: "Valeur de base", type: "number", value: String(c.baseValueOverride ?? c.baseValue) },
+      { name: "imageOverrideUrl", label: "URL image override", value: c.imageOverrideUrl ?? "" },
+      { name: "active", label: "Catalogue", value: String(c.active), options: ["true", "false"] }, reason,
+    ],
+    payload: (form) => ({ rarityOverride: form.get("rarityOverride"), attackOverride: Number(form.get("attackOverride")), defenseOverride: Number(form.get("defenseOverride")), baseValueOverride: String(form.get("baseValueOverride")), imageOverrideUrl: form.get("imageOverrideUrl") || null, active: form.get("active") === "true", reason: form.get("reason") }),
+  };
+}
+
+function Data({ label, value }: { label: string; value: unknown }) { return <div><small>{label}</small><b>{String(value ?? "—")}</b></div>; }
 function Kpis({ values }: { values: Array<[string, unknown]> }) { return <div className="admin-kpis">{values.map(([label, value]) => <Panel key={label}><small>{label}</small><strong>{String(value ?? "—")}</strong></Panel>)}</div>; }
 function Pagination({ page, total, onChange }: { page: number; total: number; onChange(page: number): void }) { return <div className="admin-pagination"><button disabled={page === 1} onClick={() => onChange(page - 1)}>Précédent</button><span>Page {page} · {total} résultats</span><button disabled={page * 30 >= total} onClick={() => onChange(page + 1)}>Suivant</button></div>; }
 function SimpleRows({ rows, render }: { rows: any[]; render(row: any): ReactNode }) { return <div className="admin-list">{rows.length ? rows.map((row) => <Panel className="admin-item" key={row.id}>{render(row)}</Panel>) : <Panel>Aucune donnée à afficher.</Panel>}</div>; }
-function Jobs({ data, onRetry }: { data: any; onRetry(job: { id: string; queue: string; name: string }): void }) { const scans = (data?.recentWikipedia ?? []).filter((job: any) => job.name === "catalog-page"); return <><Kpis values={Object.entries(data?.counts ?? {}).map(([name, counts]) => [name, `${(counts as any).waiting ?? 0} en attente · ${(counts as any).failed ?? 0} échecs`])}/>{scans.length > 0 && <div className="admin-scan-history"><span className="eyebrow">DERNIERS LOTS WIKIPÉDIA</span>{scans.slice(0, 8).map((job: any) => { const result = job.result ?? {}; const reasons = Object.entries(result.rejectionReasons ?? {}).filter(([, count]) => Number(count) > 0); return <Panel className="admin-scan-result" key={job.id}><div className="admin-scan-score"><strong>{result.imported ?? 0}</strong><small>acceptées / {result.scanned ?? 0}</small></div><div className="admin-scan-copy"><b>{result.rejected ?? 0} page{Number(result.rejected ?? 0) > 1 ? "s" : ""} écartée{Number(result.rejected ?? 0) > 1 ? "s" : ""}</b><small>{reasons.length ? reasons.map(([reason,count]) => `${reason}: ${count}`).join(" · ") : "Aucun rejet sur ce lot"}</small></div><span className="admin-tag">{result.next ? "SUITE PLANIFIÉE" : "FIN DU SCAN"}</span></Panel>; })}</div>}<SimpleRows rows={data?.failed ?? []} render={(job) => <><div className="admin-item-main"><b>{job.queue} · {job.name}</b><small>{job.failedReason}</small></div><button onClick={() => onRetry(job)}>Relancer</button></>}/></>; }
-function WikipediaSearch({ onHydrate }: { onHydrate(title: string): void }) { const [term, setTerm] = useState(""); const search = useQuery({ queryKey: ["admin", "wiki-search", term], queryFn: () => api<Array<{ pageid: number; title: string }>>(`/wikipedia/search?q=${encodeURIComponent(term)}`), enabled: term.trim().length >= 2, staleTime: 60_000 }); return <Panel className="admin-wiki-search"><h3>Ajouter un article précis</h3><label className="admin-search"><Search size={16}/><input value={term} onChange={(e) => setTerm(e.target.value)} placeholder="Rechercher dans Wikipédia FR"/></label>{search.isError && <p className="form-error">{search.error.message}</p>}{search.data?.map((result) => <div className="admin-wiki-result" key={result.pageid}><span>{result.title}</span><button onClick={() => onHydrate(result.title)}>Créer la carte</button></div>)}</Panel>; }
+function Jobs({ data, onRetry }: { data: any; onRetry(job: { id: string; queue: string; name: string }): void }) { const scans = (data?.recentWikipedia ?? []).filter((job: any) => job.name === "catalog-page"); return <><Kpis values={Object.entries(data?.counts ?? {}).map(([name, counts]) => [name, `${(counts as any).waiting ?? 0} en attente · ${(counts as any).failed ?? 0} échecs`])}/>{scans.length > 0 && <div className="admin-scan-history"><span className="eyebrow">DERNIERS LOTS WIKIPÉDIA</span>{scans.slice(0, 8).map((job: any) => { const result = job.result ?? {}; const reasons = Object.entries(result.rejectionReasons ?? {}).filter(([, count]) => Number(count) > 0); return <Panel className="admin-scan-result" key={job.id}><div className="admin-scan-score"><strong>{result.imported ?? 0}</strong><small>acceptées / {result.scanned ?? 0}</small></div><div className="admin-scan-copy"><b>{result.rejected ?? 0} pages écartées</b><small>{reasons.length ? reasons.map(([key,count]) => `${key}: ${count}`).join(" · ") : "Aucun rejet sur ce lot"}</small></div><span className="admin-tag">{result.next ? "SUITE PLANIFIÉE" : "FIN DU SCAN"}</span></Panel>; })}</div>}<SimpleRows rows={data?.failed ?? []} render={(job) => <><div className="admin-item-main"><b>{job.queue} · {job.name}</b><small>{job.failedReason}</small></div><button onClick={() => onRetry(job)}>Relancer</button></>}/></>; }
+function WikipediaSearch({ onHydrate }: { onHydrate(title: string): void }) { const [term, setTerm] = useState(""); const search = useQuery({ queryKey: ["admin", "wiki-search", term], queryFn: () => api<Array<{ pageid: number; title: string }>>(`/wikipedia/search?q=${encodeURIComponent(term)}`), enabled: term.trim().length >= 2, staleTime: 60_000 }); return <Panel className="admin-wiki-search"><h3>Ajouter un article précis</h3><label className="admin-search"><Search size={16}/><input value={term} onChange={(event) => setTerm(event.target.value)} placeholder="Rechercher dans Wikipédia FR"/></label>{search.isError && <p className="form-error">{search.error.message}</p>}{search.data?.map((result) => <div className="admin-wiki-result" key={result.pageid}><span>{result.title}</span><button onClick={() => onHydrate(result.title)}>Créer la carte</button></div>)}</Panel>; }
+function dateTime(value: string | Date | null | undefined) { return value ? new Date(value).toLocaleString("fr-FR") : "—"; }
+function dateShort(value: string | Date | null | undefined) { return value ? new Date(value).toLocaleDateString("fr-FR") : "—"; }
