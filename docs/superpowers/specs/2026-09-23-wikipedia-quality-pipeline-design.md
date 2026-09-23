@@ -63,18 +63,24 @@ The policy deliberately does not require a large pageview count. Obscure but rea
 
 ### 2. Filter during catalogue scan
 
-Replace `list=allpages` with `generator=allpages` so the scan obtains candidate metadata in the same request:
+**Implementation ruling:** use a two-stage catalogue request rather than one `generator=allpages` request. MediaWiki's TextExtracts module limits multi-page extract requests to 20 pages, while PageImages has its own independent limit. A generator request with `gaplimit=max` could therefore omit props for part of a large page set and falsely classify valid articles as empty or imageless.
 
-- `generator=allpages`
-- `gapnamespace=0`
-- `gapfilterredir=nonredirects`
-- `gaplimit=max`
+Stage 1 lists namespace-0, non-redirect titles with:
+
+- `list=allpages`
+- `apnamespace=0`
+- `apfilterredir=nonredirects`
+- `aplimit=max`
+- continuation through `apcontinue`
+
+Stage 2 enriches that list in bounded groups of 20 page IDs with:
+
 - `prop=extracts|pageimages|info|pageprops`
-- `exintro=1`, `explaintext=1`, `exchars=900`
-- `piprop=thumbnail|original`, `pithumbsize=1200`
+- `exintro=1`, `explaintext=1`, `exchars=900`, `exlimit=max`
+- `piprop=thumbnail|original`, `pithumbsize=1200`, `pilimit=max`
 - `inprop=url`
 
-`catalogPage()` returns accepted candidates plus rejection counters, preserving `gapcontinue`.
+`catalogPage()` returns accepted candidates plus rejection counters, preserving the original `apcontinue` cursor.
 
 Accepted candidates are inserted with title, normalized title, URL, intro description/extract, image URL, article length, and a qualification marker in `rawMetadata`. Rejected candidates are not inserted.
 
@@ -86,7 +92,7 @@ For an ineligible page already present in PostgreSQL:
 
 - update its current article metadata with the latest extract/image state;
 - write `rawMetadata.eligibility = { eligible: false, reason }`;
-- set any linked `CardDefinition.active = false`;
+- set the linked `CardDefinition.active = false` for content-quality failures and image failures without an explicit valid `imageOverrideUrl`; an administrator-provided image override may satisfy an image-only rejection but never bypass empty/short/disambiguation rejection;
 - return a structured skipped result instead of throwing, so background jobs do not poison the failed queue.
 
 For a new ineligible title, return skipped without creating an article/card.
@@ -103,15 +109,12 @@ Pack selection must also require playable media at query time so legacy invalid 
 
 Every card selection query will require:
 
-- `active: true`
-- linked article extract not null and not empty-equivalent by catalogue cleanup;
+- `active: true`;
+- linked article extract not null and not the empty string;
+- linked `articleLength >= 500` as a defensive guard against legacy short rows;
 - either `imageOverrideUrl` is set or linked article `imageUrl` is set.
 
-Because Prisma cannot express “override OR article image” in the existing indexed selection query without broadening the query shape, the implementation will use two indexed selection paths:
-1. active cards with `imageOverrideUrl != null`;
-2. active cards with `imageOverrideUrl == null` and `article.imageUrl != null`.
-
-Availability counts must use the same predicate so configured rarity fallback remains correct.
+A single reusable Prisma `playableCardWhere()` predicate is used by both availability counts and selection queries so configured rarity fallback and actual card selection cannot disagree.
 
 ### 5. Admin scan visibility
 
@@ -150,9 +153,12 @@ Required cases:
 5. rejects known placeholder image;
 6. `catalogPage()` returns only valid candidates and preserves continuation;
 7. `hydrate()` rejects before pageviews/backlinks/Wikidata network calls;
-8. legacy linked card becomes inactive when hydration discovers invalid content.
+8. legacy linked card becomes inactive when hydration discovers invalid content;
+9. an unusable thumbnail falls back to a valid original image;
+10. an explicit image override stays playable for an image-only rejection;
+11. catalogue enrichment happens in bounded 20-page detail requests.
 
-Extend pack integration coverage so a card without any effective image cannot be selected.
+Extend pack integration coverage so cards without an effective image or with legacy-short article content cannot be selected.
 
 ## Non-goals
 
