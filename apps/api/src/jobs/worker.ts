@@ -2,21 +2,84 @@ import { Queue, Worker } from "bullmq";
 import { bullConnection, redis } from "../lib/redis.js";
 import { jobKey } from "../lib/queues.js";
 import { prisma } from "../lib/prisma.js";
+import { jsonSafe } from "../lib/json.js";
 import { wikipediaService } from "../services/wikipedia.service.js";
+import { evaluateWikipediaEligibility, type WikipediaRejectionReason } from "../services/wikipedia-eligibility.js";
+import { finishWikipediaScan, updateWikipediaScan } from "../services/wikipedia-scan.service.js";
 import { settleAuction } from "../services/market.service.js";
 
 const wikipediaQueue = new Queue("wikipedia", { connection: bullConnection });
 const maintenanceQueue = new Queue("maintenance", { connection: bullConnection });
 const auctionQueue = new Queue("auction", { connection: bullConnection });
 
-new Worker("wikipedia", async (job) => {
-  if (job.name === "hydrate") return wikipediaService.hydrate(String(job.data.title));
+function mergeRejectionReasons(
+  current: Partial<Record<WikipediaRejectionReason, number>> = {},
+  next: Partial<Record<WikipediaRejectionReason, number>> = {},
+) {
+  const merged = { ...current };
+  for (const [reason, count] of Object.entries(next)) {
+    const key = reason as WikipediaRejectionReason;
+    merged[key] = (merged[key] ?? 0) + Number(count ?? 0);
+  }
+  return merged;
+}
+
+const wikipediaWorker = new Worker("wikipedia", async (job) => {
+  if (job.name === "hydrate") {
+    // BullMQ persists return values as JSON. Prisma card definitions contain
+    // BigInt values, so normalize them before BullMQ attempts serialization.
+    return jsonSafe(await wikipediaService.hydrate(String(job.data.title)));
+  }
+
   if (job.name === "catalog-page") {
     const cursor = typeof job.data.cursor === "string" ? job.data.cursor : undefined;
-    const page = await wikipediaService.catalogPage(cursor);
-    if (page.pages.length) {
+    const scanId = String(job.data.scanId ?? job.id ?? "legacy-scan");
+    const requestedBy = String(job.data.requestedBy ?? "system");
+    const pageNumber = Math.max(1, Number(job.data.pageNumber ?? 1));
+    const startedAt = Number(job.data.startedAt ?? Date.now());
+    const previous = {
+      scanned: Math.max(0, Number(job.data.stats?.scanned ?? 0)),
+      imported: Math.max(0, Number(job.data.stats?.imported ?? 0)),
+      rejected: Math.max(0, Number(job.data.stats?.rejected ?? 0)),
+      rejectionReasons: (job.data.stats?.rejectionReasons ?? {}) as Partial<Record<WikipediaRejectionReason, number>>,
+    };
+
+    await updateWikipediaScan(scanId, {
+      status: job.attemptsMade > 0 ? "retrying" : "running",
+      requestedBy,
+      startedAt,
+      pageNumber,
+      ...(cursor ? { cursor } : {}),
+      ...previous,
+      lastError: undefined,
+    });
+    await job.updateProgress({ phase: "fetching", scanId, pageNumber, cursor: cursor ?? null, ...previous });
+
+    let page;
+    try {
+      page = await wikipediaService.catalogPage(cursor);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      await updateWikipediaScan(scanId, { status: "retrying", pageNumber, ...(cursor ? { cursor } : {}), lastError: message });
+      await job.updateProgress({ phase: "retrying", scanId, pageNumber, cursor: cursor ?? null, error: message, ...previous });
+      throw error;
+    }
+
+    // Defence in depth: even though catalogPage already filters candidates,
+    // validate the exact rows again immediately before persistence.
+    const safePages = page.pages.filter((item) => evaluateWikipediaEligibility({
+      pageid: item.pageid,
+      ns: 0,
+      title: item.title,
+      extract: item.extract,
+      length: item.articleLength,
+      thumbnail: { source: item.imageUrl },
+      pageprops: {},
+    }).eligible);
+    const rejectedAtPersistence = page.pages.length - safePages.length;
+    if (safePages.length) {
       await prisma.wikipediaArticle.createMany({
-        data: page.pages.map((item) => ({
+        data: safePages.map((item) => ({
           pageId: BigInt(item.pageid),
           title: item.title,
           normalizedTitle: item.title.toLocaleLowerCase("fr-FR"),
@@ -30,27 +93,102 @@ new Worker("wikipedia", async (job) => {
         skipDuplicates: true,
       });
     }
-    if (page.next) await wikipediaQueue.add("catalog-page", { cursor: page.next }, { jobId: jobKey("catalog", page.next), removeOnComplete: 50, removeOnFail: 1000 });
-    const scanned = page.pages.length + page.rejected;
+
+    const pageReasons = rejectedAtPersistence
+      ? mergeRejectionReasons(page.rejectionReasons, { "missing-page": rejectedAtPersistence })
+      : page.rejectionReasons;
+    const totals = {
+      scanned: previous.scanned + page.pages.length + page.rejected,
+      imported: previous.imported + safePages.length,
+      rejected: previous.rejected + page.rejected + rejectedAtPersistence,
+      rejectionReasons: mergeRejectionReasons(previous.rejectionReasons, pageReasons),
+    };
+    const hasNext = Boolean(page.next);
+
+    await updateWikipediaScan(scanId, {
+      status: "running",
+      requestedBy,
+      startedAt,
+      pageNumber,
+      ...(page.next ? { cursor: page.next } : {}),
+      ...totals,
+      lastError: undefined,
+    });
+    await job.updateProgress({ phase: hasNext ? "continuing" : "completed", scanId, pageNumber, cursor: page.next ?? null, ...totals });
+
+    if (page.next) {
+      await wikipediaQueue.add("catalog-page", {
+        cursor: page.next,
+        scanId,
+        requestedBy,
+        pageNumber: pageNumber + 1,
+        startedAt,
+        stats: totals,
+      }, {
+        jobId: jobKey("catalog", `${scanId}:${page.next}`),
+        attempts: 8,
+        backoff: { type: "exponential", delay: 5_000 },
+        removeOnComplete: 500,
+        removeOnFail: 5000,
+      });
+    } else {
+      await finishWikipediaScan(scanId, "completed", { pageNumber, ...totals, lastError: undefined });
+    }
+
     return {
-      scanned,
-      imported: page.pages.length,
-      rejected: page.rejected,
-      rejectionReasons: page.rejectionReasons,
+      scanId,
+      status: hasNext ? "continuing" : "completed",
+      pageNumber,
+      ...totals,
       next: page.next ?? null,
     };
   }
+
   if (job.name === "hydrate-stale") {
+    const [waiting, active, delayed] = await Promise.all([
+      wikipediaQueue.getWaitingCount(),
+      wikipediaQueue.getActiveCount(),
+      wikipediaQueue.getDelayedCount(),
+    ]);
+    if (waiting + active + delayed > 40) return { queued: 0, deferred: true, queueDepth: waiting + active + delayed };
+
     const staleBefore = new Date(Date.now() - 14 * 86_400_000);
     const articles = await prisma.wikipediaArticle.findMany({
       where: { OR: [{ hydratedAt: null }, { statsUpdatedAt: { lt: staleBefore } }] },
-      orderBy: [{ avgDailyViews365d: "desc" }, { cataloguedAt: "asc" }], take: 100, select: { title: true },
+      orderBy: [{ avgDailyViews365d: "desc" }, { cataloguedAt: "asc" }],
+      take: 20,
+      select: { title: true },
     });
-    for (const article of articles) await wikipediaQueue.add("hydrate", { title: article.title }, { jobId: jobKey("hydrate", article.title), removeOnComplete: 500, removeOnFail: 5000 });
-    return { queued: articles.length };
+    for (const article of articles) {
+      await wikipediaQueue.add("hydrate", { title: article.title }, {
+        jobId: jobKey("hydrate", article.title),
+        attempts: 6,
+        backoff: { type: "exponential", delay: 5_000 },
+        removeOnComplete: 1000,
+        removeOnFail: 5000,
+      });
+    }
+    return { queued: articles.length, deferred: false, queueDepth: waiting + active + delayed };
   }
+
   throw new Error(`Unknown Wikipedia job ${job.name}`);
-}, { connection: bullConnection, concurrency: 4, limiter: { max: 40, duration: 60_000 } });
+}, {
+  connection: bullConnection,
+  concurrency: 2,
+  limiter: { max: 12, duration: 60_000 },
+});
+
+wikipediaWorker.on("failed", (job, error) => {
+  if (!job || job.name !== "catalog-page") return;
+  const attempts = Number(job.opts.attempts ?? 1);
+  if (job.attemptsMade < attempts) return;
+  const scanId = String(job.data.scanId ?? job.id ?? "");
+  if (!scanId) return;
+  void finishWikipediaScan(scanId, "failed", {
+    pageNumber: Math.max(1, Number(job.data.pageNumber ?? 1)),
+    lastError: error.message,
+  });
+});
 
 new Worker("auction", async (job) => {
   if (job.name === "settle-overdue") {
@@ -84,9 +222,20 @@ new Worker("maintenance", async (job) => {
   throw new Error(`Unknown maintenance job ${job.name}`);
 }, { connection: bullConnection, concurrency: 2 });
 
-await wikipediaQueue.upsertJobScheduler("hydrate-stale", { every: 60_000 }, { name: "hydrate-stale", data: {} });
+await wikipediaQueue.upsertJobScheduler("hydrate-stale", { every: 5 * 60_000 }, { name: "hydrate-stale", data: {} });
 await auctionQueue.upsertJobScheduler("settle-overdue", { every: 60_000 }, { name: "settle-overdue", data: {} });
 await maintenanceQueue.upsertJobScheduler("guild-power", { every: 15 * 60_000 }, { name: "guild-power", data: {} });
 
 console.log("WikiCard workers started");
-process.on("SIGTERM", async () => { await Promise.allSettled([auctionQueue.close(), wikipediaQueue.close(), maintenanceQueue.close(), redis.quit(), bullConnection.quit(), prisma.$disconnect()]); process.exit(0); });
+process.on("SIGTERM", async () => {
+  await Promise.allSettled([
+    wikipediaWorker.close(),
+    auctionQueue.close(),
+    wikipediaQueue.close(),
+    maintenanceQueue.close(),
+    redis.quit(),
+    bullConnection.quit(),
+    prisma.$disconnect(),
+  ]);
+  process.exit(0);
+});
