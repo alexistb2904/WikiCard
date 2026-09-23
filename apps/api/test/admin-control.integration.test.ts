@@ -112,7 +112,7 @@ test("admin can grant and remove a card instance from a player inventory", async
       method: "POST",
       url: `/admin/cards/${definition.id}/grant`,
       headers: { cookie: admin.cookie },
-      payload: { userId: target.user.id, quantity: 2, reason: "Compensation support joueur" },
+      payload: { recipient: target.user.id, quantity: 2, reason: "Compensation support joueur" },
     });
     assert.equal(grant.statusCode, 200, grant.body);
     const instances = await prisma.cardInstance.findMany({ where: { ownerId: target.user.id, cardDefinitionId: definition.id } });
@@ -145,6 +145,14 @@ test("admin account deletion anonymizes the player and revokes access", async ()
   await prisma.user.update({ where: { id: admin.user.id }, data: { role: "ADMIN" } });
 
   try {
+    const identityEdit = await app.inject({
+      method: "PATCH",
+      url: `/admin/users/${target.user.id}`,
+      headers: { cookie: admin.cookie },
+      payload: { avatarUrl: "https://example.com/avatar.png", reason: "Prépare le compte avant suppression RGPD" },
+    });
+    assert.equal(identityEdit.statusCode, 200, identityEdit.body);
+
     const response = await app.inject({
       method: "DELETE",
       url: `/admin/users/${target.user.id}`,
@@ -162,6 +170,9 @@ test("admin account deletion anonymizes the player and revokes access", async ()
     assert.equal(me.statusCode, 401);
     const audit = await prisma.auditLog.findFirst({ where: { action: "USER_DELETE", targetId: target.user.id }, orderBy: { createdAt: "desc" } });
     assert.ok(audit);
+    const identityAudit = await prisma.auditLog.findFirst({ where: { action: "USER_UPDATE", targetId: target.user.id }, orderBy: { createdAt: "desc" } });
+    assert.deepEqual(identityAudit?.before, { redacted: true });
+    assert.deepEqual(identityAudit?.after, { redacted: true });
 
     const progression = await app.inject({
       method: "PATCH",
@@ -171,13 +182,13 @@ test("admin account deletion anonymizes the player and revokes access", async ()
     });
     assert.equal(progression.statusCode, 409);
 
-    const edit = await app.inject({
+    const reactivationEdit = await app.inject({
       method: "PATCH",
       url: `/admin/users/${target.user.id}`,
       headers: { cookie: admin.cookie },
       payload: { status: "ACTIVE", reason: "Tentative de réactivation interdite" },
     });
-    assert.equal(edit.statusCode, 409);
+    assert.equal(reactivationEdit.statusCode, 409);
 
     const credits = await app.inject({
       method: "POST",
