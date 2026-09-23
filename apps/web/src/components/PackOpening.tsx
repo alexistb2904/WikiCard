@@ -74,7 +74,9 @@ export function PackOpening({ opening, onClose, onContinue, canContinue, continu
     const prior = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const frame = window.requestAnimationFrame(() => {
-      stageRef.current?.querySelector<HTMLElement>("button:not([disabled])")?.focus();
+      const primary = stageRef.current?.querySelector<HTMLElement>('[data-opening-primary="true"]:not([disabled])');
+      const fallback = stageRef.current?.querySelector<HTMLElement>("button:not([disabled])");
+      (primary ?? fallback)?.focus();
     });
     return () => {
       window.cancelAnimationFrame(frame);
@@ -157,10 +159,6 @@ export function PackOpening({ opening, onClose, onContinue, canContinue, continu
         flow.phase === "summary" ? onClose() : finish();
         return;
       }
-      if ((event.key === "Enter" || event.key === " ") && flow.phase === "revealing") {
-        event.preventDefault();
-        draw();
-      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -193,6 +191,7 @@ export function PackOpening({ opening, onClose, onContinue, canContinue, continu
       layoutId="active-pack"
       className={`pack-visual-button opening-physical-pack ${flow.phase === "sealed" ? "is-sealed" : "is-open"}`}
       type="button"
+      data-opening-primary="true"
       onClick={flow.phase === "sealed" ? tear : draw}
       disabled={transitioning || (flow.phase === "revealing" && remaining === 0)}
       aria-label={flow.phase === "sealed" ? "Déchirer le paquet" : remaining ? `Révéler la carte ${revealedCount + 1}` : "Paquet vide"}
