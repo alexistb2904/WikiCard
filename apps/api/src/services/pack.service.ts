@@ -9,6 +9,18 @@ function bestRarity(rarities: Rarity[]): Rarity {
   return rarities.reduce((best, current) => (RARITY_RANK[current] > RARITY_RANK[best] ? current : best), "BASIC" as Rarity);
 }
 
+export function playableCardWhere(): Prisma.CardDefinitionWhereInput {
+  return {
+    active: true,
+    article: { extract: { not: null } },
+    NOT: { article: { extract: "" } },
+    OR: [
+      { imageOverrideUrl: { not: null } },
+      { article: { imageUrl: { not: null } } },
+    ],
+  };
+}
+
 export function computePackState(packCount: number, lastPackGenerationAt: Date, now: Date, max: number, perMinute: number) {
   if (packCount >= max) return { packCount: max, lastPackGenerationAt: now, nextPackAt: null as Date | null };
   const intervalMs = 60_000 / perMinute;
@@ -33,7 +45,7 @@ async function chooseCard(tx: Prisma.TransactionClient, rarity: Rarity, rng: See
     for (const candidateRarity of preferred) {
       const used = selected.filter((item) => item.rarity === candidateRarity).length;
       if ((available[candidateRarity] ?? 0) <= (allowDuplicate ? 0 : used)) continue;
-      const where = { rarity: candidateRarity, active: true, ...(!allowDuplicate && excludedIds.length ? { id: { notIn: excludedIds } } : {}) };
+      const where: Prisma.CardDefinitionWhereInput = { ...playableCardWhere(), rarity: candidateRarity, ...(!allowDuplicate && excludedIds.length ? { id: { notIn: excludedIds } } : {}) };
       const card = await tx.cardDefinition.findFirst({ where: { ...where, selectionKey: { gte: target } }, orderBy: { selectionKey: "asc" } })
         ?? await tx.cardDefinition.findFirst({ where, orderBy: { selectionKey: "asc" } });
       if (card) return card;
@@ -82,7 +94,7 @@ export async function openPack(userId: string, idempotencyKey: string) {
     if (user.pityCounter >= config.pityThreshold && RARITY_RANK[highest] < RARITY_RANK[config.pityMinimumRarity]) {
       rarities[0] = applyPity(rarities[0] ?? "BASIC", user.pityCounter, config.pityThreshold, config.pityMinimumRarity);
     }
-    const availability = Object.fromEntries((await tx.cardDefinition.groupBy({ by: ["rarity"], where: { active: true }, _count: { _all: true } })).map((row) => [row.rarity, row._count._all])) as Partial<Record<Rarity, number>>;
+    const availability = Object.fromEntries((await tx.cardDefinition.groupBy({ by: ["rarity"], where: playableCardWhere(), _count: { _all: true } })).map((row) => [row.rarity, row._count._all])) as Partial<Record<Rarity, number>>;
     const selected = [] as Array<{ definition: Awaited<ReturnType<typeof chooseCard>>; rarity: Rarity; instanceId: string }>;
     for (const rarity of rarities) selected.push({ definition: await chooseCard(tx, rarity, rng, selected.map((item) => ({ id: item.definition.id, rarity: item.definition.rarity as Rarity })), availability), rarity, instanceId: randomUUID() });
     const actualBest = bestRarity(selected.map((item) => item.definition.rarity as Rarity));
