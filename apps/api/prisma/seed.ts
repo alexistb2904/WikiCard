@@ -2,6 +2,7 @@ import argon2 from "argon2";
 import { prisma } from "../src/lib/prisma.js";
 import { wikipediaService } from "../src/services/wikipedia.service.js";
 import { DEFAULT_DROP_RATES } from "@wikicard/shared";
+import type { Prisma } from "../generated/prisma/client.js";
 
 const demoArticles = [
   "France","Paris","Tour Eiffel","Arc de triomphe de l'Étoile","Château de Versailles","Mont Saint-Michel","Musée du Louvre","Cathédrale Notre-Dame de Paris","Marseille","Lyon","Lille","Bordeaux","Toulouse","Nice","Strasbourg",
@@ -43,7 +44,7 @@ async function main() {
       update: { dropRate },
     });
   }
-  const configs: Record<string, unknown> = {
+  const configs: Record<string, Prisma.InputJsonValue> = {
     packMax: 20, packsPerMinute: 2, cardsPerPack: 5, pityThreshold: 20, pityMinimumRarity: "ULTRA_RARE",
     auctionAntiSnipeWindowSeconds: 30, auctionAntiSnipeExtensionSeconds: 45, deckSize: 5,
   };

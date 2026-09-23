@@ -54,6 +54,7 @@ export async function cardRoutes(app: FastifyInstance) {
     const body = z.object({ favorite: z.boolean().optional() }).parse(request.body);
     const instance = await prisma.cardInstance.findUniqueOrThrow({ where: { id: instanceId } });
     if (instance.ownerId !== user.id) throw Object.assign(new Error("Card does not belong to you"), { statusCode: 403 });
-    return prisma.cardInstance.update({ where: { id: instanceId }, data: body });
+    const data = body.favorite === undefined ? {} : { favorite: body.favorite };
+    return prisma.cardInstance.update({ where: { id: instanceId }, data });
   });
 }

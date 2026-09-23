@@ -27,7 +27,13 @@ import { submitBattleAction } from "./services/battle.service.js";
 
 function parseCookie(header: string | undefined): Record<string, string> {
   if (!header) return {};
-  return Object.fromEntries(header.split(";").map((part) => part.trim().split("=")).filter(([key, value]) => key && value).map(([key, value]) => [key, decodeURIComponent(value)]));
+  const entries: Array<[string, string]> = [];
+  for (const part of header.split(";")) {
+    const [rawKey, ...rawValueParts] = part.trim().split("=");
+    if (!rawKey || rawValueParts.length === 0) continue;
+    entries.push([rawKey, decodeURIComponent(rawValueParts.join("="))]);
+  }
+  return Object.fromEntries(entries);
 }
 
 export async function buildApp() {
@@ -68,8 +74,9 @@ export async function buildApp() {
   app.setErrorHandler((error, request, reply) => {
     if (error instanceof ZodError) return reply.code(400).send({ error: "VALIDATION_ERROR", message: "Invalid request", details: error.issues, requestId: request.id });
     const statusCode = Number((error as { statusCode?: number }).statusCode ?? 500);
+    const errorMessage = error instanceof Error ? error.message : "Request failed";
     if (statusCode >= 500) request.log.error({ err: error }, "request failed");
-    return reply.code(statusCode).send({ error: statusCode >= 500 ? "INTERNAL_ERROR" : "REQUEST_ERROR", message: statusCode >= 500 ? "Unexpected server error" : error.message, requestId: request.id });
+    return reply.code(statusCode).send({ error: statusCode >= 500 ? "INTERNAL_ERROR" : "REQUEST_ERROR", message: statusCode >= 500 ? "Unexpected server error" : errorMessage, requestId: request.id });
   });
 
   const io = new SocketIOServer(app.server, { cors: { origin: env.WEB_ORIGIN, credentials: true }, transports: ["websocket", "polling"], pingTimeout: 20_000 });

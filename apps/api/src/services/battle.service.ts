@@ -1,4 +1,5 @@
 import { randomBytes } from "node:crypto";
+import type { Prisma } from "../../generated/prisma/client.js";
 import { BATTLE_ENGINE_VERSION, DEFAULT_GAME_CONFIG, resolveBattleRound } from "@wikicard/shared";
 import { prisma } from "../lib/prisma.js";
 import { redis } from "../lib/redis.js";
@@ -120,7 +121,7 @@ async function resolvePendingTurn(battleId: string, turnNumber: number, redisKey
         winnerId = firstTotal === secondTotal ? null : firstTotal > secondTotal ? firstId : secondId;
       }
       const turn = await tx.battleTurn.create({
-        data: { battleId, turn: turnNumber, actions: { [firstId]: firstCardId, [secondId]: secondCardId }, result },
+        data: { battleId, turn: turnNumber, actions: { [firstId]: firstCardId, [secondId]: secondCardId }, result: result as unknown as Prisma.InputJsonValue },
       });
       await tx.battle.update({
         where: { id: battleId },

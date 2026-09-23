@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import type { Prisma } from "../../generated/prisma/client.js";
 import { Queue } from "bullmq";
 import { z } from "zod";
 import { prisma } from "../lib/prisma.js";
@@ -106,10 +107,11 @@ export async function adminRoutes(app: FastifyInstance) {
   app.put("/admin/settings/:key", async (request) => {
     const admin = await requireAdmin(request);
     const { key } = z.object({ key: z.string().min(2).max(80) }).parse(request.params);
-    const { value, reason } = z.object({ value: z.json(), reason: z.string().min(5).max(500) }).parse(request.body);
+    const body = z.object({ value: z.json().refine((candidate) => candidate !== null, "Configuration value cannot be null"), reason: z.string().min(5).max(500) }).parse(request.body);
+    const configValue = body.value as Prisma.InputJsonValue;
     const before = await prisma.gameConfig.findUnique({ where: { key } });
-    const row = await prisma.gameConfig.upsert({ where: { key }, create: { key, value }, update: { value, version: { increment: 1 } } });
-    await prisma.auditLog.create({ data: { actorUserId: admin.id, action: "GAME_CONFIG_UPDATE", targetType: "GameConfig", targetId: row.id, reason, before: before?.value ?? undefined, after: row.value } });
+    const row = await prisma.gameConfig.upsert({ where: { key }, create: { key, value: configValue }, update: { value: configValue, version: { increment: 1 } } });
+    await prisma.auditLog.create({ data: { actorUserId: admin.id, action: "GAME_CONFIG_UPDATE", targetType: "GameConfig", targetId: row.id, reason: body.reason, ...(before ? { before: { value: before.value } as Prisma.InputJsonValue } : {}), after: { value: row.value } as Prisma.InputJsonValue } });
     await invalidateGameConfigCache();
     return row;
   });

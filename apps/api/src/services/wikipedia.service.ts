@@ -1,4 +1,5 @@
 import { calculateCardStats, calculateRarity, CARD_STATS_ENGINE_VERSION, type ArticleSignals } from "@wikicard/shared";
+import type { Prisma } from "../../generated/prisma/client.js";
 import { prisma } from "../lib/prisma.js";
 import { env } from "../lib/config.js";
 
@@ -222,12 +223,12 @@ export class WikipediaService {
       where: { wikipediaArticleId: article.id },
       create: {
         wikipediaArticleId: article.id, rarity: rarity.rarity, rarityScore: rarity.rarityScore, rarityVersion: rarity.rarityVersion,
-        rarityFactors: rarity.factors, attack: stats.attack, defense: stats.defense, power: stats.power,
+        rarityFactors: rarity.factors as unknown as Prisma.InputJsonValue, attack: stats.attack, defense: stats.defense, power: stats.power,
         statsVersion: CARD_STATS_ENGINE_VERSION, baseValue, marketValue: baseValue,
       },
       update: {
         rarity: rarity.rarity, rarityScore: rarity.rarityScore, rarityVersion: rarity.rarityVersion,
-        rarityFactors: rarity.factors, attack: stats.attack, defense: stats.defense, power: stats.power,
+        rarityFactors: rarity.factors as unknown as Prisma.InputJsonValue, attack: stats.attack, defense: stats.defense, power: stats.power,
         statsVersion: CARD_STATS_ENGINE_VERSION, baseValue, marketValue: { set: baseValue },
       },
       include: { article: true },

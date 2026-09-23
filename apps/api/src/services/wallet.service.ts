@@ -32,7 +32,7 @@ export async function mutateWallet(input: WalletMutation) {
         originType: input.originType,
         originId: input.originId ?? null,
         idempotencyKey: input.idempotencyKey,
-        metadata: input.metadata,
+        ...(input.metadata === undefined ? {} : { metadata: input.metadata }),
       },
     });
   });
