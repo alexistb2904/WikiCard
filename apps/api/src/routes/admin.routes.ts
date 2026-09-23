@@ -1,10 +1,12 @@
+import { randomUUID } from "node:crypto";
 import type { FastifyInstance } from "fastify";
 import type { Prisma } from "../../generated/prisma/client.js";
 import { z } from "zod";
 import { prisma } from "../lib/prisma.js";
 import { getAuctionQueue, getMaintenanceQueue, getWikipediaQueue, jobKey } from "../lib/queues.js";
 import { jsonSafe } from "../lib/json.js";
-import { requireAdmin } from "../services/auth.service.js";
+import { hashPassword, requireAdmin } from "../services/auth.service.js";
+import { secureToken } from "../lib/security.js";
 import { invalidateGameConfigCache } from "../services/config.service.js";
 import { validateDropRates } from "@wikicard/shared";
 import { cancelAuction } from "../services/market.service.js";
@@ -42,6 +44,116 @@ export async function adminRoutes(app: FastifyInstance) {
     return jsonSafe({ items, total });
   });
 
+  app.get("/admin/users/:id", async (request) => {
+    await requireAdmin(request);
+    const { id } = z.object({ id: z.string().uuid() }).parse(request.params);
+    const user = await prisma.user.findUniqueOrThrow({
+      where: { id },
+      select: {
+        id: true, username: true, email: true, role: true, status: true, avatarUrl: true, emailVerifiedAt: true,
+        xp: true, level: true, packCount: true, lastPackGenerationAt: true, pityCounter: true, wins: true, losses: true,
+        createdAt: true, updatedAt: true, wallet: { select: { id: true, balance: true, createdAt: true, updatedAt: true } },
+        _count: { select: { cards: true, decks: true, packOpenings: true, auctions: true, bids: true, battlePlayers: true, notifications: true } },
+      },
+    });
+    const [walletTransactions, sessions, cards, decks, packOpenings, auctions, battles, guildMemberships, questProgress, auditLogs] = await Promise.all([
+      prisma.walletTransaction.findMany({ where: { wallet: { userId: id } }, orderBy: { createdAt: "desc" }, take: 50 }),
+      prisma.session.findMany({ where: { userId: id }, orderBy: { createdAt: "desc" }, take: 25, select: { id: true, createdAt: true, lastSeenAt: true, expiresAt: true, refreshExpiresAt: true, revokedAt: true, userAgent: true } }),
+      prisma.cardInstance.findMany({ where: { ownerId: id }, orderBy: { mintedAt: "desc" }, take: 100, include: { definition: { include: { article: { select: { title: true, imageUrl: true } } } }, deckCard: { select: { id: true, deckId: true } }, auction: { select: { id: true, status: true, currentPrice: true, endsAt: true } } } }),
+      prisma.deck.findMany({ where: { userId: id }, orderBy: { updatedAt: "desc" }, include: { cards: { orderBy: { slot: "asc" }, include: { cardInstance: { include: { definition: { include: { article: { select: { title: true, imageUrl: true } } } } } } } } } }),
+      prisma.packOpening.findMany({ where: { userId: id }, orderBy: { createdAt: "desc" }, take: 25, include: { cards: { orderBy: { position: "asc" }, include: { definition: { include: { article: { select: { title: true, imageUrl: true } } } } } } } }),
+      prisma.auction.findMany({ where: { OR: [{ sellerId: id }, { winnerId: id }] }, orderBy: { createdAt: "desc" }, take: 25, include: { seller: { select: { username: true } }, winner: { select: { username: true } }, cardInstance: { include: { definition: { include: { article: { select: { title: true } } } } } } } }),
+      prisma.battle.findMany({ where: { OR: [{ challengerId: id }, { opponentId: id }] }, orderBy: { createdAt: "desc" }, take: 25, include: { challenger: { select: { username: true } }, opponent: { select: { username: true } } } }),
+      prisma.guildMember.findMany({ where: { userId: id }, orderBy: { joinedAt: "desc" }, include: { guild: { select: { id: true, name: true, tag: true, active: true } } } }),
+      prisma.questProgress.findMany({ where: { userId: id }, orderBy: { updatedAt: "desc" }, take: 50, include: { quest: { select: { key: true, title: true, cadence: true } } } }),
+      prisma.auditLog.findMany({ where: { targetType: "User", targetId: id }, orderBy: { createdAt: "desc" }, take: 50, include: { actor: { select: { username: true } } } }),
+    ]);
+    return jsonSafe({ user, walletTransactions, sessions, cards, decks, packOpenings, auctions, battles, guildMemberships, questProgress, auditLogs });
+  });
+
+  app.patch("/admin/users/:id/progression", async (request) => {
+    const admin = await requireAdmin(request);
+    const { id } = z.object({ id: z.string().uuid() }).parse(request.params);
+    const body = z.object({
+      xp: z.number().int().min(0).max(1_000_000_000).optional(),
+      level: z.number().int().min(1).max(9999).optional(),
+      packCount: z.number().int().min(0).max(1000).optional(),
+      pityCounter: z.number().int().min(0).max(10000).optional(),
+      wins: z.number().int().min(0).max(1_000_000).optional(),
+      losses: z.number().int().min(0).max(1_000_000).optional(),
+      reason: z.string().trim().min(5).max(500),
+    }).refine((value) => ["xp", "level", "packCount", "pityCounter", "wins", "losses"].some((key) => value[key as keyof typeof value] !== undefined), { message: "At least one progression value is required" }).parse(request.body);
+    const before = await prisma.user.findUniqueOrThrow({ where: { id }, select: { xp: true, level: true, packCount: true, pityCounter: true, wins: true, losses: true } });
+    const { reason, ...data } = body;
+    const after = await prisma.user.update({ where: { id }, data, select: { xp: true, level: true, packCount: true, pityCounter: true, wins: true, losses: true } });
+    await prisma.auditLog.create({ data: { actorUserId: admin.id, action: "USER_PROGRESSION_UPDATE", targetType: "User", targetId: id, reason, before, after } });
+    return after;
+  });
+
+  app.post("/admin/users/:id/sessions/revoke", async (request) => {
+    const admin = await requireAdmin(request);
+    const { id } = z.object({ id: z.string().uuid() }).parse(request.params);
+    const { reason } = z.object({ reason: z.string().trim().min(5).max(500) }).parse(request.body);
+    if (id === admin.id) throw Object.assign(new Error("Use normal logout for your own administrator session"), { statusCode: 409 });
+    const result = await prisma.session.updateMany({ where: { userId: id, revokedAt: null }, data: { revokedAt: new Date() } });
+    await prisma.auditLog.create({ data: { actorUserId: admin.id, action: "USER_SESSIONS_REVOKE", targetType: "User", targetId: id, reason, after: { revokedSessions: result.count } } });
+    return { ok: true, revoked: result.count };
+  });
+
+  app.delete("/admin/users/:id/cards/:instanceId", async (request) => {
+    const admin = await requireAdmin(request);
+    const { id, instanceId } = z.object({ id: z.string().uuid(), instanceId: z.string().uuid() }).parse(request.params);
+    const { reason } = z.object({ reason: z.string().trim().min(5).max(500) }).parse(request.body);
+    const instance = await prisma.cardInstance.findUniqueOrThrow({ where: { id: instanceId }, include: { definition: { include: { article: { select: { title: true } } } }, deckCard: true, auction: true } });
+    if (instance.ownerId !== id) throw Object.assign(new Error("This card does not belong to this player"), { statusCode: 409 });
+    if (instance.deckCard) throw Object.assign(new Error("Remove this card from its deck before deleting it"), { statusCode: 409 });
+    if (instance.auction && instance.auction.status === "ACTIVE") throw Object.assign(new Error("Cancel the active auction before deleting this card"), { statusCode: 409 });
+    await prisma.cardInstance.delete({ where: { id: instanceId } });
+    await prisma.auditLog.create({ data: { actorUserId: admin.id, action: "USER_CARD_REMOVE", targetType: "User", targetId: id, reason, before: { instanceId, cardDefinitionId: instance.cardDefinitionId, title: instance.definition.article.title, status: instance.status } } });
+    return { ok: true };
+  });
+
+  app.delete("/admin/users/:id", async (request) => {
+    const admin = await requireAdmin(request);
+    const { id } = z.object({ id: z.string().uuid() }).parse(request.params);
+    const { reason } = z.object({ reason: z.string().trim().min(5).max(500) }).parse(request.body);
+    if (id === admin.id) throw Object.assign(new Error("You cannot delete your own administrator account"), { statusCode: 409 });
+    const before = await prisma.user.findUniqueOrThrow({ where: { id }, select: { email: true, username: true, role: true, status: true, avatarUrl: true } });
+    if (before.status === "DELETED") return { ok: true, alreadyDeleted: true };
+    if (before.role === "ADMIN") {
+      const admins = await prisma.user.count({ where: { role: "ADMIN", status: "ACTIVE" } });
+      if (admins <= 1) throw Object.assign(new Error("The last active administrator cannot be deleted"), { statusCode: 409 });
+    }
+    const passwordHash = await hashPassword(secureToken(48));
+    const anonymized = {
+      email: `deleted+${id}@invalid.wikicard`,
+      username: `deleted_${id.replaceAll("-", "").slice(0, 12)}`,
+      avatarUrl: null,
+      emailVerifiedAt: null,
+      passwordHash,
+      status: "DELETED" as const,
+    };
+    await prisma.$transaction(async (tx) => {
+      await tx.user.update({ where: { id }, data: anonymized });
+      await tx.session.updateMany({ where: { userId: id, revokedAt: null }, data: { revokedAt: new Date() } });
+      await tx.passwordResetToken.deleteMany({ where: { userId: id } });
+      await tx.notification.deleteMany({ where: { userId: id } });
+      await tx.auditLog.create({
+        data: {
+          actorUserId: admin.id,
+          action: "USER_DELETE",
+          targetType: "User",
+          targetId: id,
+          reason,
+          before: { email: before.email, username: before.username, role: before.role, status: before.status, avatarUrl: before.avatarUrl },
+          after: { email: anonymized.email, username: anonymized.username, status: anonymized.status },
+          metadata: { mode: "anonymize", personalDataRemoved: true },
+        },
+      });
+    });
+    return { ok: true, anonymized: true };
+  });
+
   app.patch("/admin/users/:id", async (request) => {
     const admin = await requireAdmin(request);
     const { id } = z.object({ id: z.string().uuid() }).parse(request.params);
@@ -76,6 +188,35 @@ export async function adminRoutes(app: FastifyInstance) {
     await requireAdmin(request);
     const query = z.object({ q: z.string().max(120).optional(), page: z.coerce.number().int().min(1).default(1), limit: z.coerce.number().int().min(1).max(100).default(50) }).parse(request.query);
     return jsonSafe(await prisma.cardDefinition.findMany({ where: query.q ? { article: { title: { contains: query.q, mode: "insensitive" } } } : {}, skip: (query.page - 1) * query.limit, take: query.limit, orderBy: { updatedAt: "desc" }, include: { article: true, _count: { select: { instances: true } } } }));
+  });
+
+  app.get("/admin/cards/:id", async (request) => {
+    await requireAdmin(request);
+    const { id } = z.object({ id: z.string().uuid() }).parse(request.params);
+    const definition = await prisma.cardDefinition.findUniqueOrThrow({ where: { id }, include: { article: true, _count: { select: { instances: true, packCards: true } } } });
+    const [instances, recentPackCards, auditLogs] = await Promise.all([
+      prisma.cardInstance.findMany({ where: { cardDefinitionId: id }, orderBy: { mintedAt: "desc" }, take: 100, include: { owner: { select: { id: true, username: true, status: true } }, auction: { select: { id: true, status: true, currentPrice: true, endsAt: true } }, deckCard: { select: { deckId: true } } } }),
+      prisma.packOpeningCard.findMany({ where: { cardDefinitionId: id }, orderBy: { packOpening: { createdAt: "desc" } }, take: 50, include: { packOpening: { select: { id: true, userId: true, createdAt: true, bestRarity: true, user: { select: { username: true } } } } } }),
+      prisma.auditLog.findMany({ where: { targetType: "CardDefinition", targetId: id }, orderBy: { createdAt: "desc" }, take: 50, include: { actor: { select: { username: true } } } }),
+    ]);
+    return jsonSafe({ definition, instances, recentPackCards, auditLogs });
+  });
+
+  app.post("/admin/cards/:id/grant", async (request) => {
+    const admin = await requireAdmin(request);
+    const { id } = z.object({ id: z.string().uuid() }).parse(request.params);
+    const body = z.object({ userId: z.string().uuid(), quantity: z.number().int().min(1).max(25).default(1), reason: z.string().trim().min(5).max(500) }).parse(request.body);
+    const [definition, user] = await Promise.all([
+      prisma.cardDefinition.findUniqueOrThrow({ where: { id }, include: { article: { select: { title: true } } } }),
+      prisma.user.findUniqueOrThrow({ where: { id: body.userId }, select: { username: true, status: true } }),
+    ]);
+    if (user.status === "DELETED") throw Object.assign(new Error("Cannot grant cards to a deleted account"), { statusCode: 409 });
+    const ids = Array.from({ length: body.quantity }, () => randomUUID());
+    await prisma.$transaction(async (tx) => {
+      await tx.cardInstance.createMany({ data: ids.map((instanceId) => ({ id: instanceId, cardDefinitionId: id, ownerId: body.userId })) });
+      await tx.auditLog.create({ data: { actorUserId: admin.id, action: "CARD_GRANT", targetType: "CardDefinition", targetId: id, reason: body.reason, after: { userId: body.userId, username: user.username, quantity: body.quantity, instanceIds: ids, title: definition.article.title } } });
+    });
+    return { ok: true, created: ids.length, instanceIds: ids };
   });
 
   app.patch("/admin/cards/:id", async (request) => {
