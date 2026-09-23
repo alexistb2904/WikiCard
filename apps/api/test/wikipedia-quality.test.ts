@@ -52,13 +52,14 @@ test("eligibility rejects placeholder/system artwork", () => {
   assert.deepEqual(result, { eligible: false, reason: "placeholder-image" });
 });
 
-test("catalog scan enriches listed pages in bounded detail batches and preserves continuation", async () => {
+test("catalog scan prefilters image metadata before requesting extracts and preserves continuation", async () => {
   const originalFetch = globalThis.fetch;
   const requests: URL[] = [];
   globalThis.fetch = async (input) => {
     const url = new URL(String(input));
     requests.push(url);
     if (url.searchParams.get("list") === "allpages") {
+      assert.equal(url.searchParams.get("apminsize"), "500");
       return new Response(JSON.stringify({
         continue: { apcontinue: "Alan Turing", continue: "-||" },
         query: {
@@ -70,24 +71,30 @@ test("catalog scan enriches listed pages in bounded detail batches and preserves
         },
       }), { status: 200, headers: { "content-type": "application/json" } });
     }
-    assert.equal(url.searchParams.get("prop"), "extracts|pageimages|info|pageprops");
-    assert.equal(url.searchParams.get("exlimit"), "max");
-    assert.equal(url.searchParams.get("pilimit"), "max");
-    return new Response(JSON.stringify({
-      query: {
-        pages: {
-          "42": validPage,
-          "43": { ...validPage, pageid: 43, title: "Sans image", thumbnail: undefined, original: undefined },
-          "44": { ...validPage, pageid: 44, title: "Homonymie", pageprops: { disambiguation: "" } },
+    if (url.searchParams.get("prop") === "pageimages|info|pageprops") {
+      assert.equal(url.searchParams.get("pilimit"), "max");
+      return new Response(JSON.stringify({
+        query: {
+          pages: {
+            "42": validPage,
+            "43": { ...validPage, pageid: 43, title: "Sans image", thumbnail: undefined, original: undefined },
+            "44": { ...validPage, pageid: 44, title: "Homonymie", pageprops: { disambiguation: "" } },
+          },
         },
-      },
+      }), { status: 200, headers: { "content-type": "application/json" } });
+    }
+    assert.equal(url.searchParams.get("prop"), "extracts");
+    assert.equal(url.searchParams.get("pageids"), "42", "only the image-eligible page should reach TextExtracts");
+    assert.equal(url.searchParams.get("exlimit"), "max");
+    return new Response(JSON.stringify({
+      query: { pages: { "42": { pageid: 42, title: "Ada Lovelace", extract: validPage.extract } } },
     }), { status: 200, headers: { "content-type": "application/json" } });
   };
 
   try {
     const service = new WikipediaService();
     const result = await service.catalogPage();
-    assert.equal(requests.length, 2);
+    assert.equal(requests.length, 3);
     assert.equal(result.pages.length, 1);
     assert.equal(result.pages[0]?.title, "Ada Lovelace");
     assert.equal(result.next, "Alan Turing");
@@ -98,6 +105,31 @@ test("catalog scan enriches listed pages in bounded detail batches and preserves
   }
 });
 
+
+test("Wikimedia 429 responses honor retry handling instead of failing the job immediately", async () => {
+  const originalFetch = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = async () => {
+    calls += 1;
+    if (calls === 1) {
+      return new Response(JSON.stringify({ error: "rate limited" }), {
+        status: 429,
+        headers: { "content-type": "application/json", "retry-after": "0" },
+      });
+    }
+    return new Response(JSON.stringify({ query: { search: [{ pageid: 42, title: "Ada Lovelace", snippet: "Ada" }] } }), {
+      status: 200,
+      headers: { "content-type": "application/json" },
+    });
+  };
+  try {
+    const results = await new WikipediaService().search("Ada");
+    assert.equal(calls, 2);
+    assert.equal(results[0]?.title, "Ada Lovelace");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
 
 function wikipediaDetailsResponse(page: Record<string, unknown>) {
   return new Response(JSON.stringify({ query: { pages: { [String(page.pageid ?? 1)]: page } } }), {

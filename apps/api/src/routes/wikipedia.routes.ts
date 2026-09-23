@@ -1,9 +1,24 @@
+import { randomUUID } from "node:crypto";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { getWikipediaQueue, jobKey } from "../lib/queues.js";
+import { jsonSafe } from "../lib/json.js";
+import { prisma } from "../lib/prisma.js";
 import { requireAdmin, requireUser } from "../services/auth.service.js";
 import { wikipediaService } from "../services/wikipedia.service.js";
+import {
+  claimWikipediaScan,
+  finishWikipediaScan,
+  getActiveWikipediaScan,
+  listWikipediaScans,
+} from "../services/wikipedia-scan.service.js";
 
+const wikipediaJobOptions = {
+  attempts: 6,
+  backoff: { type: "exponential" as const, delay: 5_000 },
+  removeOnComplete: 1000,
+  removeOnFail: 5000,
+};
 
 export async function wikipediaRoutes(app: FastifyInstance) {
   app.get("/wikipedia/search", async (request) => {
@@ -12,16 +27,121 @@ export async function wikipediaRoutes(app: FastifyInstance) {
     return wikipediaService.search(q);
   });
 
+  app.get("/admin/wikipedia/status", async (request) => {
+    await requireAdmin(request);
+    const queue = getWikipediaQueue();
+    const [counts, activeJobs, waitingJobs, delayedJobs, failedJobs, scans, activeScan, articleCount, hydratedCount, imageCount, activeCards, lastHydrated, lastCatalogued] = await Promise.all([
+      queue.getJobCounts(),
+      queue.getActive(0, 25),
+      queue.getWaiting(0, 60),
+      queue.getDelayed(0, 60),
+      queue.getFailed(0, 40),
+      listWikipediaScans(12),
+      getActiveWikipediaScan(),
+      prisma.wikipediaArticle.count(),
+      prisma.wikipediaArticle.count({ where: { hydratedAt: { not: null } } }),
+      prisma.wikipediaArticle.count({ where: { imageUrl: { not: null } } }),
+      prisma.cardDefinition.count({ where: { active: true } }),
+      prisma.wikipediaArticle.findFirst({ where: { hydratedAt: { not: null } }, orderBy: { hydratedAt: "desc" }, select: { title: true, hydratedAt: true } }),
+      prisma.wikipediaArticle.findFirst({ orderBy: { cataloguedAt: "desc" }, select: { title: true, cataloguedAt: true } }),
+    ]);
+
+    const summarize = (job: any, state: string) => ({
+      id: job.id,
+      name: job.name,
+      state,
+      title: typeof job.data?.title === "string" ? job.data.title : null,
+      scanId: typeof job.data?.scanId === "string" ? job.data.scanId : null,
+      pageNumber: Number(job.data?.pageNumber ?? 0) || null,
+      progress: job.progress ?? null,
+      attemptsMade: job.attemptsMade,
+      attempts: Number(job.opts?.attempts ?? 1),
+      failedReason: job.failedReason ?? null,
+      timestamp: job.timestamp,
+      processedOn: job.processedOn ?? null,
+      finishedOn: job.finishedOn ?? null,
+    });
+
+    const currentJobs = [
+      ...activeJobs.map((job) => summarize(job, "active")),
+      ...waitingJobs.map((job) => summarize(job, "waiting")),
+      ...delayedJobs.map((job) => summarize(job, "delayed")),
+    ];
+    return jsonSafe({
+      counts,
+      scan: activeScan,
+      scans,
+      currentJobs,
+      failed: failedJobs.map((job) => summarize(job, "failed")),
+      hydrates: {
+        active: currentJobs.filter((job) => job.name === "hydrate" && job.state === "active"),
+        waiting: currentJobs.filter((job) => job.name === "hydrate" && job.state === "waiting").slice(0, 20),
+        delayed: currentJobs.filter((job) => job.name === "hydrate" && job.state === "delayed").slice(0, 20),
+        failed: failedJobs.filter((job) => job.name === "hydrate").slice(0, 20).map((job) => summarize(job, "failed")),
+      },
+      catalog: {
+        articleCount,
+        hydratedCount,
+        imageCount,
+        activeCards,
+        lastHydrated,
+        lastCatalogued,
+      },
+    });
+  });
+
   app.post("/admin/wikipedia/hydrate", async (request) => {
     const admin = await requireAdmin(request);
     const { title } = z.object({ title: z.string().min(1).max(255) }).parse(request.body);
-    const job = await getWikipediaQueue().add("hydrate", { title, requestedBy: admin.id }, { jobId: jobKey("hydrate", title), removeOnComplete: 1000, removeOnFail: 5000 });
+    const job = await getWikipediaQueue().add("hydrate", { title, requestedBy: admin.id }, {
+      ...wikipediaJobOptions,
+      jobId: jobKey("hydrate", title),
+    });
     return { queued: true, jobId: job.id };
   });
 
   app.post("/admin/wikipedia/catalog-sync", async (request) => {
     const admin = await requireAdmin(request);
-    const job = await getWikipediaQueue().add("catalog-page", { requestedBy: admin.id }, { jobId: jobKey("catalog-start", String(Date.now())), removeOnComplete: 100, removeOnFail: 1000 });
-    return { queued: true, jobId: job.id };
+    const queue = getWikipediaQueue();
+    let scanId = randomUUID();
+    let claim = await claimWikipediaScan({ scanId, requestedBy: admin.id });
+
+    if (!claim.claimed) {
+      const existing = claim.scan;
+      if (existing) {
+        const live = [
+          ...(await queue.getActive(0, 100)),
+          ...(await queue.getWaiting(0, 300)),
+          ...(await queue.getDelayed(0, 300)),
+        ].some((job) => job.name === "catalog-page" && job.data?.scanId === existing.scanId);
+        if (live || Date.now() - existing.updatedAt < 15 * 60_000) {
+          return { queued: false, alreadyRunning: true, scanId: existing.scanId, scan: existing };
+        }
+        await finishWikipediaScan(existing.scanId, "failed", { lastError: "Scan interrompu sans tâche BullMQ active." });
+      }
+      scanId = randomUUID();
+      claim = await claimWikipediaScan({ scanId, requestedBy: admin.id });
+      if (!claim.claimed) return { queued: false, alreadyRunning: true, scanId: claim.scan?.scanId ?? null, scan: claim.scan };
+    }
+
+    try {
+      const job = await queue.add("catalog-page", {
+        scanId,
+        requestedBy: admin.id,
+        pageNumber: 1,
+        startedAt: claim.scan.startedAt,
+        stats: { scanned: 0, imported: 0, rejected: 0, rejectionReasons: {} },
+      }, {
+        jobId: jobKey("catalog-start", scanId),
+        attempts: 8,
+        backoff: { type: "exponential", delay: 5_000 },
+        removeOnComplete: 500,
+        removeOnFail: 5000,
+      });
+      return { queued: true, scanId, jobId: job.id, scan: claim.scan };
+    } catch (error) {
+      await finishWikipediaScan(scanId, "failed", { lastError: error instanceof Error ? error.message : String(error) });
+      throw error;
+    }
   });
 }
