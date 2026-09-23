@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowRight } from "lucide-react";
+import { LayoutGroup, motion } from "framer-motion";
 import { useEffect, useState } from "react";
 import { api, idempotencyKey } from "../lib/api";
 import type { PackOpening as PackOpeningData } from "../lib/types";
@@ -59,7 +60,7 @@ export function HomePage() {
   const canOpen = Boolean(packs && live.count > 0 && !open.isPending);
   const startOpening = () => { if (canOpen) open.mutate(); };
 
-  return <div className="page home-page home-minimal">
+  return <LayoutGroup id="pack-opening-flow"><div className="page home-page home-minimal">
     <section className="home-pack-chamber" aria-label="Réserve de packs">
       <div className="home-pack-hud" aria-live="polite">
         <div className="home-pack-count"><strong>{packs ? live.count : "—"}</strong><span>/ {packs?.max ?? 20}</span></div>
@@ -67,9 +68,16 @@ export function HomePage() {
       </div>
 
       <div className="home-pack-focus">
-        <button className="pack-visual-button home-pack-button" type="button" onClick={startOpening} disabled={!canOpen} aria-label={live.count ? `Ouvrir un pack de ${packs?.cardsPerPack ?? 5} cartes` : "Aucun pack disponible"}>
-          <PackVisual cards={packs?.cardsPerPack ?? 5} action="OUVRIR"/>
-        </button>
+        {!opening ? <motion.button
+          className="pack-visual-button home-pack-button"
+          type="button"
+          onClick={startOpening}
+          disabled={!canOpen}
+          aria-label={live.count ? `Ouvrir un pack de ${packs?.cardsPerPack ?? 5} cartes` : "Aucun pack disponible"}
+          whileTap={{ scale: .985 }}
+        >
+          <PackVisual cards={packs?.cardsPerPack ?? 5} action="OUVRIR" layoutId="active-pack"/>
+        </motion.button> : <div className="home-pack-placeholder" aria-hidden="true"/>}
       </div>
 
       <Button className="home-open-button" onClick={startOpening} disabled={!canOpen}>{open.isPending ? "OUVERTURE…" : live.count > 0 ? <>OUVRIR <ArrowRight size={18}/></> : countdown}</Button>
@@ -77,5 +85,5 @@ export function HomePage() {
     </section>
 
     <PackOpening opening={opening} onClose={() => setOpening(null)} onContinue={startOpening} canContinue={canOpen} continuePending={open.isPending} continueError={open.error?.message}/>
-  </div>;
+  </div></LayoutGroup>;
 }
