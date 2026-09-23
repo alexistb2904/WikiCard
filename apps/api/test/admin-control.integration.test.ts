@@ -159,6 +159,30 @@ test("admin account deletion anonymizes the player and revokes access", async ()
     assert.equal(me.statusCode, 401);
     const audit = await prisma.auditLog.findFirst({ where: { action: "USER_DELETE", targetId: target.user.id }, orderBy: { createdAt: "desc" } });
     assert.ok(audit);
+
+    const progression = await app.inject({
+      method: "PATCH",
+      url: `/admin/users/${target.user.id}/progression`,
+      headers: { cookie: admin.cookie },
+      payload: { packCount: 5, reason: "Tentative de réactivation interdite" },
+    });
+    assert.equal(progression.statusCode, 409);
+
+    const edit = await app.inject({
+      method: "PATCH",
+      url: `/admin/users/${target.user.id}`,
+      headers: { cookie: admin.cookie },
+      payload: { status: "ACTIVE", reason: "Tentative de réactivation interdite" },
+    });
+    assert.equal(edit.statusCode, 409);
+
+    const credits = await app.inject({
+      method: "POST",
+      url: `/admin/users/${target.user.id}/credits`,
+      headers: { cookie: admin.cookie },
+      payload: { amount: "50", reason: "Tentative crédit compte supprimé", idempotencyKey: randomUUID() },
+    });
+    assert.equal(credits.statusCode, 409);
   } finally {
     await prisma.user.deleteMany({ where: { id: { in: [admin.user.id, target.user.id] } } });
     await app.close();
