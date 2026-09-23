@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { ArrowLeft, Cookie, FileText, Scale, ShieldCheck } from "lucide-react";
 import { SiteFooter } from "../components/SiteFooter";
 
-export type LegalKind = "privacy" | "cookies" | "terms" | "legal";
+export type LegalKind = "privacy" | "data-rights" | "cookies" | "terms" | "legal";
 
 const content: Record<LegalKind, { kicker: string; title: string; icon: typeof ShieldCheck; sections: Array<{ title: string; body: ReactNode }> }> = {
   privacy: {
@@ -16,6 +16,18 @@ const content: Record<LegalKind, { kicker: string; title: string; icon: typeof S
       { title: "Durées & suppression", body: <p>Les données sont conservées tant que le compte est actif et selon les besoins techniques et de sécurité du service. Une suppression de compte anonymise les informations directement identifiantes et révoque les sessions, tout en pouvant conserver un historique de jeu non directement identifiant lorsque cela est nécessaire à l’intégrité du service.</p> },
       { title: "Vos droits", body: <p>Selon la situation, vous pouvez demander l’accès, la rectification, l’effacement, la limitation ou l’opposition au traitement de vos données. Une fonction de suppression de compte existe également dans le service. Pour un déploiement public, l’adresse de contact du responsable de traitement doit être renseignée dans les mentions légales avant ouverture aux utilisateurs.</p> },
       { title: "Sécurité", body: <p>Les sessions utilisent des jetons stockés côté serveur sous forme de hash. Les opérations administrateur sensibles sont journalisées avec l’acteur, la cible, le motif et, lorsque pertinent, les valeurs avant/après.</p> },
+    ],
+  },
+  "data-rights": {
+    kicker: "VOS DROITS / DONNÉES",
+    title: "Vos droits & données",
+    icon: ShieldCheck,
+    sections: [
+      { title: "Accès", body: <p>Vous pouvez demander à connaître les données personnelles associées à votre compte ainsi que les principales finalités de leur traitement. Les données de jeu directement rattachées au compte peuvent faire partie de cette réponse lorsqu’elles constituent des données personnelles.</p> },
+      { title: "Rectification", body: <p>Les informations de profil incorrectes peuvent être corrigées. Les données purement liées au résultat d’une partie, d’un pack ou d’une transaction ne sont pas modifiées librement : une correction opérateur doit préserver l’intégrité du jeu et rester auditée.</p> },
+      { title: "Effacement", body: <p>La suppression de compte anonymise les identifiants directs, révoque les accès et rend le compte définitivement non réactivable. Certains historiques peuvent rester conservés sous identifiant anonymisé lorsqu’ils sont nécessaires à la cohérence du marché, des combats, de la sécurité ou des journaux techniques.</p> },
+      { title: "Limitation, opposition et portabilité", body: <p>Selon le traitement concerné et sa base légale, vous pouvez également demander une limitation, vous opposer à certains usages ou exercer un droit à la portabilité. Ces droits ne s’appliquent pas tous de la même manière à chaque donnée.</p> },
+      { title: "Exercer une demande", body: <p>Avant ouverture publique du service, l’exploitant doit renseigner un canal de contact dédié dans les mentions légales et la politique de confidentialité. Aucun contact juridique fictif n’est publié dans cette version.</p> },
     ],
   },
   cookies: {
