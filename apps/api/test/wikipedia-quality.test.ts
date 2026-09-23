@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { evaluateWikipediaEligibility } from "../src/services/wikipedia-eligibility.js";
 import { WikipediaService } from "../src/services/wikipedia.service.js";
+import { prisma } from "../src/lib/prisma.js";
+import { randomUUID } from "node:crypto";
 
 const validPage = {
   pageid: 42,
@@ -62,5 +64,121 @@ test("catalog scan filters invalid candidates and preserves gap continuation", a
     assert.deepEqual(result.rejectionReasons, { "missing-image": 1, disambiguation: 1 });
   } finally {
     globalThis.fetch = originalFetch;
+  }
+});
+
+
+function wikipediaDetailsResponse(page: Record<string, unknown>) {
+  return new Response(JSON.stringify({ query: { pages: { [String(page.pageid ?? 1)]: page } } }), {
+    status: 200,
+    headers: { "content-type": "application/json" },
+  });
+}
+
+test("hydrate skips invalid content before expensive Wikimedia enrichment calls", async () => {
+  const suffix = randomUUID().slice(0, 8);
+  const pageid = Number(BigInt(Date.now()) % 2_000_000_000n) + Math.floor(Math.random() * 1000);
+  const title = `Invalid no image ${suffix}`;
+  const originalFetch = globalThis.fetch;
+  const requests: string[] = [];
+  globalThis.fetch = async (input) => {
+    const url = String(input);
+    requests.push(url);
+    if (url.includes("prop=extracts%7Cpageimages")) {
+      return wikipediaDetailsResponse({
+        pageid,
+        ns: 0,
+        title,
+        extract: validPage.extract,
+        length: 12_000,
+        fullurl: `https://fr.wikipedia.org/wiki/${suffix}`,
+        pageprops: {},
+        revisions: [{ slots: { main: { "*": "== Biographie ==\n<ref>source</ref>" } } }],
+      });
+    }
+    return new Response(JSON.stringify({ query: { pages: {} }, items: [] }), { status: 200, headers: { "content-type": "application/json" } });
+  };
+
+  try {
+    const result = await new WikipediaService().hydrate(title) as any;
+    assert.equal(result.status, "skipped");
+    assert.equal(result.reason, "missing-image");
+    assert.equal(requests.length, 1, "invalid content should stop before pageviews/backlinks/revision-age enrichment");
+    assert.equal(await prisma.wikipediaArticle.count({ where: { pageId: BigInt(pageid) } }), 0);
+  } finally {
+    globalThis.fetch = originalFetch;
+    const article = await prisma.wikipediaArticle.findUnique({ where: { pageId: BigInt(pageid) } });
+    if (article) {
+      await prisma.cardDefinition.deleteMany({ where: { wikipediaArticleId: article.id } });
+      await prisma.wikipediaArticle.delete({ where: { id: article.id } });
+    }
+  }
+});
+
+test("hydrate deactivates a legacy card when the article is no longer eligible", async () => {
+  const suffix = randomUUID().slice(0, 8);
+  const pageid = Number(BigInt(Date.now()) % 2_000_000_000n) + 50_000 + Math.floor(Math.random() * 1000);
+  const title = `Legacy invalid ${suffix}`;
+  const article = await prisma.wikipediaArticle.create({
+    data: {
+      pageId: BigInt(pageid),
+      title,
+      normalizedTitle: title.toLocaleLowerCase("fr-FR"),
+      url: `https://fr.wikipedia.org/wiki/${suffix}`,
+      imageUrl: "https://upload.wikimedia.org/legacy.jpg",
+      extract: validPage.extract,
+      hydratedAt: new Date(),
+      statsUpdatedAt: new Date(),
+    },
+  });
+  const card = await prisma.cardDefinition.create({
+    data: {
+      wikipediaArticleId: article.id,
+      rarity: "BASIC",
+      rarityScore: .1,
+      rarityVersion: "test",
+      rarityFactors: {},
+      attack: 1000,
+      defense: 1000,
+      power: 1000,
+      statsVersion: "test",
+      baseValue: 100n,
+      marketValue: 100n,
+      active: true,
+    },
+  });
+
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (input) => {
+    const url = String(input);
+    if (url.includes("prop=extracts%7Cpageimages")) {
+      return wikipediaDetailsResponse({
+        pageid,
+        ns: 0,
+        title,
+        extract: validPage.extract,
+        length: 12_000,
+        fullurl: article.url,
+        pageprops: {},
+        revisions: [{ slots: { main: { "*": "== Texte ==" } } }],
+      });
+    }
+    return new Response(JSON.stringify({ query: { pages: {} }, items: [] }), { status: 200, headers: { "content-type": "application/json" } });
+  };
+
+  try {
+    const service = new WikipediaService();
+    const first = await service.hydrate(title) as any;
+    assert.equal(first.status, "skipped");
+    assert.equal(first.reason, "missing-image");
+    assert.equal((await prisma.cardDefinition.findUniqueOrThrow({ where: { id: card.id } })).active, false);
+
+    const second = await service.hydrate(title) as any;
+    assert.equal(second.status, "skipped");
+    assert.equal((await prisma.cardDefinition.findUniqueOrThrow({ where: { id: card.id } })).active, false);
+  } finally {
+    globalThis.fetch = originalFetch;
+    await prisma.cardDefinition.delete({ where: { id: card.id } }).catch(() => undefined);
+    await prisma.wikipediaArticle.delete({ where: { id: article.id } }).catch(() => undefined);
   }
 });
