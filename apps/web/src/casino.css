@@ -1,0 +1,1530 @@
+@import url("https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700;12..96,800&family=IBM+Plex+Mono:wght@500;600&family=Instrument+Sans:opsz,wght@9..75,400;9..75,500;9..75,600;9..75,700&display=swap");
+
+/* ==========================================================================
+   House Noir — tactile casino / TCG skin
+   Final visual layer. Legacy CSS stays functional underneath.
+   ========================================================================== */
+
+:root {
+  --casino-felt: #07130f;
+  --casino-felt-deep: #040a08;
+  --casino-surface: #0c1b15;
+  --casino-surface-raised: #11251c;
+  --casino-surface-soft: #162b21;
+  --casino-gold: #d7b55f;
+  --casino-gold-bright: #efd27a;
+  --casino-emerald: #43d483;
+  --casino-emerald-soft: #289a62;
+  --casino-red: #dc654b;
+  --casino-blue: #67aee8;
+  --casino-teal: #58c9bb;
+  --casino-ink: #f3f0e7;
+  --casino-muted: #8e9c95;
+  --casino-line: rgba(230, 213, 166, .12);
+  --casino-line-strong: rgba(230, 213, 166, .22);
+  --casino-shadow: 0 24px 70px rgba(0, 0, 0, .38);
+
+  --bg: var(--casino-felt);
+  --bg-soft: var(--casino-felt-deep);
+  --panel: var(--casino-surface);
+  --panel-strong: var(--casino-surface-raised);
+  --line: var(--casino-line);
+  --muted: var(--casino-muted);
+  --ink: var(--casino-ink);
+  --paper: #eee8d7;
+  --accent: var(--casino-gold);
+  --accent-soft: #b6974b;
+  --cyan: var(--casino-teal);
+  --lime: var(--casino-emerald);
+  --yellow: var(--casino-gold-bright);
+  --blue: var(--casino-blue);
+  --gold: var(--casino-gold);
+  --coral: var(--casino-red);
+  --shadow: var(--casino-shadow);
+
+  font-family: "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
+  color: var(--casino-ink);
+  background: var(--casino-felt);
+}
+
+html,
+body {
+  background: var(--casino-felt-deep);
+}
+
+body {
+  position: relative;
+  background:
+    radial-gradient(ellipse at 50% -18%, rgba(47, 126, 85, .22), transparent 45%),
+    var(--casino-felt-deep);
+  color: var(--casino-ink);
+  font-family: "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: .085;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.72' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.75'/%3E%3C/svg%3E");
+  mix-blend-mode: soft-light;
+}
+
+::selection {
+  background: var(--casino-gold);
+  color: #11150f;
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--casino-gold-bright);
+  outline-offset: 3px;
+}
+
+h1,
+h2,
+h3,
+.brand-lockup b,
+.atlas-brand-copy b,
+.home-pack-count strong,
+.home-pack-countdown,
+.stock-main strong,
+.stock-timer strong {
+  font-family: "Bricolage Grotesque", ui-sans-serif, sans-serif;
+}
+
+.eyebrow,
+.opening-kicker,
+.atlas-brand-copy small,
+.atlas-route-label,
+.stock-caption,
+.opening-topline,
+.drawn-rarity {
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+}
+
+/* Route entrance is deliberate and brief. */
+.atlas-main > * {
+  animation: casino-enter .34s cubic-bezier(.16, 1, .3, 1) both;
+}
+
+@keyframes casino-enter {
+  from { opacity: 0; transform: translateY(10px) scale(.995); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* --------------------------------------------------------------------------
+   Navigation — floating casino rail, not a dashboard header.
+   -------------------------------------------------------------------------- */
+
+.atlas-main {
+  padding-top: 92px;
+}
+
+.atlas-topbar {
+  top: 14px;
+  width: min(1240px, calc(100vw - 28px));
+  min-height: 62px;
+  padding: 7px 10px;
+  border: 1px solid var(--casino-line-strong);
+  border-radius: 20px;
+  background: rgba(5, 16, 11, .94);
+  box-shadow: 0 18px 55px rgba(0, 0, 0, .42), inset 0 1px rgba(255, 255, 255, .035);
+  backdrop-filter: blur(18px);
+}
+
+.atlas-brand {
+  gap: 11px;
+}
+
+.atlas-brand-card {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid var(--casino-gold);
+  background: #102018;
+  color: var(--casino-gold-bright);
+  box-shadow:
+    inset 0 0 0 4px #08120d,
+    inset 0 0 0 5px rgba(215, 181, 95, .32),
+    0 8px 22px rgba(0, 0, 0, .3);
+}
+
+.atlas-brand-copy b {
+  font-size: 17px;
+  letter-spacing: -.025em;
+}
+
+.atlas-brand-copy small {
+  color: #72847a;
+}
+
+.atlas-route-strip {
+  gap: 4px;
+  padding: 4px;
+  border: 0;
+  border-radius: 15px;
+  background: rgba(255, 255, 255, .025);
+}
+
+.atlas-route-strip a,
+.atlas-route-strip .atlas-more {
+  position: relative;
+  min-width: 102px;
+  height: 42px;
+  padding: 0 13px;
+  border: 0;
+  border-radius: 11px;
+  color: #87968f;
+  font-family: "Instrument Sans", sans-serif;
+  font-size: 11px;
+  transition: color .18s ease, background .18s ease, transform .18s ease;
+}
+
+.atlas-route-strip a:hover,
+.atlas-route-strip .atlas-more:hover {
+  background: rgba(255, 255, 255, .045);
+  color: var(--casino-ink);
+  transform: translateY(-1px);
+}
+
+.atlas-route-strip a.active {
+  background: rgba(215, 181, 95, .1);
+  color: var(--casino-gold-bright);
+  box-shadow: none;
+}
+
+.atlas-route-strip a.active::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 3px;
+  width: 5px;
+  height: 5px;
+  translate: -50% 0;
+  border-radius: 50%;
+  background: var(--casino-gold);
+  box-shadow: 0 0 12px rgba(215, 181, 95, .45);
+}
+
+.atlas-route-strip .atlas-more {
+  min-width: 92px;
+  border-left: 0;
+  border-radius: 11px;
+}
+
+.atlas-route-strip .atlas-more.active {
+  background: rgba(67, 212, 131, .12);
+  color: #80e9ae;
+}
+
+.atlas-player > span {
+  border-radius: 50%;
+  border-color: rgba(215, 181, 95, .2);
+  background: #102019;
+  color: var(--casino-gold-bright);
+}
+
+.atlas-player small {
+  color: #71847a;
+}
+
+.atlas-actions > button,
+.atlas-actions > .atlas-admin-link,
+.atlas-map-head > button {
+  border-radius: 50%;
+  border-color: rgba(226, 214, 180, .12);
+  background: #0d1b15;
+  color: #8c9a93;
+  transition: color .16s ease, border-color .16s ease, transform .16s ease, background .16s ease;
+}
+
+.atlas-actions > button:hover,
+.atlas-actions > .atlas-admin-link:hover,
+.atlas-map-head > button:hover {
+  color: var(--casino-gold-bright);
+  border-color: rgba(215, 181, 95, .34);
+  background: #12261d;
+  transform: translateY(-1px);
+}
+
+.atlas-actions > .atlas-admin-link.active {
+  color: #07120d;
+  border-color: var(--casino-gold);
+  background: var(--casino-gold);
+}
+
+.atlas-audio-popover {
+  top: 46px;
+  border: 1px solid var(--casino-line-strong);
+  border-radius: 16px;
+  background: #091611;
+  box-shadow: var(--casino-shadow);
+}
+
+.atlas-audio-popover button {
+  border-radius: 10px;
+  background: #15271f;
+}
+
+.atlas-overlay {
+  background: rgba(1, 6, 4, .74);
+  backdrop-filter: blur(14px);
+}
+
+.atlas-map {
+  width: min(780px, calc(100vw - 32px));
+  padding: 20px;
+  border: 1px solid var(--casino-line-strong);
+  border-radius: 22px;
+  background: #081510;
+  box-shadow: 0 38px 100px rgba(0, 0, 0, .58);
+}
+
+.atlas-map-kicker {
+  color: var(--casino-gold);
+}
+
+.atlas-map-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  border: 0;
+  background: transparent;
+}
+
+.atlas-map-grid a {
+  flex: 1 1 170px;
+  min-height: 72px;
+  padding: 12px 14px;
+  border: 1px solid rgba(226, 214, 180, .09);
+  border-radius: 14px;
+  background: #0d1c16;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  color: #9aa8a1;
+  transition: transform .18s ease, border-color .18s ease, background .18s ease, color .18s ease;
+}
+
+.atlas-map-grid a:hover {
+  transform: translateY(-2px);
+  border-color: rgba(215, 181, 95, .3);
+  background: #12251d;
+  color: var(--casino-ink);
+}
+
+.atlas-map-grid a.active {
+  border-color: rgba(215, 181, 95, .42);
+  background: rgba(215, 181, 95, .1);
+  color: var(--casino-gold-bright);
+}
+
+.atlas-map-grid .atlas-route-icon {
+  width: 38px;
+  height: 38px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: #152820;
+  color: var(--casino-gold);
+}
+
+.atlas-map-grid a.active .atlas-route-icon {
+  background: var(--casino-gold);
+  color: #09120d;
+}
+
+.atlas-map-footer {
+  border-top-color: rgba(226, 214, 180, .09);
+}
+
+/* --------------------------------------------------------------------------
+   Shared surfaces and controls.
+   -------------------------------------------------------------------------- */
+
+.page {
+  max-width: 1510px;
+}
+
+.wc-panel {
+  position: relative;
+  border: 1px solid rgba(226, 214, 180, .1);
+  border-radius: 18px;
+  background: rgba(10, 27, 20, .92);
+  box-shadow: 0 16px 44px rgba(0, 0, 0, .18), inset 0 1px rgba(255, 255, 255, .025);
+  backdrop-filter: none;
+}
+
+.wc-button {
+  position: relative;
+  min-height: 43px;
+  border: 1px solid #e8cc7a;
+  border-radius: 12px;
+  background: var(--casino-gold);
+  color: #11150f;
+  box-shadow: 0 9px 24px rgba(118, 84, 22, .2);
+  font-family: "Instrument Sans", sans-serif;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .035em;
+  text-transform: uppercase;
+  transition: transform .16s ease, background .16s ease, box-shadow .16s ease;
+}
+
+.wc-button:hover:not(:disabled) {
+  background: var(--casino-gold-bright);
+  transform: translateY(-2px);
+  box-shadow: 0 12px 28px rgba(118, 84, 22, .28);
+}
+
+.wc-button:active:not(:disabled) {
+  transform: translateY(1px) scale(.985);
+}
+
+.wc-badge {
+  border-radius: 999px;
+  border-color: rgba(226, 214, 180, .12);
+  background: #13261e;
+  color: #c8d1cc;
+}
+
+.wc-progress {
+  height: 6px;
+  border-radius: 999px;
+  background: #173126;
+}
+
+.wc-progress span {
+  border-radius: inherit;
+  background: var(--casino-emerald);
+  box-shadow: 0 0 14px rgba(67, 212, 131, .22);
+}
+
+.wc-tabs {
+  gap: 3px;
+  padding: 4px;
+  border: 1px solid rgba(226, 214, 180, .09);
+  border-radius: 13px;
+  background: #0b1a14;
+}
+
+.wc-tabs button {
+  border-radius: 9px;
+  color: #7f9188;
+}
+
+.wc-tabs button.active {
+  background: #183127;
+  color: var(--casino-gold-bright);
+}
+
+.wc-modal {
+  border: 1px solid var(--casino-line-strong);
+  border-radius: 20px;
+  background: #091712;
+  box-shadow: 0 40px 110px rgba(0, 0, 0, .56);
+}
+
+.wc-modal-backdrop {
+  background: rgba(0, 5, 3, .76);
+}
+
+.page-header {
+  position: relative;
+  margin-bottom: 28px;
+  padding-bottom: 8px;
+  border-bottom: 0;
+}
+
+.page-header::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -8px;
+  width: 42px;
+  height: 3px;
+  border-radius: 999px;
+  background: var(--casino-gold);
+}
+
+.page-header h1 {
+  color: var(--casino-ink);
+}
+
+.page-header p {
+  color: var(--casino-muted);
+}
+
+.page-header > svg,
+.header-spark {
+  width: 52px;
+  height: 52px;
+  border: 1px solid rgba(215, 181, 95, .18);
+  border-radius: 50%;
+  background: #10231b;
+  color: var(--casino-gold);
+}
+
+.eyebrow {
+  color: #bda55f;
+}
+
+/* --------------------------------------------------------------------------
+   Home — a table spotlight around one consequential object.
+   -------------------------------------------------------------------------- */
+
+.home-pack-chamber {
+  min-height: calc(100dvh - 92px);
+  padding: 34px 20px 40px;
+  background: transparent;
+}
+
+.home-pack-chamber::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(760px, 78vw);
+  height: min(520px, 58vw);
+  translate: -50% -48%;
+  border: 1px solid rgba(215, 181, 95, .095);
+  border-radius: 50%;
+  box-shadow:
+    inset 0 0 90px rgba(20, 79, 50, .09),
+    0 0 100px rgba(0, 0, 0, .2);
+  pointer-events: none;
+}
+
+.home-pack-hud {
+  width: min(440px, 100%);
+  gap: 24px;
+  padding: 10px 16px;
+  border: 1px solid rgba(226, 214, 180, .1);
+  border-radius: 999px;
+  background: rgba(7, 21, 15, .72);
+  backdrop-filter: blur(10px);
+}
+
+.home-pack-count strong {
+  font-size: clamp(42px, 4vw, 58px);
+}
+
+.home-pack-count span {
+  color: #6f8178;
+}
+
+.home-pack-countdown {
+  color: var(--casino-gold-bright);
+}
+
+.home-pack-focus::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 12%;
+  width: 300px;
+  height: 72px;
+  translate: -50% 0;
+  border-radius: 50%;
+  background: rgba(67, 212, 131, .045);
+  box-shadow: 0 0 65px rgba(67, 212, 131, .08);
+}
+
+.home-pack-focus::after {
+  display: none;
+}
+
+.home-pack-button {
+  width: 252px;
+  height: 358px;
+  rotate: -2deg;
+  transform: none;
+  transition: translate .22s ease, rotate .22s ease, filter .22s ease;
+}
+
+.home-pack-button:hover:not(:disabled) {
+  translate: 0 -8px;
+  rotate: 0deg;
+  transform: none;
+  filter: brightness(1.04);
+}
+
+.home-open-button {
+  min-width: 210px;
+  animation: casino-breathe 2.8s ease-in-out infinite;
+}
+
+@keyframes casino-breathe {
+  50% { box-shadow: 0 12px 34px rgba(215, 181, 95, .3); }
+}
+
+/* --------------------------------------------------------------------------
+   Packet — tactile foil, restrained highlights.
+   -------------------------------------------------------------------------- */
+
+.pack-visual {
+  border: 1px solid rgba(239, 210, 122, .45);
+  border-radius: 16px 16px 20px 16px;
+  background: #0b1611;
+  color: var(--casino-ink);
+  box-shadow:
+    0 30px 70px rgba(0, 0, 0, .52),
+    inset 0 0 0 5px rgba(255, 255, 255, .024),
+    inset 0 -58px 70px rgba(215, 181, 95, .035);
+}
+
+.pack-visual::before {
+  inset: 8px;
+  border-color: rgba(239, 210, 122, .2);
+  border-radius: 11px 11px 15px 11px;
+}
+
+.pack-visual-grain {
+  opacity: .14;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 160 160' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)' opacity='.7'/%3E%3C/svg%3E");
+}
+
+.pack-visual-top {
+  color: #718178;
+}
+
+.pack-visual-center b,
+.pack-visual-monogram {
+  color: var(--casino-gold-bright);
+  text-shadow: 0 8px 28px rgba(215, 181, 95, .12);
+}
+
+.pack-visual-center strong {
+  letter-spacing: .015em;
+}
+
+.pack-visual-center small {
+  color: #839188;
+}
+
+.pack-visual-foot {
+  background: #eee8d7;
+  color: #0b140f;
+}
+
+.pack-visual-foot em {
+  background: var(--casino-gold);
+  color: #0b140f;
+}
+
+.pack-visual-crimp {
+  opacity: .38;
+  background: rgba(239, 210, 122, .14);
+}
+
+/* --------------------------------------------------------------------------
+   Opening — remove stage graph-paper and keep rarity effects focused.
+   -------------------------------------------------------------------------- */
+
+.pack-stage {
+  --rarity-accent: var(--casino-gold);
+  background: #030806;
+}
+
+.opening-stage-lines {
+  display: none;
+}
+
+.pack-stage.rarity-common { --rarity-accent: #63bd86; }
+.pack-stage.rarity-ultra-common { --rarity-accent: #5cc7b9; }
+.pack-stage.rarity-rare { --rarity-accent: #6aaee8; }
+.pack-stage.rarity-ultra-rare { --rarity-accent: #57d2c2; }
+.pack-stage.rarity-legendary { --rarity-accent: #e8c362; }
+.pack-stage.rarity-mythic { --rarity-accent: #e06a43; }
+
+.pack-stage::before {
+  background: radial-gradient(circle at 52% 48%, color-mix(in srgb, var(--rarity-accent) 11%, transparent), transparent 30%);
+}
+
+.opening-sealed-copy h2,
+.reveal-copy h2,
+.pack-summary h2 {
+  letter-spacing: -.045em;
+}
+
+.pack-close {
+  border-radius: 50%;
+  border-color: rgba(226, 214, 180, .15);
+  background: #0c1a14;
+}
+
+.opening-physical-pack {
+  filter: drop-shadow(0 30px 50px rgba(0, 0, 0, .5));
+}
+
+.reveal-card-stage {
+  filter: drop-shadow(0 30px 48px rgba(0, 0, 0, .62));
+}
+
+.reveal-statline {
+  gap: 8px;
+  border: 0;
+}
+
+.reveal-statline span {
+  padding: 11px 12px;
+  border: 1px solid rgba(226, 214, 180, .08);
+  border-radius: 12px;
+  background: rgba(13, 29, 22, .72);
+}
+
+.reveal-copy .draw-pips span {
+  height: 5px;
+  border-radius: 999px;
+  background: #183027;
+}
+
+.summary-exit {
+  border: 1px solid rgba(226, 214, 180, .13);
+  border-radius: 11px;
+  background: #0e1e17;
+}
+
+.summary-exit:hover {
+  background: #152a21;
+}
+
+/* --------------------------------------------------------------------------
+   Card rarity system — cool blues, teal, gold and ember only.
+   -------------------------------------------------------------------------- */
+
+.wiki-card {
+  transition: transform .14s ease, filter .18s ease;
+}
+
+.wiki-card:hover {
+  filter: brightness(1.045) drop-shadow(0 16px 25px rgba(0, 0, 0, .24));
+}
+
+.card-frame {
+  background: #242a26;
+}
+
+.card-art {
+  background: #0e1713;
+}
+
+.wiki-card[data-rarity="BASIC"] .card-frame {
+  background: #313632;
+}
+
+.wiki-card[data-rarity="COMMON"] .card-frame {
+  background: #234234;
+}
+
+.wiki-card[data-rarity="ULTRA_COMMON"] .card-frame {
+  background: #21454a;
+}
+
+.wiki-card[data-rarity="RARE"] .card-frame {
+  background: #233b55;
+  box-shadow: 0 22px 50px rgba(52, 112, 172, .19), inset 0 0 0 1px rgba(130, 185, 236, .48), inset 0 0 0 4px rgba(0, 0, 0, .3);
+}
+
+.wiki-card[data-rarity="RARE"] .card-holo {
+  background: linear-gradient(112deg, transparent 31%, rgba(93, 198, 225, .07) 37%, rgba(255, 255, 255, .25) 44%, rgba(215, 181, 95, .07) 49%, transparent 58%);
+  mix-blend-mode: screen;
+}
+
+.wiki-card[data-rarity="ULTRA_RARE"] .card-frame {
+  background: #183f43;
+  box-shadow: 0 24px 58px rgba(74, 181, 198, .18), inset 0 0 0 1px rgba(108, 223, 214, .55), inset 0 0 0 4px rgba(0, 0, 0, .28);
+}
+
+.wiki-card[data-rarity="ULTRA_RARE"] .card-holo {
+  background:
+    radial-gradient(circle at var(--mx) var(--my), rgba(255, 255, 255, .38), transparent 13%),
+    conic-gradient(from 110deg at var(--mx) var(--my), transparent, rgba(75, 210, 198, .17), rgba(92, 174, 232, .15), rgba(229, 203, 122, .13), transparent 48%);
+  mix-blend-mode: screen;
+}
+
+.wiki-card[data-rarity="LEGENDARY"] .card-frame {
+  background: #4b3b1d;
+  box-shadow: 0 26px 66px rgba(223, 183, 95, .21), inset 0 0 0 1px rgba(250, 219, 142, .7), inset 0 0 0 4px rgba(32, 22, 10, .4);
+}
+
+.wiki-card[data-rarity="MYTHIC"] .card-frame {
+  background: #4a251b;
+  box-shadow: 0 28px 72px rgba(214, 89, 54, .24), 0 0 34px rgba(87, 201, 187, .1), inset 0 0 0 1px rgba(245, 184, 129, .7), inset 0 0 0 4px rgba(0, 0, 0, .27);
+}
+
+.wiki-card[data-rarity="MYTHIC"] .card-holo {
+  background:
+    radial-gradient(circle at var(--mx) var(--my), rgba(255, 255, 255, .62), transparent 10%),
+    conic-gradient(from 0deg at var(--mx) var(--my), rgba(225, 106, 67, .23), rgba(77, 199, 184, .17), rgba(230, 196, 105, .2), rgba(225, 106, 67, .23));
+  mix-blend-mode: screen;
+  animation: none;
+}
+
+/* --------------------------------------------------------------------------
+   Collection / market / combat / quests / guilds / leaderboard.
+   -------------------------------------------------------------------------- */
+
+.collection-page .collection-toolbar {
+  top: 88px;
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid rgba(226, 214, 180, .09);
+  border-radius: 17px;
+  background: rgba(8, 23, 16, .94);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, .22);
+}
+
+.collection-page .search-box,
+.collection-page .catalog-select,
+.collection-page .wc-tabs {
+  min-height: 48px;
+  border: 0;
+  border-radius: 11px;
+  background: #10231b;
+}
+
+.collection-page .search-box {
+  border-left: 0;
+}
+
+.collection-page .owned-card-wrap::after {
+  display: none;
+}
+
+.collection-page .collection-list-row {
+  margin-bottom: 7px;
+  padding: 10px 12px;
+  border: 1px solid rgba(226, 214, 180, .08);
+  border-radius: 13px;
+  background: rgba(12, 28, 21, .8);
+}
+
+.collection-page .collection-list-row:hover {
+  background: #13281f;
+}
+
+.collection-page .copy-count {
+  border-radius: 999px;
+  background: var(--casino-gold);
+  color: #11150f;
+}
+
+.market-page .market-grid {
+  gap: 14px;
+  border: 0;
+  background: transparent;
+}
+
+.market-page .auction-card {
+  gap: 11px 18px;
+  padding: 15px;
+  border: 1px solid rgba(226, 214, 180, .09);
+  border-radius: 18px;
+  background: rgba(10, 26, 19, .9);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, .15);
+  transition: transform .18s ease, border-color .18s ease, background .18s ease;
+}
+
+.market-page .auction-card:hover {
+  transform: translateY(-3px);
+  border-color: rgba(215, 181, 95, .26);
+  background: #0e2119;
+}
+
+.market-page .auction-bottom {
+  border-block-color: rgba(226, 214, 180, .08);
+}
+
+.market-page .wc-badge {
+  color: var(--casino-gold-bright);
+}
+
+.battle-page {
+  background: transparent;
+}
+
+.battle-page .decks-panel {
+  border: 1px solid rgba(215, 181, 95, .16);
+  border-radius: 18px;
+  background: #0d2018;
+}
+
+.battle-page .battle-layout {
+  gap: 14px;
+  border: 0;
+  background: transparent;
+}
+
+.battle-page .battle-layout > .wc-panel {
+  border: 1px solid rgba(226, 214, 180, .09);
+  border-radius: 18px;
+  background: #0b1d16;
+}
+
+.battle-page .challenge-panel {
+  background: #10231b;
+}
+
+.battle-page .challenge-panel .wc-button {
+  background: var(--casino-gold);
+}
+
+.battle-page .battle-list {
+  gap: 7px;
+}
+
+.battle-page .battle-row {
+  border: 1px solid rgba(226, 214, 180, .08);
+  border-radius: 12px;
+  background: rgba(14, 31, 23, .72);
+}
+
+.battle-page .battle-row:hover {
+  background: #142a21;
+}
+
+.battle-page .status-pill {
+  border-radius: 999px;
+}
+
+.quests-page .quest-board {
+  gap: 9px;
+  border-top: 0;
+}
+
+.quests-page .quest-card {
+  min-height: 128px;
+  padding: 16px;
+  border: 1px solid rgba(226, 214, 180, .085);
+  border-radius: 16px;
+  background: rgba(11, 28, 20, .78);
+  transition: transform .18s ease, border-color .18s ease, background .18s ease;
+}
+
+.quests-page .quest-card:hover {
+  transform: translateX(3px);
+  border-color: rgba(215, 181, 95, .22);
+  background: #10261d;
+}
+
+.quests-page .quest-card::before {
+  color: rgba(215, 181, 95, .32);
+}
+
+.quests-page .quest-icon {
+  background: #173226;
+  color: var(--casino-gold);
+}
+
+.quests-page .quest-card.complete {
+  box-shadow: inset 3px 0 var(--casino-emerald);
+}
+
+.guilds-page .guild-home {
+  border: 1px solid rgba(215, 181, 95, .15);
+  border-radius: 18px;
+  background: #0d2018;
+}
+
+.guilds-page .guild-grid {
+  gap: 12px;
+}
+
+.guilds-page .guild-card {
+  border-radius: 17px;
+  border-color: rgba(226, 214, 180, .09);
+  background: #0c1d16;
+  transition: transform .18s ease, border-color .18s ease;
+}
+
+.guilds-page .guild-card:hover {
+  transform: translateY(-3px);
+  border-color: rgba(215, 181, 95, .22);
+}
+
+.guilds-page .guild-emblem {
+  background: var(--casino-gold);
+  color: #10150f;
+}
+
+.leaderboard-page .leaderboard-table {
+  background: transparent;
+}
+
+.leaderboard-page .leader-row,
+.leaderboard-page .leader-row:first-child {
+  min-height: 68px;
+  margin-bottom: 6px;
+  padding-inline: 12px;
+  border: 1px solid rgba(226, 214, 180, .075);
+  border-radius: 13px;
+  background: rgba(11, 27, 20, .72);
+}
+
+.leaderboard-page .leader-row:hover {
+  background: #10261d;
+}
+
+.leaderboard-page .leader-row.podium {
+  border-color: rgba(215, 181, 95, .17);
+  background: rgba(215, 181, 95, .055);
+}
+
+.leaderboard-page .leader-avatar {
+  background: #183027;
+}
+
+.leaderboard-page .rank svg {
+  color: var(--casino-gold);
+}
+
+/* --------------------------------------------------------------------------
+   Inputs, auth and legal.
+   -------------------------------------------------------------------------- */
+
+.auth-page {
+  background:
+    radial-gradient(ellipse at 15% 18%, rgba(54, 130, 89, .15), transparent 38%),
+    var(--casino-felt-deep);
+}
+
+.auth-story h1 em {
+  background: none;
+  color: var(--casino-gold-bright);
+  -webkit-background-clip: initial;
+}
+
+.auth-story > p {
+  color: var(--casino-muted);
+}
+
+.auth-card-stack div {
+  border: 1px solid rgba(226, 214, 180, .1);
+  border-radius: 999px;
+  background: #0e2119;
+  color: #c8d0cc;
+}
+
+.auth-form {
+  border: 1px solid rgba(215, 181, 95, .18);
+  border-radius: 22px;
+  background: rgba(8, 23, 16, .94);
+  box-shadow: 0 34px 85px rgba(0, 0, 0, .42);
+}
+
+.auth-orbit {
+  display: none;
+}
+
+.auth-form input,
+.stack-form input,
+.stack-form textarea,
+.challenge-panel input,
+.challenge-panel select,
+.collection-toolbar input,
+.collection-toolbar select,
+.stack-form select {
+  border: 1px solid rgba(226, 214, 180, .11);
+  border-radius: 10px;
+  background: #081610;
+}
+
+.auth-form input:focus,
+.stack-form input:focus,
+.stack-form textarea:focus,
+.challenge-panel input:focus,
+.challenge-panel select:focus,
+.collection-toolbar input:focus,
+.collection-toolbar select:focus,
+.stack-form select:focus {
+  border-color: rgba(215, 181, 95, .48);
+  box-shadow: 0 0 0 3px rgba(215, 181, 95, .08);
+}
+
+.site-footer {
+  border-top-color: rgba(226, 214, 180, .08);
+  color: #718078;
+}
+
+.site-footer-brand > span {
+  border-radius: 50%;
+  background: var(--casino-gold);
+  color: #10150f;
+}
+
+.site-footer nav a:hover {
+  color: var(--casino-gold-bright);
+}
+
+.legal-shell {
+  background: var(--casino-felt-deep);
+  color: var(--casino-ink);
+}
+
+.legal-topbar,
+.legal-title,
+.legal-grid section {
+  border-color: rgba(226, 214, 180, .08);
+}
+
+.legal-title > svg,
+.legal-back:hover {
+  color: var(--casino-gold);
+}
+
+.legal-note {
+  border-left-color: var(--casino-gold);
+  border-radius: 0 12px 12px 0;
+  background: #0d1e17;
+}
+
+/* --------------------------------------------------------------------------
+   Admin — dense, but no spreadsheet-like wall of boxes.
+   -------------------------------------------------------------------------- */
+
+.admin-control-center {
+  max-width: 1680px;
+}
+
+.admin-layout {
+  gap: 12px;
+  border: 0;
+  background: transparent;
+}
+
+.admin-nav {
+  padding: 10px;
+  border: 1px solid rgba(226, 214, 180, .08);
+  border-right: 1px solid rgba(226, 214, 180, .08);
+  border-radius: 16px;
+  background: #081610;
+}
+
+.admin-nav-title {
+  border-bottom-color: rgba(226, 214, 180, .08);
+}
+
+.admin-nav-title > span {
+  border-radius: 50%;
+  background: var(--casino-gold);
+  color: #10150f;
+}
+
+.admin-nav button {
+  border-radius: 10px;
+  color: #829088;
+  font-family: "Instrument Sans", sans-serif;
+  transition: background .16s ease, color .16s ease, transform .16s ease;
+}
+
+.admin-nav button:hover {
+  background: #10231b;
+  color: var(--casino-ink);
+  transform: translateX(2px);
+}
+
+.admin-nav button.active {
+  background: rgba(215, 181, 95, .12);
+  color: var(--casino-gold-bright);
+}
+
+.admin-content {
+  padding: 22px;
+  border: 1px solid rgba(226, 214, 180, .07);
+  border-radius: 18px;
+  background: rgba(7, 20, 14, .78);
+}
+
+.admin-refresh {
+  border-color: rgba(226, 214, 180, .1);
+  border-radius: 50%;
+  background: #0d1f17;
+}
+
+.admin-refresh:hover {
+  color: var(--casino-gold-bright);
+  border-color: rgba(215, 181, 95, .3);
+}
+
+.admin-filter-rail {
+  gap: 8px;
+  border: 0;
+  background: transparent;
+}
+
+.admin-filter-rail label {
+  min-width: 150px;
+  border: 1px solid rgba(226, 214, 180, .08);
+  border-radius: 11px;
+  background: #0d1f17;
+}
+
+.admin-filter-rail select {
+  font-family: "Instrument Sans", sans-serif;
+}
+
+.admin-search {
+  border-color: rgba(226, 214, 180, .1);
+  border-radius: 12px;
+  background: #081610;
+}
+
+.admin-notice {
+  border-left-color: var(--casino-emerald);
+  border-radius: 0 10px 10px 0;
+  background: rgba(67, 212, 131, .06);
+  color: #9bd8b4;
+}
+
+.admin-master-detail {
+  gap: 12px;
+}
+
+.admin-master-detail.has-detail {
+  gap: 12px;
+  background: transparent;
+}
+
+.admin-master-detail > div:first-child {
+  background: transparent;
+}
+
+.admin-list {
+  gap: 6px;
+}
+
+.admin-item {
+  min-height: 67px;
+  padding: 10px 11px;
+  border: 1px solid rgba(226, 214, 180, .065);
+  border-radius: 12px;
+  background: rgba(11, 28, 20, .72);
+  transition: background .16s ease, border-color .16s ease, transform .16s ease;
+}
+
+.admin-item:hover {
+  background: #10261d;
+  border-color: rgba(215, 181, 95, .15);
+  transform: translateX(2px);
+}
+
+.admin-item.selected {
+  background: rgba(215, 181, 95, .07);
+  border-color: rgba(215, 181, 95, .24);
+  box-shadow: none;
+}
+
+.admin-avatar,
+.admin-mini-art {
+  border-radius: 10px;
+  background: #163027;
+  color: var(--casino-gold);
+}
+
+.admin-tag {
+  border-color: rgba(226, 214, 180, .1);
+  border-radius: 999px;
+  background: #12261e;
+}
+
+.admin-item-actions button,
+.admin-item > button,
+.admin-member button,
+.admin-action-grid button {
+  border-color: rgba(226, 214, 180, .1);
+  border-radius: 9px;
+  background: #10231b;
+  font-family: "Instrument Sans", sans-serif;
+}
+
+.admin-item-actions button:hover,
+.admin-item > button:hover,
+.admin-action-grid button:hover {
+  color: var(--casino-gold-bright);
+  border-color: rgba(215, 181, 95, .28);
+  background: #152b22;
+}
+
+.admin-inspector {
+  border: 1px solid rgba(226, 214, 180, .09);
+  border-left: 1px solid rgba(226, 214, 180, .09);
+  border-radius: 16px;
+  background: #07150f;
+}
+
+.admin-inspector-head,
+.admin-detail-tags,
+.admin-detail-body section {
+  border-color: rgba(226, 214, 180, .07);
+}
+
+.admin-inspector-head > button {
+  border-color: rgba(226, 214, 180, .1);
+  border-radius: 50%;
+  background: #10231b;
+}
+
+.admin-profile > span,
+.admin-card-title > span,
+.admin-card-title > img {
+  border-radius: 12px;
+  background: var(--casino-gold);
+  color: #11150f;
+}
+
+.admin-inspector-kpis {
+  gap: 6px;
+  padding: 8px 12px;
+  border-bottom-color: rgba(226, 214, 180, .07);
+}
+
+.admin-inspector-kpis > div {
+  padding: 10px;
+  border: 1px solid rgba(226, 214, 180, .06);
+  border-radius: 10px;
+  background: #0d2018;
+}
+
+.admin-detail-tabs {
+  gap: 4px;
+  padding: 7px 12px;
+  border-bottom-color: rgba(226, 214, 180, .07);
+}
+
+.admin-detail-tabs button {
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+}
+
+.admin-detail-tabs button.active {
+  background: rgba(215, 181, 95, .11);
+  color: var(--casino-gold-bright);
+}
+
+.admin-data-grid {
+  gap: 7px;
+  border: 0;
+  background: transparent;
+}
+
+.admin-data-grid > div {
+  border: 1px solid rgba(226, 214, 180, .06);
+  border-radius: 10px;
+  background: #0c1d16;
+}
+
+.admin-kpis {
+  gap: 8px;
+  border: 0;
+  background: transparent;
+}
+
+.admin-kpis .wc-panel {
+  border: 1px solid rgba(226, 214, 180, .075) !important;
+  border-radius: 12px !important;
+  background: #0d2018;
+}
+
+.admin-dashboard-grid {
+  gap: 10px;
+}
+
+.admin-dashboard-grid .wc-panel {
+  border-radius: 16px;
+}
+
+.admin-dashboard-grid svg {
+  color: var(--casino-gold);
+}
+
+.admin-pagination button {
+  border-color: rgba(226, 214, 180, .1);
+  border-radius: 9px;
+  background: #10231b;
+}
+
+.admin-source-link {
+  color: var(--casino-gold-bright);
+}
+
+.admin-scan-result {
+  gap: 14px;
+  padding: 12px 14px;
+  border: 1px solid rgba(226, 214, 180, .07);
+  border-radius: 12px;
+  background: #0c1d16;
+}
+
+.admin-scan-score {
+  border-right-color: rgba(226, 214, 180, .08);
+}
+
+.admin-scan-score strong {
+  color: var(--casino-gold-bright);
+}
+
+.wiki-scan-monitor {
+  border: 1px solid rgba(226, 214, 180, .08);
+  border-left: 3px solid #6f7b74;
+  border-radius: 15px;
+}
+
+.wiki-scan-monitor.is-running {
+  border-left-color: var(--casino-gold);
+}
+
+.wiki-scan-monitor.is-retrying {
+  border-left-color: #d68a4d;
+}
+
+.wiki-scan-monitor.is-completed {
+  border-left-color: var(--casino-emerald);
+}
+
+.wiki-scan-monitor.is-failed {
+  border-left-color: var(--casino-red);
+}
+
+.wiki-scan-numbers {
+  gap: 7px;
+  border: 0;
+  background: transparent;
+}
+
+.wiki-scan-numbers > div,
+.wiki-rejection-grid span {
+  border-radius: 10px;
+  background: #0c1e17;
+}
+
+.wiki-job-line {
+  border-top-color: rgba(226, 214, 180, .07);
+}
+
+/* --------------------------------------------------------------------------
+   Mobile keeps the same casino rail language.
+   -------------------------------------------------------------------------- */
+
+@media (max-width: 860px) {
+  .atlas-main {
+    padding-top: 0;
+  }
+
+  .atlas-mobile-dock {
+    left: 10px;
+    right: 10px;
+    bottom: max(10px, env(safe-area-inset-bottom));
+    height: 68px;
+    padding: 6px;
+    border: 1px solid rgba(226, 214, 180, .14);
+    border-radius: 22px;
+    background: rgba(5, 16, 11, .96);
+    box-shadow: 0 22px 58px rgba(0, 0, 0, .5);
+  }
+
+  .atlas-mobile-dock a,
+  .atlas-mobile-dock button {
+    border-radius: 14px;
+    color: #7f9087;
+  }
+
+  .atlas-mobile-dock a.active {
+    background: rgba(215, 181, 95, .13);
+    color: var(--casino-gold-bright);
+  }
+
+  .atlas-mobile-dock button.active {
+    background: rgba(67, 212, 131, .13);
+    color: #86eeb3;
+  }
+
+  .atlas-map {
+    border-radius: 24px;
+  }
+
+  .atlas-map-grid a {
+    flex-basis: calc(50% - 8px);
+  }
+
+  .collection-page .collection-toolbar {
+    top: 0;
+  }
+
+  .admin-layout {
+    border: 0;
+  }
+
+  .admin-nav {
+    border: 1px solid rgba(226, 214, 180, .08);
+    border-radius: 14px;
+  }
+
+  .admin-content {
+    margin-top: 8px;
+  }
+}
+
+@media (max-width: 720px) {
+  .home-pack-hud {
+    width: min(380px, 100%);
+  }
+
+  .home-pack-chamber::before {
+    width: 92vw;
+    height: 68vw;
+  }
+
+  .collection-page .collection-toolbar {
+    gap: 6px;
+  }
+
+  .atlas-map-grid a {
+    flex-basis: 100%;
+  }
+}
+
+@media (max-width: 430px) {
+  .home-pack-button {
+    width: 202px;
+    height: 286px;
+  }
+
+  .atlas-mobile-dock {
+    border-radius: 19px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .atlas-main > *,
+  .home-open-button {
+    animation: none !important;
+  }
+
+  .atlas-route-strip a,
+  .atlas-route-strip .atlas-more,
+  .atlas-actions > button,
+  .atlas-actions > .atlas-admin-link,
+  .atlas-map-grid a,
+  .wc-button,
+  .home-pack-button,
+  .auction-card,
+  .quest-card,
+  .guild-card,
+  .admin-item {
+    transition: none !important;
+  }
+}
