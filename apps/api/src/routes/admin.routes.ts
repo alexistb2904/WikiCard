@@ -157,10 +157,27 @@ export async function adminRoutes(app: FastifyInstance) {
   app.patch("/admin/users/:id", async (request) => {
     const admin = await requireAdmin(request);
     const { id } = z.object({ id: z.string().uuid() }).parse(request.params);
-    const change = z.object({ role: z.enum(["USER", "VIP", "ADMIN"]).optional(), status: z.enum(["ACTIVE", "SUSPENDED", "BANNED"]).optional(), reason: z.string().trim().min(5).max(500) }).parse(request.body);
+    const change = z.object({
+      username: z.string().trim().min(3).max(24).optional(),
+      email: z.string().trim().email().max(255).transform((value) => value.toLocaleLowerCase("fr-FR")).optional(),
+      avatarUrl: z.string().url().nullable().optional(),
+      role: z.enum(["USER", "VIP", "ADMIN"]).optional(),
+      status: z.enum(["ACTIVE", "SUSPENDED", "BANNED"]).optional(),
+      reason: z.string().trim().min(5).max(500),
+    }).parse(request.body);
     if (id === admin.id && (change.role && change.role !== "ADMIN" || change.status && change.status !== "ACTIVE")) throw Object.assign(new Error("You cannot remove your own admin access"), { statusCode: 409 });
-    const before = await prisma.user.findUniqueOrThrow({ where: { id }, select: { role: true, status: true } });
-    const after = await prisma.user.update({ where: { id }, data: { ...(change.role ? { role: change.role } : {}), ...(change.status ? { status: change.status } : {}) }, select: { role: true, status: true } });
+    const before = await prisma.user.findUniqueOrThrow({ where: { id }, select: { username: true, email: true, avatarUrl: true, role: true, status: true } });
+    const after = await prisma.user.update({
+      where: { id },
+      data: {
+        ...(change.username !== undefined ? { username: change.username } : {}),
+        ...(change.email !== undefined ? { email: change.email } : {}),
+        ...(change.avatarUrl !== undefined ? { avatarUrl: change.avatarUrl } : {}),
+        ...(change.role ? { role: change.role } : {}),
+        ...(change.status ? { status: change.status } : {}),
+      },
+      select: { username: true, email: true, avatarUrl: true, role: true, status: true },
+    });
     await prisma.auditLog.create({ data: { actorUserId: admin.id, action: "USER_UPDATE", targetType: "User", targetId: id, reason: change.reason, before, after } });
     if (change.status && change.status !== "ACTIVE") await prisma.session.updateMany({ where: { userId: id, revokedAt: null }, data: { revokedAt: new Date() } });
     return after;
