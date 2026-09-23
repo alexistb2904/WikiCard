@@ -224,13 +224,15 @@ function UserInspector({ data, loading, error, onClose, open, onSelectCard }: { 
 
     {tab === "overview" && <div className="admin-detail-body">
       <section><h4>Progression</h4><div className="admin-data-grid"><Data label="Niveau" value={u.level}/><Data label="XP" value={u.xp}/><Data label="Pity" value={u.pityCounter}/><Data label="Victoires" value={u.wins}/><Data label="Défaites" value={u.losses}/><Data label="Dernier pack regen." value={dateTime(u.lastPackGenerationAt)}/></div></section>
-      <section><h4>Actions compte</h4><div className="admin-action-grid">
-        <button onClick={edit}><UserCog size={16}/> Modifier le compte</button>
-        <button onClick={progression}><Gauge size={16}/> Progression & packs</button>
-        <button onClick={() => open({ title: `Crédits · @${u.username}`, path: `/admin/users/${u.id}/credits`, method: "POST", fields: [{ name: "amount", label: "Montant signé (+ ou −)", type: "number", required: true }, reason], payload: (form) => ({ amount: String(form.get("amount")), reason: form.get("reason"), idempotencyKey: idempotencyKey() }) })}><Coins size={16}/> Ajouter / retirer crédits</button>
-        <button onClick={() => open({ title: `Déconnecter @${u.username}`, path: `/admin/users/${u.id}/sessions/revoke`, method: "POST", fields: [reason], payload: (form) => ({ reason: form.get("reason") }) })}><LogOut size={16}/> Révoquer les sessions</button>
-        <button className="danger" onClick={() => open({ title: `Supprimer @${u.username}`, path: `/admin/users/${u.id}`, method: "DELETE", danger: true, description: "Le compte sera anonymisé et ses sessions révoquées. L’historique de jeu non personnel reste attaché à un identifiant anonymisé.", fields: [{ name: "confirm", label: `Tapez ${u.username} pour confirmer`, required: true }, reason], payload: (form) => { if (form.get("confirm") !== u.username) throw new Error(`Confirmation incorrecte : tapez ${u.username}.`); return { reason: form.get("reason") }; } })}><Trash2 size={16}/> Supprimer / anonymiser</button>
-      </div></section>
+      <section><h4>Actions compte</h4>{u.status === "DELETED"
+        ? <div className="admin-deleted-account"><ShieldAlert size={17}/><div><b>Compte anonymisé</b><p>État terminal : les données et historiques conservés restent consultables, mais aucune progression, identité ou balance ne peut être modifiée.</p></div></div>
+        : <div className="admin-action-grid">
+          <button onClick={edit}><UserCog size={16}/> Modifier le compte</button>
+          <button onClick={progression}><Gauge size={16}/> Progression & packs</button>
+          <button onClick={() => open({ title: `Crédits · @${u.username}`, path: `/admin/users/${u.id}/credits`, method: "POST", fields: [{ name: "amount", label: "Montant signé (+ ou −)", type: "number", required: true }, reason], payload: (form) => ({ amount: String(form.get("amount")), reason: form.get("reason"), idempotencyKey: idempotencyKey() }) })}><Coins size={16}/> Ajouter / retirer crédits</button>
+          <button onClick={() => open({ title: `Déconnecter @${u.username}`, path: `/admin/users/${u.id}/sessions/revoke`, method: "POST", fields: [reason], payload: (form) => ({ reason: form.get("reason") }) })}><LogOut size={16}/> Révoquer les sessions</button>
+          <button className="danger" onClick={() => open({ title: `Supprimer @${u.username}`, path: `/admin/users/${u.id}`, method: "DELETE", danger: true, description: "Le compte sera anonymisé et ses sessions révoquées. L’historique de jeu non personnel reste attaché à un identifiant anonymisé.", fields: [{ name: "confirm", label: `Tapez ${u.username} pour confirmer`, required: true }, reason], payload: (form) => { if (form.get("confirm") !== u.username) throw new Error(`Confirmation incorrecte : tapez ${u.username}.`); return { reason: form.get("reason") }; } })}><Trash2 size={16}/> Supprimer / anonymiser</button>
+        </div>}</section>
       <section><h4>Sessions</h4><div className="admin-compact-list">{data.sessions.map((session: any) => <div key={session.id}><div><b>{session.revokedAt ? "Révoquée" : "Active"}</b><small>{session.userAgent || "Agent inconnu"}</small></div><span>{dateTime(session.lastSeenAt)}</span></div>)}</div></section>
     </div>}
 
