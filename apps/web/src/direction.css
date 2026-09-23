@@ -1464,3 +1464,42 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 @media (max-width:430px) {
   .pack-visual-monogram { font-size:68px; }
 }
+
+
+/* Auth + operations surfaces: remove legacy theme leakage. */
+.auth-page {
+  background:
+    linear-gradient(90deg,rgba(255,255,255,.018) 1px,transparent 1px),
+    linear-gradient(rgba(255,255,255,.018) 1px,transparent 1px),
+    #090a0b;
+  background-size:64px 64px;
+}
+.auth-story h1 em { background:none; -webkit-background-clip:initial; color:#dfc47f; }
+.auth-story>p { color:#8e9498; }
+.auth-card-stack div {
+  border-radius:4px;
+  border-color:#2d3033;
+  background:#111315;
+  color:#c9c6bd;
+}
+.auth-form {
+  border-radius:8px;
+  border-color:#303337;
+  background:#111315;
+  backdrop-filter:none;
+  box-shadow:0 35px 80px rgba(0,0,0,.45);
+}
+.auth-orbit { display:none; }
+
+.admin-layout { gap:1px; background:#292c2f; border:1px solid #292c2f; }
+.admin-nav {
+  padding:8px;
+  background:#0e1011;
+}
+.admin-nav button { border-radius:3px; color:#82878b; }
+.admin-nav button:hover { color:#f0ece2; background:#17191b; }
+.admin-nav button.active { background:#ece8dc; color:#111315; }
+.admin-content { padding:18px; background:#101214; }
+.admin-kpis .wc-panel { border-radius:3px; background:#131517; }
+.admin-item { border-radius:0; border-inline:0; background:#111315; }
+.admin-tag { border-radius:2px; }
