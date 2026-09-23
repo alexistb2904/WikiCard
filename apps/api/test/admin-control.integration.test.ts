@@ -151,7 +151,7 @@ test("admin account deletion anonymizes the player and revokes access", async ()
     assert.equal(response.statusCode, 200, response.body);
     const deleted = await prisma.user.findUniqueOrThrow({ where: { id: target.user.id } });
     assert.equal(deleted.status, "DELETED");
-    assert.match(deleted.email, new RegExp(`^deleted\\+${target.user.id.replace(/[.*+?^$()|[\\]\\]/g, "\\$&")}@`));
+    assert.equal(deleted.email, `deleted+${target.user.id}@invalid.wikicard`);
     assert.equal(deleted.avatarUrl, null);
     assert.notEqual(deleted.username, target.username);
 
