@@ -60,8 +60,8 @@
   - targeted test passes.
 
 - [ ] **Step 5: Wire package scripts**
-  - web `test` script uses Node+tsx;
-  - root test includes web tests.
+  - web `test` script uses Node 22 `--experimental-strip-types --test`;
+  - root test includes web tests without adding a separate TS test runtime.
 
 ### Task 2: Rebuild reveal choreography
 
