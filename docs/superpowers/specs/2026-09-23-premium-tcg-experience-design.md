@@ -144,8 +144,8 @@ Existing synthetic audio store stays. Add one explicit reveal trigger helper so 
 
 Add lightweight web tests without a browser test framework:
 
-- add `tsx` as a web dev dependency and a web `test` script;
-- root `pnpm test` includes web tests;
+- use Node 22's native TypeScript stripping (`node --experimental-strip-types --test`) for the pure opening-flow tests, avoiding an extra test-runtime dependency;
+- add a web `test` script and include it in root `pnpm test`;
 - test `opening-flow.ts` using Node test.
 
 Required cases:
