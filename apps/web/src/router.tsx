@@ -41,7 +41,19 @@ const battleRoute = createRoute({ getParentRoute: () => authenticated, path: "/b
 const battleDetailRoute = createRoute({ getParentRoute: () => authenticated, path: "/battle/$id", component: BattleDetailPage });
 const guildsRoute = createRoute({ getParentRoute: () => authenticated, path: "/guilds", component: GuildsPage });
 const leaderboardRoute = createRoute({ getParentRoute: () => authenticated, path: "/leaderboard", component: LeaderboardPage });
-const adminRoute = createRoute({ getParentRoute: () => authenticated, path: "/admin", component: AdminPage });
+const adminRoute = createRoute({
+  getParentRoute: () => authenticated,
+  path: "/admin",
+  beforeLoad: async ({ context }) => {
+    const me = await context.queryClient.ensureQueryData({
+      queryKey: ["me"],
+      queryFn: () => api<{ role: string }>("/me"),
+      staleTime: 30_000,
+    });
+    if (me.role !== "ADMIN") throw redirect({ to: "/" });
+  },
+  component: AdminPage,
+});
 const routeTree = rootRoute.addChildren([loginRoute, privacyRoute, cookiesRoute, termsRoute, legalRoute, authenticated.addChildren([homeRoute, collectionRoute, libraryRoute, marketRoute, questsRoute, battleRoute, battleDetailRoute, guildsRoute, leaderboardRoute, adminRoute])]);
 export const router = createRouter({ routeTree, context: { queryClient: undefined as unknown as QueryClient }, defaultPreload: "intent" });
 declare module "@tanstack/react-router" { interface Register { router: typeof router } }
