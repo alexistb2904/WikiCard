@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  Activity, BookOpen, Coins, Database, Eye, Gavel, Gauge, Gift, Layers3, LogOut, PackagePlus,
-  RefreshCw, Search, Settings, ShieldAlert, Swords, Trash2, UserCog, Users, WalletCards, Workflow, X,
+  Activity, BookOpen, Coins, Database, Eye, Gavel, Gauge, Gift, LogOut, PackagePlus,
+  RefreshCw, Search, Settings, ShieldAlert, Swords, Trash2, UserCog, Users, Workflow, X,
 } from "lucide-react";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { api, idempotencyKey } from "../lib/api";
