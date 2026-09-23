@@ -1440,3 +1440,27 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .admin-scan-result { grid-template-columns:82px 1fr; gap:10px; }
   .admin-scan-result>.admin-tag { grid-column:1/-1; justify-self:start; }
 }
+
+
+/* Packet construction details */
+.pack-visual-monogram {
+  font:800 82px/.72 "Bricolage Grotesque",sans-serif;
+  letter-spacing:-.09em;
+  color:#e7d39c;
+  text-shadow:3px 3px 0 #282218;
+}
+.pack-visual-crimp {
+  position:absolute;
+  z-index:4;
+  left:0;
+  right:0;
+  height:10px;
+  opacity:.55;
+  background:repeating-linear-gradient(90deg,rgba(255,255,255,.22) 0 2px,rgba(0,0,0,.14) 2px 4px);
+}
+.pack-visual-crimp-top { top:0; }
+.pack-visual-crimp-bottom { bottom:0; mix-blend-mode:multiply; }
+.pack-visual.is-compact .pack-visual-monogram { font-size:54px; }
+@media (max-width:430px) {
+  .pack-visual-monogram { font-size:68px; }
+}
