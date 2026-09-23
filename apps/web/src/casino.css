@@ -640,7 +640,10 @@ h3,
   background: #030806;
 }
 
-.opening-stage-lines,
+.opening-stage-lines {
+  display: none;
+}
+
 .opening-grid {
   display: none;
 }
