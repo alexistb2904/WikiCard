@@ -84,7 +84,8 @@ export async function adminRoutes(app: FastifyInstance) {
       reason: z.string().trim().min(5).max(500),
     }).refine((value) => ["xp", "level", "packCount", "pityCounter", "wins", "losses"].some((key) => value[key as keyof typeof value] !== undefined), { message: "At least one progression value is required" }).parse(request.body);
     const before = await prisma.user.findUniqueOrThrow({ where: { id }, select: { xp: true, level: true, packCount: true, pityCounter: true, wins: true, losses: true } });
-    const { reason, ...data } = body;
+    const { reason, ...candidate } = body;
+    const data = Object.fromEntries(Object.entries(candidate).filter(([, value]) => value !== undefined)) as Prisma.UserUpdateInput;
     const after = await prisma.user.update({ where: { id }, data, select: { xp: true, level: true, packCount: true, pityCounter: true, wins: true, losses: true } });
     await prisma.auditLog.create({ data: { actorUserId: admin.id, action: "USER_PROGRESSION_UPDATE", targetType: "User", targetId: id, reason, before, after } });
     return after;
