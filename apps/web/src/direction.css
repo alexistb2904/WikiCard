@@ -973,6 +973,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .pack-close { border-radius:4px; background:#111315; border-color:#303438; }
 
 .opening-physical-pack {
+  --open-pack-x: -29vw;
   position:absolute;
   z-index:8;
   left:50%;
@@ -1351,6 +1352,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 }
 @media (max-width:720px) {
   .opening-stage-lines { inset:8px; }
+  .opening-physical-pack { --open-pack-x:-22vw; }
   .opening-physical-pack { width:205px; height:292px; }
   .opening-sealed-copy {
     left:20px;
@@ -1402,7 +1404,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .guilds-page .guild-grid { grid-template-columns:1fr; }
 }
 @media (max-width:430px) {
-  .opening-physical-pack { width:188px; height:268px; }
+  .opening-physical-pack { --open-pack-x:-18vw; width:188px; height:268px; }
   .opening-sealed-copy { bottom:68px; }
   .reveal-card-stage { width:min(182px,55vw); }
   .reveal-copy h2 { font-size:30px; }
