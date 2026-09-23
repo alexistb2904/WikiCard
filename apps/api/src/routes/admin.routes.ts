@@ -186,8 +186,23 @@ export async function adminRoutes(app: FastifyInstance) {
 
   app.get("/admin/cards", async (request) => {
     await requireAdmin(request);
-    const query = z.object({ q: z.string().max(120).optional(), page: z.coerce.number().int().min(1).default(1), limit: z.coerce.number().int().min(1).max(100).default(50) }).parse(request.query);
-    return jsonSafe(await prisma.cardDefinition.findMany({ where: query.q ? { article: { title: { contains: query.q, mode: "insensitive" } } } : {}, skip: (query.page - 1) * query.limit, take: query.limit, orderBy: { updatedAt: "desc" }, include: { article: true, _count: { select: { instances: true } } } }));
+    const query = z.object({
+      q: z.string().max(120).optional(),
+      rarity: z.enum(["BASIC", "COMMON", "ULTRA_COMMON", "RARE", "ULTRA_RARE", "LEGENDARY", "MYTHIC"]).optional(),
+      active: z.enum(["true", "false"]).optional(),
+      page: z.coerce.number().int().min(1).default(1),
+      limit: z.coerce.number().int().min(1).max(100).default(50),
+    }).parse(request.query);
+    const where: Prisma.CardDefinitionWhereInput = {
+      ...(query.q ? { article: { title: { contains: query.q, mode: "insensitive" } } } : {}),
+      ...(query.rarity ? { rarity: query.rarity } : {}),
+      ...(query.active !== undefined ? { active: query.active === "true" } : {}),
+    };
+    const [items, total] = await Promise.all([
+      prisma.cardDefinition.findMany({ where, skip: (query.page - 1) * query.limit, take: query.limit, orderBy: { updatedAt: "desc" }, include: { article: true, _count: { select: { instances: true, packCards: true } } } }),
+      prisma.cardDefinition.count({ where }),
+    ]);
+    return jsonSafe({ items, total });
   });
 
   app.get("/admin/cards/:id", async (request) => {
@@ -205,18 +220,26 @@ export async function adminRoutes(app: FastifyInstance) {
   app.post("/admin/cards/:id/grant", async (request) => {
     const admin = await requireAdmin(request);
     const { id } = z.object({ id: z.string().uuid() }).parse(request.params);
-    const body = z.object({ userId: z.string().uuid(), quantity: z.number().int().min(1).max(25).default(1), reason: z.string().trim().min(5).max(500) }).parse(request.body);
-    const [definition, user] = await Promise.all([
-      prisma.cardDefinition.findUniqueOrThrow({ where: { id }, include: { article: { select: { title: true } } } }),
-      prisma.user.findUniqueOrThrow({ where: { id: body.userId }, select: { username: true, status: true } }),
-    ]);
+    const body = z.object({
+      userId: z.string().uuid().optional(),
+      recipient: z.string().trim().min(2).max(255).optional(),
+      quantity: z.number().int().min(1).max(25).default(1),
+      reason: z.string().trim().min(5).max(500),
+    }).refine((value) => Boolean(value.userId || value.recipient), { message: "A player is required" }).parse(request.body);
+    const definition = await prisma.cardDefinition.findUniqueOrThrow({ where: { id }, include: { article: { select: { title: true } } } });
+    const user = body.userId
+      ? await prisma.user.findUniqueOrThrow({ where: { id: body.userId }, select: { id: true, username: true, status: true } })
+      : await prisma.user.findFirstOrThrow({
+          where: { OR: [{ username: { equals: body.recipient!, mode: "insensitive" } }, { email: { equals: body.recipient!.toLocaleLowerCase("fr-FR") } }] },
+          select: { id: true, username: true, status: true },
+        });
     if (user.status === "DELETED") throw Object.assign(new Error("Cannot grant cards to a deleted account"), { statusCode: 409 });
     const ids = Array.from({ length: body.quantity }, () => randomUUID());
     await prisma.$transaction(async (tx) => {
-      await tx.cardInstance.createMany({ data: ids.map((instanceId) => ({ id: instanceId, cardDefinitionId: id, ownerId: body.userId })) });
-      await tx.auditLog.create({ data: { actorUserId: admin.id, action: "CARD_GRANT", targetType: "CardDefinition", targetId: id, reason: body.reason, after: { userId: body.userId, username: user.username, quantity: body.quantity, instanceIds: ids, title: definition.article.title } } });
+      await tx.cardInstance.createMany({ data: ids.map((instanceId) => ({ id: instanceId, cardDefinitionId: id, ownerId: user.id })) });
+      await tx.auditLog.create({ data: { actorUserId: admin.id, action: "CARD_GRANT", targetType: "CardDefinition", targetId: id, reason: body.reason, after: { userId: user.id, username: user.username, quantity: body.quantity, instanceIds: ids, title: definition.article.title } } });
     });
-    return { ok: true, created: ids.length, instanceIds: ids };
+    return { ok: true, created: ids.length, instanceIds: ids, userId: user.id };
   });
 
   app.patch("/admin/cards/:id", async (request) => {
