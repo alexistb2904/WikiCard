@@ -24,7 +24,7 @@ export interface WikipediaEligibility {
   extract?: string;
 }
 
-const PLACEHOLDER_IMAGE_TOKENS = [
+export const WIKIPEDIA_PLACEHOLDER_IMAGE_TOKENS = [
   "question_book",
   "no_image",
   "replace_this_image",
@@ -72,7 +72,7 @@ export function evaluateWikipediaEligibility(page: WikipediaCandidate): Wikipedi
 
   const image = imageCandidates.find((candidate) => {
     const imageKey = decodeURIComponent(candidate.pathname).toLocaleLowerCase("en-US");
-    return !PLACEHOLDER_IMAGE_TOKENS.some((token) => imageKey.includes(token));
+    return !WIKIPEDIA_PLACEHOLDER_IMAGE_TOKENS.some((token) => imageKey.includes(token));
   });
   if (!image) return { eligible: false, reason: "placeholder-image" };
 
