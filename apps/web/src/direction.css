@@ -1868,3 +1868,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .admin-deleted-account>svg { flex:0 0 auto;margin-top:1px; }
 .admin-deleted-account b { font-size:10px; }
 .admin-deleted-account p { margin:4px 0 0;color:#9d7476;font-size:9px;line-height:1.5; }
+
+.admin-inventory-actions { display:flex;align-items:center;gap:5px; }
+.icon-admin { width:30px;height:30px;padding:0;display:grid;place-items:center;border:1px solid #303438;background:#151719;color:#aeb4b7;cursor:pointer; }
+.icon-admin:hover { color:#f0ece2;border-color:#555b5e; }

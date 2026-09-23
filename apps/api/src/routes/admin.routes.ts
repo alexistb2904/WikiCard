@@ -217,6 +217,54 @@ export async function adminRoutes(app: FastifyInstance) {
     }));
   });
 
+  app.post("/admin/users/:id/cards", async (request) => {
+    const admin = await requireAdmin(request);
+    const { id } = z.object({ id: z.string().uuid() }).parse(request.params);
+    const body = z.object({ cardDefinitionId: z.string().uuid(), reason: z.string().trim().min(5).max(500) }).parse(request.body);
+    const [user, definition] = await Promise.all([
+      prisma.user.findUniqueOrThrow({ where: { id }, select: { status: true } }),
+      prisma.cardDefinition.findUniqueOrThrow({ where: { id: body.cardDefinitionId }, include: { article: { select: { title: true } } } }),
+    ]);
+    if (user.status === "DELETED") throw Object.assign(new Error("Cannot grant cards to a deleted account"), { statusCode: 409 });
+    const instance = await prisma.cardInstance.create({ data: { cardDefinitionId: definition.id, ownerId: id } });
+    await prisma.auditLog.create({
+      data: {
+        actorUserId: admin.id,
+        action: "USER_CARD_GRANT",
+        targetType: "User",
+        targetId: id,
+        reason: body.reason,
+        after: { instanceId: instance.id, cardDefinitionId: definition.id, title: definition.article.title },
+      },
+    });
+    return jsonSafe(instance);
+  });
+
+  app.patch("/admin/card-instances/:id", async (request) => {
+    const admin = await requireAdmin(request);
+    const { id } = z.object({ id: z.string().uuid() }).parse(request.params);
+    const body = z.object({ locked: z.boolean(), reason: z.string().trim().min(5).max(500) }).parse(request.body);
+    const before = await prisma.cardInstance.findUniqueOrThrow({ where: { id }, include: { deckCard: true, auction: true } });
+    if (before.deckCard || before.auction || before.status === "IN_DECK" || before.status === "IN_AUCTION") {
+      throw Object.assign(new Error("Cards used by a deck or auction cannot be locked or unlocked administratively"), { statusCode: 409 });
+    }
+    const desired = body.locked ? "LOCKED" : "AVAILABLE";
+    if (!["AVAILABLE", "LOCKED"].includes(before.status)) throw Object.assign(new Error("Unsupported card state transition"), { statusCode: 409 });
+    const after = await prisma.cardInstance.update({ where: { id }, data: { status: desired } });
+    await prisma.auditLog.create({
+      data: {
+        actorUserId: admin.id,
+        action: body.locked ? "CARD_INSTANCE_LOCK" : "CARD_INSTANCE_UNLOCK",
+        targetType: "CardInstance",
+        targetId: id,
+        reason: body.reason,
+        before: { status: before.status, ownerId: before.ownerId },
+        after: { status: after.status, ownerId: after.ownerId },
+      },
+    });
+    return jsonSafe(after);
+  });
+
   app.get("/admin/cards", async (request) => {
     await requireAdmin(request);
     const query = z.object({

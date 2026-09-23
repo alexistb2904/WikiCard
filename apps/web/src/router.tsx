@@ -20,6 +20,7 @@ export interface RouterContext { queryClient: QueryClient }
 const rootRoute = createRootRouteWithContext<RouterContext>()({ component: () => <Suspense fallback={<div className="route-loading" role="status">Chargement de la page…</div>}><Outlet /></Suspense> });
 const loginRoute = createRoute({ getParentRoute: () => rootRoute, path: "/login", component: LoginPage });
 const privacyRoute = createRoute({ getParentRoute: () => rootRoute, path: "/privacy", component: () => <LegalPage kind="privacy"/> });
+const dataRightsRoute = createRoute({ getParentRoute: () => rootRoute, path: "/data-rights", component: () => <LegalPage kind="data-rights"/> });
 const cookiesRoute = createRoute({ getParentRoute: () => rootRoute, path: "/cookies", component: () => <LegalPage kind="cookies"/> });
 const termsRoute = createRoute({ getParentRoute: () => rootRoute, path: "/terms", component: () => <LegalPage kind="terms"/> });
 const legalRoute = createRoute({ getParentRoute: () => rootRoute, path: "/legal", component: () => <LegalPage kind="legal"/> });
@@ -54,6 +55,6 @@ const adminRoute = createRoute({
   },
   component: AdminPage,
 });
-const routeTree = rootRoute.addChildren([loginRoute, privacyRoute, cookiesRoute, termsRoute, legalRoute, authenticated.addChildren([homeRoute, collectionRoute, libraryRoute, marketRoute, questsRoute, battleRoute, battleDetailRoute, guildsRoute, leaderboardRoute, adminRoute])]);
+const routeTree = rootRoute.addChildren([loginRoute, privacyRoute, dataRightsRoute, cookiesRoute, termsRoute, legalRoute, authenticated.addChildren([homeRoute, collectionRoute, libraryRoute, marketRoute, questsRoute, battleRoute, battleDetailRoute, guildsRoute, leaderboardRoute, adminRoute])]);
 export const router = createRouter({ routeTree, context: { queryClient: undefined as unknown as QueryClient }, defaultPreload: "intent" });
 declare module "@tanstack/react-router" { interface Register { router: typeof router } }
