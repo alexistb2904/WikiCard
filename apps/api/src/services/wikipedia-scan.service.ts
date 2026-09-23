@@ -55,7 +55,8 @@ export async function saveWikipediaScan(scan: WikipediaScanSnapshot): Promise<vo
     redis.set(key(scan.scanId), JSON.stringify(scan), "EX", TTL_SECONDS),
     redis.zadd(HISTORY_KEY, scan.updatedAt, scan.scanId),
   ]);
-  await redis.zremrangebyrank(HISTORY_KEY, 0, -31);
+  const historySize = await redis.zcard(HISTORY_KEY);
+  if (historySize > 30) await redis.zremrangebyrank(HISTORY_KEY, 0, historySize - 31);
 }
 
 export async function updateWikipediaScan(scanId: string, patch: Partial<WikipediaScanSnapshot>): Promise<WikipediaScanSnapshot | null> {
