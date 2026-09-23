@@ -1872,3 +1872,79 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .admin-inventory-actions { display:flex;align-items:center;gap:5px; }
 .icon-admin { width:30px;height:30px;padding:0;display:grid;place-items:center;border:1px solid #303438;background:#151719;color:#aeb4b7;cursor:pointer; }
 .icon-admin:hover { color:#f0ece2;border-color:#555b5e; }
+
+
+/* Pack reveal timing: cards are visible immediately; the last card becomes the
+   shared element that flies into the fifth summary slot. */
+.reveal-card-stage {
+  will-change: transform, filter;
+  transform-origin: 45% 72%;
+}
+.reveal-card-stage.is-final-card {
+  z-index: 12;
+  filter: drop-shadow(0 18px 34px color-mix(in srgb, var(--rarity-accent) 16%, transparent));
+}
+.opening-reveal-shell.is-gathering .opening-physical-pack { opacity:.2; }
+.opening-reveal-shell.is-gathering .draw-pips { opacity:.7; }
+.pack-summary-heading { position:relative; z-index:2; }
+.gather-card.is-last-shared {
+  position:relative;
+  z-index:5;
+  transform-origin:center center;
+}
+.pack-gather-grid { perspective:1000px; }
+
+/* Durable Wikipedia operations monitor */
+.wiki-ops { display:grid; gap:12px; margin-bottom:14px; }
+.wiki-catalog-kpis { margin-bottom:0; }
+.wiki-scan-monitor {
+  position:relative;
+  overflow:hidden;
+  padding:18px;
+  border-left:3px solid #5c6265;
+}
+.wiki-scan-monitor.is-running { border-left-color:#cbb56f; }
+.wiki-scan-monitor.is-retrying { border-left-color:#d08a55; }
+.wiki-scan-monitor.is-completed { border-left-color:#70ac7c; }
+.wiki-scan-monitor.is-failed { border-left-color:#ca686b; }
+.wiki-scan-head { display:flex;align-items:flex-start;justify-content:space-between;gap:15px;margin-bottom:14px; }
+.wiki-scan-head h3 { margin:4px 0 0;font-size:23px; }
+.wiki-scan-numbers {
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:1px;
+  margin-bottom:12px;
+  border:1px solid #282c2f;
+  background:#282c2f;
+}
+.wiki-scan-numbers>div { padding:11px;background:#101214;display:grid;gap:4px; }
+.wiki-scan-numbers small { color:#686e72;font:600 7px "IBM Plex Mono",monospace;text-transform:uppercase;letter-spacing:.08em; }
+.wiki-scan-numbers b { font:700 18px "Bricolage Grotesque",sans-serif; }
+.wiki-scan-meta { display:flex;flex-wrap:wrap;gap:6px 14px;color:#777d81;font:500 8px "IBM Plex Mono",monospace; }
+.wiki-scan-meta b { color:#afb4b6;font-weight:600; }
+.wiki-scan-cursor { max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
+.wiki-rejection-grid { display:flex;flex-wrap:wrap;gap:5px;margin-top:13px; }
+.wiki-rejection-grid span { display:flex;align-items:center;gap:6px;padding:6px 8px;border:1px solid #313539;background:#141719;color:#8e9498;font-size:8px; }
+.wiki-rejection-grid b { color:#e3ded3;font:700 10px "IBM Plex Mono",monospace; }
+.wiki-scan-error { margin-top:13px;padding:10px 11px;display:flex;align-items:flex-start;gap:8px;border:1px solid #573236;background:#1b1112;color:#d68a8c;font-size:9px;line-height:1.45; }
+.wiki-queue-grid { display:grid;grid-template-columns:1.1fr .9fr;gap:8px; }
+.wiki-queue-grid>.wc-panel { padding:15px; }
+.wiki-queue-grid h3 { margin:5px 0 7px; }
+.wiki-queue-grid p { margin:0 0 9px;color:#858b8e;font-size:9px;line-height:1.5; }
+.wiki-job-line { min-height:31px;display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid #272a2d;color:#a3a8ab;font-size:8px; }
+.wiki-job-line span { min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis; }
+.wiki-job-line b { min-width:max-content;color:#6f7579;font:600 7px "IBM Plex Mono",monospace;text-transform:uppercase; }
+.wiki-failures { padding:15px; }
+.wiki-failure-row { display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:10px;padding:9px 0;border-top:1px solid #282b2e; }
+.wiki-failure-row>div { min-width:0;display:grid;gap:3px; }
+.wiki-failure-row b { font-size:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis; }
+.wiki-failure-row small { color:#b27678;font-size:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis; }
+.wiki-failure-row>span { color:#747a7e;font:600 7px "IBM Plex Mono",monospace; }
+.wiki-failure-row>button { border:1px solid #3b4043;background:#17191b;color:#b6bbbd;padding:7px 9px;font-size:8px;cursor:pointer; }
+
+@media (max-width:760px) {
+  .wiki-scan-numbers { grid-template-columns:repeat(2,1fr); }
+  .wiki-queue-grid { grid-template-columns:1fr; }
+  .wiki-failure-row { grid-template-columns:minmax(0,1fr) auto; }
+  .wiki-failure-row>span { grid-column:1; }
+}
