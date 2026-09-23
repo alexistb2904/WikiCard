@@ -1,10 +1,11 @@
 import { Link } from "@tanstack/react-router";
+import type { ReactNode } from "react";
 import { ArrowLeft, Cookie, FileText, Scale, ShieldCheck } from "lucide-react";
 import { SiteFooter } from "../components/SiteFooter";
 
 export type LegalKind = "privacy" | "cookies" | "terms" | "legal";
 
-const content: Record<LegalKind, { kicker: string; title: string; icon: typeof ShieldCheck; sections: Array<{ title: string; body: React.ReactNode }> }> = {
+const content: Record<LegalKind, { kicker: string; title: string; icon: typeof ShieldCheck; sections: Array<{ title: string; body: ReactNode }> }> = {
   privacy: {
     kicker: "DONNÉES PERSONNELLES / RGPD",
     title: "Politique de confidentialité",
