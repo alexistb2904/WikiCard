@@ -123,6 +123,24 @@ test("admin can grant and remove a card instance from a player inventory", async
     assert.equal(cardDetail.json().definition.id, definition.id);
     assert.equal(cardDetail.json().instances.length, 2);
 
+    const lock = await app.inject({
+      method: "PATCH",
+      url: `/admin/card-instances/${instances[1]!.id}`,
+      headers: { cookie: admin.cookie },
+      payload: { locked: true, reason: "Gel support temporaire de la carte" },
+    });
+    assert.equal(lock.statusCode, 200, lock.body);
+    assert.equal((await prisma.cardInstance.findUniqueOrThrow({ where: { id: instances[1]!.id } })).status, "LOCKED");
+
+    const unlock = await app.inject({
+      method: "PATCH",
+      url: `/admin/card-instances/${instances[1]!.id}`,
+      headers: { cookie: admin.cookie },
+      payload: { locked: false, reason: "Fin du gel support temporaire" },
+    });
+    assert.equal(unlock.statusCode, 200, unlock.body);
+    assert.equal((await prisma.cardInstance.findUniqueOrThrow({ where: { id: instances[1]!.id } })).status, "AVAILABLE");
+
     const remove = await app.inject({
       method: "DELETE",
       url: `/admin/users/${target.user.id}/cards/${instances[0]!.id}`,
