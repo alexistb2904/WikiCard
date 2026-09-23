@@ -1,4 +1,4 @@
-import type { ArticleSignals, Rarity, RarityFactors, RarityResult } from "./types.ts";
+import type { ArticleSignals, Rarity, RarityFactors, RarityResult } from "./types.js";
 
 export const RARITY_ENGINE_VERSION = "rarity-fr-v1";
 

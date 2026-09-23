@@ -1,4 +1,4 @@
-import { SeededRandom } from "./pack-engine.ts";
+import { SeededRandom } from "./pack-engine.js";
 
 export const BATTLE_ENGINE_VERSION = "duel-v1";
 

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { DEFAULT_DROP_RATES } from "./config.ts";
-import { SeededRandom, applyPity, drawRarity } from "./pack-engine.ts";
+import { DEFAULT_DROP_RATES } from "../dist/config.js";
+import { SeededRandom, applyPity, drawRarity } from "../dist/pack-engine.js";
 
 test("pack rarity draws are reproducible", () => {
   const a = new SeededRandom(42);

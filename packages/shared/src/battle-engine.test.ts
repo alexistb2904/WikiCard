@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { resolveBattleRound } from "./battle-engine.ts";
+import { resolveBattleRound } from "../dist/battle-engine.js";
 
 test("battle round is deterministic for seed and round", () => {
   const a = { playerId: "a", card: { id: "1", attack: 8000, defense: 4500, power: 6500 } };

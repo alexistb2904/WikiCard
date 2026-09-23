@@ -1,4 +1,4 @@
-import type { PackDropRates, Rarity } from "./types.ts";
+import type { PackDropRates, Rarity } from "./types.js";
 
 export const DEFAULT_GAME_CONFIG = Object.freeze({
   packMax: 20,

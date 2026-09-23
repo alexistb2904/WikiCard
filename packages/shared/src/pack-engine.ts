@@ -1,5 +1,5 @@
-import { RARITY_RANK } from "./config.ts";
-import type { PackDropRates, Rarity } from "./types.ts";
+import { RARITY_RANK } from "./config.js";
+import type { PackDropRates, Rarity } from "./types.js";
 
 export interface RandomSource { next(): number }
 

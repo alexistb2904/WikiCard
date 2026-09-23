@@ -1,4 +1,4 @@
-import type { ArticleSignals, CardStats, Rarity } from "./types.ts";
+import type { ArticleSignals, CardStats, Rarity } from "./types.js";
 
 export const CARD_STATS_ENGINE_VERSION = "stats-fr-v1";
 const clamp = (value: number, min = 0, max = 1) => Math.min(max, Math.max(min, value));

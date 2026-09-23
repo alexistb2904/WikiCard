@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { calculateRarity } from "./rarity-engine.ts";
-import type { ArticleSignals } from "./types.ts";
+import { calculateRarity } from "../dist/rarity-engine.js";
+import type { ArticleSignals } from "../dist/types.js";
 
 const low: ArticleSignals = {
   avgDailyViews90d: 35, avgDailyViews365d: 28, viewsStdDev90d: 20,
