@@ -19,7 +19,7 @@ const nav = [
   ["/leaderboard", "Classement", Trophy],
 ] as const;
 
-const mobilePrimary = nav.filter(([to]) => ["/", "/collection", "/market", "/battle"].includes(to));
+const primaryRoutes = nav.filter(([to]) => ["/", "/collection", "/market", "/battle"].includes(to));
 
 export function AppShell() {
   const [atlasOpen, setAtlasOpen] = useState(false);
@@ -37,7 +37,7 @@ export function AppShell() {
 
   const routeLinks = nav.map(([to, label, Icon]) => (
     <Link key={to} to={to} activeProps={{ className: "active" }} onClick={() => setAtlasOpen(false)}>
-      <span className="atlas-route-icon"><Icon size={17} /></span>
+      <span className="atlas-route-icon"><Icon size={18}/></span>
       <span className="atlas-route-label">{label}</span>
     </Link>
   ));
@@ -46,42 +46,54 @@ export function AppShell() {
     <header className="atlas-topbar">
       <Link to="/" className="atlas-brand" aria-label="WikiCard — accueil">
         <span className="atlas-brand-card">W</span>
-        <span className="atlas-brand-copy"><b>WikiCard</b><small>FR / ARCHIVE TCG</small></span>
+        <span className="atlas-brand-copy"><b>WikiCard</b><small>ARTICLE COLLECTION</small></span>
       </Link>
 
-      <nav className="atlas-route-strip" aria-label="Navigation principale">{routeLinks}</nav>
+      <nav className="atlas-route-strip" aria-label="Navigation principale">
+        {primaryRoutes.map(([to, label, Icon]) => <Link key={to} to={to} activeProps={{ className: "active" }}>
+          <Icon size={16}/>
+          <span>{label}</span>
+        </Link>)}
+        <button type="button" className={atlasOpen ? "atlas-more active" : "atlas-more"} onClick={() => setAtlasOpen(true)}>
+          <Menu size={17}/>
+          <span>Explorer</span>
+        </button>
+      </nav>
 
       <div className="atlas-account">
         <div className="atlas-player">
           <span>{me?.username?.slice(0, 1).toUpperCase() ?? "?"}</span>
           <div><b>{me?.username ?? "Joueur"}</b><small>NIV. {me?.level ?? 1}</small></div>
-          {me?.role === "VIP" && <Crown size={14} />}
+          {me?.role === "VIP" && <Crown size={14}/>}
         </div>
         <div className="atlas-actions">
           {me?.role === "ADMIN" && <Link to="/admin" className="atlas-admin-link" activeProps={{ className: "atlas-admin-link active" }} aria-label="Administration"><ShieldCheck size={17}/></Link>}
-          <button type="button" onClick={() => setAudioOpen((value) => !value)} aria-label="Réglages audio">{audio.muted ? <VolumeX size={17} /> : <Volume2 size={17} />}</button>
-          <button type="button" onClick={logout} aria-label="Déconnexion"><LogOut size={17} /></button>
+          <button type="button" onClick={() => setAudioOpen((value) => !value)} aria-label="Réglages audio">{audio.muted ? <VolumeX size={17}/> : <Volume2 size={17}/>}</button>
+          <button type="button" onClick={logout} aria-label="Déconnexion"><LogOut size={17}/></button>
           {audioOpen && <div className="atlas-audio-popover">
-            <label>Volume <input type="range" min="0" max="1" step="0.05" value={audio.master} onChange={(event) => audio.setMaster(Number(event.target.value))} /></label>
-            <label>SFX <input type="range" min="0" max="1" step="0.05" value={audio.sfx} onChange={(event) => audio.setSfx(Number(event.target.value))} /></label>
+            <label>Volume <input type="range" min="0" max="1" step="0.05" value={audio.master} onChange={(event) => audio.setMaster(Number(event.target.value))}/></label>
+            <label>SFX <input type="range" min="0" max="1" step="0.05" value={audio.sfx} onChange={(event) => audio.setSfx(Number(event.target.value))}/></label>
             <button type="button" onClick={audio.toggleMute}>{audio.muted ? "Réactiver" : "Couper le son"}</button>
           </div>}
         </div>
       </div>
     </header>
 
-    <main className="game-main atlas-main"><Outlet /></main>
+    <main className="game-main atlas-main"><Outlet/></main>
 
     <nav className="atlas-mobile-dock" aria-label="Navigation mobile">
-      {mobilePrimary.map(([to, label, Icon]) => <Link key={to} to={to} activeProps={{ className: "active" }}><Icon size={20}/><span>{label}</span></Link>)}
-      <button type="button" className={atlasOpen ? "active" : ""} onClick={() => setAtlasOpen(true)}><Menu size={20}/><span>Atlas</span></button>
+      {primaryRoutes.map(([to, label, Icon]) => <Link key={to} to={to} activeProps={{ className: "active" }}><Icon size={20}/><span>{label}</span></Link>)}
+      <button type="button" className={atlasOpen ? "active" : ""} onClick={() => setAtlasOpen(true)}><Menu size={20}/><span>Menu</span></button>
     </nav>
 
     <AnimatePresence>{atlasOpen && <motion.div className="atlas-overlay" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setAtlasOpen(false)}>
-      <motion.section className="atlas-map" initial={{ opacity: 0, y: 28, scale: .97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 24, scale: .98 }} onClick={(event) => event.stopPropagation()}>
+      <motion.section className="atlas-map" initial={{ opacity: 0, y: -10, scale: .985 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -8, scale: .99 }} onClick={(event) => event.stopPropagation()}>
         <div className="atlas-map-head">
-          <div className="atlas-brand"><span className="atlas-brand-card">W</span><span className="atlas-brand-copy"><b>WikiCard</b><small>ATLAS DE JEU</small></span></div>
-          <button type="button" onClick={() => setAtlasOpen(false)} aria-label="Fermer l’atlas"><X size={20}/></button>
+          <div>
+            <span className="atlas-map-kicker">NAVIGATION</span>
+            <h2>Explorer WikiCard</h2>
+          </div>
+          <button type="button" onClick={() => setAtlasOpen(false)} aria-label="Fermer"><X size={20}/></button>
         </div>
         <nav className="atlas-map-grid">{routeLinks}{me?.role === "ADMIN" && <Link to="/admin" activeProps={{ className: "active" }} onClick={() => setAtlasOpen(false)}><span className="atlas-route-icon"><ShieldCheck size={18}/></span><span className="atlas-route-label">Administration</span></Link>}</nav>
         <div className="atlas-map-footer">
