@@ -28,8 +28,10 @@ async function cleanupUsers(ids: string[]) {
   await prisma.user.deleteMany({ where: { id: { in: ids } } });
 }
 
+const app = await buildApp();
+test.after(async () => { await app.close(); });
+
 test("admin can inspect and operate a player account", async () => {
-  const app = await buildApp();
   const admin = await register(app, "admin");
   const target = await register(app, "target");
   await prisma.user.update({ where: { id: admin.user.id }, data: { role: "ADMIN" } });
@@ -70,12 +72,10 @@ test("admin can inspect and operate a player account", async () => {
     assert.equal(me.statusCode, 401);
   } finally {
     await cleanupUsers([admin.user.id, target.user.id]);
-    await app.close();
   }
 });
 
 test("admin can grant and remove a card instance from a player inventory", async () => {
-  const app = await buildApp();
   const admin = await register(app, "admincard");
   const target = await register(app, "collector");
   await prisma.user.update({ where: { id: admin.user.id }, data: { role: "ADMIN" } });
@@ -136,12 +136,10 @@ test("admin can grant and remove a card instance from a player inventory", async
     await prisma.cardDefinition.delete({ where: { id: definition.id } }).catch(() => undefined);
     await prisma.wikipediaArticle.delete({ where: { id: article.id } }).catch(() => undefined);
     await cleanupUsers([admin.user.id, target.user.id]);
-    await app.close();
   }
 });
 
 test("admin account deletion anonymizes the player and revokes access", async () => {
-  const app = await buildApp();
   const admin = await register(app, "admindelete");
   const target = await register(app, "delete");
   await prisma.user.update({ where: { id: admin.user.id }, data: { role: "ADMIN" } });
@@ -190,6 +188,5 @@ test("admin account deletion anonymizes the player and revokes access", async ()
     assert.equal(credits.statusCode, 409);
   } finally {
     await cleanupUsers([admin.user.id, target.user.id]);
-    await app.close();
   }
 });
