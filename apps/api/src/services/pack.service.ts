@@ -4,6 +4,7 @@ import type { Prisma } from "../../generated/prisma/client.js";
 import { prisma } from "../lib/prisma.js";
 import { getRuntimeGameConfig } from "./config.service.js";
 import { recordGameEvent } from "./quest.service.js";
+import { WIKIPEDIA_PLACEHOLDER_IMAGE_TOKENS } from "./wikipedia-eligibility.js";
 
 function bestRarity(rarities: Rarity[]): Rarity {
   return rarities.reduce((best, current) => (RARITY_RANK[current] > RARITY_RANK[best] ? current : best), "BASIC" as Rarity);
@@ -16,7 +17,15 @@ export function playableCardWhere(): Prisma.CardDefinitionWhereInput {
     NOT: { article: { extract: "" } },
     OR: [
       { imageOverrideUrl: { not: null } },
-      { article: { imageUrl: { not: null } } },
+      {
+        imageOverrideUrl: null,
+        article: {
+          imageUrl: { not: null },
+          NOT: WIKIPEDIA_PLACEHOLDER_IMAGE_TOKENS.map((token) => ({
+            imageUrl: { contains: token, mode: "insensitive" },
+          })),
+        },
+      },
     ],
   };
 }
