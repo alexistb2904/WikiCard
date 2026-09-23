@@ -26,6 +26,17 @@ test("eligibility rejects a page without image", () => {
   assert.deepEqual(result, { eligible: false, reason: "missing-image" });
 });
 
+test("eligibility falls back to the original image when the thumbnail is unusable", () => {
+  const result = evaluateWikipediaEligibility({
+    ...validPage,
+    thumbnail: { source: "" },
+    original: { source: "https://upload.wikimedia.org/ada-original.jpg" },
+  });
+  assert.equal(result.eligible, true);
+  assert.equal(result.imageUrl, "https://upload.wikimedia.org/ada-original.jpg");
+});
+
+
 test("eligibility rejects blank and too-short extracts", () => {
   assert.equal(evaluateWikipediaEligibility({ ...validPage, extract: "   " }).reason, "empty-extract");
   assert.equal(evaluateWikipediaEligibility({ ...validPage, extract: "Trop court." }).reason, "empty-extract");
