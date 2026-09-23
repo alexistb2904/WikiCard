@@ -226,13 +226,15 @@ export class WikipediaService {
       const reason = eligibility.reason ?? "missing-page";
       const existing = await prisma.wikipediaArticle.findUnique({
         where: { pageId: BigInt(page.pageid) },
-        select: { id: true },
+        select: { id: true, card: { select: { imageOverrideUrl: true } } },
       });
       if (existing) {
         const extract = String(page.extract ?? "").replace(/\s+/g, " ").trim() || null;
         const imageUrl = page.thumbnail?.source ?? page.original?.source ?? null;
-        await prisma.$transaction([
-          prisma.wikipediaArticle.update({
+        const imageOnlyRejection = reason === "missing-image" || reason === "placeholder-image";
+        const hasPlayableOverride = Boolean(existing.card?.imageOverrideUrl);
+        await prisma.$transaction(async (tx) => {
+          await tx.wikipediaArticle.update({
             where: { id: existing.id },
             data: {
               title: canonicalTitle,
@@ -245,12 +247,14 @@ export class WikipediaService {
               hydratedAt: new Date(),
               statsUpdatedAt: new Date(),
             },
-          }),
-          prisma.cardDefinition.updateMany({
-            where: { wikipediaArticleId: existing.id },
-            data: { active: false },
-          }),
-        ]);
+          });
+          if (!imageOnlyRejection || !hasPlayableOverride) {
+            await tx.cardDefinition.updateMany({
+              where: { wikipediaArticleId: existing.id },
+              data: { active: false },
+            });
+          }
+        });
       }
       return { status: "skipped" as const, reason, title: canonicalTitle };
     }
