@@ -58,6 +58,7 @@ export function AppShell() {
           {me?.role === "VIP" && <Crown size={14} />}
         </div>
         <div className="atlas-actions">
+          {me?.role === "ADMIN" && <Link to="/admin" className="atlas-admin-link" activeProps={{ className: "atlas-admin-link active" }} aria-label="Administration"><ShieldCheck size={17}/></Link>}
           <button type="button" onClick={() => setAudioOpen((value) => !value)} aria-label="Réglages audio">{audio.muted ? <VolumeX size={17} /> : <Volume2 size={17} />}</button>
           <button type="button" onClick={logout} aria-label="Déconnexion"><LogOut size={17} /></button>
           {audioOpen && <div className="atlas-audio-popover">

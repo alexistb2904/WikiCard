@@ -122,8 +122,9 @@ h1, h2, h3, .brand-lockup b, .atlas-brand-copy b, .home-pack-count strong, .home
 .atlas-player small { color: #777c91; font: 700 7px "Unbounded", sans-serif; margin-top: 2px; }
 .atlas-player>svg { color: #f7d783; }
 .atlas-actions { position: relative; display: flex; gap: 5px; }
-.atlas-actions>button, .atlas-map-head>button { width: 34px; height: 34px; border: 1px solid #2d3041; border-radius: 11px; background: #151722; color: #9da1b3; display: grid; place-items: center; cursor: pointer; }
-.atlas-actions>button:hover, .atlas-map-head>button:hover { color: #fff; border-color: #555a78; }
+.atlas-actions>button, .atlas-actions>.atlas-admin-link, .atlas-map-head>button { width: 34px; height: 34px; border: 1px solid #2d3041; border-radius: 11px; background: #151722; color: #9da1b3; display: grid; place-items: center; cursor: pointer; }
+.atlas-actions>button:hover, .atlas-actions>.atlas-admin-link:hover, .atlas-map-head>button:hover { color: #fff; border-color: #555a78; }
+.atlas-actions>.atlas-admin-link.active { color: #fff; border-color: #756ce0; background: rgba(140,124,255,.15); }
 .atlas-audio-popover { position: absolute; z-index: 5; top: 43px; right: 0; width: 210px; padding: 14px; border: 1px solid #34384b; border-radius: 14px; background: #11131e; box-shadow: var(--shadow); display: grid; gap: 12px; }
 .atlas-audio-popover label { display: grid; gap: 6px; color: #9da1b3; font-size: 9px; }
 .atlas-audio-popover button { border: 0; border-radius: 9px; padding: 9px; background: #24273a; cursor: pointer; }
