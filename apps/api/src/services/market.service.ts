@@ -127,3 +127,23 @@ export async function settleAuction(auctionId: string) {
     return auction;
   });
 }
+
+export async function cancelAuction(auctionId: string) {
+  return prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM "Auction" WHERE id = ${auctionId}::uuid FOR UPDATE`;
+    const auction = await tx.auction.findUniqueOrThrow({ where: { id: auctionId } });
+    if (auction.status !== "ACTIVE") throw Object.assign(new Error("Only active auctions can be cancelled"), { statusCode: 409 });
+    if (auction.winnerId) {
+      await tx.$queryRaw`SELECT id FROM "Wallet" WHERE "userId" = ${auction.winnerId}::uuid FOR UPDATE`;
+      const wallet = await tx.wallet.findUniqueOrThrow({ where: { userId: auction.winnerId } });
+      const after = wallet.balance + auction.currentPrice;
+      await tx.wallet.update({ where: { id: wallet.id }, data: { balance: after, version: { increment: 1 } } });
+      await tx.walletTransaction.create({ data: { walletId: wallet.id, amount: auction.currentPrice, balanceBefore: wallet.balance, balanceAfter: after, type: "AUCTION_RELEASE", originType: "Auction", originId: auction.id, idempotencyKey: `admin-cancel-release:${auction.id}` } });
+      await tx.notification.create({ data: { userId: auction.winnerId, type: "AUCTION_CANCELLED", title: "Enchère annulée", body: "Votre offre a été remboursée.", metadata: { auctionId: auction.id } } });
+    }
+    await tx.cardInstance.update({ where: { id: auction.cardInstanceId }, data: { status: "AVAILABLE" } });
+    await tx.auction.update({ where: { id: auction.id }, data: { status: "CANCELLED", settledAt: new Date() } });
+    await tx.notification.create({ data: { userId: auction.sellerId, type: "AUCTION_CANCELLED", title: "Enchère annulée", body: "Votre carte est à nouveau disponible.", metadata: { auctionId: auction.id } } });
+    return { ok: true };
+  });
+}

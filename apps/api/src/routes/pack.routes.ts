@@ -9,7 +9,7 @@ export async function packRoutes(app: FastifyInstance) {
   app.get("/packs", async (request) => {
     const user = await requireUser(request);
     const [balance, config] = await Promise.all([getPackBalance(user.id), getRuntimeGameConfig()]);
-    return { ...balance, cardsPerPack: config.cardsPerPack, dropRates: config.dropRates, pityThreshold: config.pityThreshold, pityMinimumRarity: config.pityMinimumRarity };
+    return { ...balance, serverNow: new Date(), packsPerMinute: config.packsPerMinute, cardsPerPack: config.cardsPerPack, dropRates: config.dropRates, pityThreshold: config.pityThreshold, pityMinimumRarity: config.pityMinimumRarity };
   });
 
   app.post("/packs/open", { config: { rateLimit: { max: 20, timeWindow: "1 minute" } } }, async (request) => {

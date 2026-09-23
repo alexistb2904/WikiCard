@@ -7,6 +7,16 @@ import { requireUser } from "../services/auth.service.js";
 const rarity = z.enum(["BASIC", "COMMON", "ULTRA_COMMON", "RARE", "ULTRA_RARE", "LEGENDARY", "MYTHIC"]);
 
 export async function cardRoutes(app: FastifyInstance) {
+  app.get("/collection/instances", async (request) => {
+    const user = await requireUser(request);
+    const query = z.object({ page: z.coerce.number().int().min(1).default(1), limit: z.coerce.number().int().min(1).max(100).default(40), usable: z.enum(["true"]).optional() }).parse(request.query);
+    const where = { ownerId: user.id, ...(query.usable === "true" ? { status: "AVAILABLE" as const } : {}) };
+    const [items, total] = await Promise.all([
+      prisma.cardInstance.findMany({ where, orderBy: [{ mintedAt: "desc" }, { id: "asc" }], skip: (query.page - 1) * query.limit, take: query.limit, select: { id: true, serialNumber: true, status: true, definition: { select: { id: true, rarity: true, article: { select: { title: true } } } } } }),
+      prisma.cardInstance.count({ where }),
+    ]);
+    return jsonSafe({ items, total, pages: Math.ceil(total / query.limit) });
+  });
   app.get("/cards", async (request) => {
     const user = await requireUser(request);
     const query = z.object({
@@ -31,8 +41,13 @@ export async function cardRoutes(app: FastifyInstance) {
     const [items, total] = await Promise.all([
       prisma.cardDefinition.findMany({
         where, skip: (query.page - 1) * query.limit, take: query.limit,
-        orderBy: query.sort === "name" ? { article: { title: "asc" } } : orderBy as any,
-        include: { article: true, _count: { select: { instances: { where: { ownerId: user.id } } } } },
+        orderBy: query.sort === "name" ? [{ article: { title: "asc" } }, { id: "asc" }] : [orderBy as any, { id: "asc" }],
+        select: {
+          id: true, rarity: true, rarityScore: true, rarityFactors: true,
+          attack: true, defense: true, power: true, baseValue: true, marketValue: true, imageOverrideUrl: true,
+          article: { select: { id: true, title: true, description: true, imageUrl: true, url: true, tags: true, avgDailyViews90d: true, avgDailyViews365d: true } },
+          _count: { select: { instances: { where: { ownerId: user.id } } } },
+        },
       }),
       prisma.cardDefinition.count({ where }),
     ]);

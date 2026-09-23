@@ -2,10 +2,12 @@ import type { FastifyInstance } from "fastify";
 import type { Prisma } from "../../generated/prisma/client.js";
 import { z } from "zod";
 import { prisma } from "../lib/prisma.js";
-import { getAuctionQueue, getMaintenanceQueue, getWikipediaQueue } from "../lib/queues.js";
+import { getAuctionQueue, getMaintenanceQueue, getWikipediaQueue, jobKey } from "../lib/queues.js";
 import { jsonSafe } from "../lib/json.js";
 import { requireAdmin } from "../services/auth.service.js";
 import { invalidateGameConfigCache } from "../services/config.service.js";
+import { validateDropRates } from "@wikicard/shared";
+import { cancelAuction } from "../services/market.service.js";
 
 
 export async function adminRoutes(app: FastifyInstance) {
@@ -44,6 +46,7 @@ export async function adminRoutes(app: FastifyInstance) {
     const admin = await requireAdmin(request);
     const { id } = z.object({ id: z.string().uuid() }).parse(request.params);
     const change = z.object({ role: z.enum(["USER", "VIP", "ADMIN"]).optional(), status: z.enum(["ACTIVE", "SUSPENDED", "BANNED"]).optional(), reason: z.string().trim().min(5).max(500) }).parse(request.body);
+    if (id === admin.id && (change.role && change.role !== "ADMIN" || change.status && change.status !== "ACTIVE")) throw Object.assign(new Error("You cannot remove your own admin access"), { statusCode: 409 });
     const before = await prisma.user.findUniqueOrThrow({ where: { id }, select: { role: true, status: true } });
     const after = await prisma.user.update({ where: { id }, data: { ...(change.role ? { role: change.role } : {}), ...(change.status ? { status: change.status } : {}) }, select: { role: true, status: true } });
     await prisma.auditLog.create({ data: { actorUserId: admin.id, action: "USER_UPDATE", targetType: "User", targetId: id, reason: change.reason, before, after } });
@@ -82,6 +85,15 @@ export async function adminRoutes(app: FastifyInstance) {
     const before = await prisma.cardDefinition.findUniqueOrThrow({ where: { id } });
     const data = { ...change } as any;
     delete data.reason;
+    if (change.rarityOverride !== undefined && change.rarityOverride !== null) data.rarity = change.rarityOverride;
+    if (change.attackOverride !== undefined && change.attackOverride !== null) data.attack = change.attackOverride;
+    if (change.defenseOverride !== undefined && change.defenseOverride !== null) data.defense = change.defenseOverride;
+    if (change.baseValueOverride !== undefined && change.baseValueOverride !== null) { data.baseValue = change.baseValueOverride; data.marketValue = change.baseValueOverride; }
+    if (data.attack !== undefined || data.defense !== undefined) {
+      const attack = data.attack ?? before.attack;
+      const defense = data.defense ?? before.defense;
+      data.power = Math.min(10_000, Math.round(attack * .46 + defense * .46 + (1 - Math.abs(attack - defense) / 10_000) * 800));
+    }
     const after = await prisma.cardDefinition.update({ where: { id }, data });
     await prisma.auditLog.create({ data: { actorUserId: admin.id, action: "CARD_OVERRIDE", targetType: "CardDefinition", targetId: id, reason: change.reason, before: JSON.parse(JSON.stringify(before, (_k, v) => typeof v === "bigint" ? v.toString() : v)), after: JSON.parse(JSON.stringify(after, (_k, v) => typeof v === "bigint" ? v.toString() : v)) } });
     return jsonSafe(after);
@@ -91,13 +103,18 @@ export async function adminRoutes(app: FastifyInstance) {
     const admin = await requireAdmin(request);
     const { id } = z.object({ id: z.string().uuid() }).parse(request.params);
     const card = await prisma.cardDefinition.findUniqueOrThrow({ where: { id }, include: { article: true } });
-    const job = await getWikipediaQueue().add("hydrate", { title: card.article.title, requestedBy: admin.id, recalculateCardId: id }, { jobId: `recalc:${id}:${Date.now()}`, removeOnComplete: 1000 });
+    const job = await getWikipediaQueue().add("hydrate", { title: card.article.title, requestedBy: admin.id, recalculateCardId: id }, { jobId: jobKey("recalc", `${id}:${Date.now()}`), removeOnComplete: 1000 });
     return { queued: true, jobId: job.id };
   });
 
   app.get("/admin/settings", async (request) => {
     await requireAdmin(request);
-    return jsonSafe({ game: await prisma.gameConfig.findMany({ orderBy: { key: "asc" } }), rarities: await prisma.rarityConfig.findMany({ orderBy: { minScore: "asc" } }) });
+    const [game, rarities, catalogAvailability] = await Promise.all([
+      prisma.gameConfig.findMany({ orderBy: { key: "asc" } }),
+      prisma.rarityConfig.findMany({ orderBy: { minScore: "asc" } }),
+      prisma.cardDefinition.groupBy({ by: ["rarity"], where: { active: true }, _count: { _all: true } }),
+    ]);
+    return jsonSafe({ game, rarities, catalogAvailability: Object.fromEntries(catalogAvailability.map((row) => [row.rarity, row._count._all])) });
   });
 
   app.put("/admin/settings/:key", async (request) => {
@@ -133,12 +150,107 @@ export async function adminRoutes(app: FastifyInstance) {
 
   app.get("/admin/quests", async (request) => { await requireAdmin(request); return jsonSafe(await prisma.quest.findMany({ orderBy: [{ cadence: "asc" }, { createdAt: "desc" }], include: { _count: { select: { progress: true } } } })); });
   app.get("/admin/guilds", async (request) => { await requireAdmin(request); return jsonSafe(await prisma.guild.findMany({ orderBy: { createdAt: "desc" }, take: 100, include: { owner: { select: { username: true } }, _count: { select: { members: true } } } })); });
+  app.get("/admin/guilds/:id/members", async (request) => {
+    await requireAdmin(request);
+    const { id } = z.object({ id: z.string().uuid() }).parse(request.params);
+    return prisma.guildMember.findMany({ where: { guildId: id }, orderBy: { joinedAt: "asc" }, select: { id: true, userId: true, role: true, joinedAt: true, user: { select: { username: true, status: true, level: true } } } });
+  });
+  app.patch("/admin/guilds/:id/members/:memberId", async (request) => {
+    const admin = await requireAdmin(request);
+    const { id, memberId } = z.object({ id: z.string().uuid(), memberId: z.string().uuid() }).parse(request.params);
+    const body = z.object({ role: z.enum(["MEMBER", "OFFICER"]), reason: z.string().trim().min(5).max(500) }).parse(request.body);
+    const before = await prisma.guildMember.findUniqueOrThrow({ where: { id: memberId } });
+    if (before.guildId !== id || before.role === "OWNER") throw Object.assign(new Error("This membership cannot be changed"), { statusCode: 409 });
+    const after = await prisma.guildMember.update({ where: { id: memberId }, data: { role: body.role } });
+    await prisma.auditLog.create({ data: { actorUserId: admin.id, action: "GUILD_MEMBER_ROLE", targetType: "GuildMember", targetId: memberId, reason: body.reason, before: { role: before.role }, after: { role: after.role } } });
+    return after;
+  });
+  app.delete("/admin/guilds/:id/members/:memberId", async (request) => {
+    const admin = await requireAdmin(request);
+    const { id, memberId } = z.object({ id: z.string().uuid(), memberId: z.string().uuid() }).parse(request.params);
+    const body = z.object({ reason: z.string().trim().min(5).max(500) }).parse(request.body);
+    const member = await prisma.guildMember.findUniqueOrThrow({ where: { id: memberId } });
+    if (member.guildId !== id || member.role === "OWNER") throw Object.assign(new Error("The guild owner cannot be removed"), { statusCode: 409 });
+    await prisma.guildMember.delete({ where: { id: memberId } });
+    await prisma.auditLog.create({ data: { actorUserId: admin.id, action: "GUILD_MEMBER_REMOVE", targetType: "GuildMember", targetId: memberId, reason: body.reason, before: { guildId: id, userId: member.userId, role: member.role } } });
+    return { ok: true };
+  });
+  app.post("/admin/guilds/:id/transfer", async (request) => {
+    const admin = await requireAdmin(request);
+    const { id } = z.object({ id: z.string().uuid() }).parse(request.params);
+    const body = z.object({ memberId: z.string().uuid(), reason: z.string().trim().min(5).max(500) }).parse(request.body);
+    return prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "Guild" WHERE id = ${id}::uuid FOR UPDATE`;
+      const guild = await tx.guild.findUniqueOrThrow({ where: { id } });
+      const nextOwner = await tx.guildMember.findUniqueOrThrow({ where: { id: body.memberId } });
+      if (nextOwner.guildId !== id || nextOwner.userId === guild.ownerId) throw Object.assign(new Error("Select another member of this guild"), { statusCode: 409 });
+      await tx.guildMember.updateMany({ where: { guildId: id, role: "OWNER" }, data: { role: "MEMBER" } });
+      await tx.guildMember.update({ where: { id: nextOwner.id }, data: { role: "OWNER" } });
+      const after = await tx.guild.update({ where: { id }, data: { ownerId: nextOwner.userId } });
+      await tx.auditLog.create({ data: { actorUserId: admin.id, action: "GUILD_OWNER_TRANSFER", targetType: "Guild", targetId: id, reason: body.reason, before: { ownerId: guild.ownerId }, after: { ownerId: nextOwner.userId } } });
+      return jsonSafe(after);
+    });
+  });
+  app.patch("/admin/quests/:id", async (request) => {
+    const admin = await requireAdmin(request);
+    const { id } = z.object({ id: z.string().uuid() }).parse(request.params);
+    const body = z.object({ title: z.string().trim().min(3).max(120).optional(), description: z.string().trim().min(3).max(500).optional(), target: z.number().int().min(1).max(10000).optional(), creditReward: z.coerce.bigint().min(0n).optional(), xpReward: z.number().int().min(0).max(100000).optional(), packReward: z.number().int().min(0).max(100).optional(), active: z.boolean().optional(), reason: z.string().trim().min(5).max(500) }).parse(request.body);
+    const before = await prisma.quest.findUniqueOrThrow({ where: { id } });
+    const data = Object.fromEntries(Object.entries(body).filter(([key, value]) => key !== "reason" && value !== undefined)) as Prisma.QuestUpdateInput;
+    const after = await prisma.quest.update({ where: { id }, data });
+    await prisma.auditLog.create({ data: { actorUserId: admin.id, action: "QUEST_UPDATE", targetType: "Quest", targetId: id, reason: body.reason, before: JSON.parse(JSON.stringify(before, (_k, v) => typeof v === "bigint" ? v.toString() : v)), after: JSON.parse(JSON.stringify(after, (_k, v) => typeof v === "bigint" ? v.toString() : v)) } });
+    return jsonSafe(after);
+  });
+  app.patch("/admin/guilds/:id", async (request) => {
+    const admin = await requireAdmin(request);
+    const { id } = z.object({ id: z.string().uuid() }).parse(request.params);
+    const body = z.object({ name: z.string().trim().min(3).max(80).optional(), description: z.string().trim().max(500).nullable().optional(), active: z.boolean().optional(), reason: z.string().trim().min(5).max(500) }).parse(request.body);
+    const before = await prisma.guild.findUniqueOrThrow({ where: { id }, select: { name: true, description: true, active: true } });
+    const after = await prisma.guild.update({ where: { id }, data: { ...(body.name !== undefined ? { name: body.name } : {}), ...(body.description !== undefined ? { description: body.description } : {}), ...(body.active !== undefined ? { active: body.active } : {}) }, select: { name: true, description: true, active: true } });
+    await prisma.auditLog.create({ data: { actorUserId: admin.id, action: "GUILD_UPDATE", targetType: "Guild", targetId: id, reason: body.reason, before, after } });
+    return after;
+  });
+  app.put("/admin/rarities", async (request) => {
+    const admin = await requireAdmin(request);
+    const body = z.object({ rates: z.record(z.enum(["BASIC", "COMMON", "ULTRA_COMMON", "RARE", "ULTRA_RARE", "LEGENDARY", "MYTHIC"]), z.number().min(0).max(100)), reason: z.string().trim().min(5).max(500) }).parse(request.body);
+    const before = await prisma.rarityConfig.findMany();
+    const rates = Object.fromEntries(before.map((row) => [row.rarity, body.rates[row.rarity] ?? row.dropRate])) as Record<typeof before[number]["rarity"], number>;
+    validateDropRates(rates);
+    await prisma.$transaction(async (tx) => {
+      for (const row of before) await tx.rarityConfig.update({ where: { rarity: row.rarity }, data: { dropRate: rates[row.rarity] } });
+      await tx.auditLog.create({ data: { actorUserId: admin.id, action: "DROP_RATES_UPDATE", targetType: "RarityConfig", targetId: "all", reason: body.reason, before: Object.fromEntries(before.map((row) => [row.rarity, row.dropRate])), after: rates } });
+    });
+    await invalidateGameConfigCache();
+    return { rates };
+  });
   app.get("/admin/battles", async (request) => { await requireAdmin(request); return jsonSafe(await prisma.battle.findMany({ orderBy: { createdAt: "desc" }, take: 100, include: { challenger: { select: { username: true } }, opponent: { select: { username: true } }, turns: { orderBy: { turn: "asc" } } } })); });
+  app.post("/admin/auctions/:id/cancel", async (request) => {
+    const admin = await requireAdmin(request);
+    const { id } = z.object({ id: z.string().uuid() }).parse(request.params);
+    const { reason } = z.object({ reason: z.string().trim().min(5).max(500) }).parse(request.body);
+    await cancelAuction(id);
+    await prisma.auditLog.create({ data: { actorUserId: admin.id, action: "AUCTION_CANCEL", targetType: "Auction", targetId: id, reason } });
+    return { ok: true };
+  });
   app.get("/admin/jobs", async (request) => {
     await requireAdmin(request);
-    const [wiki, auction, maintenance] = await Promise.all([getWikipediaQueue().getJobCounts(), getAuctionQueue().getJobCounts(), getMaintenanceQueue().getJobCounts()]);
-    const failed = await Promise.all([wikipediaQueue.getFailed(0, 25), auctionQueue.getFailed(0, 25), maintenanceQueue.getFailed(0, 25)]);
+    const wikipedia = getWikipediaQueue();
+    const auctionQueue = getAuctionQueue();
+    const maintenanceQueue = getMaintenanceQueue();
+    const [wiki, auction, maintenance] = await Promise.all([wikipedia.getJobCounts(), auctionQueue.getJobCounts(), maintenanceQueue.getJobCounts()]);
+    const failed = await Promise.all([wikipedia.getFailed(0, 25), auctionQueue.getFailed(0, 25), maintenanceQueue.getFailed(0, 25)]);
     return { counts: { wikipedia: wiki, auction, maintenance }, failed: failed.flat().map((job) => ({ id: job.id, queue: job.queueName, name: job.name, failedReason: job.failedReason, timestamp: job.timestamp })) };
+  });
+  app.post("/admin/jobs/:queue/:id/retry", async (request) => {
+    const admin = await requireAdmin(request);
+    const { queue, id } = z.object({ queue: z.enum(["wikipedia", "auction", "maintenance"]), id: z.string().min(1).max(250) }).parse(request.params);
+    const { reason } = z.object({ reason: z.string().trim().min(5).max(500) }).parse(request.body);
+    const selectedQueue = queue === "wikipedia" ? getWikipediaQueue() : queue === "auction" ? getAuctionQueue() : getMaintenanceQueue();
+    const job = await selectedQueue.getJob(id);
+    if (!job || await job.getState() !== "failed") throw Object.assign(new Error("Job is not failed or no longer exists"), { statusCode: 409 });
+    await job.retry();
+    await prisma.auditLog.create({ data: { actorUserId: admin.id, action: "JOB_RETRY", targetType: "Job", targetId: id, reason, after: { queue, name: job.name } } });
+    return { queued: true };
   });
 
   app.get("/admin/audit-logs", async (request) => {

@@ -200,7 +200,7 @@ export class WikipediaService {
         pageId: BigInt(page.pageid), title: canonicalTitle, normalizedTitle: canonicalTitle.toLocaleLowerCase("fr-FR"),
         description: String(page.extract ?? "").split(". ")[0]?.slice(0, 260) ?? null,
         extract: page.extract ?? null, url: page.fullurl ?? `https://fr.wikipedia.org/wiki/${encodeURIComponent(canonicalTitle.replaceAll(" ", "_"))}`,
-        imageUrl: page.original?.source ?? page.thumbnail?.source ?? null, wikidataId: page.pageprops?.wikibase_item ?? null,
+        imageUrl: page.thumbnail?.source ?? page.original?.source ?? null, wikidataId: page.pageprops?.wikibase_item ?? null,
         articleLength: signals.articleLength, categories, tags: categories.slice(0, 12), avgDailyViews90d: signals.avgDailyViews90d,
         avgDailyViews365d: signals.avgDailyViews365d, viewsStdDev90d: signals.viewsStdDev90d, incomingLinks,
         referenceCount, languageCount: signals.languageCount, wikidataSitelinks, ageDays, franceRelevance,
@@ -210,7 +210,7 @@ export class WikipediaService {
       update: {
         title: canonicalTitle, normalizedTitle: canonicalTitle.toLocaleLowerCase("fr-FR"),
         description: String(page.extract ?? "").split(". ")[0]?.slice(0, 260) ?? null,
-        extract: page.extract ?? null, url: page.fullurl, imageUrl: page.original?.source ?? page.thumbnail?.source ?? null,
+        extract: page.extract ?? null, url: page.fullurl, imageUrl: page.thumbnail?.source ?? page.original?.source ?? null,
         wikidataId: page.pageprops?.wikibase_item ?? null, articleLength: signals.articleLength, categories, tags: categories.slice(0, 12),
         avgDailyViews90d: signals.avgDailyViews90d, avgDailyViews365d: signals.avgDailyViews365d, viewsStdDev90d: signals.viewsStdDev90d,
         incomingLinks, referenceCount, languageCount: signals.languageCount, wikidataSitelinks, ageDays, franceRelevance,
@@ -219,6 +219,12 @@ export class WikipediaService {
       },
     });
 
+    const existingCard = await prisma.cardDefinition.findUnique({ where: { wikipediaArticleId: article.id }, select: { rarityOverride: true, attackOverride: true, defenseOverride: true, baseValueOverride: true } });
+    const effectiveRarity = existingCard?.rarityOverride ?? rarity.rarity;
+    const effectiveAttack = existingCard?.attackOverride ?? stats.attack;
+    const effectiveDefense = existingCard?.defenseOverride ?? stats.defense;
+    const effectivePower = Math.min(10_000, Math.round(effectiveAttack * .46 + effectiveDefense * .46 + (1 - Math.abs(effectiveAttack - effectiveDefense) / 10_000) * 800));
+    const effectiveValue = existingCard?.baseValueOverride ?? baseValue;
     return prisma.cardDefinition.upsert({
       where: { wikipediaArticleId: article.id },
       create: {
@@ -227,9 +233,9 @@ export class WikipediaService {
         statsVersion: CARD_STATS_ENGINE_VERSION, baseValue, marketValue: baseValue,
       },
       update: {
-        rarity: rarity.rarity, rarityScore: rarity.rarityScore, rarityVersion: rarity.rarityVersion,
-        rarityFactors: rarity.factors as unknown as Prisma.InputJsonValue, attack: stats.attack, defense: stats.defense, power: stats.power,
-        statsVersion: CARD_STATS_ENGINE_VERSION, baseValue, marketValue: { set: baseValue },
+        rarity: effectiveRarity, rarityScore: rarity.rarityScore, rarityVersion: rarity.rarityVersion,
+        rarityFactors: rarity.factors as unknown as Prisma.InputJsonValue, attack: effectiveAttack, defense: effectiveDefense, power: effectivePower,
+        statsVersion: CARD_STATS_ENGINE_VERSION, baseValue: effectiveValue, marketValue: { set: effectiveValue },
       },
       include: { article: true },
     });

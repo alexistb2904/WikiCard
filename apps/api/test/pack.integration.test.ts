@@ -18,6 +18,11 @@ test("register -> wallet -> open pack is idempotent", async () => {
   const definition = await prisma.cardDefinition.create({
     data: { wikipediaArticleId: article.id, rarity: "BASIC", rarityScore: .1, rarityVersion: "test", rarityFactors: {}, attack: 1200, defense: 1300, power: 1250, statsVersion: "test", baseValue: 100n, marketValue: 100n },
   });
+  const extras = await Promise.all(Array.from({ length: 4 }, async (_, index) => {
+    const extra = await prisma.wikipediaArticle.create({ data: { pageId: pageId + BigInt(index + 1), title: `Carte test ${suffix} ${index + 1}`, normalizedTitle: `carte test ${suffix} ${index + 1}`, url: `https://fr.wikipedia.org/wiki/Test_${suffix}_${index + 1}`, hydratedAt: new Date(), statsUpdatedAt: new Date() } });
+    const card = await prisma.cardDefinition.create({ data: { wikipediaArticleId: extra.id, rarity: "BASIC", rarityScore: .1, rarityVersion: "test", rarityFactors: {}, attack: 1200, defense: 1300, power: 1250, statsVersion: "test", baseValue: 100n, marketValue: 100n } });
+    return { extra, card };
+  }));
 
   const app = await buildApp();
   try {
@@ -38,6 +43,7 @@ test("register -> wallet -> open pack is idempotent", async () => {
     assert.equal(first.statusCode, 200, first.body);
     const firstBody = first.json();
     assert.equal(firstBody.cards.length, 5);
+    assert.equal(new Set(firstBody.cards.map((card: { definition: { id: string } }) => card.definition.id)).size, 5, "a pack should not repeat a card while five definitions exist");
 
     const replay = await app.inject({ method: "POST", url: "/packs/open", headers: { cookie, "idempotency-key": key } });
     assert.equal(replay.statusCode, 200, replay.body);
@@ -45,9 +51,17 @@ test("register -> wallet -> open pack is idempotent", async () => {
     assert.equal(await prisma.packOpening.count({ where: { idempotencyKey: key } }), 1);
   } finally {
     const user = await prisma.user.findUnique({ where: { email: `player-${suffix}@example.com` } });
-    if (user) await prisma.user.delete({ where: { id: user.id } });
+    if (user) {
+      await prisma.packOpening.deleteMany({ where: { userId: user.id } });
+      await prisma.walletTransaction.deleteMany({ where: { wallet: { userId: user.id } } });
+      await prisma.user.delete({ where: { id: user.id } });
+    }
     await prisma.cardDefinition.delete({ where: { id: definition.id } }).catch(() => undefined);
     await prisma.wikipediaArticle.delete({ where: { id: article.id } }).catch(() => undefined);
+    for (const { extra, card } of extras) {
+      await prisma.cardDefinition.delete({ where: { id: card.id } }).catch(() => undefined);
+      await prisma.wikipediaArticle.delete({ where: { id: extra.id } }).catch(() => undefined);
+    }
     await app.close();
   }
 });

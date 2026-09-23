@@ -1,9 +1,14 @@
+import { createHash } from "node:crypto";
 import { Queue } from "bullmq";
 import { bullConnection } from "./redis.js";
 
 let wikipediaQueue: Queue | undefined;
 let auctionQueue: Queue | undefined;
 let maintenanceQueue: Queue | undefined;
+
+export function jobKey(prefix: string, value: string): string {
+  return `${prefix}-${createHash("sha1").update(value).digest("hex")}`;
+}
 
 export function getWikipediaQueue(): Queue {
   wikipediaQueue ??= new Queue("wikipedia", { connection: bullConnection });

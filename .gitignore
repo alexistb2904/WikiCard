@@ -9,3 +9,6 @@ coverage
 *.log
 apps/api/prisma/dev.db
 .DS_Store
+.playwright-cli/
+apps/api/generated/
+*.tsbuildinfo

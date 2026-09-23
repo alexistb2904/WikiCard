@@ -40,6 +40,8 @@ export async function recordGameEvent(input: { userId: string; eventType: string
         await tx.questProgress.update({ where: { id: current.id }, data: { progress: quest.target, status: "COMPLETED" } });
         await tx.notification.create({ data: { userId: input.userId, type: "QUEST_COMPLETE", title: "Quête terminée", body: quest.title, metadata: { questId: quest.id } } });
         completed.push(quest.id);
+      } else if (current.progress > quest.target) {
+        await tx.questProgress.update({ where: { id: current.id }, data: { progress: quest.target } });
       }
     }
     return completed;

@@ -1,14 +1,13 @@
-import { createHash } from "node:crypto";
 import { Queue, Worker } from "bullmq";
 import { bullConnection, redis } from "../lib/redis.js";
+import { jobKey } from "../lib/queues.js";
 import { prisma } from "../lib/prisma.js";
 import { wikipediaService } from "../services/wikipedia.service.js";
 import { settleAuction } from "../services/market.service.js";
 
 const wikipediaQueue = new Queue("wikipedia", { connection: bullConnection });
 const maintenanceQueue = new Queue("maintenance", { connection: bullConnection });
-
-const jobKey = (prefix: string, value: string) => `${prefix}-${createHash("sha1").update(value).digest("hex")}`;
+const auctionQueue = new Queue("auction", { connection: bullConnection });
 
 new Worker("wikipedia", async (job) => {
   if (job.name === "hydrate") return wikipediaService.hydrate(String(job.data.title));
@@ -40,6 +39,11 @@ new Worker("wikipedia", async (job) => {
 }, { connection: bullConnection, concurrency: 4, limiter: { max: 40, duration: 60_000 } });
 
 new Worker("auction", async (job) => {
+  if (job.name === "settle-overdue") {
+    const overdue = await prisma.auction.findMany({ where: { status: "ACTIVE", endsAt: { lte: new Date() } }, select: { id: true }, orderBy: { endsAt: "asc" }, take: 100 });
+    for (const auction of overdue) await settleAuction(auction.id);
+    return { settled: overdue.length };
+  }
   if (job.name !== "settle") throw new Error(`Unknown auction job ${job.name}`);
   return settleAuction(String(job.data.auctionId));
 }, { connection: bullConnection, concurrency: 8 });
@@ -67,7 +71,8 @@ new Worker("maintenance", async (job) => {
 }, { connection: bullConnection, concurrency: 2 });
 
 await wikipediaQueue.upsertJobScheduler("hydrate-stale", { every: 60_000 }, { name: "hydrate-stale", data: {} });
+await auctionQueue.upsertJobScheduler("settle-overdue", { every: 60_000 }, { name: "settle-overdue", data: {} });
 await maintenanceQueue.upsertJobScheduler("guild-power", { every: 15 * 60_000 }, { name: "guild-power", data: {} });
 
 console.log("WikiCard workers started");
-process.on("SIGTERM", async () => { await Promise.allSettled([redis.quit(), bullConnection.quit(), prisma.$disconnect()]); process.exit(0); });
+process.on("SIGTERM", async () => { await Promise.allSettled([auctionQueue.close(), wikipediaQueue.close(), maintenanceQueue.close(), redis.quit(), bullConnection.quit(), prisma.$disconnect()]); process.exit(0); });

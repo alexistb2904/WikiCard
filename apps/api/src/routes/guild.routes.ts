@@ -5,6 +5,14 @@ import { jsonSafe } from "../lib/json.js";
 import { requireUser } from "../services/auth.service.js";
 
 export async function guildRoutes(app: FastifyInstance) {
+  app.get("/guilds/me", async (request) => {
+    const user = await requireUser(request);
+    return prisma.guildMember.findUnique({ where: { userId: user.id }, include: { guild: { select: { id: true, name: true, tag: true, active: true } } } });
+  });
+  app.get("/guild-invitations", async (request) => {
+    const user = await requireUser(request);
+    return prisma.guildInvitation.findMany({ where: { inviteeId: user.id, status: "PENDING", expiresAt: { gt: new Date() } }, orderBy: { createdAt: "desc" }, include: { guild: { select: { name: true, tag: true } }, inviter: { select: { username: true } } } });
+  });
   app.get("/guilds", async (request) => {
     await requireUser(request);
     return jsonSafe(await prisma.guild.findMany({ where: { active: true }, orderBy: [{ power: "desc" }, { xp: "desc" }], take: 100, include: { _count: { select: { members: true } }, owner: { select: { username: true } } } }));

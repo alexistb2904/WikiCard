@@ -24,19 +24,20 @@ export function computePackState(packCount: number, lastPackGenerationAt: Date, 
   };
 }
 
-async function chooseCard(tx: Prisma.TransactionClient, rarity: Rarity, rng: SeededRandom) {
+async function chooseCard(tx: Prisma.TransactionClient, rarity: Rarity, rng: SeededRandom, selected: Array<{ id: string; rarity: Rarity }>, available: Partial<Record<Rarity, number>>) {
   const target = rng.next();
-  let card = await tx.cardDefinition.findFirst({
-    where: { rarity, active: true, selectionKey: { gte: target } },
-    orderBy: { selectionKey: "asc" },
-  });
-  card ??= await tx.cardDefinition.findFirst({ where: { rarity, active: true }, orderBy: { selectionKey: "asc" } });
-  if (card) return card;
-
   const preferred = RARITIES.slice().sort((a, b) => Math.abs(RARITY_RANK[a] - RARITY_RANK[rarity]) - Math.abs(RARITY_RANK[b] - RARITY_RANK[rarity]));
-  for (const fallback of preferred) {
-    card = await tx.cardDefinition.findFirst({ where: { rarity: fallback, active: true }, orderBy: { selectionKey: "asc" } });
-    if (card) return card;
+  const excludedIds = selected.map((item) => item.id);
+  // Exhaust distinct definitions before allowing a duplicate in the same pack.
+  for (const allowDuplicate of [false, true]) {
+    for (const candidateRarity of preferred) {
+      const used = selected.filter((item) => item.rarity === candidateRarity).length;
+      if ((available[candidateRarity] ?? 0) <= (allowDuplicate ? 0 : used)) continue;
+      const where = { rarity: candidateRarity, active: true, ...(!allowDuplicate && excludedIds.length ? { id: { notIn: excludedIds } } : {}) };
+      const card = await tx.cardDefinition.findFirst({ where: { ...where, selectionKey: { gte: target } }, orderBy: { selectionKey: "asc" } })
+        ?? await tx.cardDefinition.findFirst({ where, orderBy: { selectionKey: "asc" } });
+      if (card) return card;
+    }
   }
   throw Object.assign(new Error("No active cards are available yet. Run the Wikipedia hydration worker."), { statusCode: 503 });
 }
@@ -81,8 +82,9 @@ export async function openPack(userId: string, idempotencyKey: string) {
     if (user.pityCounter >= config.pityThreshold && RARITY_RANK[highest] < RARITY_RANK[config.pityMinimumRarity]) {
       rarities[0] = applyPity(rarities[0] ?? "BASIC", user.pityCounter, config.pityThreshold, config.pityMinimumRarity);
     }
+    const availability = Object.fromEntries((await tx.cardDefinition.groupBy({ by: ["rarity"], where: { active: true }, _count: { _all: true } })).map((row) => [row.rarity, row._count._all])) as Partial<Record<Rarity, number>>;
     const selected = [] as Array<{ definition: Awaited<ReturnType<typeof chooseCard>>; rarity: Rarity; instanceId: string }>;
-    for (const rarity of rarities) selected.push({ definition: await chooseCard(tx, rarity, rng), rarity, instanceId: randomUUID() });
+    for (const rarity of rarities) selected.push({ definition: await chooseCard(tx, rarity, rng, selected.map((item) => ({ id: item.definition.id, rarity: item.definition.rarity as Rarity })), availability), rarity, instanceId: randomUUID() });
     const actualBest = bestRarity(selected.map((item) => item.definition.rarity as Rarity));
     const isHigh = RARITY_RANK[actualBest] >= RARITY_RANK.ULTRA_RARE;
 
