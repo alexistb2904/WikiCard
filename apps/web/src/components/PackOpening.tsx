@@ -121,6 +121,13 @@ export function PackOpening({ opening, onClose, onContinue, canContinue, continu
     setTearFlash(true);
     setTransitioning(!reduceMotion);
     setFlow(beginOpening(cards.length));
+    if (reduceMotion && cards.length === 1) {
+      gatherTimer.current = window.setTimeout(() => {
+        gatherTimer.current = null;
+        setFlow((state) => completeGathering(state));
+        playTone("complete");
+      }, 100);
+    }
   }
 
   function draw() {
