@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { ArrowRight, PackageOpen, X } from "lucide-react";
 import {
@@ -53,6 +53,7 @@ export function PackOpening({ opening, onClose, onContinue, canContinue, continu
   const [flow, setFlow] = useState<OpeningState>(() => initialOpeningState());
   const [transitioning, setTransitioning] = useState(false);
   const [tearFlash, setTearFlash] = useState(false);
+  const stageRef = useRef<HTMLDivElement>(null);
   const reduceMotion = useReducedMotion();
   const cards = opening?.cards ?? [];
   const current = flow.index >= 0 ? cards[flow.index] : undefined;
@@ -72,7 +73,13 @@ export function PackOpening({ opening, onClose, onContinue, canContinue, continu
     if (!opening) return;
     const prior = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    return () => { document.body.style.overflow = prior; };
+    const frame = window.requestAnimationFrame(() => {
+      stageRef.current?.querySelector<HTMLElement>("button:not([disabled])")?.focus();
+    });
+    return () => {
+      window.cancelAnimationFrame(frame);
+      document.body.style.overflow = prior;
+    };
   }, [opening]);
 
   useEffect(() => {
@@ -128,6 +135,23 @@ export function PackOpening({ opening, onClose, onContinue, canContinue, continu
   useEffect(() => {
     if (!opening) return;
     const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Tab") {
+        const focusable = Array.from(stageRef.current?.querySelectorAll<HTMLElement>(
+          'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        ) ?? []);
+        if (focusable.length) {
+          const first = focusable[0]!;
+          const last = focusable[focusable.length - 1]!;
+          if (event.shiftKey && document.activeElement === first) {
+            event.preventDefault();
+            last.focus();
+          } else if (!event.shiftKey && document.activeElement === last) {
+            event.preventDefault();
+            first.focus();
+          }
+        }
+        return;
+      }
       if (event.key === "Escape") {
         event.preventDefault();
         flow.phase === "summary" ? onClose() : finish();
@@ -147,6 +171,8 @@ export function PackOpening({ opening, onClose, onContinue, canContinue, continu
   const packAction = flow.phase === "sealed" ? "DÉCHIRER" : remaining > 0 ? "SUIVANTE" : "VIDE";
 
   return <motion.div
+    ref={stageRef}
+    tabIndex={-1}
     className={`pack-stage rarity-${rarity.toLowerCase().replaceAll("_", "-")} reveal-${reveal}`}
     role="dialog"
     aria-modal="true"
@@ -172,7 +198,7 @@ export function PackOpening({ opening, onClose, onContinue, canContinue, continu
       aria-label={flow.phase === "sealed" ? "Déchirer le paquet" : remaining ? `Révéler la carte ${revealedCount + 1}` : "Paquet vide"}
       animate={flow.phase === "sealed"
         ? { x: 0, y: 0, rotate: -2, scale: 1, opacity: 1 }
-        : { x: reduceMotion ? 0 : "-29vw", y: reduceMotion ? 0 : 38, rotate: -7, scale: .61, opacity: flow.gathering ? .26 : 1 }}
+        : { x: reduceMotion ? 0 : "var(--open-pack-x)", y: reduceMotion ? 0 : 38, rotate: -7, scale: .61, opacity: flow.gathering ? .26 : 1 }}
       transition={reduceMotion ? { duration: 0 } : { type: "spring", stiffness: 330, damping: 31, mass: .72 }}
     >
       <PackVisual cards={flow.phase === "sealed" ? cards.length : remaining} action={packAction} compact={flow.phase === "revealing"} torn={flow.phase === "revealing"}/>
