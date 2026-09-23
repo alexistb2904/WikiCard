@@ -1,0 +1,20 @@
+import type { FastifyInstance } from "fastify";
+import { z } from "zod";
+import { prisma } from "../lib/prisma.js";
+import { jsonSafe } from "../lib/json.js";
+import { requireUser } from "../services/auth.service.js";
+import { claimQuest } from "../services/quest.service.js";
+
+export async function questRoutes(app: FastifyInstance) {
+  app.get("/quests", async (request) => {
+    const user = await requireUser(request);
+    const quests = await prisma.quest.findMany({ where: { active: true }, orderBy: [{ cadence: "asc" }, { createdAt: "asc" }], include: { progress: { where: { userId: user.id }, orderBy: { updatedAt: "desc" }, take: 1 } } });
+    return jsonSafe(quests);
+  });
+
+  app.post("/quests/:progressId/claim", async (request) => {
+    const user = await requireUser(request);
+    const { progressId } = z.object({ progressId: z.string().uuid() }).parse(request.params);
+    return jsonSafe(await claimQuest(user.id, progressId));
+  });
+}

@@ -1,0 +1,572 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  USER
+  VIP
+  ADMIN
+}
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+  BANNED
+  DELETED
+}
+
+enum Rarity {
+  BASIC
+  COMMON
+  ULTRA_COMMON
+  RARE
+  ULTRA_RARE
+  LEGENDARY
+  MYTHIC
+}
+
+enum CardInstanceStatus {
+  AVAILABLE
+  IN_DECK
+  IN_AUCTION
+  LOCKED
+}
+
+enum WalletTransactionType {
+  QUEST_REWARD
+  BATTLE_REWARD
+  AUCTION_HOLD
+  AUCTION_RELEASE
+  AUCTION_PURCHASE
+  AUCTION_SALE
+  ADMIN_GRANT
+  ADMIN_REMOVE
+  ACHIEVEMENT_REWARD
+  SYSTEM_REWARD
+}
+
+enum AuctionStatus {
+  ACTIVE
+  ENDED
+  CANCELLED
+  SETTLED
+}
+
+enum BattleStatus {
+  PENDING
+  ACCEPTED
+  ACTIVE
+  COMPLETED
+  CANCELLED
+  FORFEITED
+}
+
+enum GuildRole {
+  OWNER
+  OFFICER
+  MEMBER
+}
+
+enum GuildInvitationStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+  EXPIRED
+}
+
+enum QuestCadence {
+  DAILY
+  WEEKLY
+  ACHIEVEMENT
+}
+
+enum QuestProgressStatus {
+  ACTIVE
+  COMPLETED
+  CLAIMED
+}
+
+enum PackOpeningStatus {
+  OPENED
+  REVEALED
+}
+
+model User {
+  id                   String                  @id @default(uuid()) @db.Uuid
+  email                String                  @unique
+  username             String                  @unique
+  passwordHash         String
+  role                 UserRole                @default(USER)
+  status               UserStatus              @default(ACTIVE)
+  avatarUrl            String?
+  emailVerifiedAt      DateTime?
+  xp                   Int                     @default(0)
+  level                Int                     @default(1)
+  packCount            Int                     @default(5)
+  lastPackGenerationAt DateTime                @default(now())
+  pityCounter          Int                     @default(0)
+  wins                 Int                     @default(0)
+  losses               Int                     @default(0)
+  createdAt            DateTime                @default(now())
+  updatedAt            DateTime                @updatedAt
+
+  wallet               Wallet?
+  sessions             Session[]
+  passwordResetTokens  PasswordResetToken[]
+  cards                CardInstance[]
+  packOpenings         PackOpening[]
+  decks                Deck[]
+  questProgress        QuestProgress[]
+  bids                 AuctionBid[]
+  auctions             Auction[]               @relation("AuctionSeller")
+  wonAuctions          Auction[]               @relation("AuctionWinner")
+  battlePlayers        BattlePlayer[]
+  sentBattles          Battle[]                @relation("BattleChallenger")
+  receivedBattles      Battle[]                @relation("BattleOpponent")
+  guildMemberships     GuildMember[]
+  ownedGuilds           Guild[]                 @relation("GuildOwner")
+  sentGuildInvites     GuildInvitation[]        @relation("GuildInviter")
+  receivedGuildInvites GuildInvitation[]        @relation("GuildInvitee")
+  notifications        Notification[]
+  gameEvents           GameEvent[]
+  adminActions         AuditLog[]               @relation("AuditActor")
+
+  @@index([status, createdAt])
+  @@index([role])
+}
+
+model Session {
+  id               String   @id @default(uuid()) @db.Uuid
+  userId           String   @db.Uuid
+  accessTokenHash  String   @unique
+  refreshTokenHash String   @unique
+  expiresAt        DateTime
+  refreshExpiresAt DateTime
+  revokedAt        DateTime?
+  createdAt        DateTime @default(now())
+  lastSeenAt       DateTime @default(now())
+  ipHash           String?
+  userAgent        String?
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, revokedAt])
+  @@index([expiresAt])
+  @@index([refreshExpiresAt])
+}
+
+model PasswordResetToken {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  tokenHash String   @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+}
+
+model Wallet {
+  id        String              @id @default(uuid()) @db.Uuid
+  userId    String              @unique @db.Uuid
+  balance   BigInt              @default(0)
+  version   Int                 @default(0)
+  createdAt DateTime            @default(now())
+  updatedAt DateTime            @updatedAt
+  user      User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  entries   WalletTransaction[]
+}
+
+model WalletTransaction {
+  id            String                @id @default(uuid()) @db.Uuid
+  walletId      String                @db.Uuid
+  amount        BigInt
+  balanceBefore BigInt
+  balanceAfter  BigInt
+  type          WalletTransactionType
+  originType    String
+  originId      String?
+  idempotencyKey String               @unique
+  metadata      Json?
+  createdAt     DateTime              @default(now())
+  wallet        Wallet                @relation(fields: [walletId], references: [id], onDelete: Restrict)
+
+  @@index([walletId, createdAt(sort: Desc)])
+  @@index([originType, originId])
+}
+
+model WikipediaArticle {
+  id                String   @id @default(uuid()) @db.Uuid
+  pageId            BigInt   @unique
+  title             String   @unique
+  normalizedTitle   String
+  description       String?
+  extract           String?
+  url               String
+  imageUrl          String?
+  wikidataId        String?
+  articleLength     Int      @default(0)
+  categories        Json?
+  tags              String[] @default([])
+  avgDailyViews90d  Float    @default(0)
+  avgDailyViews365d Float    @default(0)
+  viewsStdDev90d    Float    @default(0)
+  incomingLinks     Int      @default(0)
+  referenceCount    Int      @default(0)
+  languageCount     Int      @default(0)
+  wikidataSitelinks Int      @default(0)
+  ageDays           Int      @default(0)
+  franceRelevance   Float    @default(0)
+  culturalSignal    Float    @default(0)
+  historicalSignal  Float    @default(0)
+  internetSignal    Float    @default(0)
+  uniquenessSignal  Float    @default(0)
+  qualitySignal     Float    @default(0)
+  rawMetadata       Json?
+  cataloguedAt      DateTime @default(now())
+  hydratedAt        DateTime?
+  statsUpdatedAt    DateTime?
+  card              CardDefinition?
+
+  @@index([normalizedTitle])
+  @@index([hydratedAt])
+  @@index([avgDailyViews365d(sort: Desc)])
+}
+
+model CardDefinition {
+  id                String         @id @default(uuid()) @db.Uuid
+  wikipediaArticleId String         @unique @db.Uuid
+  rarity            Rarity
+  rarityScore        Float
+  rarityVersion      String
+  rarityFactors      Json
+  attack             Int
+  defense            Int
+  power              Int
+  statsVersion       String
+  baseValue          BigInt
+  marketValue        BigInt
+  lastPrice          BigInt?
+  avgPrice24h        BigInt?
+  avgPrice7d         BigInt?
+  rarityOverride     Rarity?
+  attackOverride     Int?
+  defenseOverride    Int?
+  baseValueOverride  BigInt?
+  imageOverrideUrl   String?
+  active             Boolean        @default(true)
+  selectionKey       Float          @default(dbgenerated("random()"))
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+  article            WikipediaArticle @relation(fields: [wikipediaArticleId], references: [id], onDelete: Cascade)
+  instances          CardInstance[]
+  packCards          PackOpeningCard[]
+
+  @@index([rarity, active, selectionKey])
+  @@index([power(sort: Desc)])
+  @@index([marketValue(sort: Desc)])
+}
+
+model CardInstance {
+  id               String             @id @default(uuid()) @db.Uuid
+  serialNumber     BigInt             @unique @default(autoincrement())
+  cardDefinitionId String             @db.Uuid
+  ownerId          String             @db.Uuid
+  status           CardInstanceStatus @default(AVAILABLE)
+  favorite         Boolean            @default(false)
+  mintedAt         DateTime           @default(now())
+  definition       CardDefinition     @relation(fields: [cardDefinitionId], references: [id], onDelete: Restrict)
+  owner            User               @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  auction          Auction?
+  deckCard         DeckCard?
+
+  @@index([ownerId, cardDefinitionId])
+  @@index([ownerId, status])
+}
+
+model PackOpening {
+  id             String            @id @default(uuid()) @db.Uuid
+  userId         String            @db.Uuid
+  idempotencyKey String            @unique
+  seed           Int
+  bestRarity     Rarity
+  status         PackOpeningStatus @default(OPENED)
+  createdAt      DateTime          @default(now())
+  revealedAt     DateTime?
+  user           User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  cards          PackOpeningCard[]
+
+  @@index([userId, createdAt(sort: Desc)])
+}
+
+model PackOpeningCard {
+  id               String         @id @default(uuid()) @db.Uuid
+  packOpeningId    String         @db.Uuid
+  cardDefinitionId String         @db.Uuid
+  cardInstanceId   String         @unique @db.Uuid
+  position         Int
+  rarity           Rarity
+  packOpening      PackOpening    @relation(fields: [packOpeningId], references: [id], onDelete: Cascade)
+  definition       CardDefinition @relation(fields: [cardDefinitionId], references: [id], onDelete: Restrict)
+
+  @@unique([packOpeningId, position])
+}
+
+model Deck {
+  id        String     @id @default(uuid()) @db.Uuid
+  userId    String     @db.Uuid
+  name      String
+  active    Boolean    @default(false)
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  cards     DeckCard[]
+  battlePlayers BattlePlayer[]
+
+  @@unique([userId, name])
+  @@index([userId, active])
+}
+
+model DeckCard {
+  id             String       @id @default(uuid()) @db.Uuid
+  deckId         String       @db.Uuid
+  cardInstanceId String       @unique @db.Uuid
+  slot           Int
+  deck           Deck         @relation(fields: [deckId], references: [id], onDelete: Cascade)
+  cardInstance   CardInstance @relation(fields: [cardInstanceId], references: [id], onDelete: Restrict)
+
+  @@unique([deckId, slot])
+}
+
+model Quest {
+  id             String        @id @default(uuid()) @db.Uuid
+  key            String        @unique
+  title          String
+  description    String
+  cadence        QuestCadence
+  eventType      String
+  target         Int
+  creditReward   BigInt        @default(0)
+  xpReward       Int           @default(0)
+  packReward     Int           @default(0)
+  active         Boolean       @default(true)
+  metadata       Json?
+  createdAt      DateTime      @default(now())
+  progress       QuestProgress[]
+}
+
+model QuestProgress {
+  id        String              @id @default(uuid()) @db.Uuid
+  userId    String              @db.Uuid
+  questId   String              @db.Uuid
+  periodKey String
+  progress  Int                 @default(0)
+  status    QuestProgressStatus @default(ACTIVE)
+  updatedAt DateTime            @updatedAt
+  claimedAt DateTime?
+  user      User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  quest     Quest               @relation(fields: [questId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, questId, periodKey])
+  @@index([userId, status])
+}
+
+model Auction {
+  id               String        @id @default(uuid()) @db.Uuid
+  sellerId         String        @db.Uuid
+  winnerId         String?       @db.Uuid
+  cardInstanceId   String        @unique @db.Uuid
+  startingPrice    BigInt
+  currentPrice     BigInt
+  minimumIncrement BigInt
+  status           AuctionStatus @default(ACTIVE)
+  endsAt           DateTime
+  extensionCount   Int           @default(0)
+  version          Int           @default(0)
+  createdAt        DateTime      @default(now())
+  settledAt        DateTime?
+  seller           User          @relation("AuctionSeller", fields: [sellerId], references: [id], onDelete: Restrict)
+  winner           User?         @relation("AuctionWinner", fields: [winnerId], references: [id], onDelete: SetNull)
+  cardInstance     CardInstance  @relation(fields: [cardInstanceId], references: [id], onDelete: Restrict)
+  bids             AuctionBid[]
+
+  @@index([status, endsAt])
+  @@index([sellerId, createdAt(sort: Desc)])
+}
+
+model AuctionBid {
+  id             String   @id @default(uuid()) @db.Uuid
+  auctionId      String   @db.Uuid
+  bidderId       String   @db.Uuid
+  amount         BigInt
+  idempotencyKey String   @unique
+  createdAt      DateTime @default(now())
+  auction        Auction  @relation(fields: [auctionId], references: [id], onDelete: Cascade)
+  bidder         User     @relation(fields: [bidderId], references: [id], onDelete: Restrict)
+
+  @@index([auctionId, amount(sort: Desc)])
+  @@index([bidderId, createdAt(sort: Desc)])
+}
+
+model Battle {
+  id                  String       @id @default(uuid()) @db.Uuid
+  challengerId        String       @db.Uuid
+  opponentId          String       @db.Uuid
+  status              BattleStatus @default(PENDING)
+  seed                Int
+  battleEngineVersion String
+  challengerScore     Int          @default(0)
+  opponentScore       Int          @default(0)
+  winnerId            String?      @db.Uuid
+  createdAt           DateTime     @default(now())
+  acceptedAt          DateTime?
+  completedAt         DateTime?
+  challenger          User         @relation("BattleChallenger", fields: [challengerId], references: [id], onDelete: Restrict)
+  opponent            User         @relation("BattleOpponent", fields: [opponentId], references: [id], onDelete: Restrict)
+  players             BattlePlayer[]
+  turns               BattleTurn[]
+
+  @@index([challengerId, createdAt(sort: Desc)])
+  @@index([opponentId, createdAt(sort: Desc)])
+  @@index([status])
+}
+
+model BattlePlayer {
+  id       String @id @default(uuid()) @db.Uuid
+  battleId String @db.Uuid
+  userId   String @db.Uuid
+  deckId   String @db.Uuid
+  battle   Battle @relation(fields: [battleId], references: [id], onDelete: Cascade)
+  user     User   @relation(fields: [userId], references: [id], onDelete: Restrict)
+  deck     Deck   @relation(fields: [deckId], references: [id], onDelete: Restrict)
+
+  @@unique([battleId, userId])
+}
+
+model BattleTurn {
+  id        String   @id @default(uuid()) @db.Uuid
+  battleId  String   @db.Uuid
+  turn      Int
+  actions   Json
+  result    Json
+  createdAt DateTime @default(now())
+  battle    Battle   @relation(fields: [battleId], references: [id], onDelete: Cascade)
+
+  @@unique([battleId, turn])
+}
+
+model Guild {
+  id          String   @id @default(uuid()) @db.Uuid
+  ownerId     String   @db.Uuid
+  name        String   @unique
+  tag         String   @unique
+  description String?
+  logoUrl     String?
+  level       Int      @default(1)
+  xp          Int      @default(0)
+  power       Float    @default(0)
+  powerVersion String  @default("guild-power-v1")
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  owner       User     @relation("GuildOwner", fields: [ownerId], references: [id], onDelete: Restrict)
+  members     GuildMember[]
+  invitations GuildInvitation[]
+
+  @@index([power(sort: Desc)])
+}
+
+model GuildMember {
+  id       String    @id @default(uuid()) @db.Uuid
+  guildId  String    @db.Uuid
+  userId   String    @db.Uuid
+  role     GuildRole @default(MEMBER)
+  joinedAt DateTime  @default(now())
+  guild    Guild     @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([guildId, userId])
+  @@unique([userId])
+  @@index([guildId, role])
+}
+
+model GuildInvitation {
+  id        String                  @id @default(uuid()) @db.Uuid
+  guildId   String                  @db.Uuid
+  inviterId String                  @db.Uuid
+  inviteeId String                  @db.Uuid
+  status    GuildInvitationStatus   @default(PENDING)
+  expiresAt DateTime
+  createdAt DateTime                @default(now())
+  guild     Guild                   @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  inviter   User                    @relation("GuildInviter", fields: [inviterId], references: [id], onDelete: Cascade)
+  invitee   User                    @relation("GuildInvitee", fields: [inviteeId], references: [id], onDelete: Cascade)
+
+  @@index([inviteeId, status])
+}
+
+model Notification {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  type      String
+  title     String
+  body      String
+  metadata  Json?
+  readAt    DateTime?
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt, createdAt(sort: Desc)])
+}
+
+
+model GameEvent {
+  id             String   @id @default(uuid()) @db.Uuid
+  userId         String   @db.Uuid
+  eventType      String
+  amount         Int      @default(1)
+  idempotencyKey String   @unique
+  metadata       Json?
+  createdAt      DateTime @default(now())
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, eventType, createdAt(sort: Desc)])
+}
+
+model AuditLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  actorUserId String?  @db.Uuid
+  action     String
+  targetType String
+  targetId   String?
+  reason     String?
+  before     Json?
+  after      Json?
+  metadata   Json?
+  requestId  String?
+  createdAt  DateTime @default(now())
+  actor      User?    @relation("AuditActor", fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@index([targetType, targetId, createdAt(sort: Desc)])
+  @@index([actorUserId, createdAt(sort: Desc)])
+}
+
+model GameConfig {
+  id        String   @id @default(uuid()) @db.Uuid
+  key       String   @unique
+  value     Json
+  version   Int      @default(1)
+  updatedAt DateTime @updatedAt
+}
+
+model RarityConfig {
+  rarity    Rarity   @id
+  dropRate  Float
+  minScore  Float
+  enabled   Boolean  @default(true)
+  updatedAt DateTime @updatedAt
+}

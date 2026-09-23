@@ -1,0 +1,29 @@
+# Sécurité
+
+## Auth
+
+- Passwords : Argon2id.
+- Sessions : tokens opaques aléatoires, seuls leurs hashes sont stockés.
+- Cookies : HttpOnly, SameSite=Lax, Secure en production.
+- Rotation du refresh token et révocation des sessions après changement de mot de passe/suspension.
+- Réponses de reset non énumérables.
+
+## API
+
+Zod valide les entrées, Helmet applique les headers de sécurité, CORS est limité à `WEB_ORIGIN` et le rate limiter utilise Redis. Les objets sont recherchés avec vérification d'ownership/participation et non simplement par ID fourni par le client.
+
+Les actions sensibles utilisent transactions, contraintes uniques, locks et audit logs. Les payloads de log redacted excluent cookies et authorization headers.
+
+## Anti-cheat
+
+- idempotency key requise pour packs/bids/récompenses ;
+- timestamps serveur ;
+- contraintes de statut des instances ;
+- moteur de combat serveur ;
+- aucune confiance dans prix, crédits, résultat ou nombre de packs client ;
+- deck adverse non exposé pendant un duel ;
+- historique économique et combat durable.
+
+## Production
+
+Terminer TLS au niveau du reverse proxy, isoler PostgreSQL/Redis du réseau public, utiliser des credentials uniques, sauvegardes chiffrées, secret manager et rotation régulière. Activer Sentry/OpenTelemetry en conservant le redaction des tokens.

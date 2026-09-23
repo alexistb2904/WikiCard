@@ -1,0 +1,238 @@
+import { calculateCardStats, calculateRarity, CARD_STATS_ENGINE_VERSION, type ArticleSignals } from "@wikicard/shared";
+import { prisma } from "../lib/prisma.js";
+import { env } from "../lib/config.js";
+
+const MEDIAWIKI_API = "https://fr.wikipedia.org/w/api.php";
+const WIKIDATA_API = "https://www.wikidata.org/w/api.php";
+const PAGEVIEWS_API = "https://wikimedia.org/api/rest_v1/metrics/pageviews/per-article/fr.wikipedia.org/all-access/user";
+
+interface SearchResult { pageid: number; title: string; snippet: string }
+interface CatalogPage { pageid: number; title: string }
+
+function ymd(date: Date): string {
+  return `${date.getUTCFullYear()}${String(date.getUTCMonth() + 1).padStart(2, "0")}${String(date.getUTCDate()).padStart(2, "0")}00`;
+}
+
+function avg(values: number[]): number {
+  return values.length ? values.reduce((a, b) => a + b, 0) / values.length : 0;
+}
+
+function stddev(values: number[]): number {
+  if (!values.length) return 0;
+  const mean = avg(values);
+  return Math.sqrt(avg(values.map((v) => (v - mean) ** 2)));
+}
+
+function normalize01(value: number, max: number): number {
+  return Math.max(0, Math.min(1, value / max));
+}
+
+function keywordScore(text: string, terms: string[]): number {
+  const source = text.toLocaleLowerCase("fr-FR");
+  const hits = terms.reduce((sum, term) => sum + (source.includes(term) ? 1 : 0), 0);
+  return Math.min(1, hits / Math.max(1, Math.min(4, terms.length)));
+}
+
+async function fetchJson<T>(url: URL | string): Promise<T> {
+  const response = await fetch(url, {
+    headers: { "user-agent": env.WIKIMEDIA_USER_AGENT, accept: "application/json" },
+    signal: AbortSignal.timeout(12_000),
+  });
+  if (!response.ok) throw new Error(`Wikimedia request failed (${response.status}) for ${String(url)}`);
+  return response.json() as Promise<T>;
+}
+
+export class WikipediaService {
+  async search(query: string, limit = 12): Promise<SearchResult[]> {
+    const url = new URL(MEDIAWIKI_API);
+    url.search = new URLSearchParams({
+      action: "query", format: "json", list: "search", srsearch: query, srnamespace: "0", srlimit: String(Math.min(50, limit)), utf8: "1",
+    }).toString();
+    const payload = await fetchJson<{ query?: { search?: SearchResult[] } }>(url);
+    return payload.query?.search ?? [];
+  }
+
+  async catalogPage(continueFrom?: string): Promise<{ pages: CatalogPage[]; next?: string }> {
+    const params: Record<string, string> = {
+      action: "query", format: "json", list: "allpages", apnamespace: "0", apfilterredir: "nonredirects", aplimit: "max", utf8: "1",
+    };
+    if (continueFrom) params.apcontinue = continueFrom;
+    const url = new URL(MEDIAWIKI_API);
+    url.search = new URLSearchParams(params).toString();
+    const payload = await fetchJson<{ query?: { allpages?: CatalogPage[] }; continue?: { apcontinue?: string } }>(url);
+    return { pages: payload.query?.allpages ?? [], ...(payload.continue?.apcontinue ? { next: payload.continue.apcontinue } : {}) };
+  }
+
+  private async pageviews(title: string, days: number): Promise<number[]> {
+    const end = new Date();
+    end.setUTCDate(end.getUTCDate() - 1);
+    const start = new Date(end);
+    start.setUTCDate(start.getUTCDate() - days + 1);
+    const encoded = encodeURIComponent(title.replaceAll("/", "%2F"));
+    const url = `${PAGEVIEWS_API}/${encoded}/daily/${ymd(start)}/${ymd(end)}`;
+    const payload = await fetchJson<{ items?: Array<{ views: number }> }>(url);
+    return (payload.items ?? []).map((item) => item.views);
+  }
+
+  private async details(title: string) {
+    const url = new URL(MEDIAWIKI_API);
+    url.search = new URLSearchParams({
+      action: "query",
+      format: "json",
+      prop: "extracts|pageimages|categories|info|pageprops|langlinks|revisions",
+      titles: title,
+      redirects: "1",
+      exintro: "1",
+      explaintext: "1",
+      exchars: "900",
+      piprop: "thumbnail|original",
+      pithumbsize: "1200",
+      cllimit: "max",
+      lllimit: "max",
+      inprop: "url",
+      rvprop: "timestamp|content",
+      rvslots: "main",
+      rvlimit: "1",
+      utf8: "1",
+    }).toString();
+    const payload = await fetchJson<{ query?: { pages?: Record<string, any> } }>(url);
+    const page = Object.values(payload.query?.pages ?? {})[0] as any;
+    if (!page || page.missing !== undefined) throw Object.assign(new Error("Wikipedia article not found"), { statusCode: 404 });
+    return page;
+  }
+
+  private async firstRevisionTimestamp(title: string): Promise<Date> {
+    const url = new URL(MEDIAWIKI_API);
+    url.search = new URLSearchParams({
+      action: "query", format: "json", prop: "revisions", titles: title,
+      rvprop: "timestamp", rvlimit: "1", rvdir: "newer", redirects: "1", utf8: "1",
+    }).toString();
+    const payload = await fetchJson<{ query?: { pages?: Record<string, { revisions?: Array<{ timestamp?: string }> }> } }>(url);
+    const page = Object.values(payload.query?.pages ?? {})[0];
+    const timestamp = page?.revisions?.[0]?.timestamp;
+    return timestamp ? new Date(timestamp) : new Date();
+  }
+
+  private async countBacklinks(title: string, cap = 5000): Promise<number> {
+    let total = 0;
+    let blcontinue: string | undefined;
+    do {
+      const params: Record<string, string> = { action: "query", format: "json", list: "backlinks", bltitle: title, blnamespace: "0", bllimit: "max" };
+      if (blcontinue) params.blcontinue = blcontinue;
+      const url = new URL(MEDIAWIKI_API);
+      url.search = new URLSearchParams(params).toString();
+      const payload = await fetchJson<{ query?: { backlinks?: unknown[] }; continue?: { blcontinue?: string } }>(url);
+      total += payload.query?.backlinks?.length ?? 0;
+      blcontinue = payload.continue?.blcontinue;
+    } while (blcontinue && total < cap);
+    return Math.min(total, cap);
+  }
+
+  private async wikidataSitelinks(wikidataId?: string): Promise<number> {
+    if (!wikidataId) return 0;
+    const url = new URL(WIKIDATA_API);
+    url.search = new URLSearchParams({ action: "wbgetentities", format: "json", ids: wikidataId, props: "sitelinks" }).toString();
+    const payload = await fetchJson<{ entities?: Record<string, { sitelinks?: Record<string, unknown> }> }>(url);
+    return Object.keys(payload.entities?.[wikidataId]?.sitelinks ?? {}).length;
+  }
+
+  async hydrate(title: string) {
+    const page = await this.details(title);
+    const canonicalTitle = String(page.title);
+    const wikitext = String(page.revisions?.[0]?.slots?.main?.["*"] ?? page.revisions?.[0]?.slots?.main?.content ?? "");
+    const categories = (page.categories ?? []).map((entry: { title: string }) => entry.title.replace(/^Catégorie:/, ""));
+    const categoryText = categories.join(" ");
+    const text = `${canonicalTitle} ${page.extract ?? ""} ${categoryText}`;
+
+    const [views365, incomingLinks, wikidataSitelinks, firstRevisionAt] = await Promise.all([
+      this.pageviews(canonicalTitle, 365).catch(() => []),
+      this.countBacklinks(canonicalTitle).catch(() => 0),
+      this.wikidataSitelinks(page.pageprops?.wikibase_item).catch(() => 0),
+      this.firstRevisionTimestamp(canonicalTitle).catch(() => new Date()),
+    ]);
+    const views90 = views365.slice(-90);
+    const ageDays = Math.max(0, Math.floor((Date.now() - firstRevisionAt.getTime()) / 86_400_000));
+    const referenceCount = (wikitext.match(/<ref\b/gi) ?? []).length;
+    const headingCount = (wikitext.match(/^==+[^=].*==+$/gm) ?? []).length;
+
+    const franceRelevance = Math.max(
+      keywordScore(text, ["france", "français", "française", "paris", "hexagone", "république française"]),
+      normalize01(avg(views365), 30_000) * 0.65,
+    );
+    const culturalSignal = keywordScore(text, ["culture", "art", "musique", "cinéma", "littérature", "culte", "patrimoine", "célèbre"]);
+    const historicalSignal = keywordScore(text, ["histoire", "historique", "siècle", "guerre", "empire", "révolution", "antiquité", "roi", "reine"]);
+    const internetSignal = keywordScore(text, ["internet", "web", "jeu vidéo", "logiciel", "réseau social", "mème", "informatique", "youtube"]);
+    const uniquenessSignal = Math.min(1, 0.25 + normalize01(categories.length, 25) * 0.35 + normalize01(wikidataSitelinks, 300) * 0.4);
+    const qualitySignal = Math.min(1,
+      normalize01(Number(page.length ?? 0), 100_000) * 0.30 +
+      normalize01(referenceCount, 250) * 0.35 +
+      normalize01(headingCount, 20) * 0.15 +
+      normalize01(categories.length, 30) * 0.10 +
+      normalize01(page.langlinks?.length ?? 0, 200) * 0.10,
+    );
+
+    const signals: ArticleSignals = {
+      avgDailyViews90d: avg(views90),
+      avgDailyViews365d: avg(views365),
+      viewsStdDev90d: stddev(views90),
+      articleLength: Number(page.length ?? 0),
+      languageCount: page.langlinks?.length ?? 0,
+      incomingLinks,
+      referenceCount,
+      categoryCount: categories.length,
+      ageDays,
+      wikidataSitelinks,
+      franceRelevance,
+      culturalSignal,
+      historicalSignal,
+      internetSignal,
+      uniquenessSignal,
+      qualitySignal,
+    };
+
+    const rarity = calculateRarity(signals);
+    const stats = calculateCardStats(signals, rarity.rarity);
+    const baseValue = BigInt(Math.max(25, Math.round(50 + rarity.rarityScore * 12_000 + stats.power * 0.65)));
+    const article = await prisma.wikipediaArticle.upsert({
+      where: { pageId: BigInt(page.pageid) },
+      create: {
+        pageId: BigInt(page.pageid), title: canonicalTitle, normalizedTitle: canonicalTitle.toLocaleLowerCase("fr-FR"),
+        description: String(page.extract ?? "").split(". ")[0]?.slice(0, 260) ?? null,
+        extract: page.extract ?? null, url: page.fullurl ?? `https://fr.wikipedia.org/wiki/${encodeURIComponent(canonicalTitle.replaceAll(" ", "_"))}`,
+        imageUrl: page.original?.source ?? page.thumbnail?.source ?? null, wikidataId: page.pageprops?.wikibase_item ?? null,
+        articleLength: signals.articleLength, categories, tags: categories.slice(0, 12), avgDailyViews90d: signals.avgDailyViews90d,
+        avgDailyViews365d: signals.avgDailyViews365d, viewsStdDev90d: signals.viewsStdDev90d, incomingLinks,
+        referenceCount, languageCount: signals.languageCount, wikidataSitelinks, ageDays, franceRelevance,
+        culturalSignal, historicalSignal, internetSignal, uniquenessSignal, qualitySignal,
+        rawMetadata: { headingCount, pageviewsDays: views365.length }, hydratedAt: new Date(), statsUpdatedAt: new Date(),
+      },
+      update: {
+        title: canonicalTitle, normalizedTitle: canonicalTitle.toLocaleLowerCase("fr-FR"),
+        description: String(page.extract ?? "").split(". ")[0]?.slice(0, 260) ?? null,
+        extract: page.extract ?? null, url: page.fullurl, imageUrl: page.original?.source ?? page.thumbnail?.source ?? null,
+        wikidataId: page.pageprops?.wikibase_item ?? null, articleLength: signals.articleLength, categories, tags: categories.slice(0, 12),
+        avgDailyViews90d: signals.avgDailyViews90d, avgDailyViews365d: signals.avgDailyViews365d, viewsStdDev90d: signals.viewsStdDev90d,
+        incomingLinks, referenceCount, languageCount: signals.languageCount, wikidataSitelinks, ageDays, franceRelevance,
+        culturalSignal, historicalSignal, internetSignal, uniquenessSignal, qualitySignal,
+        rawMetadata: { headingCount, pageviewsDays: views365.length }, hydratedAt: new Date(), statsUpdatedAt: new Date(),
+      },
+    });
+
+    return prisma.cardDefinition.upsert({
+      where: { wikipediaArticleId: article.id },
+      create: {
+        wikipediaArticleId: article.id, rarity: rarity.rarity, rarityScore: rarity.rarityScore, rarityVersion: rarity.rarityVersion,
+        rarityFactors: rarity.factors, attack: stats.attack, defense: stats.defense, power: stats.power,
+        statsVersion: CARD_STATS_ENGINE_VERSION, baseValue, marketValue: baseValue,
+      },
+      update: {
+        rarity: rarity.rarity, rarityScore: rarity.rarityScore, rarityVersion: rarity.rarityVersion,
+        rarityFactors: rarity.factors, attack: stats.attack, defense: stats.defense, power: stats.power,
+        statsVersion: CARD_STATS_ENGINE_VERSION, baseValue, marketValue: { set: baseValue },
+      },
+      include: { article: true },
+    });
+  }
+}
+
+export const wikipediaService = new WikipediaService();

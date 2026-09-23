@@ -1,0 +1,20 @@
+{
+  "name": "wikicard",
+  "private": true,
+  "version": "0.1.0",
+  "packageManager": "pnpm@10.17.1",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "dev": "pnpm -r --parallel dev",
+    "build": "pnpm -r build",
+    "lint": "pnpm --filter @wikicard/shared build && pnpm -r lint",
+    "typecheck": "pnpm --filter @wikicard/shared build && pnpm -r typecheck",
+    "test": "pnpm --filter @wikicard/shared build && pnpm --filter @wikicard/shared test && pnpm --filter @wikicard/api test",
+    "db:generate": "pnpm --filter @wikicard/api prisma:generate",
+    "db:migrate": "pnpm --filter @wikicard/api prisma:migrate",
+    "db:seed": "pnpm --filter @wikicard/api prisma:seed",
+    "predev": "pnpm --filter @wikicard/shared build"
+  }
+}
