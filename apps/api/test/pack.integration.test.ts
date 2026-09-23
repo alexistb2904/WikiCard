@@ -14,13 +14,13 @@ test("register -> wallet -> open pack is idempotent", async () => {
   const suffix = randomUUID().slice(0, 8);
   const pageId = BigInt(Date.now()) * 1000n + BigInt(Math.floor(Math.random() * 999));
   const article = await prisma.wikipediaArticle.create({
-    data: { pageId, title: `Carte test ${suffix}`, normalizedTitle: `carte test ${suffix}`, url: `https://fr.wikipedia.org/wiki/Test_${suffix}`, hydratedAt: new Date(), statsUpdatedAt: new Date() },
+    data: { pageId, title: `Carte test ${suffix}`, normalizedTitle: `carte test ${suffix}`, url: `https://fr.wikipedia.org/wiki/Test_${suffix}`, imageUrl: `https://upload.wikimedia.org/test-${suffix}.jpg`, extract: "Article de test illustré avec suffisamment de contenu pour représenter une carte jouable dans le catalogue WikiCard.", hydratedAt: new Date(), statsUpdatedAt: new Date() },
   });
   const definition = await prisma.cardDefinition.create({
     data: { wikipediaArticleId: article.id, rarity: "BASIC", rarityScore: .1, rarityVersion: "test", rarityFactors: {}, attack: 1200, defense: 1300, power: 1250, statsVersion: "test", baseValue: 100n, marketValue: 100n },
   });
   const extras = await Promise.all(Array.from({ length: 4 }, async (_, index) => {
-    const extra = await prisma.wikipediaArticle.create({ data: { pageId: pageId + BigInt(index + 1), title: `Carte test ${suffix} ${index + 1}`, normalizedTitle: `carte test ${suffix} ${index + 1}`, url: `https://fr.wikipedia.org/wiki/Test_${suffix}_${index + 1}`, hydratedAt: new Date(), statsUpdatedAt: new Date() } });
+    const extra = await prisma.wikipediaArticle.create({ data: { pageId: pageId + BigInt(index + 1), title: `Carte test ${suffix} ${index + 1}`, normalizedTitle: `carte test ${suffix} ${index + 1}`, url: `https://fr.wikipedia.org/wiki/Test_${suffix}_${index + 1}`, imageUrl: `https://upload.wikimedia.org/test-${suffix}-${index + 1}.jpg`, extract: "Article de test illustré avec suffisamment de contenu pour représenter une carte jouable dans le catalogue WikiCard.", hydratedAt: new Date(), statsUpdatedAt: new Date() } });
     const card = await prisma.cardDefinition.create({ data: { wikipediaArticleId: extra.id, rarity: "BASIC", rarityScore: .1, rarityVersion: "test", rarityFactors: {}, attack: 1200, defense: 1300, power: 1250, statsVersion: "test", baseValue: 100n, marketValue: 100n } });
     return { extra, card };
   }));
