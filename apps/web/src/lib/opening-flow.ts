@@ -15,13 +15,14 @@ export function initialOpeningState(): OpeningState {
 
 export function beginOpening(cardCount: number): OpeningState {
   if (cardCount <= 0) return { phase: "summary", index: -1, gathering: false };
-  return { phase: "revealing", index: 0, gathering: false };
+  return { phase: "revealing", index: 0, gathering: cardCount === 1 };
 }
 
 export function advanceOpening(state: OpeningState, cardCount: number): OpeningState {
   if (state.phase !== "revealing" || state.gathering || cardCount <= 0) return state;
   if (state.index >= cardCount - 1) return { ...state, gathering: true };
-  return { ...state, index: state.index + 1 };
+  const index = state.index + 1;
+  return { ...state, index, gathering: index >= cardCount - 1 };
 }
 
 export function completeGathering(state: OpeningState): OpeningState {
