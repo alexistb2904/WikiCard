@@ -33,8 +33,8 @@ export function WikiCard({ card, compact = false, onClick }: { card: CardDefinit
     data-rarity={card.rarity}
     onPointerMove={move}
     onPointerLeave={reset}
-    onClick={onClick}
-    whileTap={reduceMotion ? undefined : { scale: .985 }}
+    {...(onClick ? { onClick } : {})}
+    {...(reduceMotion ? {} : { whileTap: { scale: .985 } })}
     aria-label={`${card.article.title}, ${rarityLabels[card.rarity]}`}
   >
     <span className="card-holo" aria-hidden="true" />

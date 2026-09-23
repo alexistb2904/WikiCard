@@ -41,7 +41,7 @@ export function PackOpening({ opening, onClose }: { opening: PackOpeningData | n
     <div className="pack-ambient" aria-hidden="true" />
     <AnimatePresence mode="wait">
       {phase === "sealed" && <motion.div key="sealed" className="sealed-wrap" initial={{ opacity: 0, scale: .78, y: 60 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 1.12 }} transition={{ type: "spring", stiffness: 130, damping: 15 }}>
-        <motion.button className="pack-object" onClick={() => setPhase("burst")} whileHover={reduceMotion ? undefined : { y: -7, rotateZ: -1.5 }} whileTap={reduceMotion ? undefined : { scale: .96 }}>
+        <motion.button className="pack-object" onClick={() => setPhase("burst")} {...(reduceMotion ? {} : { whileHover: { y: -7, rotateZ: -1.5 }, whileTap: { scale: .96 } })}>
           <span className="pack-foil" /><span className="pack-logo">W</span><b>WikiCard</b><small>5 ARTICLES • FR</small><span className="pack-rip">GLISSER / CLIQUER POUR OUVRIR</span>
         </motion.button>
         <p className="pack-hint">Le contenu est déjà déterminé côté serveur. L’animation ne modifie jamais les probabilités.</p>
