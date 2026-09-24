@@ -2,16 +2,14 @@
 
 <img src="./apps/web/public/brand-logo.png" alt="WikiCard" width="260" />
 
-# WikiCard
-
 ### L'encyclopédie devient un jeu de cartes.
 
 **Ouvre des packs issus de Wikipédia, collectionne des cartes, construis tes decks, rejoins une guilde et affronte d'autres joueurs.**
 
 <p>
-  <img src="https://img.shields.io/badge/Encyclopedia-TCG-F3C969?style=for-the-badge" alt="Encyclopedia TCG" />
+  <img src="https://img.shields.io/badge/Jeu-TCG-F3C969?style=for-the-badge" alt="Jeu TCG" />
   <img src="https://img.shields.io/badge/Wikip%C3%A9dia-FR-1F5C4A?style=for-the-badge&logo=wikipedia&logoColor=white" alt="Wikipédia FR" />
-  <img src="https://img.shields.io/badge/Multiplayer-Realtime-D76B4E?style=for-the-badge" alt="Multiplayer realtime" />
+  <img src="https://img.shields.io/badge/Multiplayer-Temps-Réel-D76B4E?style=for-the-badge" alt="Multiplayer Temps Réel" />
 </p>
 
 <p>
@@ -30,7 +28,7 @@
 
 WikiCard transforme les articles de **Wikipédia francophone** en cartes à collectionner et à jouer.
 
-Chaque carte est construite à partir de signaux encyclopédiques réels — popularité, ancienneté, références, langues, liens, catégories et métadonnées — puis passe dans les moteurs de **rareté** et de **statistiques** de WikiCard.
+Chaque carte est construite à partir de signaux encyclopédiques réels popularité, ancienneté, références, langues, liens, catégories et métadonnées puis passe dans les moteurs de **rareté** et de **statistiques** de WikiCard.
 
 <table>
 <tr>
@@ -60,7 +58,7 @@ Combats tour par tour, guildes, classements, quêtes et progression multijoueur.
 
 > WikiCard ne cherche pas à reproduire Wikipédia sous une autre interface : les données encyclopédiques servent de matière première à un véritable système de jeu, avec ses propres moteurs, son économie et ses règles.
 
-## 🎮 Boucle de jeu
+## Fonctionnement
 
 ```text
 Explorer Wikipédia
@@ -77,21 +75,6 @@ Gagner des crédits et améliorer sa collection
        ↓
 Enchères · Guildes · Classements
 ```
-
-## 🧩 Fonctionnalités
-
-| Joueur | Système |
-| --- | --- |
-| 🎴 Packs de 5 cartes avec rareté, pity et animations d'ouverture | 🧠 `RarityEngine` déterministe et versionné |
-| 📚 Collection filtrable, favoris et exemplaires individuels | 📊 `CardStatsEngine` pour ATK / DEF / Power |
-| 🧱 Decks de 5 cartes réelles | 🔐 Validation serveur et opérations idempotentes |
-| ⚔️ Combats multijoueurs au tour par tour | 🌐 Socket.IO + Redis pour le temps réel |
-| 🏰 Guildes, invitations, membres, decks et statistiques | ⚙️ Recalcul de puissance et règles serveur |
-| 💰 Wallet, crédits et marché aux enchères | 📒 Ledger transactionnel et réservations de fonds |
-| 🎯 Quêtes et progression | 🧵 Jobs asynchrones BullMQ |
-| 🏆 Leaderboards et notifications | 🛠️ Administration complète et audit logs |
-| 🔊 Sound design contextuel et interface animée | ♿ Respect de `prefers-reduced-motion` |
-| 📱 PWA installable | 🔎 SEO, sitemap, robots et routes publiques indexables |
 
 ## 🛠️ Stack technique
 
@@ -128,17 +111,6 @@ WikiCard
 ├── loadtest/       Scénarios k6
 └── docs/           Architecture et documentation métier
 ```
-
-**PostgreSQL** est la source durable de vérité. **Redis** ne conserve que du cache, de la coordination éphémère, les choix de combat en attente et les queues. L'API reste stateless et peut être répliquée derrière un load balancer.
-
-### Documentation technique
-
-- [Architecture](./docs/architecture.md)
-- [Moteur de rareté](./docs/rarity-engine.md)
-- [Économie du jeu](./docs/game-economy.md)
-- [Moteur de combat](./docs/battle-engine.md)
-- [Sécurité](./docs/security.md)
-- [Sound design](./docs/audio-design.md)
 
 ## 🚀 Démarrage rapide
 
@@ -250,17 +222,7 @@ Si le reverse proxy fourni est utilisé, seul `web` doit être exposé publiquem
 
 WikiCard ne scrape pas les pages HTML de Wikipédia.
 
-Le pipeline s'appuie sur les APIs Wikimedia et, pour les imports massifs, sur les dumps Wikipédia FR. Les articles disposant d'un contenu encyclopédique exploitable peuvent être catalogués même sans image ; une illustration de remplacement est alors utilisée côté jeu.
-
-L'hydratation lourde est effectuée en queue et l'affichage d'une carte ne déclenche pas une nouvelle requête Wikimedia.
-
-L'administration permet notamment de :
-
-- synchroniser une page précise ;
-- lancer ou arrêter un scan du catalogue ;
-- recalculer une carte ;
-- rafraîchir les données devenues anciennes ;
-- recalculer progressivement rareté et statistiques.
+Le pipeline s'appuie sur les APIs Wikimedia et, pour les imports massifs, sur les dumps Wikipédia FR. Les articles disposant d'un contenu encyclopédique exploitable peuvent être catalogués même sans image une illustration de remplacement est alors utilisée côté jeu.
 
 ### Import bulk
 
@@ -324,20 +286,6 @@ Load test :
 k6 run -e BASE_URL=http://localhost:3001 loadtest/k6.js
 ```
 
-## 🔐 Sécurité
-
-WikiCard utilise notamment :
-
-- Argon2id pour les mots de passe ;
-- sessions opaques via cookies HttpOnly ;
-- rotation des refresh tokens ;
-- validation serveur des actions critiques ;
-- ledger pour les mouvements de crédits ;
-- rate limiting et headers de sécurité ;
-- audit logs pour les opérations d'administration.
-
-Les secrets de production ne doivent jamais être stockés dans le repository. Utiliser le gestionnaire de secrets de la plateforme de déploiement.
-
 ## 📦 Assets & licences
 
 Les images issues de Wikipédia / Wikimedia restent soumises aux licences de leurs sources respectives.
@@ -354,7 +302,7 @@ Aucune licence open-source n'est accordée implicitement tant qu'un fichier `LIC
 
 <img src="./apps/web/public/brand-icon.png" alt="WikiCard icon" width="72" />
 
-**WikiCard — Encyclopedia TCG**
+**WikiCard - Jeu TCG**
 
 Construit avec React, Fastify, PostgreSQL, Redis et beaucoup trop d'articles Wikipédia.
 
