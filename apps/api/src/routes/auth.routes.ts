@@ -43,7 +43,10 @@ const passkeyResponse = <T>() =>
 			typeof value.response === "object"
 	);
 
-async function verifyHuman(input: { captchaId?: string; captchaAnswer?: string; website?: string }, purpose: CaptchaPurpose): Promise<void> {
+async function verifyHuman(
+	input: { captchaId?: string | undefined; captchaAnswer?: string | undefined; website?: string | undefined },
+	purpose: CaptchaPurpose,
+): Promise<void> {
 	if (input.website) throw Object.assign(new Error("Requête invalide"), { statusCode: 400 });
 	if (!input.captchaId || !input.captchaAnswer) throw Object.assign(new Error("Veuillez compléter la vérification anti-bot."), { statusCode: 400 });
 	await verifyCaptchaChallenge({ id: input.captchaId, answer: input.captchaAnswer, purpose });
