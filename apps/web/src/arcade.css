@@ -1,0 +1,1436 @@
+/* ==========================================================================
+   WikiCard Arcade Royale — final player-facing visual layer
+   Flat casino-TCG materials, rounded tactile controls, playful game motion.
+   ========================================================================== */
+
+:root {
+  --arcade-bg: #0d1818;
+  --arcade-bg-deep: #091211;
+  --arcade-surface: #162724;
+  --arcade-surface-2: #1b302c;
+  --arcade-surface-3: #223a34;
+  --arcade-cream: #fff2d7;
+  --arcade-cream-soft: #d9cfb9;
+  --arcade-gold: #f5b84e;
+  --arcade-gold-soft: #d79838;
+  --arcade-mint: #65d5a5;
+  --arcade-sky: #69c8e2;
+  --arcade-coral: #f07a59;
+  --arcade-line: #344a44;
+  --arcade-muted: #95a59f;
+  --arcade-radius-sm: 14px;
+  --arcade-radius-md: 18px;
+  --arcade-radius-lg: 24px;
+  --arcade-radius-xl: 30px;
+  --arcade-depth: 0 7px 0 #07100f, 0 20px 42px rgba(0,0,0,.22);
+  --arcade-depth-soft: 0 4px 0 #081211, 0 12px 26px rgba(0,0,0,.16);
+
+  --bg: var(--arcade-bg);
+  --bg-soft: var(--arcade-bg-deep);
+  --panel: var(--arcade-surface);
+  --panel-strong: var(--arcade-surface-2);
+  --line: var(--arcade-line);
+  --muted: var(--arcade-muted);
+  --ink: var(--arcade-cream);
+  --paper: var(--arcade-cream);
+  --accent: var(--arcade-gold);
+  --accent-soft: var(--arcade-gold-soft);
+  --cyan: var(--arcade-sky);
+  --lime: var(--arcade-mint);
+  --yellow: var(--arcade-gold);
+  --coral: var(--arcade-coral);
+}
+
+html,
+body {
+  background: var(--arcade-bg);
+}
+
+body {
+  background: var(--arcade-bg);
+  color: var(--arcade-cream);
+}
+
+body::before,
+body::after {
+  content: "";
+  position: fixed;
+  z-index: -3;
+  pointer-events: none;
+  border-radius: 50%;
+  filter: blur(110px);
+  opacity: .16;
+  mix-blend-mode: normal;
+}
+
+body::before {
+  width: 340px;
+  height: 340px;
+  left: -145px;
+  bottom: 8vh;
+  background: var(--arcade-mint);
+}
+
+body::after {
+  width: 380px;
+  height: 380px;
+  right: -175px;
+  top: 14vh;
+  background: var(--arcade-gold);
+}
+
+/* Brand mark */
+.wikicard-logo-mark {
+  position: relative;
+  width: 48px;
+  height: 48px;
+  flex: 0 0 48px;
+  display: grid;
+  place-items: center;
+  perspective: 500px;
+}
+
+.wikicard-logo-back,
+.wikicard-logo-front {
+  position: absolute;
+  inset: 6px 7px 5px 6px;
+  border-radius: 12px;
+}
+
+.wikicard-logo-back {
+  background: var(--arcade-mint);
+  rotate: -9deg;
+  translate: -3px 1px;
+  box-shadow: 0 4px 0 #2d8062;
+}
+
+.wikicard-logo-front {
+  display: grid;
+  place-items: center;
+  background: var(--arcade-gold);
+  color: #14221f;
+  rotate: 5deg;
+  box-shadow: 0 5px 0 #9f6d24, inset 0 2px rgba(255,255,255,.28);
+  transition: rotate .18s cubic-bezier(.16,1,.3,1), translate .18s cubic-bezier(.16,1,.3,1), scale .18s ease;
+}
+
+.wikicard-logo-front b {
+  font: 850 21px/.8 "Bricolage Grotesque", sans-serif;
+  letter-spacing: -.08em;
+}
+
+.wikicard-logo-mark.is-compact {
+  width: 36px;
+  height: 36px;
+  flex-basis: 36px;
+}
+
+.wikicard-logo-mark.is-compact .wikicard-logo-back,
+.wikicard-logo-mark.is-compact .wikicard-logo-front {
+  inset: 5px 6px 4px 5px;
+  border-radius: 9px;
+}
+
+.wikicard-logo-mark.is-compact .wikicard-logo-front b {
+  font-size: 16px;
+}
+
+.wikicard-logo-mark.is-compact .wikicard-logo-front i {
+  right: 4px;
+  top: 2px;
+  font-size: 7px;
+}
+
+.wikicard-logo-front i {
+  position: absolute;
+  right: 5px;
+  top: 3px;
+  font: 900 9px/1 "IBM Plex Mono", monospace;
+  font-style: normal;
+}
+
+.atlas-brand:hover .wikicard-logo-front {
+  rotate: -2deg;
+  translate: 1px -2px;
+  scale: 1.04;
+}
+
+/* Three-island game HUD */
+.atlas-main {
+  padding-top: 108px;
+}
+
+.atlas-topbar {
+  top: 14px;
+  width: min(1390px, calc(100vw - 28px));
+  min-height: 70px;
+  grid-template-columns: auto minmax(0,1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+.atlas-brand,
+.atlas-route-strip,
+.atlas-account {
+  min-height: 66px;
+  border: 1px solid rgba(255,242,215,.11);
+  background: rgba(19,35,32,.96);
+  box-shadow: var(--arcade-depth-soft);
+  backdrop-filter: blur(16px);
+}
+
+.atlas-brand {
+  min-width: 215px;
+  padding: 7px 14px 7px 10px;
+  border-radius: 22px;
+  gap: 10px;
+}
+
+.atlas-brand-copy b {
+  color: var(--arcade-cream);
+  font-size: 19px;
+  line-height: 1;
+}
+
+.atlas-brand-copy small {
+  margin-top: 4px;
+  color: #879a93;
+  font-size: 7px;
+  letter-spacing: .1em;
+}
+
+.atlas-route-strip {
+  justify-self: center;
+  width: min(650px,100%);
+  height: 66px;
+  gap: 5px;
+  padding: 7px;
+  border-radius: 22px;
+  box-shadow: var(--arcade-depth-soft);
+}
+
+.atlas-route-strip a,
+.atlas-route-strip .atlas-more {
+  min-width: 0;
+  height: 50px;
+  flex: 1;
+  padding-inline: 13px;
+  border: 0;
+  border-radius: 16px;
+  color: #9baba5;
+  background: transparent;
+  font-weight: 700;
+  transition: translate .15s ease, scale .15s ease, background .15s ease, color .15s ease, box-shadow .15s ease;
+}
+
+.atlas-route-strip a:hover,
+.atlas-route-strip .atlas-more:hover {
+  translate: 0 -2px;
+  color: var(--arcade-cream);
+  background: #213732;
+}
+
+.atlas-route-strip a:active,
+.atlas-route-strip .atlas-more:active {
+  translate: 0 2px;
+  scale: .98;
+}
+
+.atlas-route-strip a.active {
+  background: var(--arcade-cream);
+  color: #13231f;
+  box-shadow: 0 5px 0 #9d927c;
+}
+
+.atlas-route-strip a.active::after {
+  display: none;
+}
+
+.atlas-route-strip .atlas-more {
+  margin: 0;
+  border-left: 0;
+}
+
+.atlas-route-strip .atlas-more.active {
+  background: var(--arcade-gold);
+  color: #18241f;
+  box-shadow: 0 5px 0 #9f6d24;
+}
+
+.atlas-account {
+  min-width: max-content;
+  max-width: min(460px, 36vw);
+  padding: 7px 9px;
+  border-radius: 22px;
+  gap: 8px;
+}
+
+.atlas-player {
+  min-width: 0;
+  max-width: 165px;
+}
+
+.atlas-player > span {
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
+  border: 1px solid #435b53;
+  border-radius: 15px;
+  background: #223833;
+  color: var(--arcade-cream);
+  box-shadow: 0 4px 0 #0a1412;
+}
+
+.atlas-player > div {
+  min-width: 0;
+}
+
+.atlas-player b {
+  display: block;
+  overflow: hidden;
+  color: var(--arcade-cream);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.atlas-player small {
+  color: #84968f;
+}
+
+.atlas-wallet {
+  min-width: 82px;
+  height: 40px;
+  border: 1px solid #455d55;
+  border-radius: 15px;
+  background: #21352f;
+  color: var(--arcade-gold);
+  box-shadow: 0 4px 0 #0a1412;
+}
+
+.atlas-wallet strong {
+  max-width: 84px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.atlas-actions {
+  gap: 6px;
+}
+
+.atlas-actions > button,
+.atlas-actions > .atlas-admin-link,
+.atlas-map-head > button {
+  width: 40px;
+  height: 40px;
+  border: 1px solid #425951;
+  border-radius: 15px;
+  background: #1d302c;
+  color: #a5b3ae;
+  box-shadow: 0 4px 0 #0a1412;
+  transition: translate .14s ease, background .14s ease, color .14s ease, box-shadow .14s ease;
+}
+
+.atlas-actions > button:hover,
+.atlas-actions > .atlas-admin-link:hover,
+.atlas-map-head > button:hover {
+  translate: 0 -2px;
+  background: #28413a;
+  color: var(--arcade-gold);
+}
+
+.atlas-actions > button:active,
+.atlas-actions > .atlas-admin-link:active {
+  translate: 0 2px;
+  box-shadow: 0 1px 0 #0a1412;
+}
+
+.atlas-actions > .atlas-admin-link.active {
+  background: var(--arcade-gold);
+  color: #17241f;
+  border-color: transparent;
+}
+
+.atlas-audio-popover {
+  top: 50px;
+  border: 1px solid #40564f;
+  border-radius: 20px;
+  clip-path: none;
+  background: #182a27;
+  box-shadow: var(--arcade-depth);
+}
+
+.atlas-audio-popover button {
+  border-radius: 13px;
+}
+
+.atlas-overlay {
+  background: rgba(5,12,11,.76);
+  backdrop-filter: blur(11px);
+}
+
+.atlas-map {
+  border: 1px solid #40574f;
+  border-radius: 28px;
+  clip-path: none;
+  background: #152522;
+  box-shadow: 0 10px 0 #07100f, 0 36px 80px rgba(0,0,0,.42);
+}
+
+.atlas-map-grid {
+  gap: 10px;
+}
+
+.atlas-map-grid a {
+  border: 1px solid #344a43;
+  border-radius: 18px;
+  background: #1b2f2b;
+  box-shadow: 0 5px 0 #0a1412;
+}
+
+.atlas-map-grid a:hover {
+  translate: 0 -3px;
+  background: #243d36;
+}
+
+.atlas-map-grid .atlas-route-icon {
+  border-radius: 14px;
+}
+
+/* Shared game primitives */
+.wc-panel {
+  border: 1px solid #30443f;
+  border-radius: var(--arcade-radius-lg);
+  background: var(--arcade-surface);
+  box-shadow: var(--arcade-depth-soft);
+  backdrop-filter: none;
+}
+
+.wc-button {
+  min-height: 46px;
+  padding-inline: 19px;
+  border: 1px solid #ffd784;
+  border-radius: 16px;
+  clip-path: none;
+  background: var(--arcade-gold);
+  color: #17231f;
+  box-shadow: 0 6px 0 #9d6b26, 0 13px 28px rgba(245,184,78,.14);
+  letter-spacing: .055em;
+  transition: translate .14s ease, scale .14s ease, background .14s ease, box-shadow .14s ease;
+}
+
+.wc-button::after {
+  display: none;
+}
+
+.wc-button:hover:not(:disabled) {
+  translate: 0 -2px;
+  scale: 1.012;
+  background: #ffc867;
+  box-shadow: 0 8px 0 #9d6b26, 0 16px 32px rgba(245,184,78,.2);
+}
+
+.wc-button:active:not(:disabled) {
+  translate: 0 4px;
+  scale: .99;
+  box-shadow: 0 2px 0 #9d6b26;
+}
+
+.wc-badge,
+.admin-tag,
+.status-pill {
+  border-radius: 999px;
+}
+
+.wc-tabs {
+  gap: 5px;
+  padding: 5px;
+  border: 1px solid #344a43;
+  border-radius: 17px;
+  background: #12211f;
+}
+
+.wc-tabs button {
+  min-height: 38px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+}
+
+.wc-tabs button.active {
+  border: 0;
+  background: var(--arcade-cream);
+  color: #16241f;
+  box-shadow: 0 3px 0 #8f8775;
+}
+
+.wc-modal {
+  width: min(1050px, calc(100vw - 28px));
+  max-height: 92dvh;
+  overflow: auto;
+  border: 1px solid #40574f;
+  border-radius: var(--arcade-radius-xl);
+  clip-path: none;
+  background: #13231f;
+  box-shadow: 0 12px 0 #07100f, 0 40px 88px rgba(0,0,0,.48);
+}
+
+.wc-modal-head {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  padding: 15px 18px;
+  border-bottom: 1px solid #324740;
+  background: rgba(19,35,31,.96);
+  backdrop-filter: blur(12px);
+}
+
+.icon-button {
+  border-radius: 13px;
+}
+
+.page {
+  max-width: 1460px;
+}
+
+.page-header {
+  margin-bottom: 28px;
+  padding: 8px 2px 14px;
+  border: 0;
+}
+
+.page-header::after {
+  display: none;
+}
+
+.page-header h1 {
+  margin-top: 6px;
+  color: var(--arcade-cream);
+}
+
+.page-header p {
+  color: var(--arcade-muted);
+}
+
+.header-spark,
+.page-header > svg {
+  width: 54px;
+  height: 54px;
+  border: 1px solid #3b514a;
+  border-radius: 18px;
+  background: #1d312c;
+  color: var(--arcade-gold);
+  box-shadow: 0 5px 0 #091311;
+}
+
+.eyebrow {
+  color: var(--arcade-gold);
+}
+
+/* Forms */
+.auth-form input,
+.stack-form input,
+.stack-form textarea,
+.challenge-panel input,
+.challenge-panel select,
+.collection-toolbar input,
+.collection-toolbar select,
+.stack-form select {
+  border: 1px solid #3a5149;
+  border-radius: 15px;
+  background: #10201e;
+  box-shadow: inset 0 1px rgba(255,255,255,.025);
+}
+
+.auth-form input:focus,
+.stack-form input:focus,
+.stack-form textarea:focus,
+.challenge-panel input:focus,
+.challenge-panel select:focus,
+.collection-toolbar input:focus,
+.collection-toolbar select:focus,
+.stack-form select:focus {
+  border-color: var(--arcade-gold);
+  box-shadow: 0 0 0 3px rgba(245,184,78,.10);
+}
+
+/* Collection / library */
+.collection-page .collection-toolbar {
+  position: sticky;
+  top: 96px;
+  z-index: 18;
+  display: grid;
+  grid-template-columns: minmax(240px,1.4fr) repeat(3,minmax(130px,.7fr)) auto;
+  gap: 8px;
+  padding: 9px;
+  border: 1px solid #344a43;
+  border-radius: 22px;
+  background: rgba(21,38,35,.96);
+  box-shadow: 0 6px 0 #081210, 0 18px 30px rgba(0,0,0,.16);
+  backdrop-filter: blur(14px);
+}
+
+.collection-page .search-box,
+.collection-page .catalog-select {
+  min-height: 54px;
+  padding: 7px 12px;
+  border: 1px solid #344943;
+  border-radius: 15px;
+  background: #172825;
+}
+
+.collection-page .search-box {
+  border-left: 1px solid #344943;
+}
+
+.collection-page .catalog-select > span {
+  color: #758983;
+}
+
+.collection-page .collection-grid {
+  gap: 24px 14px;
+}
+
+.collection-page .owned-card-wrap {
+  padding: 8px 8px 14px;
+  border: 1px solid transparent;
+  border-radius: 22px;
+  transition: translate .16s ease, rotate .16s ease, background .16s ease, border-color .16s ease;
+}
+
+.collection-page .owned-card-wrap:hover {
+  translate: 0 -5px;
+  rotate: -.3deg;
+  border-color: #334a42;
+  background: #13231f;
+}
+
+.collection-page .copy-count {
+  right: 12px;
+  bottom: 18px;
+  border-radius: 999px;
+  background: var(--arcade-gold);
+}
+
+.collection-page .collection-list {
+  gap: 8px;
+  border: 0;
+}
+
+.collection-page .collection-list-row {
+  padding: 10px 12px;
+  border: 1px solid #304640;
+  border-radius: 18px;
+  background: #152623;
+  box-shadow: 0 4px 0 #081210;
+}
+
+.collection-page .collection-list-row:hover {
+  padding-left: 15px;
+  background: #1c302b;
+}
+
+.catalog-pagination {
+  border: 0;
+}
+
+.catalog-pagination button {
+  border: 1px solid #374e47;
+  border-radius: 14px;
+  background: #182a26;
+  box-shadow: 0 4px 0 #081210;
+}
+
+.player-card-detail {
+  display: grid;
+  grid-template-columns: minmax(250px,320px) minmax(0,1fr);
+  gap: 24px;
+  align-items: start;
+  padding: 18px;
+}
+
+.card-detail-art {
+  position: sticky;
+  top: 78px;
+  display: grid;
+  gap: 14px;
+}
+
+.card-detail-art > .wiki-card {
+  width: min(100%, 310px);
+  margin: auto;
+}
+
+.card-detail-badges {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 7px;
+}
+
+.card-detail-badges > span {
+  padding: 7px 10px;
+  border: 1px solid #3b514a;
+  border-radius: 999px;
+  background: #1b2e2a;
+  color: #aebbb6;
+  font: 700 8px "IBM Plex Mono", monospace;
+  text-transform: uppercase;
+  letter-spacing: .05em;
+}
+
+.card-detail-badges .rarity-token {
+  color: #16211e;
+  background: var(--arcade-gold);
+  border-color: transparent;
+}
+
+.player-card-copy {
+  display: grid;
+  gap: 14px;
+}
+
+.card-detail-intro {
+  padding: 4px 2px 2px;
+}
+
+.card-detail-intro h3 {
+  margin: 6px 0 7px;
+  font-size: clamp(30px,3.2vw,48px);
+  line-height: .94;
+}
+
+.card-detail-intro p {
+  margin: 0;
+  max-width: 68ch;
+  color: #b2beb9;
+  font-size: 12px;
+  line-height: 1.65;
+}
+
+.card-player-stats {
+  display: grid;
+  grid-template-columns: repeat(4,minmax(0,1fr));
+  gap: 8px;
+}
+
+.card-player-stats > div {
+  position: relative;
+  min-width: 0;
+  min-height: 105px;
+  padding: 12px;
+  display: grid;
+  align-content: space-between;
+  border: 1px solid #385048;
+  border-radius: 18px;
+  background: #192b27;
+  box-shadow: 0 5px 0 #091311;
+}
+
+.card-player-stats svg {
+  color: var(--stat-color, var(--arcade-gold));
+}
+
+.card-player-stats small {
+  color: #7d918a;
+  font-size: 8px;
+}
+
+.card-player-stats strong {
+  overflow: hidden;
+  color: var(--arcade-cream);
+  font: 800 clamp(19px,2vw,28px)/1 "Bricolage Grotesque",sans-serif;
+  text-overflow: ellipsis;
+}
+
+.card-player-stats span {
+  position: absolute;
+  right: 9px;
+  top: 9px;
+  color: #61736d;
+  font: 700 7px "IBM Plex Mono",monospace;
+}
+
+.card-player-stats .stat-attack { --stat-color: var(--arcade-coral); }
+.card-player-stats .stat-defense { --stat-color: var(--arcade-sky); }
+.card-player-stats .stat-power { --stat-color: var(--arcade-mint); }
+.card-player-stats .stat-value { --stat-color: var(--arcade-gold); }
+
+.card-detail-section {
+  padding: 15px 16px;
+  border: 1px solid #344b44;
+  border-radius: 20px;
+  background: #182a26;
+}
+
+.card-detail-section-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.card-detail-section-title > svg {
+  color: var(--arcade-gold);
+}
+
+.card-detail-section-title h4 {
+  margin: 2px 0 0;
+  font-size: 15px;
+}
+
+.card-detail-section > p {
+  margin: 11px 0 0;
+  color: #aab7b2;
+  font-size: 11px;
+  line-height: 1.65;
+}
+
+.card-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 12px;
+}
+
+.card-facts span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 9px;
+  border-radius: 12px;
+  background: #213630;
+  color: #8fa19a;
+  font-size: 8px;
+}
+
+.card-facts b {
+  color: var(--arcade-cream);
+}
+
+.card-source-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 13px;
+}
+
+.card-source-links a {
+  min-height: 38px;
+  padding: 0 11px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid #3c544c;
+  border-radius: 13px;
+  background: #20342f;
+  color: var(--arcade-cream);
+  text-decoration: none;
+  font-size: 9px;
+  box-shadow: 0 3px 0 #091311;
+  transition: translate .14s ease, background .14s ease;
+}
+
+.card-source-links a:hover {
+  translate: 0 -2px;
+  background: #29423a;
+}
+
+.rarity-admin-debug {
+  border: 1px solid rgba(105,200,226,.28);
+  border-radius: 18px;
+  background: #13292d;
+  overflow: hidden;
+}
+
+.rarity-admin-debug summary {
+  min-height: 48px;
+  padding: 0 13px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #bde7ef;
+  cursor: pointer;
+  font-size: 9px;
+}
+
+.rarity-admin-debug summary span {
+  flex: 1;
+}
+
+.rarity-admin-debug summary strong {
+  color: var(--arcade-sky);
+}
+
+.rarity-debug-body {
+  padding: 10px 13px 13px;
+  border-top: 1px solid rgba(105,200,226,.18);
+}
+
+.rarity-debug-body > p {
+  margin: 0 0 8px;
+  color: #83a6ad;
+  font-size: 8px;
+}
+
+.rarity-debug-body .factor {
+  border-bottom-color: rgba(105,200,226,.13);
+}
+
+/* Battle becomes an arena dashboard rather than two giant sheets */
+.battle-page .battle-layout {
+  grid-template-columns: minmax(330px,420px) minmax(0,1fr);
+  gap: 18px;
+  margin-top: 22px;
+  border: 0;
+  background: transparent;
+}
+
+.battle-page .battle-layout::before {
+  display: none;
+}
+
+.battle-page .battle-layout > .wc-panel {
+  min-height: 0;
+  padding: 20px;
+  border: 1px solid #334943;
+  border-radius: 26px;
+  background: #152623;
+  box-shadow: var(--arcade-depth-soft);
+}
+
+.battle-page .challenge-panel {
+  align-self: start;
+  border-color: rgba(245,184,78,.28) !important;
+  background: #192a25 !important;
+}
+
+.battle-page .challenge-panel label {
+  max-width: none;
+}
+
+.battle-page .panel-title svg {
+  color: var(--arcade-gold);
+}
+
+.battle-page .battle-list {
+  min-height: 0;
+  gap: 7px;
+}
+
+.battle-page .battle-row {
+  min-height: 62px;
+  padding: 9px 11px;
+  border: 1px solid #304640;
+  border-radius: 16px;
+  background: #192b27;
+}
+
+.battle-page .battle-row:hover {
+  padding-left: 14px;
+  background: #203630;
+}
+
+.battle-empty-state {
+  min-height: 250px;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 8px;
+  text-align: center;
+}
+
+.battle-empty-state > span {
+  width: 58px;
+  height: 58px;
+  display: grid;
+  place-items: center;
+  border-radius: 20px;
+  background: #203630;
+  color: var(--arcade-gold);
+  box-shadow: 0 5px 0 #091311;
+}
+
+.battle-empty-state h3 {
+  margin: 8px 0 0;
+  font-size: 22px;
+}
+
+.battle-empty-state p {
+  max-width: 360px;
+  margin: 0;
+  color: var(--arcade-muted);
+  font-size: 10px;
+  line-height: 1.55;
+}
+
+.battle-page .decks-panel {
+  padding: 14px 16px;
+  border: 1px solid #334943;
+  border-radius: 22px;
+  background: #142522;
+  box-shadow: var(--arcade-depth-soft);
+}
+
+/* Market / quests / guilds / leaderboard */
+.market-page .auction-card,
+.quests-page .quest-card,
+.guilds-page .guild-card,
+.leaderboard-page .leader-row {
+  border-radius: var(--arcade-radius-lg);
+}
+
+.market-page .auction-card {
+  clip-path: none;
+  border: 1px solid #324941;
+  background: #152623;
+  box-shadow: var(--arcade-depth-soft);
+}
+
+.market-page .auction-card:hover {
+  background: #1d312c;
+}
+
+.quests-page .quest-board {
+  gap: 8px;
+  border: 0;
+}
+
+.quests-page .quest-card {
+  padding: 16px 18px 16px 70px;
+  border: 1px solid #304640;
+  background: #152623;
+  box-shadow: 0 4px 0 #081210;
+}
+
+.quests-page .quest-card:hover {
+  padding-left: 74px;
+  background: #1d312c;
+}
+
+.guilds-page .guild-home,
+.guilds-page .guild-card {
+  clip-path: none;
+  border: 1px solid #304640;
+  border-radius: var(--arcade-radius-lg);
+  background: #152623;
+  box-shadow: var(--arcade-depth-soft);
+}
+
+.guilds-page .guild-card:nth-child(3n + 2) {
+  margin-top: 0;
+}
+
+.leaderboard-page .leader-row,
+.leaderboard-page .leader-row:first-child {
+  margin-bottom: 6px;
+  padding: 9px 12px;
+  border: 1px solid #304640;
+  background: #152623;
+}
+
+.leaderboard-page .leader-row:hover {
+  padding-left: 16px;
+  background: #1d312c;
+}
+
+/* Admin control room keeps dense information but inherits the game material */
+.admin-layout {
+  gap: 12px;
+  padding: 10px;
+  border: 1px solid #314740;
+  border-radius: 28px;
+  background: #111f1d;
+  box-shadow: var(--arcade-depth);
+}
+
+.admin-nav {
+  padding: 9px;
+  border: 0;
+  border-radius: 22px;
+  background: #152623;
+}
+
+.admin-nav-title {
+  margin: 0 0 9px;
+  padding-inline: 8px;
+  border-bottom: 0;
+}
+
+.admin-nav-title > .wikicard-logo-mark {
+  flex: 0 0 36px;
+}
+
+.admin-nav button {
+  margin: 0 0 3px;
+  border: 0;
+  border-radius: 14px;
+  color: #8fa09a;
+}
+
+.admin-nav button:hover {
+  translate: 2px 0;
+  background: #203630;
+}
+
+.admin-nav button.active {
+  border: 0;
+  background: var(--arcade-cream);
+  color: #16241f;
+  box-shadow: 0 4px 0 #8f8775;
+}
+
+.admin-content {
+  padding: 10px 12px 16px;
+  border-radius: 22px;
+  background: #0f1c1a;
+}
+
+.admin-filter-rail {
+  gap: 7px;
+  padding: 7px;
+  border: 1px solid #304640;
+  border-radius: 18px;
+  background: #142522;
+}
+
+.admin-filter-rail label,
+.admin-search {
+  border: 1px solid #344a43;
+  border-radius: 14px;
+  background: #192b27;
+}
+
+.admin-item {
+  margin-bottom: 6px;
+  padding: 10px 11px;
+  border: 1px solid #304640;
+  border-radius: 16px;
+  background: #152623;
+}
+
+.admin-item:hover {
+  padding-left: 14px;
+  background: #1d312c;
+}
+
+.admin-item.selected {
+  padding-left: 12px;
+  border-left: 1px solid #49645a;
+  background: #203630;
+}
+
+.admin-avatar,
+.admin-mini-art,
+.admin-profile > span,
+.admin-card-title > span,
+.admin-card-title > img {
+  clip-path: none;
+  border-radius: 14px;
+}
+
+.admin-item-actions button,
+.admin-item > button,
+.admin-member button,
+.admin-action-grid button {
+  border: 1px solid #354c45;
+  border-radius: 12px;
+  background: #1b2e2a;
+}
+
+.admin-inspector {
+  border: 1px solid #3a5149;
+  border-radius: 24px;
+  clip-path: none;
+  background: #13231f;
+  box-shadow: var(--arcade-depth-soft);
+}
+
+.admin-inspector-head > button {
+  border-radius: 13px;
+}
+
+.admin-inspector-kpis {
+  gap: 7px;
+  padding: 9px 13px;
+  border: 0;
+}
+
+.admin-inspector-kpis > div {
+  border: 1px solid #304640;
+  border-radius: 14px;
+  background: #182a26;
+}
+
+.admin-detail-tabs {
+  gap: 5px;
+  padding: 6px 12px;
+  border: 0;
+}
+
+.admin-detail-tabs button {
+  border-radius: 12px;
+}
+
+.admin-detail-tabs button.active {
+  border: 0;
+  background: var(--arcade-cream);
+  color: #16241f;
+}
+
+.admin-data-grid,
+.admin-kpis {
+  gap: 7px;
+  border: 0;
+  background: transparent;
+}
+
+.admin-data-grid > div,
+.admin-kpis .wc-panel {
+  border: 1px solid #304640 !important;
+  border-radius: 15px !important;
+  background: #182a26;
+}
+
+.admin-card-catalogue-head,
+.admin-card-tile,
+.admin-danger-heading,
+.admin-danger-operation {
+  border-radius: 24px;
+}
+
+.admin-card-tile {
+  background: #152623;
+}
+
+.admin-card-tile-actions button {
+  border-radius: 12px;
+}
+
+/* Footer and legal */
+.site-footer-brand > .wikicard-logo-mark,
+.admin-nav-title > .wikicard-logo-mark {
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  box-shadow: none;
+}
+
+.legal-note,
+.auth-form {
+  border-radius: 22px;
+  clip-path: none;
+}
+
+/* Responsive HUD */
+@media (max-width: 1220px) {
+  .atlas-topbar {
+    width: min(1120px, calc(100vw - 22px));
+    grid-template-columns: auto minmax(0,1fr) auto;
+    gap: 8px;
+  }
+
+  .atlas-brand {
+    min-width: 175px;
+  }
+
+  .atlas-brand-copy small {
+    display: none;
+  }
+
+  .atlas-account {
+    max-width: 250px;
+  }
+
+  .atlas-account > .atlas-wallet {
+    display: none;
+  }
+
+  .atlas-player {
+    max-width: 125px;
+  }
+
+  .atlas-route-strip a,
+  .atlas-route-strip .atlas-more {
+    padding-inline: 8px;
+    font-size: 10px;
+  }
+}
+
+@media (max-width: 980px) {
+  .atlas-brand {
+    min-width: 66px;
+    width: 66px;
+    justify-content: center;
+    padding: 7px;
+  }
+
+  .atlas-brand-copy {
+    display: none;
+  }
+
+  .atlas-route-strip a span,
+  .atlas-route-strip .atlas-more span {
+    display: none;
+  }
+
+  .atlas-account .atlas-player > div {
+    display: none;
+  }
+
+  .atlas-player {
+    width: 42px;
+  }
+
+  .collection-page .collection-toolbar {
+    grid-template-columns: 1fr 1fr;
+    top: 92px;
+  }
+
+  .collection-page .search-box {
+    grid-column: 1 / -1;
+  }
+
+  .player-card-detail {
+    grid-template-columns: 260px minmax(0,1fr);
+  }
+
+  .card-player-stats {
+    grid-template-columns: repeat(2,minmax(0,1fr));
+  }
+}
+
+@media (max-width: 860px) {
+  .atlas-main {
+    padding-top: 0;
+  }
+
+  .atlas-mobile-dock {
+    border: 1px solid #3b514a;
+    border-radius: 22px;
+    clip-path: none;
+    background: rgba(18,33,30,.97);
+    box-shadow: 0 6px 0 #07100f, 0 20px 38px rgba(0,0,0,.32);
+  }
+
+  .atlas-mobile-dock a,
+  .atlas-mobile-dock button {
+    border-radius: 14px;
+  }
+
+  .atlas-mobile-dock a.active {
+    border: 0;
+    background: var(--arcade-cream);
+    color: #16241f;
+  }
+
+  .atlas-mobile-dock button.active {
+    border: 0;
+    background: var(--arcade-gold);
+    color: #16241f;
+  }
+
+  .collection-page .collection-toolbar {
+    top: 0;
+  }
+
+  .battle-page .battle-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-layout {
+    display: block;
+    padding: 7px;
+  }
+
+  .admin-nav {
+    border-radius: 18px;
+  }
+}
+
+@media (max-width: 720px) {
+  .player-card-detail {
+    grid-template-columns: 1fr;
+    padding: 12px;
+  }
+
+  .card-detail-art {
+    position: relative;
+    top: auto;
+  }
+
+  .card-detail-art > .wiki-card {
+    width: min(250px,70vw);
+  }
+
+  .card-detail-intro {
+    text-align: center;
+  }
+
+  .card-player-stats {
+    grid-template-columns: repeat(2,minmax(0,1fr));
+  }
+
+  .collection-page .collection-toolbar {
+    grid-template-columns: 1fr;
+  }
+
+  .collection-page .search-box {
+    grid-column: auto;
+  }
+
+  .battle-empty-state {
+    min-height: 190px;
+  }
+}
+
+@media (max-width: 460px) {
+  .card-player-stats {
+    gap: 6px;
+  }
+
+  .card-player-stats > div {
+    min-height: 94px;
+    padding: 10px;
+  }
+
+  .card-detail-section {
+    padding: 13px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .atlas-main > *,
+  .wikicard-logo-front,
+  .atlas-route-strip a,
+  .atlas-route-strip .atlas-more,
+  .atlas-actions > button,
+  .atlas-actions > .atlas-admin-link,
+  .atlas-map-grid a,
+  .wc-button,
+  .wc-tabs button,
+  .owned-card-wrap,
+  .collection-list-row,
+  .card-source-links a,
+  .battle-row,
+  .auction-card,
+  .quest-card,
+  .guild-card,
+  .leader-row,
+  .admin-item,
+  .admin-card-tile {
+    animation: none !important;
+    transition: none !important;
+    translate: none !important;
+    rotate: 0deg !important;
+    scale: 1 !important;
+  }
+}

@@ -4,13 +4,17 @@ import test from "node:test";
 
 const mainUrl = new URL("../src/main.tsx", import.meta.url);
 const themeUrl = new URL("../src/casino.css", import.meta.url);
+const arcadeUrl = new URL("../src/arcade.css", import.meta.url);
 
-test("casino.css remains the final global visual layer", async () => {
+test("Arcade Royale remains the final global visual layer", async () => {
   const main = await readFile(mainUrl, "utf8");
   const direction = main.indexOf('import "./direction.css";');
   const casino = main.indexOf('import "./casino.css";');
+  const arcade = main.indexOf('import "./arcade.css";');
   assert.ok(direction >= 0);
   assert.ok(casino > direction);
+  assert.ok(arcade > casino);
+  assert.equal(arcade, main.lastIndexOf('import "./arcade.css";'));
 });
 
 test("Playhouse Casino removes technical-grid styling and banned accent language", async () => {
@@ -43,4 +47,14 @@ test("Playhouse Casino keeps meaningful motion and reduced-motion support", asyn
   const reduced = finalLayer.match(/@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{([\s\S]*)\}\s*$/)?.[1] ?? "";
   assert.match(reduced, /animation:\s*none\s*!important/);
   assert.match(reduced, /transition:\s*none\s*!important/);
+});
+
+
+test("Arcade Royale final layer stays free of technical grids and banned accent language", async () => {
+  const css = await readFile(arcadeUrl, "utf8");
+  assert.doesNotMatch(css, /repeating-linear-gradient/i);
+  assert.doesNotMatch(css, /\b(?:purple|pink)\b/i);
+  assert.doesNotMatch(css, /background-size:\s*\d+px\s+\d+px/i);
+  assert.match(css, /body::before,[\s\S]*?filter:\s*blur\(/);
+  assert.match(css, /\.atlas-topbar\s*\{[\s\S]*?background:\s*transparent/);
 });

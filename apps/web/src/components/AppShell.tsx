@@ -4,8 +4,9 @@ import { AnimatePresence, motion } from "framer-motion";
 import { ArrowRight, BookOpen, Boxes, Coins, Crown, Home, LogOut, Menu, ShieldCheck, Swords, Trophy, Users, Volume2, VolumeX, X } from "lucide-react";
 import { useState } from "react";
 import { api } from "../lib/api";
-import { useAudioStore } from "../stores/audio";
+import { playTone, useAudioStore } from "../stores/audio";
 import { SiteFooter } from "./SiteFooter";
+import { BrandMark } from "./BrandMark";
 
 interface Me { username: string; role: "USER" | "VIP" | "ADMIN"; level: number; xp: number; wallet?: { balance: string } }
 
@@ -37,7 +38,7 @@ export function AppShell() {
   }
 
   const routeLinks = nav.map(([to, label, Icon]) => (
-    <Link key={to} to={to} activeProps={{ className: "active" }} onClick={() => setAtlasOpen(false)}>
+    <Link key={to} to={to} activeProps={{ className: "active" }} onClick={() => { playTone("nav"); setAtlasOpen(false); }}>
       <span className="atlas-route-icon"><Icon size={18}/></span>
       <span className="atlas-route-label">{label}</span>
     </Link>
@@ -45,17 +46,17 @@ export function AppShell() {
 
   return <div className="app-shell atlas-shell">
     <header className="atlas-topbar">
-      <Link to="/" className="atlas-brand" aria-label="WikiCard — accueil">
-        <span className="atlas-brand-card">W</span>
-        <span className="atlas-brand-copy"><b>WikiCard</b><small>ARTICLE COLLECTION</small></span>
+      <Link to="/" className="atlas-brand" aria-label="WikiCard — accueil" onClick={() => playTone("nav")}>
+        <BrandMark/>
+        <span className="atlas-brand-copy"><b>WikiCard</b><small>ENCYCLOPEDIA TCG</small></span>
       </Link>
 
       <nav className="atlas-route-strip" aria-label="Navigation principale">
-        {primaryRoutes.map(([to, label, Icon]) => <Link key={to} to={to} activeProps={{ className: "active" }} aria-label={label} title={label}>
+        {primaryRoutes.map(([to, label, Icon]) => <Link key={to} to={to} activeProps={{ className: "active" }} aria-label={label} title={label} onClick={() => playTone("nav")}>
           <Icon size={16}/>
           <span>{label}</span>
         </Link>)}
-        <button type="button" className={atlasOpen ? "atlas-more active" : "atlas-more"} onClick={() => setAtlasOpen(true)} aria-label="Explorer" title="Explorer">
+        <button type="button" className={atlasOpen ? "atlas-more active" : "atlas-more"} onClick={() => { playTone("drawer"); setAtlasOpen(true); }} aria-label="Explorer" title="Explorer">
           <Menu size={17}/>
           <span>Explorer</span>
         </button>
@@ -69,9 +70,9 @@ export function AppShell() {
         </div>
         {me?.wallet && <Link to="/market" className="atlas-wallet" aria-label={`${me.wallet.balance} crédits disponibles, ouvrir le marché`}><Coins size={14}/><strong>{me.wallet.balance}</strong><span>C</span></Link>}
         <div className="atlas-actions">
-          {me?.role === "ADMIN" && <Link to="/admin" className="atlas-admin-link" activeProps={{ className: "atlas-admin-link active" }} aria-label="Administration"><ShieldCheck size={17}/></Link>}
-          <button type="button" onClick={() => setAudioOpen((value) => !value)} aria-label="Réglages audio">{audio.muted ? <VolumeX size={17}/> : <Volume2 size={17}/>}</button>
-          <button type="button" onClick={logout} aria-label="Déconnexion"><LogOut size={17}/></button>
+          {me?.role === "ADMIN" && <Link to="/admin" className="atlas-admin-link" activeProps={{ className: "atlas-admin-link active" }} aria-label="Administration" onClick={() => playTone("nav")}><ShieldCheck size={17}/></Link>}
+          <button type="button" onClick={() => { playTone("tap"); setAudioOpen((value) => !value); }} aria-label="Réglages audio">{audio.muted ? <VolumeX size={17}/> : <Volume2 size={17}/>}</button>
+          <button type="button" onClick={() => { playTone("tap"); void logout(); }} aria-label="Déconnexion"><LogOut size={17}/></button>
           {audioOpen && <div className="atlas-audio-popover">
             <label>Volume <input type="range" min="0" max="1" step="0.05" value={audio.master} onChange={(event) => audio.setMaster(Number(event.target.value))}/></label>
             <label>SFX <input type="range" min="0" max="1" step="0.05" value={audio.sfx} onChange={(event) => audio.setSfx(Number(event.target.value))}/></label>
@@ -85,8 +86,8 @@ export function AppShell() {
     <SiteFooter/>
 
     <nav className="atlas-mobile-dock" aria-label="Navigation mobile">
-      {primaryRoutes.map(([to, label, Icon]) => <Link key={to} to={to} activeProps={{ className: "active" }}><Icon size={20}/><span>{label}</span></Link>)}
-      <button type="button" className={atlasOpen ? "active" : ""} onClick={() => setAtlasOpen(true)}><Menu size={20}/><span>Menu</span></button>
+      {primaryRoutes.map(([to, label, Icon]) => <Link key={to} to={to} activeProps={{ className: "active" }} onClick={() => playTone("nav")}><Icon size={20}/><span>{label}</span></Link>)}
+      <button type="button" className={atlasOpen ? "active" : ""} onClick={() => { playTone("drawer"); setAtlasOpen(true); }}><Menu size={20}/><span>Menu</span></button>
     </nav>
 
     <AnimatePresence>{atlasOpen && <motion.div className="atlas-overlay" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setAtlasOpen(false)}>
@@ -96,7 +97,7 @@ export function AppShell() {
             <span className="atlas-map-kicker">NAVIGATION</span>
             <h2>Explorer WikiCard</h2>
           </div>
-          <button type="button" onClick={() => setAtlasOpen(false)} aria-label="Fermer"><X size={20}/></button>
+          <button type="button" onClick={() => { playTone("drawer"); setAtlasOpen(false); }} aria-label="Fermer"><X size={20}/></button>
         </div>
         <nav className="atlas-map-grid">{routeLinks}{me?.role === "ADMIN" && <Link to="/admin" activeProps={{ className: "active" }} onClick={() => setAtlasOpen(false)}><span className="atlas-route-icon"><ShieldCheck size={18}/></span><span className="atlas-route-label">Administration</span></Link>}</nav>
         {me?.wallet && <Link to="/market" className="atlas-wallet atlas-wallet-menu" onClick={() => setAtlasOpen(false)}><Coins size={16}/><span>Mes crédits</span><strong>{me.wallet.balance} C</strong><ArrowRight size={15}/></Link>}

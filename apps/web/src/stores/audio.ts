@@ -24,7 +24,7 @@ export const useAudioStore = create<AudioState>()(persist((set) => ({
   toggleMute: () => set((state) => ({ muted: !state.muted })),
 }), { name: "wikicard-audio" }));
 
-type Sound = "hover" | "open" | "card" | "rare" | "legendary" | "mythic" | "success" | "complete";
+type Sound = "hover" | "tap" | "nav" | "drawer" | "open" | "card" | "rare" | "legendary" | "mythic" | "success" | "complete";
 let context: AudioContext | undefined;
 
 function audioContext() {
@@ -92,7 +92,27 @@ export function playTone(kind: Sound) {
   }
 
   if (kind === "hover") {
-    note(760, 0, .055, "sine", .11, 860);
+    note(760, 0, .055, "sine", .09, 860);
+    return;
+  }
+
+  if (kind === "tap") {
+    noise(0, .038, .09, 2900, "bandpass");
+    note(250, 0, .055, "triangle", .10, 205);
+    note(720, .018, .075, "sine", .07, 810);
+    return;
+  }
+
+  if (kind === "nav") {
+    note(390, 0, .08, "triangle", .11, 470);
+    note(690, .045, .12, "sine", .10, 820);
+    return;
+  }
+
+  if (kind === "drawer") {
+    noise(0, .08, .08, 1800, "bandpass");
+    note(180, 0, .14, "triangle", .12, 245);
+    note(460, .04, .15, "sine", .08, 610);
     return;
   }
 

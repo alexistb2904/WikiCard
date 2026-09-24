@@ -43,7 +43,8 @@ export async function cardRoutes(app: FastifyInstance) {
         where, skip: (query.page - 1) * query.limit, take: query.limit,
         orderBy: query.sort === "name" ? [{ article: { title: "asc" } }, { id: "asc" }] : [orderBy as any, { id: "asc" }],
         select: {
-          id: true, rarity: true, rarityScore: true, rarityFactors: true,
+          id: true, rarity: true,
+          ...(user.role === "ADMIN" ? { rarityScore: true, rarityFactors: true } : {}),
           attack: true, defense: true, power: true, baseValue: true, marketValue: true, imageOverrideUrl: true,
           article: { select: { id: true, title: true, description: true, imageUrl: true, url: true, tags: true, avgDailyViews90d: true, avgDailyViews365d: true } },
           _count: { select: { instances: { where: { ownerId: user.id } } } },
@@ -58,7 +59,20 @@ export async function cardRoutes(app: FastifyInstance) {
     const user = await requireUser(request);
     const { id } = z.object({ id: z.string().uuid() }).parse(request.params);
     const card = await prisma.cardDefinition.findUniqueOrThrow({
-      where: { id }, include: { article: true, instances: { where: { ownerId: user.id }, select: { id: true, serialNumber: true, status: true, favorite: true, mintedAt: true } } },
+      where: { id },
+      select: {
+        id: true,
+        rarity: true,
+        ...(user.role === "ADMIN" ? { rarityScore: true, rarityFactors: true } : {}),
+        attack: true,
+        defense: true,
+        power: true,
+        baseValue: true,
+        marketValue: true,
+        imageOverrideUrl: true,
+        article: true,
+        instances: { where: { ownerId: user.id }, select: { id: true, serialNumber: true, status: true, favorite: true, mintedAt: true } },
+      },
     });
     return jsonSafe(card);
   });
