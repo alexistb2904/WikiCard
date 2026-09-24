@@ -1921,10 +1921,10 @@ body::after {
    Sound design control deck
    -------------------------------------------------------------------------- */
 .audio-settings-popover {
-  position: absolute;
-  z-index: 130;
-  top: 54px;
-  right: 0;
+  position: fixed;
+  z-index: 330;
+  top: 92px;
+  right: 24px;
   left: auto;
   bottom: auto;
   width: min(430px, calc(100vw - 28px));
@@ -1979,7 +1979,7 @@ body::after {
 .audio-settings-popover .audio-master-toggle { min-height:40px; border:1px solid #435d54; border-radius:13px; background:#1d332d; color:#d8e1dc; font-size:10px; font-weight:800; }
 .audio-settings-popover .audio-master-toggle.muted { border-color:#805247; background:#3a2520; color:#ffc0ac; }
 @media (max-width:860px) {
-  .audio-settings-popover { position:fixed; top:auto; right:12px; bottom:90px; left:12px; width:auto; max-height:min(680px,calc(100dvh - 120px)); }
+  .audio-settings-popover { top:auto; right:12px; bottom:90px; left:12px; width:auto; max-height:min(680px,calc(100dvh - 120px)); }
 }
 @media (max-width:480px) {
   .audio-bus-grid { grid-template-columns:1fr; }

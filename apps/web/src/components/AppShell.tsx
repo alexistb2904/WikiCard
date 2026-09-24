@@ -74,10 +74,11 @@ export function AppShell() {
           {me?.role === "ADMIN" && <Link to="/admin" className="atlas-admin-link" activeProps={{ className: "atlas-admin-link active" }} aria-label="Administration" onClick={() => playTone("nav")}><ShieldCheck size={17}/></Link>}
           <button type="button" onClick={() => { playTone("tap"); setAudioOpen((value) => !value); }} aria-label="Réglages audio">{audio.muted ? <VolumeX size={17}/> : <Volume2 size={17}/>}</button>
           <button type="button" onClick={() => { playTone("tap"); void logout(); }} aria-label="Déconnexion"><LogOut size={17}/></button>
-          {audioOpen && <AudioSettingsPopover/>}
         </div>
       </div>
     </header>
+
+    {audioOpen && <AudioSettingsPopover/>}
 
     <main className="game-main atlas-main"><Outlet/></main>
     <SiteFooter/>
@@ -100,7 +101,7 @@ export function AppShell() {
         {me?.wallet && <Link to="/market" className="atlas-wallet atlas-wallet-menu" onClick={() => setAtlasOpen(false)}><Coins size={16}/><span>Mes crédits</span><strong>{me.wallet.balance} C</strong><ArrowRight size={15}/></Link>}
         <div className="atlas-map-footer">
           <div className="atlas-player"><span>{me?.username?.slice(0, 1).toUpperCase() ?? "?"}</span><div><b>{me?.username ?? "Joueur"}</b><small>Niveau {me?.level ?? 1}</small></div></div>
-          <div className="atlas-map-actions"><button type="button" onClick={audio.toggleMute}>{audio.muted ? <VolumeX size={18}/> : <Volume2 size={18}/>} Audio</button><button type="button" onClick={logout}><LogOut size={18}/> Quitter</button></div>
+          <div className="atlas-map-actions"><button type="button" onClick={() => { setAtlasOpen(false); setAudioOpen(true); }}><Volume2 size={18}/> Réglages audio</button><button type="button" onClick={logout}><LogOut size={18}/> Quitter</button></div>
         </div>
       </motion.section>
     </motion.div>}</AnimatePresence>
