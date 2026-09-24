@@ -15,6 +15,7 @@ import "./arcade.css";
 import "./auth-landing.css";
 import "./social-rework.css";
 import "./navbar-fix.css";
+import "./market-sell-fix.css";
 
 const queryClient = new QueryClient({
 	mutationCache: new MutationCache({ onError: () => playTone("error") }),
