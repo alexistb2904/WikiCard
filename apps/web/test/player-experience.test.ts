@@ -10,6 +10,7 @@ const uiUrl = new URL("../src/components/ui.tsx", import.meta.url);
 const arcadeUrl = new URL("../src/arcade.css", import.meta.url);
 const packOpeningUrl = new URL("../src/components/PackOpening.tsx", import.meta.url);
 const authLandingUrl = new URL("../src/auth-landing.css", import.meta.url);
+const brandUrl = new URL("../src/components/BrandMark.tsx", import.meta.url);
 
 test("arcade layer is the final global visual layer", async () => {
 	const main = await readFile(mainUrl, "utf8");
@@ -21,11 +22,17 @@ test("arcade layer is the final global visual layer", async () => {
 	assert.ok(arcade > admin);
 });
 
-test("player HUD uses a dedicated brand mark and navigation sounds", async () => {
+test("player HUD uses the official brand assets and tactile explorer interactions", async () => {
 	const shell = await readFile(shellUrl, "utf8");
+	const brand = await readFile(brandUrl, "utf8");
 	assert.match(shell, /BrandMark/);
 	assert.match(shell, /playTone\("nav"\)/);
+	assert.match(shell, /playTone\("cardSlide"\)/);
+	assert.match(shell, /playTone\("cardFlip"\)/);
+	assert.match(shell, /atlas-profile-card/);
 	assert.match(shell, /ENCYCLOPEDIA TCG/);
+	assert.match(brand, /brand-icon\.png/);
+	assert.match(brand, /brand-logo\.png/);
 });
 
 test("library detail is player-facing while rarity diagnostics stay admin-only", async () => {
@@ -76,7 +83,7 @@ test("card detail modal is portaled above the HUD and uses a compact dossier lay
 	assert.match(collection, /hideTitle/);
 	assert.match(css, /\.wc-modal-backdrop\s*\{[\s\S]*?z-index:\s*300/i);
 	assert.match(css, /\.card-detail-modal\s*\{[\s\S]*?max-height:\s*calc\(100dvh\s*-\s*40px\)/i);
-	assert.match(css, /\.player-card-copy\s*\{[\s\S]*?grid-template-columns:\s*repeat\(2,minmax\(0,1fr\)\)/i);
+	assert.match(css, /\.player-card-copy\s*\{[\s\S]*?grid-template-columns:\s*repeat\(\s*2\s*,\s*minmax\(\s*0\s*,\s*1fr\s*\)\s*\)/i);
 });
 
 test("image-less cards use the arcade fallback instead of legacy colored artwork", async () => {
@@ -101,19 +108,21 @@ test("pack opening owns the viewport and the login stays in the dark arcade them
 	assert.match(auth, /\.landing-hero::before\s*\{[\s\S]*?display:\s*none/i);
 });
 
-test("audio engine uses real audio files for music and sound effects", async () => {
+test("audio engine keeps real sound effects without background music", async () => {
 	const audio = await readFile(audioUrl, "utf8");
 	const shell = await readFile(shellUrl, "utf8");
 	const opening = await readFile(packOpeningUrl, "utf8");
 	const main = await readFile(mainUrl, "utf8");
-	assert.match(audio, /fast_background\.mp3/);
+	assert.doesNotMatch(audio, /fast_background\.mp3/);
+	assert.doesNotMatch(audio, /MUSIC_FILE/);
+	assert.doesNotMatch(audio, /musicEnabled/);
+	assert.doesNotMatch(audio, /setMusic/);
 	assert.match(audio, /paper_ripped_-_1\.mp3/);
 	assert.match(audio, /contact1\.wav/);
 	assert.match(audio, /coin_drop_0\.mp3/);
 	assert.match(audio, /new Audio\(/);
 	assert.doesNotMatch(audio, /createOscillator/);
 	assert.doesNotMatch(audio, /createBuffer/);
-	assert.match(audio, /musicEnabled/);
 	assert.match(audio, /sfxEnabled/);
 	assert.match(audio, /setSoundEnabled/);
 	assert.match(shell, /AudioSettingsPopover/);
