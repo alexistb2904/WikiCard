@@ -3,6 +3,7 @@ import { createRootRouteWithContext, createRoute, createRouter, Outlet, redirect
 import { lazy, Suspense } from "react";
 import { api, ApiError } from "./lib/api";
 import { AppShell } from "./components/AppShell";
+import { SeoManager } from "./components/SeoManager";
 import { LoginPage } from "./pages/LoginPage";
 import { HomePage } from "./pages/HomePage";
 const CollectionPage = lazy(() => import("./pages/CollectionPage").then((module) => ({ default: module.CollectionPage })));
@@ -22,7 +23,9 @@ export interface RouterContext {
 }
 const rootRoute = createRootRouteWithContext<RouterContext>()({
 	component: () => (
-		<Suspense
+		<>
+			<SeoManager />
+			<Suspense
 			fallback={
 				<div className="route-loading" role="status">
 					Chargement de la page…
@@ -32,7 +35,15 @@ const rootRoute = createRootRouteWithContext<RouterContext>()({
 		</Suspense>
 	),
 });
-const loginRoute = createRoute({ getParentRoute: () => rootRoute, path: "/login", component: LoginPage });
+const landingRoute = createRoute({ getParentRoute: () => rootRoute, path: "/", component: LoginPage });
+const loginRoute = createRoute({
+	getParentRoute: () => rootRoute,
+	path: "/login",
+	beforeLoad: () => {
+		throw redirect({ to: "/" });
+	},
+	component: LoginPage,
+});
 const privacyRoute = createRoute({ getParentRoute: () => rootRoute, path: "/privacy", component: () => <LegalPage kind="privacy" /> });
 const dataRightsRoute = createRoute({ getParentRoute: () => rootRoute, path: "/data-rights", component: () => <LegalPage kind="data-rights" /> });
 const cookiesRoute = createRoute({ getParentRoute: () => rootRoute, path: "/cookies", component: () => <LegalPage kind="cookies" /> });
@@ -51,7 +62,7 @@ const authenticated = createRoute({
 	},
 	component: AppShell,
 });
-const homeRoute = createRoute({ getParentRoute: () => authenticated, path: "/", component: HomePage });
+const homeRoute = createRoute({ getParentRoute: () => authenticated, path: "/play", component: HomePage });
 const collectionRoute = createRoute({ getParentRoute: () => authenticated, path: "/collection", component: CollectionPage });
 const libraryRoute = createRoute({ getParentRoute: () => authenticated, path: "/library", component: LibraryPage });
 const marketRoute = createRoute({ getParentRoute: () => authenticated, path: "/market", component: MarketPage });
@@ -75,6 +86,7 @@ const adminRoute = createRoute({
 	component: AdminPage,
 });
 const routeTree = rootRoute.addChildren([
+	landingRoute,
 	loginRoute,
 	privacyRoute,
 	dataRightsRoute,
