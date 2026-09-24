@@ -210,6 +210,7 @@ model WikipediaArticle {
   url               String
   imageUrl          String?
   wikidataId        String?
+  articleType       String?
   articleLength     Int      @default(0)
   categories        Json?
   tags              String[] @default([])
@@ -235,6 +236,7 @@ model WikipediaArticle {
 
   @@index([normalizedTitle])
   @@index([hydratedAt])
+  @@index([articleType])
   @@index([avgDailyViews365d(sort: Desc)])
 }
 
