@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import type { Prisma } from "../../generated/prisma/client.js";
-import { BATTLE_ENGINE_VERSION, DEFAULT_GAME_CONFIG, resolveBattleRound } from "@wikicard/shared";
+import { BATTLE_ENGINE_VERSION, DEFAULT_GAME_CONFIG, LEGACY_BATTLE_ENGINE_VERSION, levelFromXp, resolveBattleRound, resolveLegacyBattleRound } from "@wikicard/shared";
 import { prisma } from "../lib/prisma.js";
 import { redis } from "../lib/redis.js";
 import { recordGameEvent } from "./quest.service.js";
@@ -110,7 +110,8 @@ async function resolvePendingTurn(battleId: string, turnNumber: number, redisKey
 			if (!firstPlayer || !secondPlayer || firstCard.deckCard?.deckId !== firstPlayer.deckId || secondCard.deckCard?.deckId !== secondPlayer.deckId) {
 				throw Object.assign(new Error("Invalid battle card ownership"), { statusCode: 409 });
 			}
-			const result = resolveBattleRound(
+			const resolver = battle.battleEngineVersion === LEGACY_BATTLE_ENGINE_VERSION ? resolveLegacyBattleRound : resolveBattleRound;
+			const result = resolver(
 				turnNumber,
 				{ playerId: firstId, card: { id: firstCard.id, attack: firstCard.definition.attack, defense: firstCard.definition.defense, power: firstCard.definition.power } },
 				{
@@ -142,8 +143,14 @@ async function resolvePendingTurn(battleId: string, turnNumber: number, redisKey
 			});
 			if (completed && winnerId) {
 				const loserId = winnerId === firstId ? secondId : firstId;
-				await tx.user.update({ where: { id: winnerId }, data: { wins: { increment: 1 }, xp: { increment: 50 } } });
-				await tx.user.update({ where: { id: loserId }, data: { losses: { increment: 1 }, xp: { increment: 15 } } });
+				const [winner, loser] = await Promise.all([
+					tx.user.findUniqueOrThrow({ where: { id: winnerId }, select: { xp: true } }),
+					tx.user.findUniqueOrThrow({ where: { id: loserId }, select: { xp: true } }),
+				]);
+				const winnerXp = winner.xp + 50;
+				const loserXp = loser.xp + 15;
+				await tx.user.update({ where: { id: winnerId }, data: { wins: { increment: 1 }, xp: winnerXp, level: levelFromXp(winnerXp) } });
+				await tx.user.update({ where: { id: loserId }, data: { losses: { increment: 1 }, xp: loserXp, level: levelFromXp(loserXp) } });
 				await tx.notification.createMany({
 					data: [
 						{ userId: winnerId, type: "BATTLE_RESULT", title: "Victoire", body: "Vous remportez le duel WikiCard.", metadata: { battleId } },
