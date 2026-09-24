@@ -161,6 +161,17 @@ test("admin can grant and remove a card instance from a player inventory", async
     });
     assert.equal(remove.statusCode, 200, remove.body);
     assert.equal(await prisma.cardInstance.count({ where: { id: instances[0]!.id } }), 0);
+
+    const deleteDefinition = await app.inject({
+      method: "DELETE",
+      url: `/admin/cards/${definition.id}`,
+      headers: { cookie: admin.cookie },
+      payload: { confirm: article.title, reason: "Suppression administrative de la définition de test" },
+    });
+    assert.equal(deleteDefinition.statusCode, 200, deleteDefinition.body);
+    assert.equal(await prisma.cardDefinition.count({ where: { id: definition.id } }), 0);
+    assert.equal(await prisma.cardInstance.count({ where: { cardDefinitionId: definition.id } }), 0);
+    assert.equal(await prisma.wikipediaArticle.count({ where: { id: article.id } }), 1);
   } finally {
     await prisma.cardInstance.deleteMany({ where: { ownerId: target.user.id, cardDefinitionId: definition.id } });
     await prisma.cardDefinition.delete({ where: { id: definition.id } }).catch(() => undefined);
