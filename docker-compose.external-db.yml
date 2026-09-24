@@ -3,6 +3,11 @@ x-api-environment: &api-environment
   DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL to the external PostgreSQL connection URL}
   REDIS_URL: ${REDIS_URL:-redis://redis:6379}
   WEB_ORIGIN: ${WEB_ORIGIN:?Set WEB_ORIGIN to the public web origin}
+  SESSION_COOKIE_NAME: ${SESSION_COOKIE_NAME:-wikicard_session}
+  REFRESH_COOKIE_NAME: ${REFRESH_COOKIE_NAME:-wikicard_refresh}
+  SESSION_TTL_SECONDS: ${SESSION_TTL_SECONDS:-900}
+  REFRESH_TTL_SECONDS: ${REFRESH_TTL_SECONDS:-2592000}
+  WIKIMEDIA_USER_AGENT: ${WIKIMEDIA_USER_AGENT:-WikiCard/0.2 (+https://github.com/alexistb2904/WikiCard)}
 
 services:
   redis:
