@@ -10,6 +10,7 @@ import "./direction.css";
 import "./casino.css";
 import "./admin-cards.css";
 import "./arcade.css";
+import "./auth-landing.css";
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1, staleTime: 15_000, refetchOnWindowFocus: false }, mutations: { retry: 0 } } });
 ReactDOM.createRoot(document.getElementById("root")!).render(<React.StrictMode><QueryClientProvider client={queryClient}><RouterProvider router={router} context={{ queryClient }} /></QueryClientProvider></React.StrictMode>);

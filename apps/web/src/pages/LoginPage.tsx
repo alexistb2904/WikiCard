@@ -1,33 +1,97 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useNavigate } from "@tanstack/react-router";
-import { BookOpen, LockKeyhole, Sparkles } from "lucide-react";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { ArrowRight, BookOpen, Layers3, Sparkles, Swords } from "lucide-react";
 import { api } from "../lib/api";
-import { Button } from "../components/ui";
+import { BrandMark } from "../components/BrandMark";
 import { SiteFooter } from "../components/SiteFooter";
 
+type AuthMode = "login" | "register";
+
 export function LoginPage() {
-  const [mode, setMode] = useState<"login" | "register">("login");
+  const [mode, setMode] = useState<AuthMode>("login");
   const [error, setError] = useState("");
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const mutation = useMutation({ mutationFn: async (form: FormData) => {
-    if (mode === "login") return api("/auth/login", { method: "POST", body: JSON.stringify({ identifier: form.get("identifier"), password: form.get("password") }) });
-    return api("/auth/register", { method: "POST", body: JSON.stringify({ username: form.get("username"), email: form.get("email"), password: form.get("password") }) });
-  }, onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: ["me"] }); await navigate({ to: "/" }); }, onError: (err) => setError(err instanceof Error ? err.message : "Connexion impossible") });
-  return <div className="auth-page">
-    <div className="auth-orbit" aria-hidden="true"><i /><i /><i /></div>
-    <section className="auth-story"><div className="brand-lockup"><span className="brand-mark">W</span><div><b>WikiCard</b><small>L’ENCYCLOPÉDIE DEVIENT UN JEU</small></div></div><h1>Deux millions d’articles.<br/><em>Votre prochaine carte.</em></h1><p>Ouvrez des packs issus de Wikipédia français, bâtissez votre collection, enchérissez et affrontez d’autres joueurs.</p><div className="auth-card-stack"><div><BookOpen /><span>Albert Einstein</span></div><div><Sparkles /><span>Internet</span></div><div><LockKeyhole /><span>Marché sécurisé</span></div></div></section>
-    <form className="auth-form" onSubmit={(event) => { event.preventDefault(); setError(""); mutation.mutate(new FormData(event.currentTarget)); }}>
-      <span className="eyebrow">{mode === "login" ? "BON RETOUR" : "NOUVELLE COLLECTION"}</span><h2>{mode === "login" ? "Se connecter" : "Créer un compte"}</h2>
-      {mode === "register" && <label>Pseudo<input name="username" autoComplete="username" minLength={3} required placeholder="WikiPlayer" /></label>}
-      {mode === "register" && <label>Email<input name="email" type="email" autoComplete="email" required placeholder="vous@exemple.fr" /></label>}
-      {mode === "login" && <label>Email ou pseudo<input name="identifier" autoComplete="username" required placeholder="WikiPlayer" /></label>}
-      <label>Mot de passe<input name="password" type="password" autoComplete={mode === "login" ? "current-password" : "new-password"} minLength={mode === "register" ? 10 : 1} required placeholder="••••••••••" /></label>
-      {error && <div className="form-error">{error}</div>}
-      <Button disabled={mutation.isPending}>{mutation.isPending ? "Connexion…" : mode === "login" ? "Entrer dans WikiCard" : "Créer ma collection"}</Button>
-      <button type="button" className="text-button" onClick={() => { setMode(mode === "login" ? "register" : "login"); setError(""); }}>{mode === "login" ? "Pas encore de compte ? S’inscrire" : "Déjà inscrit ? Se connecter"}</button>
-    </form>
-    <SiteFooter/>
+  const mutation = useMutation({
+    mutationFn: async (form: FormData) => {
+      if (mode === "login") return api("/auth/login", { method: "POST", body: JSON.stringify({ identifier: form.get("identifier"), password: form.get("password") }) });
+      return api("/auth/register", { method: "POST", body: JSON.stringify({ username: form.get("username"), email: form.get("email"), password: form.get("password") }) });
+    },
+    onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: ["me"] }); await navigate({ to: "/" }); },
+    onError: (err) => setError(err instanceof Error ? err.message : "Connexion impossible"),
+  });
+
+  function changeMode(nextMode: AuthMode) {
+    if (mutation.isPending || nextMode === mode) return;
+    setMode(nextMode);
+    setError("");
+    mutation.reset();
+  }
+
+  function focusForm(nextMode?: AuthMode) {
+    if (nextMode) changeMode(nextMode);
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    document.getElementById("auth-entry")?.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "start" });
+    window.setTimeout(() => document.querySelector<HTMLInputElement>("#auth-entry input")?.focus({ preventScroll: true }), reducedMotion ? 0 : 250);
+  }
+
+  return <div className="landing-page" id="top">
+    <header className="landing-header">
+      <a className="landing-brand" href="#top" aria-label="WikiCard, retour en haut de page"><BrandMark /><span><strong>WikiCard</strong><small>LE SAVOIR À COLLECTIONNER</small></span></a>
+      <nav aria-label="Navigation de la page"><a href="#concept">Le concept</a><a href="#comment-jouer">Comment jouer</a></nav>
+      <button type="button" className="landing-header-cta" onClick={() => focusForm("register")}>Commencer <ArrowRight size={16} /></button>
+    </header>
+
+    <main>
+      <section className="landing-hero" aria-labelledby="landing-title">
+        <div className="landing-hero-copy">
+          <span className="landing-kicker"><span aria-hidden="true" /> L’ENCYCLOPÉDIE DEVIENT UN JEU DE CARTES</span>
+          <h1 id="landing-title">Le monde entier<br />{" "}tient dans <em>vos cartes.</em></h1>
+          <p>Une découverte peut devenir votre prochaine carte. Ouvrez des packs inspirés de Wikipédia, composez votre collection et défiez d’autres joueurs.</p>
+          <div className="landing-hero-points" aria-label="Points forts"><span><Sparkles size={17} /> Chaque pack, une découverte</span><span><Swords size={17} /> Votre collection prend vie</span></div>
+          <div className="landing-card-scene" aria-hidden="true">
+            <div className="landing-scene-halo" />
+            <div className="landing-show-card landing-show-card-back"><span>WIKICARD</span><BrandMark compact /></div>
+            <div className="landing-show-card landing-show-card-front">
+              <div className="landing-show-card-top"><span>WIKICARD</span><span>01 / ∞</span></div>
+              <div className="landing-show-card-art"><BookOpen size={70} strokeWidth={1.1} /><span className="landing-art-orbit landing-art-orbit-one" /><span className="landing-art-orbit landing-art-orbit-two" /></div>
+              <div className="landing-show-card-info"><small>UNE HISTOIRE À DÉCOUVRIR</small><strong>Le savoir<br />en main.</strong><span>Découvrir · Collectionner · Jouer</span></div>
+            </div>
+            <div className="landing-scene-stamp"><Sparkles size={16} /><span>À VOUS DE JOUER</span></div>
+          </div>
+        </div>
+
+        <form id="auth-entry" className="auth-form landing-auth-form" onSubmit={(event) => { event.preventDefault(); setError(""); mutation.mutate(new FormData(event.currentTarget)); }}>
+          <div className="landing-auth-topline"><span className="landing-auth-spark"><Sparkles size={17} /></span><span>VOTRE AVENTURE COMMENCE ICI</span></div>
+          <div className="landing-auth-heading"><h2>{mode === "login" ? "Heureux de vous revoir." : "Créez votre collection."}</h2><p>{mode === "login" ? "Connectez-vous pour retrouver vos cartes." : "Quelques secondes pour entrer dans le jeu."}</p></div>
+          <div className="landing-auth-switch" role="group" aria-label="Mode de connexion"><button type="button" aria-pressed={mode === "login"} className={mode === "login" ? "active" : ""} disabled={mutation.isPending} onClick={() => changeMode("login")}>Connexion</button><button type="button" aria-pressed={mode === "register"} className={mode === "register" ? "active" : ""} disabled={mutation.isPending} onClick={() => changeMode("register")}>Inscription</button></div>
+          <div className="landing-auth-fields">
+            {mode === "register" && <label>Pseudo<input name="username" autoComplete="username" minLength={3} required placeholder="Votre pseudo" /></label>}
+            {mode === "register" && <label>Adresse e-mail<input name="email" type="email" autoComplete="email" required placeholder="vous@exemple.fr" /></label>}
+            {mode === "login" && <label>E-mail ou pseudo<input name="identifier" autoComplete="username" required placeholder="Votre e-mail ou pseudo" /></label>}
+            <label>Mot de passe<input name="password" type="password" autoComplete={mode === "login" ? "current-password" : "new-password"} minLength={mode === "register" ? 10 : 1} required placeholder={mode === "register" ? "10 caractères minimum" : "Votre mot de passe"} /></label>
+          </div>
+          {error && <div className="form-error" role="alert">{error}</div>}
+          <button className="landing-auth-submit" type="submit" disabled={mutation.isPending}>{mutation.isPending ? "Un instant…" : mode === "login" ? "Entrer dans WikiCard" : "Créer mon compte"}<ArrowRight size={19} /></button>
+          <p className="landing-auth-note">{mode === "login" ? "Votre collection vous attend. Reprenez là où vous en étiez." : <>En créant un compte, vous acceptez les <Link to="/terms">conditions d’utilisation</Link>.</>}</p>
+        </form>
+      </section>
+
+      <section className="landing-features" id="concept" aria-labelledby="features-title">
+        <div className="landing-section-heading"><span className="landing-section-index">01 / LE CONCEPT</span><h2 id="features-title">La curiosité devient<br /><em>votre meilleur atout.</em></h2><p>Un jeu de collection où chaque carte ouvre une porte vers une nouvelle histoire.</p></div>
+        <div className="landing-feature-grid">
+          <article><span className="landing-feature-icon"><BookOpen size={25} /></span><span className="landing-feature-number">01</span><h3>Explorez</h3><p>Découvrez des sujets venus de l’encyclopédie, au hasard de vos ouvertures.</p></article>
+          <article><span className="landing-feature-icon"><Layers3 size={25} /></span><span className="landing-feature-number">02</span><h3>Collectionnez</h3><p>Réunissez vos cartes, trouvez les plus rares et bâtissez un jeu à votre image.</p></article>
+          <article><span className="landing-feature-icon"><Swords size={25} /></span><span className="landing-feature-number">03</span><h3>Affrontez</h3><p>Donnez vie à votre collection lors de duels contre d’autres joueurs.</p></article>
+        </div>
+      </section>
+
+      <section className="landing-how" id="comment-jouer" aria-labelledby="how-title">
+        <div className="landing-how-copy"><span className="landing-section-index">02 / COMMENT JOUER</span><h2 id="how-title">Ouvrez. Découvrez.<br /><em>Faites-en une histoire.</em></h2><p>Vos premières cartes ne sont que le début. À vous de choisir celles que vous gardez, échangez ou emmenez au combat.</p><button type="button" onClick={() => focusForm("register")}>Créer ma collection <ArrowRight size={18} /></button></div>
+        <div className="landing-how-list"><div><span>01</span><p><strong>Créez votre compte</strong><small>Votre espace de jeu est prêt en quelques instants.</small></p></div><div><span>02</span><p><strong>Ouvrez un pack</strong><small>Chaque ouverture révèle de nouvelles cartes.</small></p></div><div><span>03</span><p><strong>Jouez à votre façon</strong><small>Collection, marché et combats vous attendent.</small></p></div></div>
+      </section>
+    </main>
+    <SiteFooter />
   </div>;
 }

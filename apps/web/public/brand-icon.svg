@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="title">
+  <title id="title">WikiCard</title>
+  <rect x="2" y="2" width="124" height="124" rx="29" fill="#102824"/>
+  <rect x="25" y="25" width="71" height="82" rx="11" fill="#65D5A5" transform="rotate(-12 60.5 66)"/>
+  <rect x="34" y="21" width="71" height="82" rx="11" fill="#F5B84E" transform="rotate(8 69.5 62)"/>
+  <path d="M43 51l6 30 16-18 12 18 9-30" fill="none" stroke="#102824" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M100 13l2.8 6.2L109 22l-6.2 2.8L100 31l-2.8-6.2L91 22l6.2-2.8z" fill="#FFF2D7"/>
+</svg>
