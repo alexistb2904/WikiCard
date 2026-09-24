@@ -119,6 +119,28 @@ body::after {
   letter-spacing: -.08em;
 }
 
+.wikicard-logo-mark.is-compact {
+  width: 36px;
+  height: 36px;
+  flex-basis: 36px;
+}
+
+.wikicard-logo-mark.is-compact .wikicard-logo-back,
+.wikicard-logo-mark.is-compact .wikicard-logo-front {
+  inset: 5px 6px 4px 5px;
+  border-radius: 9px;
+}
+
+.wikicard-logo-mark.is-compact .wikicard-logo-front b {
+  font-size: 16px;
+}
+
+.wikicard-logo-mark.is-compact .wikicard-logo-front i {
+  right: 4px;
+  top: 2px;
+  font-size: 7px;
+}
+
 .wikicard-logo-front i {
   position: absolute;
   right: 5px;
@@ -1039,9 +1061,8 @@ body::after {
   border-bottom: 0;
 }
 
-.admin-nav-title > span {
-  border-radius: 13px;
-  background: var(--arcade-gold);
+.admin-nav-title > .wikicard-logo-mark {
+  flex: 0 0 36px;
 }
 
 .admin-nav button {
@@ -1191,10 +1212,8 @@ body::after {
 }
 
 /* Footer and legal */
-.site-footer-brand > span {
-  border-radius: 10px;
-  background: var(--arcade-gold);
-  color: #16241f;
+.site-footer-brand > .wikicard-logo-mark {
+  flex: 0 0 36px;
 }
 
 .legal-note,
