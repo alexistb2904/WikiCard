@@ -33,7 +33,7 @@ let chunkReloadRequested = false;
 function reloadForFreshAssets(reason: unknown) {
 	if (chunkReloadRequested) return;
 	const message = chunkErrorMessage(reason);
-	const asset = message.match(/\/assets\/[^\s"'?)]+/i)?.[0] ?? message.slice(0, 240) || "unknown-chunk";
+	const asset = message.match(/\/assets\/[^\s"\'?)]+/i)?.[0] ?? (message.slice(0, 240) || "unknown-chunk");
 	try {
 		if (window.sessionStorage.getItem(CHUNK_RELOAD_KEY) === asset) return;
 		window.sessionStorage.setItem(CHUNK_RELOAD_KEY, asset);
