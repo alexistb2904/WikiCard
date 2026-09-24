@@ -10,6 +10,7 @@ import { secureToken } from "../lib/security.js";
 import { invalidateGameConfigCache } from "../services/config.service.js";
 import { validateDropRates } from "@wikicard/shared";
 import { cancelAuction } from "../services/market.service.js";
+import { purgeCardDefinitions } from "../services/admin-card.service.js";
 
 
 export async function adminRoutes(app: FastifyInstance) {
@@ -265,6 +266,42 @@ export async function adminRoutes(app: FastifyInstance) {
     return jsonSafe(after);
   });
 
+  app.get("/admin/cards/purge-preview", async (request) => {
+    await requireAdmin(request);
+    const [definitions, instances, deckCards, auctions, packCards, wikipediaArticles] = await Promise.all([
+      prisma.cardDefinition.count(),
+      prisma.cardInstance.count(),
+      prisma.deckCard.count(),
+      prisma.auction.count(),
+      prisma.packOpeningCard.count(),
+      prisma.wikipediaArticle.count(),
+    ]);
+    return { definitions, instances, deckCards, auctions, packCards, wikipediaArticles };
+  });
+
+  app.delete("/admin/cards/purge", async (request) => {
+    const admin = await requireAdmin(request);
+    const body = z.object({
+      confirm: z.literal("SUPPRIMER TOUTES LES CARTES"),
+      reason: z.string().trim().min(5).max(500),
+    }).parse(request.body);
+    const before = await prisma.cardDefinition.count();
+    const result = await purgeCardDefinitions();
+    await prisma.auditLog.create({
+      data: {
+        actorUserId: admin.id,
+        action: "CARD_CATALOG_PURGE",
+        targetType: "CardDefinition",
+        targetId: "all",
+        reason: body.reason,
+        before: { definitions: before },
+        after: result,
+        metadata: { wikipediaArticlesPreserved: true },
+      },
+    });
+    return { ok: true, ...result };
+  });
+
   app.get("/admin/cards", async (request) => {
     await requireAdmin(request);
     const query = z.object({
@@ -345,6 +382,41 @@ export async function adminRoutes(app: FastifyInstance) {
     const after = await prisma.cardDefinition.update({ where: { id }, data });
     await prisma.auditLog.create({ data: { actorUserId: admin.id, action: "CARD_OVERRIDE", targetType: "CardDefinition", targetId: id, reason: change.reason, before: JSON.parse(JSON.stringify(before, (_k, v) => typeof v === "bigint" ? v.toString() : v)), after: JSON.parse(JSON.stringify(after, (_k, v) => typeof v === "bigint" ? v.toString() : v)) } });
     return jsonSafe(after);
+  });
+
+  app.delete("/admin/cards/:id", async (request) => {
+    const admin = await requireAdmin(request);
+    const { id } = z.object({ id: z.string().uuid() }).parse(request.params);
+    const body = z.object({
+      confirm: z.string().trim().min(1).max(255),
+      reason: z.string().trim().min(5).max(500),
+    }).parse(request.body);
+    const definition = await prisma.cardDefinition.findUniqueOrThrow({
+      where: { id },
+      include: { article: { select: { id: true, title: true } }, _count: { select: { instances: true, packCards: true } } },
+    });
+    if (body.confirm !== definition.article.title) {
+      throw Object.assign(new Error("Type the exact card title to confirm deletion"), { statusCode: 400 });
+    }
+    const result = await purgeCardDefinitions([id]);
+    await prisma.auditLog.create({
+      data: {
+        actorUserId: admin.id,
+        action: "CARD_DELETE",
+        targetType: "CardDefinition",
+        targetId: id,
+        reason: body.reason,
+        before: {
+          title: definition.article.title,
+          rarity: definition.rarity,
+          instances: definition._count.instances,
+          packCards: definition._count.packCards,
+        },
+        after: result,
+        metadata: { wikipediaArticleId: definition.article.id, wikipediaArticlePreserved: true },
+      },
+    });
+    return { ok: true, ...result };
   });
 
   app.post("/admin/cards/:id/recalculate", async (request) => {
