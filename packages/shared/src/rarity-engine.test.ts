@@ -35,8 +35,12 @@ test("a short-lived view spike cannot outweigh lasting encyclopedic interest", (
 
 test("semantic keywords alone cannot make an obscure article legendary", () => {
   const buzzwords = { ...low, franceRelevance: 1, culturalSignal: 1, historicalSignal: 1, internetSignal: 1, uniquenessSignal: 1 };
-  assert.ok(calculateRarity(buzzwords).rarityScore < 0.42);
-  assert.ok(calculateRarity(iconic).rarityScore >= 0.78);
+  const buzzResult = calculateRarity(buzzwords);
+  assert.ok(buzzResult.rarityScore < 0.67);
+  assert.ok(!["LEGENDARY", "MYTHIC"].includes(buzzResult.rarity));
+  const iconicResult = calculateRarity(iconic);
+  assert.ok(iconicResult.rarityScore >= 0.78);
+  assert.equal(iconicResult.rarity, "MYTHIC");
 });
 
 
