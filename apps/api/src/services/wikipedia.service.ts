@@ -105,7 +105,35 @@ const ARTICLE_TYPE_RULES: Array<[string, string[]]> = [
   ["WORK", ["roman ", "bande dessinée", "manga", "œuvre littéraire", "livre paru"]],
 ];
 
-function classifyArticleType(title: string, extract: string, categories: string[]): string {
+const INFOBOX_TYPE_RULES: Array<[string, string[]]> = [
+  ["PERSON", ["biographie", "personnalité", "acteur", "actrice", "artiste", "chanteur", "chanteuse", "rappeur", "footballeur", "sportif", "joueur", "politique", "écrivain"]],
+  ["VIDEO_GAME", ["jeu vidéo", "personnage de jeu vidéo"]],
+  ["FILM_TV", ["film", "série télévisée", "émission de télévision", "télévision"]],
+  ["MUSIC", ["album", "chanson", "musique", "groupe musical"]],
+  ["SPORT", ["club sportif", "équipe de football", "compétition sportive"]],
+  ["ORGANIZATION", ["entreprise", "organisation", "association", "université", "parti politique"]],
+  ["PLACE", ["commune", "ville", "pays", "localité", "montagne", "cours d'eau", "île", "géographie"]],
+  ["NATURE", ["taxobox", "espèce", "plante", "animal"]],
+  ["WORK", ["livre", "roman", "bande dessinée", "manga", "œuvre"]],
+  ["EVENT", ["événement", "festival", "élection"]],
+];
+
+function infoboxTypeHint(wikitext: string): string | null {
+  const lead = wikitext.slice(0, 16_000);
+  const names = [...lead.matchAll(/\{\{\s*Infobox\s+([^|}\n]+)/gi)].map((match) => match[1] ?? "");
+  if (/\{\{\s*Taxobox\b/i.test(lead)) names.push("taxobox");
+  for (const rawName of names.slice(0, 8)) {
+    const name = rawName.replace(/\s+/g, " ").trim().toLocaleLowerCase("fr-FR");
+    for (const [type, terms] of INFOBOX_TYPE_RULES) {
+      if (terms.some((term) => name.includes(term))) return type;
+    }
+  }
+  return null;
+}
+
+function classifyArticleType(title: string, extract: string, categories: string[], wikitext = ""): string {
+  const infoboxHint = infoboxTypeHint(wikitext);
+  if (infoboxHint) return infoboxHint;
   const source = `${title} ${extract} ${categories.join(" ")}`.toLocaleLowerCase("fr-FR");
   let best = "OTHER";
   let bestScore = 0;
@@ -551,7 +579,7 @@ export class WikipediaService {
       qualitySignal,
     };
 
-    const articleType = classifyArticleType(canonicalTitle, eligibleExtract, categories);
+    const articleType = classifyArticleType(canonicalTitle, eligibleExtract, categories, wikitext);
     const rarity = calculateRarity(signals);
     const stats = calculateCardStats(signals, rarity.rarity);
     const baseValue = BigInt(Math.max(25, Math.round(50 + rarity.rarityScore * 12_000 + stats.power * 0.65)));
