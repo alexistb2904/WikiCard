@@ -30,9 +30,9 @@ Cela empêche une page momentanément virale ou très consultée mais génériqu
 
 ## Imports dump
 
-Le programme `tools/frwiki-exporter` calcule seulement les signaux disponibles offline. Il n'a pas encore les pageviews 365 jours, backlinks, âge historique ni portée Wikidata complète.
+Le programme `tools/frwiki-exporter` calcule les signaux disponibles offline. Avec les trois dumps de base, il dispose du texte, des catégories, de l'image principale, du QID Wikidata et des signaux de qualité/culture, mais pas des backlinks, de l'âge historique ni de la portée Wikidata complète. Des dumps `pageview_complete` mensuels peuvent être ajoutés en option pour préremplir les moyennes 90/365 jours sans appeler l'API article par article.
 
-Les cartes créées à l'import portent donc `rarity-fr-v3-cult:dump`. Elles sont jouables immédiatement mais l'import offline est volontairement plafonné sous les niveaux premium faute de preuves suffisantes.
+Les cartes créées à l'import portent donc `rarity-fr-v3-cult:dump`. Elles sont jouables immédiatement mais restent plafonnées sous Légendaire/Mythique tant qu'une hydratation live n'a pas confirmé suffisamment de signaux indépendants, même lorsque les pageviews bulk sont présents.
 
 Le worker WikiCard hydrate ensuite en priorité les cartes ayant le meilleur score offline. L'hydratation récupère les signaux live, recalcule la rareté avec `rarity-fr-v3-cult` et remplace le classement provisoire.
 
