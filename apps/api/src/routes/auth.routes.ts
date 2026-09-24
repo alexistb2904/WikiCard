@@ -9,6 +9,7 @@ import { hashToken, secureToken } from "../lib/security.js";
 import { env } from "../lib/config.js";
 import { redis } from "../lib/redis.js";
 import { createSession, hashPassword, requireUser, revokeCurrentSession, rotateSession, verifyPassword } from "../services/auth.service.js";
+import { createCaptchaChallenge, verifyCaptchaChallenge, type CaptchaPurpose } from "../services/captcha.service.js";
 
 const credentials = z.object({
 	email: z.string().trim().email().max(255),
@@ -20,6 +21,10 @@ const credentials = z.object({
 		.regex(/^[\p{L}\p{N}_-]+$/u),
 	password: z.string().min(10).max(128),
 	rememberMe: z.boolean().optional().default(false),
+	ageConfirmed: z.boolean().optional().default(false),
+	captchaId: z.string().uuid().optional(),
+	captchaAnswer: z.string().trim().min(1).max(20).optional(),
+	website: z.string().max(0).optional().default(""),
 });
 
 const webOrigin = new URL(env.WEB_ORIGIN);
@@ -38,7 +43,21 @@ const passkeyResponse = <T>() =>
 			typeof value.response === "object"
 	);
 
+async function verifyHuman(input: { captchaId?: string; captchaAnswer?: string; website?: string }, purpose: CaptchaPurpose): Promise<void> {
+	if (input.website) throw Object.assign(new Error("Requête invalide"), { statusCode: 400 });
+	if (env.NODE_ENV === "test") return;
+	if (!input.captchaId || !input.captchaAnswer) throw Object.assign(new Error("Veuillez compléter la vérification anti-bot."), { statusCode: 400 });
+	await verifyCaptchaChallenge({ id: input.captchaId, answer: input.captchaAnswer, purpose });
+}
+
 export async function authRoutes(app: FastifyInstance) {
+	app.get("/auth/captcha", { config: { rateLimit: { max: 20, timeWindow: "10 minutes" } } }, async (request, reply) => {
+		const { purpose } = z.object({ purpose: z.enum(["login", "register"]) }).parse(request.query);
+		const challenge = await createCaptchaChallenge(purpose);
+		reply.header("cache-control", "no-store, max-age=0");
+		reply.header("x-robots-tag", "noindex, nofollow");
+		return challenge;
+	});
 	app.patch("/me/username", async (request) => {
 		const auth = await requireUser(request);
 		const { username } = z.object({ username: credentials.shape.username }).parse(request.body);
@@ -143,6 +162,8 @@ export async function authRoutes(app: FastifyInstance) {
 	});
 	app.post("/auth/register", { config: { rateLimit: { max: 5, timeWindow: "10 minutes" } } }, async (request, reply) => {
 		const input = credentials.parse(request.body);
+		await verifyHuman(input, "register");
+		if (env.NODE_ENV !== "test" && !input.ageConfirmed) throw Object.assign(new Error("Vous devez confirmer avoir au moins 18 ans."), { statusCode: 400 });
 		const id = randomUUID();
 		const passwordHash = await hashPassword(input.password);
 		const user = await prisma.user.create({
@@ -177,8 +198,16 @@ export async function authRoutes(app: FastifyInstance) {
 
 	app.post("/auth/login", { config: { rateLimit: { max: 10, timeWindow: "10 minutes" } } }, async (request, reply) => {
 		const input = z
-			.object({ identifier: z.string().trim().min(3).max(255), password: z.string().min(1).max(128), rememberMe: z.boolean().optional().default(false) })
+			.object({
+				identifier: z.string().trim().min(3).max(255),
+				password: z.string().min(1).max(128),
+				rememberMe: z.boolean().optional().default(false),
+				captchaId: z.string().uuid().optional(),
+				captchaAnswer: z.string().trim().min(1).max(20).optional(),
+				website: z.string().max(0).optional().default(""),
+			})
 			.parse(request.body);
+		await verifyHuman(input, "login");
 		const normalized = input.identifier.toLocaleLowerCase("fr-FR");
 		const user = await prisma.user.findFirst({ where: { OR: [{ email: normalized }, { username: input.identifier }] } });
 		if (!user || !(await verifyPassword(user.passwordHash, input.password)) || user.status !== "ACTIVE") {
