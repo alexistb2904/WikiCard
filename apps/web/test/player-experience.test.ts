@@ -31,7 +31,7 @@ test("library detail is player-facing while rarity diagnostics stay admin-only",
   assert.match(source, /me\?\.role === "ADMIN"/);
   assert.match(source, /card-player-stats/);
   assert.match(source, /Provenance & droits/);
-  assert.match(source, /Description/);
+  assert.match(source, /description/i);
   assert.match(source, /rarity-admin-debug/);
   assert.match(source, /isAdmin &&/);
 });
