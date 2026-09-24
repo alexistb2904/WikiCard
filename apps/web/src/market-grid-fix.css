@@ -1,0 +1,656 @@
+/* Market exchange board — final layer loaded after historical themes. */
+
+.market-page {
+	max-width: 1440px;
+}
+
+.market-page .page-header {
+	margin-bottom: 18px;
+}
+
+.market-ticker {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(150px, 0.55fr)) minmax(280px, 1.2fr);
+	gap: 8px;
+	margin-bottom: 12px;
+	padding: 8px;
+	border: 1px solid #344c43;
+	border-radius: 20px;
+	background:
+		linear-gradient(90deg, rgba(245, 184, 78, 0.04), transparent 30%),
+		#10211d;
+	box-shadow: 0 5px 0 #07100e;
+}
+
+.market-ticker > div {
+	min-width: 0;
+	min-height: 68px;
+	padding: 10px 12px;
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	border: 1px solid #293f37;
+	border-radius: 14px;
+	background: #13251f;
+}
+
+.market-ticker-icon {
+	width: 34px;
+	height: 34px;
+	flex: 0 0 34px;
+	display: grid;
+	place-items: center;
+	border-radius: 11px;
+	background: #22382f;
+	color: var(--arcade-gold);
+}
+
+.market-ticker p {
+	margin: 0;
+	display: grid;
+	gap: 2px;
+}
+
+.market-ticker small {
+	color: #71847c;
+	font: 700 7px "IBM Plex Mono", monospace;
+	letter-spacing: 0.08em;
+}
+
+.market-ticker strong {
+	color: var(--arcade-cream);
+	font: 800 19px/1 "Bricolage Grotesque", sans-serif;
+}
+
+.market-ticker-copy {
+	align-items: flex-start !important;
+	justify-content: center;
+	flex-direction: column;
+}
+
+.market-ticker-copy small {
+	color: var(--arcade-gold);
+}
+
+.market-ticker-copy span {
+	color: #95a69e;
+	font-size: 9px;
+	line-height: 1.45;
+}
+
+.market-toolbar-rework {
+	position: sticky;
+	top: 88px;
+	z-index: 12;
+	display: grid;
+	grid-template-columns: minmax(240px, 1fr) auto auto;
+	align-items: center;
+	gap: 8px;
+	margin-bottom: 12px;
+	padding: 9px;
+	border: 1px solid #31483f;
+	border-radius: 16px;
+	background: rgba(12, 29, 25, 0.93);
+	backdrop-filter: blur(15px);
+	box-shadow: 0 4px 18px rgba(0, 0, 0, 0.22);
+}
+
+.market-search {
+	min-width: 0;
+	height: 40px;
+	padding: 0 11px;
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	border: 1px solid #334b42;
+	border-radius: 12px;
+	background: #0b1b17;
+	color: #71877d;
+}
+
+.market-search:focus-within {
+	border-color: #8b7546;
+	box-shadow: 0 0 0 2px rgba(245, 184, 78, 0.08);
+}
+
+.market-search input {
+	min-width: 0;
+	width: 100%;
+	height: 100%;
+	border: 0 !important;
+	outline: 0;
+	background: transparent !important;
+	box-shadow: none !important;
+	color: var(--arcade-cream);
+	font-size: 10px;
+}
+
+.market-search input::placeholder {
+	color: #62766d;
+}
+
+.market-view-tabs {
+	display: flex;
+	gap: 4px;
+	padding: 3px;
+	border: 1px solid #30473f;
+	border-radius: 12px;
+	background: #0d1d19;
+}
+
+.market-view-tabs button {
+	height: 32px;
+	padding: 0 10px;
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	border: 0;
+	border-radius: 9px;
+	background: transparent;
+	color: #7f9289;
+	font-size: 8px;
+	font-weight: 800;
+	cursor: pointer;
+	white-space: nowrap;
+}
+
+.market-view-tabs button:hover {
+	color: #c8d1cd;
+	background: #182c26;
+}
+
+.market-view-tabs button.active {
+	background: #263d34;
+	color: #f0e5c8;
+	box-shadow: inset 0 0 0 1px #435a51;
+}
+
+.market-sort {
+	height: 40px;
+	padding: 0 9px;
+	display: flex;
+	align-items: center;
+	gap: 7px;
+	border: 1px solid #30473f;
+	border-radius: 12px;
+	background: #0d1d19;
+}
+
+.market-sort > span {
+	color: #71857c;
+	font: 700 7px "IBM Plex Mono", monospace;
+	text-transform: uppercase;
+	letter-spacing: 0.06em;
+}
+
+.market-sort select {
+	height: 100%;
+	max-width: 160px;
+	border: 0;
+	outline: 0;
+	background: transparent;
+	color: #c9d3ce;
+	font-size: 8px;
+	font-weight: 800;
+}
+
+.market-page .market-grid.market-grid-rework {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(430px, 1fr));
+	gap: 12px;
+	padding: 0;
+	border: 0;
+	background: transparent;
+}
+
+.auction-lot {
+	position: relative;
+	min-width: 0;
+	min-height: 250px;
+	padding: 14px;
+	display: grid;
+	grid-template-columns: 26px 145px minmax(0, 1fr);
+	gap: 12px;
+	overflow: hidden;
+	border: 1px solid #30483f;
+	border-radius: 22px;
+	background:
+		linear-gradient(135deg, rgba(245, 184, 78, 0.025), transparent 42%),
+		#12241f;
+	box-shadow: 0 5px 0 #07100e;
+	transition:
+		transform 0.18s ease,
+		border-color 0.18s ease,
+		box-shadow 0.18s ease,
+		background 0.18s ease;
+}
+
+.auction-lot::after {
+	content: "";
+	position: absolute;
+	right: -42px;
+	bottom: -42px;
+	width: 110px;
+	height: 110px;
+	border: 1px solid rgba(245, 184, 78, 0.08);
+	border-radius: 50%;
+	box-shadow:
+		0 0 0 14px rgba(245, 184, 78, 0.025),
+		0 0 0 28px rgba(245, 184, 78, 0.015);
+	pointer-events: none;
+}
+
+.auction-lot:hover {
+	transform: translateY(-3px);
+	border-color: #4c675d;
+	background:
+		linear-gradient(135deg, rgba(245, 184, 78, 0.04), transparent 42%),
+		#152a23;
+	box-shadow: 0 8px 0 #07100e, 0 20px 38px rgba(0, 0, 0, 0.2);
+}
+
+.auction-lot.hot {
+	border-color: #6b5b33;
+	background:
+		radial-gradient(circle at 100% 0%, rgba(245, 184, 78, 0.08), transparent 36%),
+		#15271f;
+}
+
+.auction-lot.ending {
+	box-shadow:
+		inset 3px 0 #d49b51,
+		0 5px 0 #07100e;
+}
+
+.auction-lot.own {
+	border-style: dashed;
+}
+
+.auction-lot-number {
+	min-height: 100%;
+	padding-top: 2px;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 4px;
+	border-right: 1px solid #2d443b;
+	color: #6d8178;
+	writing-mode: vertical-rl;
+	transform: rotate(180deg);
+}
+
+.auction-lot-number span {
+	font: 700 6px "IBM Plex Mono", monospace;
+	letter-spacing: 0.14em;
+}
+
+.auction-lot-number strong {
+	color: #a79567;
+	font: 800 10px "IBM Plex Mono", monospace;
+	letter-spacing: 0.08em;
+}
+
+.auction-lot-card {
+	min-width: 0;
+	align-self: center;
+}
+
+.auction-lot-card > .wiki-card {
+	width: 100%;
+	max-width: 145px;
+	margin-inline: auto;
+}
+
+.auction-lot-body {
+	min-width: 0;
+	display: grid;
+	grid-template-rows: auto auto 1fr;
+	gap: 11px;
+}
+
+.auction-lot-head {
+	min-width: 0;
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 10px;
+}
+
+.auction-lot-head > div:first-child {
+	min-width: 0;
+}
+
+.auction-rarity {
+	display: block;
+	margin-bottom: 4px;
+	color: #9b8752;
+	font: 800 7px "IBM Plex Mono", monospace;
+	text-transform: uppercase;
+	letter-spacing: 0.08em;
+}
+
+.auction-lot-head h2 {
+	margin: 0;
+	max-width: 24ch;
+	overflow: hidden;
+	color: var(--arcade-cream);
+	font-size: 16px;
+	line-height: 1.08;
+	letter-spacing: -0.025em;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.auction-lot-badges {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: flex-end;
+	gap: 4px;
+}
+
+.auction-lot-badges > span {
+	min-height: 23px;
+	padding: 0 7px;
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	border: 1px solid #3b5149;
+	border-radius: 999px;
+	background: #1a312a;
+	color: #9aaba3;
+	font-size: 7px;
+	font-weight: 800;
+	white-space: nowrap;
+}
+
+.auction-lot-badges > span.hot {
+	border-color: #725936;
+	background: #352b1c;
+	color: #f2c66d;
+}
+
+.auction-lot-badges > span.ending {
+	border-color: #774a37;
+	background: #33231e;
+	color: #eeb092;
+}
+
+.auction-lot-badges > span.own {
+	border-color: #416553;
+	background: #173126;
+	color: #91d7b7;
+}
+
+.auction-lot-stats {
+	display: grid;
+	grid-template-columns: minmax(120px, 1.2fr) minmax(70px, 0.7fr) minmax(105px, 1fr);
+	gap: 6px;
+}
+
+.auction-lot-stats > div {
+	min-width: 0;
+	padding: 9px;
+	border: 1px solid #2c433a;
+	border-radius: 12px;
+	background: #0e1f1a;
+}
+
+.auction-lot-stats small {
+	display: block;
+	margin-bottom: 4px;
+	color: #687c73;
+	font: 700 6px "IBM Plex Mono", monospace;
+	letter-spacing: 0.06em;
+}
+
+.auction-lot-stats strong {
+	min-width: 0;
+	display: flex;
+	align-items: center;
+	gap: 5px;
+	overflow: hidden;
+	color: #e7dfc8;
+	font-size: 12px;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.auction-lot-stats > div:first-child strong {
+	color: var(--arcade-gold);
+	font-size: 15px;
+}
+
+.auction-lot-footer {
+	align-self: end;
+	min-width: 0;
+	padding-top: 10px;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+	border-top: 1px solid #2c433a;
+}
+
+.auction-lot-footer > span {
+	min-width: 0;
+	overflow: hidden;
+	color: #758980;
+	font-size: 8px;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.auction-lot-footer > span b {
+	color: #aab8b1;
+}
+
+.auction-lot .auction-bid {
+	min-width: 132px;
+	min-height: 38px;
+	padding-inline: 12px;
+	font-size: 8px;
+}
+
+.auction-lot.hot .auction-bid:not(:disabled) {
+	background: #e5b458;
+	box-shadow: 0 4px 0 #7c5a26;
+}
+
+.market-no-results {
+	min-height: 210px;
+	display: grid;
+	place-items: center;
+	align-content: center;
+	gap: 8px;
+	margin-top: 12px;
+	border: 1px dashed #31483f;
+	border-radius: 20px;
+	background: #10201c;
+	color: #798d84;
+	text-align: center;
+}
+
+.market-no-results strong {
+	color: #c8d3ce;
+	font-size: 12px;
+}
+
+.market-no-results button {
+	padding: 7px 10px;
+	border: 1px solid #3b544a;
+	border-radius: 9px;
+	background: #1a312a;
+	color: #a9bab2;
+	font-size: 8px;
+	font-weight: 800;
+	cursor: pointer;
+}
+
+@media (max-width: 1180px) {
+	.market-ticker {
+		grid-template-columns: repeat(3, 1fr);
+	}
+
+	.market-ticker-copy {
+		grid-column: 1 / -1;
+		min-height: 48px !important;
+	}
+
+	.market-toolbar-rework {
+		top: 82px;
+		grid-template-columns: 1fr auto;
+	}
+
+	.market-sort {
+		grid-column: 1 / -1;
+		justify-self: end;
+	}
+
+	.market-page .market-grid.market-grid-rework {
+		grid-template-columns: 1fr;
+	}
+}
+
+@media (max-width: 860px) {
+	.market-toolbar-rework {
+		position: relative;
+		top: auto;
+		grid-template-columns: 1fr;
+	}
+
+	.market-view-tabs {
+		overflow-x: auto;
+	}
+
+	.market-sort {
+		grid-column: auto;
+		justify-self: stretch;
+		justify-content: space-between;
+	}
+
+	.market-sort select {
+		max-width: none;
+		flex: 1;
+	}
+
+	.auction-lot {
+		grid-template-columns: 22px 125px minmax(0, 1fr);
+	}
+
+	.auction-lot-card > .wiki-card {
+		max-width: 125px;
+	}
+
+	.auction-lot-stats {
+		grid-template-columns: 1fr 1fr;
+	}
+
+	.auction-lot-stats > div:first-child {
+		grid-column: 1 / -1;
+	}
+}
+
+@media (max-width: 620px) {
+	.market-ticker {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 5px;
+		padding: 6px;
+	}
+
+	.market-ticker > div {
+		min-height: 58px;
+		padding: 7px;
+		justify-content: center;
+		text-align: center;
+	}
+
+	.market-ticker-icon {
+		display: none;
+	}
+
+	.market-ticker-copy {
+		display: none !important;
+	}
+
+	.market-ticker small {
+		font-size: 5px;
+	}
+
+	.market-ticker strong {
+		font-size: 16px;
+	}
+
+	.auction-lot {
+		grid-template-columns: 18px 105px minmax(0, 1fr);
+		gap: 8px;
+		padding: 10px;
+		border-radius: 17px;
+	}
+
+	.auction-lot-card > .wiki-card {
+		max-width: 105px;
+	}
+
+	.auction-lot-head {
+		display: grid;
+		gap: 6px;
+	}
+
+	.auction-lot-badges {
+		justify-content: flex-start;
+	}
+
+	.auction-lot-head h2 {
+		font-size: 13px;
+	}
+
+	.auction-lot-stats {
+		grid-template-columns: 1fr 1fr;
+		gap: 4px;
+	}
+
+	.auction-lot-stats > div {
+		padding: 7px;
+	}
+
+	.auction-lot-stats > div:first-child {
+		grid-column: 1 / -1;
+	}
+
+	.auction-lot-footer {
+		align-items: stretch;
+		flex-direction: column;
+	}
+
+	.auction-lot .auction-bid {
+		width: 100%;
+		min-width: 0;
+	}
+}
+
+@media (max-width: 430px) {
+	.market-page .page-header {
+		display: grid;
+		gap: 12px;
+	}
+
+	.market-page .page-header .wc-button {
+		width: 100%;
+	}
+
+	.auction-lot {
+		grid-template-columns: 16px 92px minmax(0, 1fr);
+	}
+
+	.auction-lot-card > .wiki-card {
+		max-width: 92px;
+	}
+
+	.auction-lot-badges > span:not(.ending) {
+		display: none;
+	}
+
+	.market-view-tabs button {
+		flex: 1 0 auto;
+	}
+}
