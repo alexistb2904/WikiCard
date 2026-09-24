@@ -1966,7 +1966,7 @@ textarea:focus-visible {
 .pack-summary-cinematic {
 	width: min(1240px, 94vw);
 	max-height: calc(100dvh - 105px);
-	overflow: auto;
+	overflow: visible;
 	padding: 18px;
 }
 .pack-summary-cinematic h2 {
