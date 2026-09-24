@@ -4,6 +4,7 @@ import test from "node:test";
 import { buildApp } from "../src/app.js";
 import { prisma } from "../src/lib/prisma.js";
 import { purgeCardDefinitions } from "../src/services/admin-card.service.js";
+import { captchaProof } from "./auth-test-helpers.js";
 
 function cookieHeader(setCookie: string | string[] | undefined): string {
 	const rows = Array.isArray(setCookie) ? setCookie : setCookie ? [setCookie] : [];
@@ -17,10 +18,11 @@ async function register(app: Awaited<ReturnType<typeof buildApp>>, prefix: strin
 	const suffix = randomUUID().slice(0, 8);
 	const email = `${prefix}-${suffix}@example.com`;
 	const username = `${prefix}_${suffix}`;
+	const proof = await captchaProof(app, "register");
 	const response = await app.inject({
 		method: "POST",
 		url: "/auth/register",
-		payload: { email, username, password: "correct-horse-battery-staple" },
+		payload: { email, username, password: "correct-horse-battery-staple", ageConfirmed: true, ...proof },
 	});
 	assert.equal(response.statusCode, 201, response.body);
 	const user = await prisma.user.findUniqueOrThrow({ where: { email } });
