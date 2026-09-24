@@ -42,19 +42,15 @@ const DEFAULT_SOUND_ENABLED = Object.fromEntries(SOUND_CUE_META.map(({ id }) => 
 interface AudioState {
   master: number;
   music: number;
-  ambience: number;
   sfx: number;
   muted: boolean;
   musicEnabled: boolean;
-  ambienceEnabled: boolean;
   sfxEnabled: boolean;
   sounds: Record<SoundCue, boolean>;
   setMaster(value: number): void;
   setMusic(value: number): void;
-  setAmbience(value: number): void;
   setSfx(value: number): void;
   setMusicEnabled(value: boolean): void;
-  setAmbienceEnabled(value: boolean): void;
   setSfxEnabled(value: boolean): void;
   setSoundEnabled(kind: SoundCue, value: boolean): void;
   toggleMute(): void;
@@ -64,11 +60,9 @@ interface AudioState {
 const defaults = {
   master: 0.72,
   music: 0.34,
-  ambience: 0.22,
   sfx: 0.82,
   muted: false,
   musicEnabled: true,
-  ambienceEnabled: true,
   sfxEnabled: true,
 };
 
@@ -77,17 +71,15 @@ export const useAudioStore = create<AudioState>()(persist((set) => ({
   sounds: { ...DEFAULT_SOUND_ENABLED },
   setMaster: (master) => set({ master }),
   setMusic: (music) => set({ music }),
-  setAmbience: (ambience) => set({ ambience }),
   setSfx: (sfx) => set({ sfx }),
   setMusicEnabled: (musicEnabled) => set({ musicEnabled }),
-  setAmbienceEnabled: (ambienceEnabled) => set({ ambienceEnabled }),
   setSfxEnabled: (sfxEnabled) => set({ sfxEnabled }),
   setSoundEnabled: (kind, value) => set((state) => ({ sounds: { ...state.sounds, [kind]: value } })),
   toggleMute: () => set((state) => ({ muted: !state.muted })),
   resetAudio: () => set({ ...defaults, sounds: { ...DEFAULT_SOUND_ENABLED } }),
 }), {
   name: "wikicard-audio",
-  version: 2,
+  version: 3,
   merge: (persisted, current) => {
     const saved = (persisted ?? {}) as Partial<AudioState>;
     return {
@@ -103,15 +95,12 @@ interface AudioGraph {
   master: GainNode;
   sfx: GainNode;
   music: GainNode;
-  ambience: GainNode;
   compressor: DynamicsCompressorNode;
 }
 
 let graph: AudioGraph | null = null;
 let musicTimer: number | null = null;
 let musicStep = 0;
-let ambienceSource: AudioBufferSourceNode | null = null;
-let ambienceFilter: BiquadFilterNode | null = null;
 let unlocked = false;
 
 function clamp(value: number, min = 0, max = 1) {
@@ -125,7 +114,6 @@ function ensureGraph() {
   const master = context.createGain();
   const sfx = context.createGain();
   const music = context.createGain();
-  const ambience = context.createGain();
   const compressor = context.createDynamicsCompressor();
 
   compressor.threshold.value = -17;
@@ -136,9 +124,8 @@ function ensureGraph() {
 
   sfx.connect(master);
   music.connect(master);
-  ambience.connect(master);
   master.connect(compressor).connect(context.destination);
-  graph = { context, master, sfx, music, ambience, compressor };
+  graph = { context, master, sfx, music, compressor };
   applyMix();
   return graph;
 }
@@ -156,7 +143,6 @@ function applyMix() {
   rampGain(graph.master, muted ? .0001 : clamp(state.master), .035);
   rampGain(graph.sfx, !state.sfxEnabled ? .0001 : clamp(state.sfx), .025);
   rampGain(graph.music, !state.musicEnabled ? .0001 : clamp(state.music) * .33, .18);
-  rampGain(graph.ambience, !state.ambienceEnabled ? .0001 : clamp(state.ambience) * .24, .22);
 }
 
 function randomNoiseBuffer(audio: AudioContext, duration: number, brown = false) {
@@ -434,37 +420,6 @@ function stopMusic() {
   musicTimer = null;
 }
 
-function startAmbience() {
-  if (!graph || ambienceSource) return;
-  const { context: audio, ambience } = graph;
-  const source = audio.createBufferSource();
-  const filter = audio.createBiquadFilter();
-  const shelf = audio.createBiquadFilter();
-  const gain = audio.createGain();
-
-  source.buffer = randomNoiseBuffer(audio, 3.2, true);
-  source.loop = true;
-  filter.type = "lowpass";
-  filter.frequency.value = 720;
-  filter.Q.value = .35;
-  shelf.type = "highpass";
-  shelf.frequency.value = 48;
-  gain.gain.value = .34;
-
-  source.connect(filter).connect(shelf).connect(gain).connect(ambience);
-  source.start();
-  ambienceSource = source;
-  ambienceFilter = filter;
-}
-
-function stopAmbience() {
-  if (!ambienceSource) return;
-  try { ambienceSource.stop(); } catch {}
-  ambienceSource.disconnect();
-  ambienceFilter?.disconnect();
-  ambienceSource = null;
-  ambienceFilter = null;
-}
 
 export function syncAudioEngine() {
   applyMix();
@@ -472,8 +427,6 @@ export function syncAudioEngine() {
   const state = useAudioStore.getState();
   if (!state.muted && state.musicEnabled && state.music > 0) startMusic();
   else stopMusic();
-  if (!state.muted && state.ambienceEnabled && state.ambience > 0) startAmbience();
-  else stopAmbience();
 }
 
 export async function unlockAudio() {

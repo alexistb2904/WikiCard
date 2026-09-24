@@ -25,9 +25,8 @@ Pour garder le dépôt autonome et éviter de redistribuer des fichiers stock ti
 - **Crédits** : clochettes métalliques courtes, sans son de machine à sous agressif.
 - **Combat** : impact grave + couche métallique filtrée.
 - **Récompense** : accord montant et particules aiguës.
-- **Ambiance** : lit de bruit brun très faible, filtré comme une salle calme.
 - **Musique** : pads génératifs lents et peu mélodiques afin de ne pas gêner la lecture.
 
 ## Mix et accessibilité
 
-Les réglages sont persistés localement. Le joueur peut couper séparément la musique, l'ambiance et les effets, régler leurs volumes, couper chaque famille d'effet individuellement ou couper tout le son. Le moteur respecte l'interdiction d'autoplay des navigateurs et ne démarre qu'après la première interaction utilisateur.
+Les réglages sont persistés localement. Le joueur peut couper séparément la musique et les effets, régler leurs volumes, couper chaque famille d'effet individuellement ou couper tout le son. Le moteur respecte l'interdiction d'autoplay des navigateurs et ne démarre qu'après la première interaction utilisateur.

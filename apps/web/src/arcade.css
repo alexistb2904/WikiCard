@@ -1953,7 +1953,7 @@ body::after {
 .audio-volume-row small { color:#7f938b; font:700 9px "IBM Plex Mono",monospace; }
 .audio-volume-row input[type="range"] { width:100%; height:5px; accent-color:var(--arcade-gold); }
 .audio-master-row { padding:2px 1px 5px; }
-.audio-bus-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; }
+.audio-bus-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; }
 .audio-settings-popover .audio-bus-toggle { min-width:0; min-height:68px; padding:10px; display:grid; grid-template-columns:auto 1fr; align-items:center; gap:8px; text-align:left; border:1px solid #314941; border-radius:15px; background:#132520; color:#81958d; box-shadow:none; }
 .audio-settings-popover .audio-bus-toggle.active { border-color:#537264; background:#213a33; color:var(--arcade-gold); }
 .audio-bus-toggle span { min-width:0; display:grid; gap:2px; }
@@ -1984,4 +1984,98 @@ body::after {
 @media (max-width:480px) {
   .audio-bus-grid { grid-template-columns:1fr; }
   .audio-settings-popover .audio-bus-toggle { min-height:52px; }
+}
+
+/* --------------------------------------------------------------------------
+   Pack reveal composition repair
+   Keep the torn wrapper out of the card and give long article titles room.
+   -------------------------------------------------------------------------- */
+.opening-physical-pack {
+  --open-pack-x: -56vw;
+}
+
+.opening-physical-pack.is-open {
+  z-index: 3;
+  pointer-events: none;
+}
+
+.opening-reveal-shell {
+  width: min(1220px, calc(100vw - 88px));
+  grid-template-columns: minmax(300px, 360px) minmax(420px, 520px);
+  justify-content: center;
+  gap: clamp(72px, 8vw, 150px);
+}
+
+.reveal-card-stage {
+  width: min(330px, 25vw);
+  justify-self: center;
+}
+
+.reveal-copy {
+  width: 100%;
+  max-width: 520px;
+}
+
+.reveal-copy h2 {
+  max-width: 100%;
+  font-size: clamp(34px, 3.75vw, 62px);
+  line-height: .9;
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: none;
+  text-wrap: balance;
+}
+
+.reveal-statline {
+  max-width: 520px;
+}
+
+@media (max-width: 1120px) {
+  .opening-physical-pack {
+    --open-pack-x: -58vw;
+  }
+
+  .opening-reveal-shell {
+    width: min(920px, calc(100vw - 48px));
+    grid-template-columns: minmax(250px, 300px) minmax(360px, 440px);
+    gap: clamp(48px, 6vw, 82px);
+  }
+
+  .reveal-card-stage {
+    width: min(285px, 30vw);
+  }
+
+  .reveal-copy h2 {
+    font-size: clamp(32px, 4.6vw, 52px);
+  }
+}
+
+@media (max-width: 720px) {
+  .opening-physical-pack {
+    --open-pack-x: -20vw;
+  }
+
+  .opening-physical-pack.is-open {
+    opacity: .55 !important;
+  }
+
+  .opening-reveal-shell {
+    width: 100%;
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+
+  .reveal-card-stage {
+    width: min(225px, 60vw);
+  }
+
+  .reveal-copy {
+    max-width: min(540px, 100%);
+  }
+
+  .reveal-copy h2 {
+    font-size: clamp(30px, 9.5vw, 46px);
+    line-height: .94;
+    text-align: center;
+  }
 }

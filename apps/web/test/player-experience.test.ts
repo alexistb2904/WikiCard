@@ -102,13 +102,14 @@ test("pack opening owns the viewport and the login stays in the dark arcade them
   assert.match(auth, /\.landing-hero::before\s*\{[\s\S]*?display:\s*none/i);
 });
 
-test("audio engine exposes layered ambience, tactile card foley and per-cue controls", async () => {
+test("audio engine exposes music, tactile card foley and per-cue controls", async () => {
   const audio = await readFile(audioUrl, "utf8");
   const shell = await readFile(shellUrl, "utf8");
   const opening = await readFile(packOpeningUrl, "utf8");
   const main = await readFile(mainUrl, "utf8");
   assert.match(audio, /musicEnabled/);
-  assert.match(audio, /ambienceEnabled/);
+  assert.doesNotMatch(audio, /ambienceEnabled/);
+  assert.doesNotMatch(audio, /startAmbience/);
   assert.match(audio, /sfxEnabled/);
   assert.match(audio, /setSoundEnabled/);
   assert.match(audio, /"packTear"/);
@@ -119,4 +120,14 @@ test("audio engine exposes layered ambience, tactile card foley and per-cue cont
   assert.match(opening, /playTone\("packTear"\)/);
   assert.match(opening, /playCardReveal/);
   assert.match(main, /AudioDirector/);
+});
+
+
+test("pack reveal keeps wrapper clear of the card and long titles keep sane word wrapping", async () => {
+  const css = await readFile(arcadeUrl, "utf8");
+  assert.match(css, /Pack reveal composition repair/);
+  assert.match(css, /\.opening-physical-pack\s*\{[\s\S]*?--open-pack-x:\s*-56vw/i);
+  assert.match(css, /\.opening-reveal-shell\s*\{[\s\S]*?grid-template-columns:\s*minmax\(300px, 360px\) minmax\(420px, 520px\)/i);
+  assert.match(css, /\.reveal-copy h2\s*\{[\s\S]*?overflow-wrap:\s*normal/i);
+  assert.match(css, /\.reveal-copy h2\s*\{[\s\S]*?word-break:\s*normal/i);
 });
