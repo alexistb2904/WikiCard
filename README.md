@@ -163,15 +163,18 @@ Le service `migrate` applique les migrations avant le démarrage de l'API. Le wo
 
 ### Healthchecks
 
-Le service web expose :
+Le service web expose deux probes distinctes :
 
 ```text
 GET /healthz
+GET /readyz
 ```
 
-Ce check traverse Nginx puis interroge `GET /ready` sur l'API. L'API vérifie à son tour **PostgreSQL** et **Redis**.
+`/healthz` vérifie uniquement que Nginx répond. C'est volontaire : Traefik ne doit pas retirer tout le frontend du routage si PostgreSQL, Redis ou l'API connaissent une panne temporaire.
 
-Pour le service public dans Coolify, utiliser :
+`/readyz` est le probe profond : Nginx interroge `GET /ready` sur l'API, qui vérifie à son tour **PostgreSQL** et **Redis**.
+
+Pour le service public dans Coolify, utiliser uniquement :
 
 ```text
 /healthz

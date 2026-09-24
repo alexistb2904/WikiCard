@@ -1,3 +1,14 @@
+x-api-environment: &api-environment
+  NODE_ENV: production
+  DATABASE_URL: ${DATABASE_URL:-postgresql://wikicard:wikicard@postgres:5432/wikicard?schema=public}
+  REDIS_URL: ${REDIS_URL:-redis://redis:6379}
+  WEB_ORIGIN: ${WEB_ORIGIN:-http://localhost:5173}
+  SESSION_COOKIE_NAME: ${SESSION_COOKIE_NAME:-wikicard_session}
+  REFRESH_COOKIE_NAME: ${REFRESH_COOKIE_NAME:-wikicard_refresh}
+  SESSION_TTL_SECONDS: ${SESSION_TTL_SECONDS:-900}
+  REFRESH_TTL_SECONDS: ${REFRESH_TTL_SECONDS:-2592000}
+  WIKIMEDIA_USER_AGENT: ${WIKIMEDIA_USER_AGENT:-WikiCard/0.2 (+https://github.com/alexistb2904/WikiCard)}
+
 services:
   postgres:
     image: postgres:17-alpine
@@ -27,7 +38,8 @@ services:
       context: .
       dockerfile: apps/api/Dockerfile
       target: build
-    env_file: .env
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-postgresql://wikicard:wikicard@postgres:5432/wikicard?schema=public}
     depends_on:
       postgres: { condition: service_healthy }
     command: ["pnpm", "--filter", "@wikicard/api", "prisma:deploy"]
@@ -37,7 +49,7 @@ services:
     build:
       context: .
       dockerfile: apps/api/Dockerfile
-    env_file: .env
+    environment: *api-environment
     depends_on:
       postgres: { condition: service_healthy }
       redis: { condition: service_healthy }
@@ -54,7 +66,7 @@ services:
     build:
       context: .
       dockerfile: apps/api/Dockerfile
-    env_file: .env
+    environment: *api-environment
     depends_on:
       api: { condition: service_healthy }
     command: ["pnpm", "--filter", "@wikicard/api", "worker"]
