@@ -41,6 +41,60 @@ export async function marketRoutes(app: FastifyInstance) {
 		return jsonSafe({ items, total, page: query.page, pages: Math.ceil(total / query.limit) });
 	});
 
+	app.get("/market/sellable", async (request) => {
+		const user = await requireUser(request);
+		const query = z
+			.object({ page: z.coerce.number().int().min(1).default(1), limit: z.coerce.number().int().min(1).max(48).default(24) })
+			.parse(request.query);
+		const grouped = await prisma.cardInstance.groupBy({
+			by: ["cardDefinitionId"],
+			where: { ownerId: user.id, status: "AVAILABLE" },
+			_count: { _all: true },
+		});
+		grouped.sort((a, b) => b._count._all - a._count._all || a.cardDefinitionId.localeCompare(b.cardDefinitionId));
+		const total = grouped.length;
+		const pageRows = grouped.slice((query.page - 1) * query.limit, query.page * query.limit);
+		const definitionIds = pageRows.map((row) => row.cardDefinitionId);
+		const [definitions, instances] = await Promise.all([
+			prisma.cardDefinition.findMany({
+				where: { id: { in: definitionIds } },
+				select: {
+					id: true,
+					rarity: true,
+					attack: true,
+					defense: true,
+					power: true,
+					baseValue: true,
+					marketValue: true,
+					imageOverrideUrl: true,
+					article: { select: { id: true, title: true, description: true, imageUrl: true, url: true, tags: true, avgDailyViews90d: true, avgDailyViews365d: true } },
+				},
+			}),
+			prisma.cardInstance.findMany({
+				where: { ownerId: user.id, status: "AVAILABLE", cardDefinitionId: { in: definitionIds } },
+				orderBy: [{ mintedAt: "asc" }, { id: "asc" }],
+				select: { id: true, serialNumber: true, cardDefinitionId: true },
+			}),
+		]);
+		const definitionMap = new Map(definitions.map((definition) => [definition.id, definition]));
+		const instanceMap = new Map<string, Array<{ id: string; serialNumber: bigint }>>();
+		for (const instance of instances) {
+			const list = instanceMap.get(instance.cardDefinitionId) ?? [];
+			list.push({ id: instance.id, serialNumber: instance.serialNumber });
+			instanceMap.set(instance.cardDefinitionId, list);
+		}
+		return jsonSafe({
+			items: pageRows.flatMap((row) => {
+				const definition = definitionMap.get(row.cardDefinitionId);
+				if (!definition) return [];
+				return [{ definition, count: row._count._all, instances: instanceMap.get(row.cardDefinitionId) ?? [] }];
+			}),
+			total,
+			page: query.page,
+			pages: Math.ceil(total / query.limit),
+		});
+	});
+
 	app.post("/market/auctions", async (request) => {
 		const user = await requireUser(request);
 		const input = z
