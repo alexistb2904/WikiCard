@@ -338,7 +338,7 @@ body::after {
 }
 
 .atlas-actions > button,
-.atlas-actions > .atlas-admin-link,
+.atlas-actions > a,
 .atlas-map-head > button {
 	width: 40px;
 	height: 40px;
@@ -355,7 +355,7 @@ body::after {
 }
 
 .atlas-actions > button:hover,
-.atlas-actions > .atlas-admin-link:hover,
+.atlas-actions > a:hover,
 .atlas-map-head > button:hover {
 	translate: 0 -2px;
 	background: #28413a;
@@ -363,12 +363,12 @@ body::after {
 }
 
 .atlas-actions > button:active,
-.atlas-actions > .atlas-admin-link:active {
+.atlas-actions > a:active {
 	translate: 0 2px;
 	box-shadow: 0 1px 0 #0a1412;
 }
 
-.atlas-actions > .atlas-admin-link.active {
+.atlas-actions > a.active {
 	background: var(--arcade-gold);
 	color: #17241f;
 	border-color: transparent;
@@ -416,6 +416,23 @@ body::after {
 .atlas-map-grid a:hover {
 	translate: 0 -3px;
 	background: #243d36;
+}
+
+.atlas-map-grid a.active,
+.atlas-map-grid a.active:hover {
+	translate: 0 0;
+	border-color: #7b9b8e;
+	background: #28443d;
+	color: var(--arcade-cream);
+	box-shadow:
+		0 5px 0 #0a1412,
+		inset 0 0 0 1px rgba(245, 184, 78, 0.12);
+}
+
+.atlas-map-grid a.active .atlas-route-icon {
+	border-color: #c39244;
+	background: var(--arcade-gold);
+	color: #17241f;
 }
 
 .atlas-map-grid .atlas-route-icon {
@@ -587,6 +604,20 @@ body::after {
 .stack-form select:focus {
 	border-color: var(--arcade-gold);
 	box-shadow: 0 0 0 3px rgba(245, 184, 78, 0.1);
+}
+
+/* Native select popups inherit browser/OS defaults; force a readable dark palette. */
+select {
+	color-scheme: dark;
+	color: var(--arcade-cream);
+}
+select option,
+select optgroup {
+	background: #10201e;
+	color: var(--arcade-cream);
+}
+select option:disabled {
+	color: #748780;
 }
 
 /* Collection / library */
@@ -1467,7 +1498,7 @@ body::after {
 	.atlas-route-strip a,
 	.atlas-route-strip .atlas-more,
 	.atlas-actions > button,
-	.atlas-actions > .atlas-admin-link,
+	.atlas-actions > a,
 	.atlas-map-grid a,
 	.wc-button,
 	.wc-tabs button,

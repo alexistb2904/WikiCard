@@ -52,3 +52,23 @@ test("a refresh completed by another tab keeps the current tab connected", async
 	assert.deepEqual(await client("/me"), { ok: true });
 	assert.equal(expired, 0);
 });
+
+test("a successful authentication re-arms session expiration notifications", async () => {
+	let expired = 0;
+	const fetcher: typeof fetch = async (input) => {
+		const url = String(input);
+		if (url.endsWith("/auth/login")) return response(200, { ok: true });
+		return response(401, { message: "Session expired" });
+	};
+	const client = createApiClient("http://api.local", fetcher, () => {
+		expired++;
+	});
+
+	await assert.rejects(client("/me"));
+	assert.equal(expired, 1);
+
+	await client("/auth/login", { method: "POST" });
+
+	await assert.rejects(client("/me"));
+	assert.equal(expired, 2);
+});

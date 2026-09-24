@@ -110,7 +110,7 @@ export function AppShell() {
 						</Link>
 					)}
 					<div className="atlas-actions">
-						<Link to="/profile" aria-label="Mon profil" title="Mon profil" onClick={() => playTone("nav")}>
+						<Link to="/profile" activeProps={{ className: "active" }} aria-label="Mon profil" title="Mon profil" onClick={() => playTone("nav")}>
 							<UserRound size={17} />
 						</Link>
 						{me?.role === "ADMIN" && (

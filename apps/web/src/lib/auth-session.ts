@@ -28,6 +28,7 @@ export function createApiClient(baseUrl: string, fetcher: typeof fetch, onSessio
       else if (!expiredNotified) { expiredNotified = true; onSessionExpired(); }
       if (response.status === 401 && !expiredNotified) { expiredNotified = true; onSessionExpired(); }
     }
+    if (response.ok) expiredNotified = false;
     const payload = await response.json().catch(() => ({}));
     if (!response.ok) throw new ApiError(response.status, payload.message ?? `API error ${response.status}`);
     return payload as T;
