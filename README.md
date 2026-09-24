@@ -254,7 +254,23 @@ SESSION_COOKIE_NAME
 REFRESH_COOKIE_NAME
 SESSION_TTL_SECONDS
 REFRESH_TTL_SECONDS
+OAUTH_CALLBACK_ORIGIN
+GOOGLE_CLIENT_ID
+GOOGLE_CLIENT_SECRET
+DISCORD_CLIENT_ID
+DISCORD_CLIENT_SECRET
 ```
+
+Les connexions Google et Discord sont optionnelles. Si l’identifiant client ou le secret d’un fournisseur est absent, son bouton reste visible mais désactivé.
+
+Pour `https://cards.alexistb.com`, enregistrer les URI de redirection suivantes chez les fournisseurs :
+
+```text
+https://cards.alexistb.com/api/auth/oauth/google/callback
+https://cards.alexistb.com/api/auth/oauth/discord/callback
+```
+
+En production derrière le Nginx fourni, `OAUTH_CALLBACK_ORIGIN` peut rester vide : l’API utilise alors `WEB_ORIGIN` et le préfixe public `/api`. En développement avec l’API exposée directement sur le port 3001, utiliser `OAUTH_CALLBACK_ORIGIN=http://localhost:3001`.
 
 Sur une base vide :
 
