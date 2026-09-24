@@ -6,15 +6,17 @@ import {
 import { useState, type FormEvent, type ReactNode } from "react";
 import { api, idempotencyKey } from "../lib/api";
 import { Button, Modal, Panel } from "../components/ui";
+import { WikiCard } from "../components/WikiCard";
 
-type Section = "dashboard" | "users" | "cards" | "wikipedia" | "guilds" | "rarities" | "settings" | "economy" | "auctions" | "battles" | "jobs" | "audit";
+type Section = "dashboard" | "users" | "cards" | "wikipedia" | "guilds" | "rarities" | "settings" | "economy" | "auctions" | "battles" | "jobs" | "audit" | "danger";
 const sections: Array<[Section, string, typeof Gauge]> = [
   ["dashboard", "Vue d’ensemble", Gauge], ["users", "Joueurs", Users], ["cards", "Cartes", BookOpen], ["wikipedia", "Wikipédia", Search],
   ["guilds", "Guildes", Users], ["rarities", "Probabilités", Gauge], ["settings", "Réglages", Settings],
   ["economy", "Économie", Coins], ["auctions", "Enchères", Gavel], ["battles", "Combats", Swords], ["jobs", "Tâches", Workflow], ["audit", "Journal", ShieldAlert],
+  ["danger", "Dangerous", ShieldAlert],
 ];
 const rarityNames: Record<string, string> = { BASIC: "Basique", COMMON: "Commune", ULTRA_COMMON: "Ultra commune", RARE: "Rare", ULTRA_RARE: "Ultra rare", LEGENDARY: "Légendaire", MYTHIC: "Mythique" };
-const endpoint: Record<Section, string> = { dashboard: "/admin/dashboard", users: "/admin/users", cards: "/admin/cards", wikipedia: "/admin/wikipedia/status", guilds: "/admin/guilds", rarities: "/admin/settings", settings: "/admin/settings", economy: "/admin/economy", auctions: "/admin/auctions", battles: "/admin/battles", jobs: "/admin/jobs", audit: "/admin/audit-logs" };
+const endpoint: Record<Section, string> = { dashboard: "/admin/dashboard", users: "/admin/users", cards: "/admin/cards", wikipedia: "/admin/wikipedia/status", guilds: "/admin/guilds", rarities: "/admin/settings", settings: "/admin/settings", economy: "/admin/economy", auctions: "/admin/auctions", battles: "/admin/battles", jobs: "/admin/jobs", audit: "/admin/audit-logs", danger: "/admin/cards/purge-preview" };
 type Field = { name: string; label: string; value?: string; type?: string; options?: string[]; required?: boolean; placeholder?: string };
 type Action = { title: string; path: string; method: "POST" | "PATCH" | "PUT" | "DELETE"; fields: Field[]; payload(form: FormData): Record<string, unknown>; danger?: boolean; description?: string };
 const reason: Field = { name: "reason", label: "Motif (conservé dans le journal)", required: true };
@@ -48,9 +50,13 @@ export function AdminPage() {
 
   const mutation = useMutation({
     mutationFn: ({ path, method, payload }: { path: string; method: string; payload: unknown }) => api(path, { method, body: JSON.stringify(payload) }),
-    onSuccess: async () => {
+    onSuccess: async (_data, variables) => {
+      if (variables.method === "DELETE" && variables.path.startsWith("/admin/cards/")) {
+        setSelectedCardId(null);
+        setPage(1);
+      }
       setAction(null);
-      setNotice("Modification enregistrée et journalisée.");
+      setNotice(variables.path === "/admin/cards/purge" ? "Catalogue de cartes purgé. Les articles Wikipédia sont conservés." : "Modification enregistrée et journalisée.");
       await qc.invalidateQueries({ queryKey: ["admin"] });
     },
   });
@@ -144,13 +150,33 @@ export function AdminPage() {
             {selectedUserId && <UserInspector data={userDetail.data} loading={userDetail.isPending} error={userDetail.error} onClose={() => setSelectedUserId(null)} open={open} onSelectCard={(id) => { setSelectedCardId(id); setSection("cards"); }}/>}
           </div>}
 
-          {section === "cards" && <div className={`admin-master-detail ${selectedCardId ? "has-detail" : ""}`}>
-            <div>
-              <div className="admin-list admin-card-list">{rows.map((c) => <Panel className={`admin-item admin-card-row ${selectedCardId === c.id ? "selected" : ""}`} key={c.id}>
-                <button className="admin-row-open" onClick={() => setSelectedCardId(c.id)}><span className="admin-mini-art">{(c.imageOverrideUrl || c.article.imageUrl) ? <img src={c.imageOverrideUrl || c.article.imageUrl} alt=""/> : c.article.title.slice(0, 1)}</span><div className="admin-item-main"><b>{c.article.title}</b><small>{rarityNames[c.rarity]} · {c._count?.instances ?? 0} exemplaires · {c._count?.packCards ?? 0} drops</small></div></button>
-                <span className="admin-tag">PWR {c.power}</span><span className={`admin-tag ${c.active ? "status-active" : "status-banned"}`}>{c.active ? "ACTIVE" : "MASQUÉE"}</span>
-                <div className="admin-item-actions"><button onClick={() => setSelectedCardId(c.id)}><Eye size={14}/> Ouvrir</button><button onClick={() => open(cardEditAction(c))}><Settings size={14}/> Modifier</button></div>
-              </Panel>)}</div>
+          {section === "cards" && <div className={`admin-card-workspace ${selectedCardId ? "has-detail" : ""}`}>
+            <div className="admin-card-catalogue">
+              <div className="admin-card-catalogue-head">
+                <div><span className="eyebrow">CATALOGUE / {data.total ?? 0} CARTES</span><h3>Bibliothèque de cartes</h3><p>Prévisualisez, modifiez ou supprimez une définition. La suppression conserve l’article Wikipédia pour permettre une future régénération.</p></div>
+                <span className="admin-card-count">{rows.length} affichées</span>
+              </div>
+              <div className="admin-card-grid">{rows.map((c) => <article className={`admin-card-tile ${selectedCardId === c.id ? "selected" : ""}`} key={c.id}>
+                <div className="admin-card-preview"><WikiCard card={c} compact onClick={() => setSelectedCardId(c.id)}/></div>
+                <div className="admin-card-tile-meta">
+                  <div><span>{rarityNames[c.rarity]}</span><b>{c.article.title}</b><small>{c._count?.instances ?? 0} exemplaires · {c._count?.packCards ?? 0} drops</small></div>
+                  <strong>PWR {c.power}</strong>
+                </div>
+                <div className="admin-card-tile-actions">
+                  <button onClick={() => setSelectedCardId(c.id)}><Eye size={14}/> Détails</button>
+                  <button onClick={() => open(cardEditAction(c))}><Settings size={14}/> Modifier</button>
+                  <button className="danger" onClick={() => open({
+                    title: `Supprimer ${c.article.title}`,
+                    path: `/admin/cards/${c.id}`,
+                    method: "DELETE",
+                    danger: true,
+                    description: "Suppression définitive de la définition et de ses exemplaires. Les slots de decks, enchères et références de packs liés à cette carte seront supprimés. L’article Wikipédia reste conservé.",
+                    fields: [{ name: "confirm", label: `Tapez exactement « ${c.article.title} »`, required: true }, reason],
+                    payload: (form) => ({ confirm: form.get("confirm"), reason: form.get("reason") }),
+                  })}><Trash2 size={14}/> Supprimer</button>
+                </div>
+              </article>)}</div>
+              {!rows.length && <div className="admin-card-empty"><BookOpen size={22}/><b>Aucune carte</b><span>Le catalogue ne contient aucune définition pour ces filtres.</span></div>}
               <Pagination page={page} total={data.total} onChange={setPage}/>
             </div>
             {selectedCardId && <CardInspector data={cardDetail.data} loading={cardDetail.isPending} error={cardDetail.error} onClose={() => setSelectedCardId(null)} open={open} onSelectUser={(id) => { setSelectedUserId(id); setSection("users"); }}/>}
@@ -170,6 +196,32 @@ export function AdminPage() {
           {section === "auctions" && <SimpleRows rows={rows} render={(row) => <><div className="admin-item-main"><b>{row.cardInstance?.definition?.article?.title ?? "Carte"}</b><small>@{row.seller?.username} · {row.status} · {row.currentPrice} C</small></div>{row.status === "ACTIVE" && <button onClick={() => open({ title: "Annuler cette enchère", path: `/admin/auctions/${row.id}/cancel`, method: "POST", fields: [reason], payload: (form) => ({ reason: form.get("reason") }) })}>Annuler</button>}</>}/>}
           {section === "battles" && <SimpleRows rows={rows} render={(row) => <div className="admin-item-main"><b>@{row.challenger?.username} contre @{row.opponent?.username}</b><small>{row.status} · {dateTime(row.createdAt)}</small></div>}/>}
           {section === "audit" && <SimpleRows rows={rows} render={(row) => <div className="admin-item-main"><b>{row.action} · @{row.actor?.username ?? "système"}</b><small>{row.reason ?? "Sans motif"} · {dateTime(row.createdAt)}</small></div>}/>}
+          {section === "danger" && <div className="admin-danger-zone">
+            <div className="admin-danger-heading"><ShieldAlert size={26}/><div><span className="eyebrow">DANGEROUS OPERATIONS</span><h3>Zone destructive</h3><p>Ces actions modifient définitivement l’état du jeu. Elles nécessitent une confirmation textuelle et sont journalisées.</p></div></div>
+            <div className="admin-danger-stats">
+              <Data label="Définitions" value={data.definitions ?? 0}/>
+              <Data label="Exemplaires" value={data.instances ?? 0}/>
+              <Data label="Slots decks" value={data.deckCards ?? 0}/>
+              <Data label="Enchères" value={data.auctions ?? 0}/>
+              <Data label="Références packs" value={data.packCards ?? 0}/>
+              <Data label="Articles Wikipédia conservés" value={data.wikipediaArticles ?? 0}/>
+            </div>
+            <section className="admin-danger-operation">
+              <div><span className="admin-danger-code">PURGE / CARD CATALOGUE</span><h4>Supprimer toutes les cartes</h4><p>Supprime toutes les définitions de cartes et leurs exemplaires, ainsi que les entrées de decks, enchères et références de packs qui en dépendent. Les articles Wikipédia restent en base afin de pouvoir régénérer le catalogue avec un nouveau scan/hydratage.</p></div>
+              <button onClick={() => open({
+                title: "Purger toutes les cartes",
+                path: "/admin/cards/purge",
+                method: "DELETE",
+                danger: true,
+                description: "Action irréversible. Les cartes et leur historique de jeu lié seront supprimés. Les articles Wikipédia ne seront pas supprimés.",
+                fields: [{ name: "confirm", label: "Tapez SUPPRIMER TOUTES LES CARTES", required: true }, reason],
+                payload: (form) => {
+                  if (form.get("confirm") !== "SUPPRIMER TOUTES LES CARTES") throw new Error("La phrase de confirmation est incorrecte.");
+                  return { confirm: form.get("confirm"), reason: form.get("reason") };
+                },
+              })}><Trash2 size={16}/> PURGER LE CATALOGUE</button>
+            </section>
+          </div>}
         </>}
       </div>
     </div>

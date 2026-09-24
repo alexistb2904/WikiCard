@@ -1,0 +1,400 @@
+/* Admin card catalogue — House Noir operations layer.
+   Open surfaces, card-first hierarchy, gold/ember feedback. */
+
+.admin-card-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 28px;
+  min-width: 0;
+}
+
+.admin-card-workspace.has-detail {
+  grid-template-columns: minmax(620px, 1.2fr) minmax(410px, .8fr);
+  align-items: start;
+}
+
+.admin-card-catalogue {
+  min-width: 0;
+}
+
+.admin-card-catalogue-head {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 24px;
+  margin: 8px 0 24px;
+  padding: 0 0 16px;
+  border-bottom: 1px solid rgba(236, 220, 180, .1);
+}
+
+.admin-card-catalogue-head h3 {
+  margin: 5px 0 4px;
+  font: 700 clamp(25px, 2.4vw, 38px)/.95 "Bricolage Grotesque", sans-serif;
+}
+
+.admin-card-catalogue-head p {
+  max-width: 680px;
+  margin: 0;
+  color: var(--casino-muted);
+  font-size: 10px;
+  line-height: 1.55;
+}
+
+.admin-card-count {
+  flex: 0 0 auto;
+  padding-bottom: 3px;
+  color: var(--casino-gold-bright);
+  font: 700 9px "IBM Plex Mono", monospace;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.admin-card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 30px 18px;
+  align-items: start;
+}
+
+.admin-card-tile {
+  position: relative;
+  min-width: 0;
+  padding: 0 0 13px;
+  border: 0;
+  border-bottom: 1px solid rgba(236, 220, 180, .09);
+  background: transparent;
+  transition: translate .2s cubic-bezier(.16, 1, .3, 1), border-color .2s ease;
+}
+
+.admin-card-tile::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -1px;
+  width: 0;
+  height: 2px;
+  background: var(--casino-gold);
+  transition: width .24s cubic-bezier(.16, 1, .3, 1);
+}
+
+.admin-card-tile:hover,
+.admin-card-tile.selected {
+  translate: 0 -5px;
+  border-bottom-color: rgba(209, 173, 85, .3);
+}
+
+.admin-card-tile:hover::before,
+.admin-card-tile.selected::before {
+  width: 54px;
+}
+
+.admin-card-preview {
+  width: min(100%, 210px);
+  margin: 0 auto 13px;
+  perspective: 900px;
+}
+
+.admin-card-preview .wiki-card {
+  width: 100%;
+  filter: drop-shadow(0 18px 28px rgba(0,0,0,.36));
+}
+
+.admin-card-tile:hover .admin-card-preview .wiki-card {
+  filter: drop-shadow(0 24px 38px rgba(0,0,0,.48));
+}
+
+.admin-card-tile-meta {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: end;
+  min-height: 67px;
+}
+
+.admin-card-tile-meta > div {
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+}
+
+.admin-card-tile-meta span {
+  color: var(--casino-gold);
+  font: 700 7px "IBM Plex Mono", monospace;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+}
+
+.admin-card-tile-meta b {
+  overflow: hidden;
+  color: var(--casino-ivory);
+  font-size: 11px;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-card-tile-meta small {
+  overflow: hidden;
+  color: #6f7e76;
+  font-size: 8px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-card-tile-meta > strong {
+  color: #8d9a93;
+  font: 700 8px "IBM Plex Mono", monospace;
+  white-space: nowrap;
+}
+
+.admin-card-tile-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 10px;
+  margin-top: 10px;
+}
+
+.admin-card-tile-actions button {
+  min-height: 31px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px;
+  border: 0;
+  border-bottom: 1px solid rgba(236, 220, 180, .12);
+  background: transparent;
+  color: #87958d;
+  font: 650 8px "Instrument Sans", sans-serif;
+  cursor: pointer;
+  transition: color .16s ease, border-color .16s ease, translate .16s ease;
+}
+
+.admin-card-tile-actions button:hover {
+  color: var(--casino-gold-bright);
+  border-bottom-color: rgba(209, 173, 85, .48);
+  translate: 2px 0;
+}
+
+.admin-card-tile-actions button.danger {
+  grid-column: 1 / -1;
+  margin-top: 4px;
+  color: #ad7260;
+  border-bottom-color: rgba(215, 100, 67, .2);
+}
+
+.admin-card-tile-actions button.danger:hover {
+  color: #ef9c72;
+  border-bottom-color: rgba(215, 100, 67, .58);
+}
+
+.admin-card-empty {
+  min-height: 240px;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 7px;
+  color: #6f7d75;
+  text-align: center;
+}
+
+.admin-card-empty svg {
+  color: var(--casino-gold);
+}
+
+.admin-card-empty b {
+  color: var(--casino-ivory);
+}
+
+.admin-card-empty span {
+  font-size: 9px;
+}
+
+.admin-nav button:last-child {
+  margin-top: 14px;
+  color: #ad7260;
+  border-top: 1px solid rgba(215, 100, 67, .12);
+}
+
+.admin-nav button:last-child:hover {
+  color: #ef9c72;
+  background: rgba(113, 42, 25, .12);
+}
+
+.admin-nav button:last-child.active {
+  color: #ef9c72;
+  border-right-color: var(--casino-ember);
+  background: rgba(113, 42, 25, .14);
+}
+
+.admin-danger-zone {
+  max-width: 1050px;
+  padding-top: 8px;
+}
+
+.admin-danger-heading {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 4px 0 22px;
+  border-bottom: 1px solid rgba(215, 100, 67, .2);
+}
+
+.admin-danger-heading > svg {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  color: var(--casino-ember);
+}
+
+.admin-danger-heading h3 {
+  margin: 5px 0 6px;
+  color: #f0ddcf;
+  font: 700 clamp(31px, 4vw, 55px)/.92 "Bricolage Grotesque", sans-serif;
+}
+
+.admin-danger-heading p {
+  max-width: 720px;
+  margin: 0;
+  color: #9f8377;
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.admin-danger-zone .eyebrow {
+  color: #d98261;
+}
+
+.admin-danger-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 20px 0 32px;
+  border-block: 1px solid rgba(215, 100, 67, .12);
+}
+
+.admin-danger-stats > div {
+  min-width: 0;
+  padding: 13px 14px 13px 0;
+  display: grid;
+  gap: 4px;
+}
+
+.admin-danger-stats small {
+  color: #815f54;
+  font: 650 7px "IBM Plex Mono", monospace;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+}
+
+.admin-danger-stats b {
+  color: #e7d8cd;
+  font: 700 20px "Bricolage Grotesque", sans-serif;
+}
+
+.admin-danger-operation {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 30px;
+  align-items: center;
+  padding: 24px 0;
+  border-top: 1px solid rgba(215, 100, 67, .28);
+  border-bottom: 1px solid rgba(215, 100, 67, .28);
+}
+
+.admin-danger-code {
+  color: #c46f50;
+  font: 700 7px "IBM Plex Mono", monospace;
+  letter-spacing: .12em;
+}
+
+.admin-danger-operation h4 {
+  margin: 7px 0 7px;
+  color: #f0ddd1;
+  font-size: 20px;
+}
+
+.admin-danger-operation p {
+  max-width: 720px;
+  margin: 0;
+  color: #95786d;
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.admin-danger-operation > button {
+  min-height: 46px;
+  padding: 0 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid rgba(215, 100, 67, .5);
+  background: #27110c;
+  color: #ef9c72;
+  font: 800 9px "IBM Plex Mono", monospace;
+  letter-spacing: .05em;
+  cursor: pointer;
+  transition: background .18s ease, border-color .18s ease, translate .18s ease;
+}
+
+.admin-danger-operation > button:hover {
+  translate: 0 -2px;
+  border-color: #d76443;
+  background: #37170f;
+}
+
+@media (max-width: 1220px) {
+  .admin-card-workspace.has-detail {
+    grid-template-columns: minmax(500px, 1fr) minmax(370px, .82fr);
+  }
+
+  .admin-card-grid {
+    grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+  }
+}
+
+@media (max-width: 980px) {
+  .admin-card-workspace.has-detail {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-danger-operation {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-danger-operation > button {
+    justify-self: start;
+  }
+}
+
+@media (max-width: 680px) {
+  .admin-card-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px 10px;
+  }
+
+  .admin-card-catalogue-head {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .admin-danger-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 420px) {
+  .admin-card-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .admin-card-preview {
+    width: min(100%, 170px);
+  }
+
+  .admin-card-tile-actions {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-card-tile-actions button.danger {
+    grid-column: 1;
+  }
+}
