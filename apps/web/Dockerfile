@@ -15,7 +15,8 @@ ENV VITE_SITE_URL=$VITE_SITE_URL
 RUN pnpm --filter @wikicard/web build
 
 FROM nginx:1.29-alpine
-COPY infra/nginx/default.conf /etc/nginx/conf.d/default.conf
+ENV PUBLIC_SITE_URL=http://localhost
+COPY infra/nginx/default.conf /etc/nginx/templates/default.conf.template
 COPY --from=build /app/apps/web/dist /usr/share/nginx/html
 EXPOSE 80
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 CMD wget -qO- http://127.0.0.1/healthz >/dev/null || exit 1
