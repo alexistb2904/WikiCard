@@ -1451,6 +1451,7 @@ body::after {
 
 .wc-modal {
   position: relative;
+  width: min(640px, calc(100vw - 40px));
   max-height: calc(100dvh - 40px);
   overflow: hidden;
   padding: 0;
@@ -1701,4 +1702,25 @@ body::after {
   .card-detail-section {
     min-height: 0;
   }
+}
+
+
+/* Admin-only rarity metadata stays available without stealing the player sheet. */
+.card-detail-modal .rarity-admin-debug {
+  border-color: #344b44;
+  border-radius: 14px;
+  background: #14231f;
+}
+
+.card-detail-modal .rarity-admin-debug summary {
+  min-height: 40px;
+  color: #91a39c;
+}
+
+.card-detail-modal .rarity-admin-debug summary strong {
+  color: #cdb46f;
+}
+
+.card-detail-modal .rarity-debug-body {
+  border-top-color: #2d423b;
 }
