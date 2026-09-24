@@ -398,3 +398,148 @@
     grid-column: 1;
   }
 }
+
+
+/* Playhouse Casino alignment — final admin card catalogue layer */
+.admin-card-catalogue-head {
+  margin: 8px 0 22px;
+  padding: 18px 20px;
+  border: 1px solid #344741;
+  border-radius: 22px;
+  background: #172421;
+  box-shadow: 0 6px 0 rgba(5,11,10,.34);
+}
+
+.admin-card-count {
+  padding: 7px 10px;
+  border-radius: 999px;
+  background: #22352f;
+  color: var(--play-gold);
+}
+
+.admin-card-grid {
+  gap: 18px 14px;
+}
+
+.admin-card-tile {
+  padding: 10px 10px 12px;
+  border: 1px solid #30433d;
+  border-radius: 22px;
+  background: #152320;
+  box-shadow: 0 6px 0 rgba(5,11,10,.34);
+  transition: translate .18s ease, rotate .18s ease, border-color .18s ease, box-shadow .18s ease;
+}
+
+.admin-card-tile::before {
+  display: none;
+}
+
+.admin-card-tile:hover,
+.admin-card-tile.selected {
+  translate: 0 -5px;
+  rotate: -.3deg;
+  border-color: rgba(243,189,99,.30);
+  box-shadow: 0 10px 0 rgba(5,11,10,.30), 0 20px 34px rgba(0,0,0,.18);
+}
+
+.admin-card-preview {
+  width: min(100%, 220px);
+  margin-bottom: 14px;
+}
+
+.admin-card-tile-meta span {
+  color: var(--play-gold);
+}
+
+.admin-card-tile-meta b {
+  color: var(--play-cream);
+}
+
+.admin-card-tile-actions {
+  gap: 7px;
+}
+
+.admin-card-tile-actions button {
+  min-height: 34px;
+  padding: 0 9px;
+  justify-content: center;
+  border: 1px solid #334741;
+  border-radius: 12px;
+  background: #1a2926;
+  color: #a1aea9;
+  box-shadow: 0 3px 0 #0b1312;
+  transition: translate .14s ease, background .14s ease, color .14s ease;
+}
+
+.admin-card-tile-actions button:hover {
+  translate: 0 -2px;
+  background: #223530;
+  border-color: #4b6159;
+  color: var(--play-cream);
+}
+
+.admin-card-tile-actions button.danger {
+  border-color: rgba(216,102,82,.34);
+  background: #2a1a17;
+  color: #eaa18e;
+}
+
+.admin-card-tile-actions button.danger:hover {
+  background: #38211c;
+  border-color: rgba(232,121,93,.58);
+  color: #ffd7ca;
+}
+
+.admin-danger-heading {
+  padding: 18px 20px;
+  border: 1px solid rgba(216,102,82,.30);
+  border-radius: 22px;
+  background: #211816;
+}
+
+.admin-danger-stats {
+  gap: 8px;
+  margin: 16px 0 24px;
+  border: 0;
+}
+
+.admin-danger-stats > div {
+  padding: 12px 14px;
+  border: 1px solid rgba(216,102,82,.20);
+  border-radius: 16px;
+  background: #1b1715;
+}
+
+.admin-danger-operation {
+  gap: 22px;
+  padding: 18px 20px;
+  border: 1px solid rgba(216,102,82,.30);
+  border-radius: 22px;
+  background: #211816;
+}
+
+.admin-danger-operation > button {
+  min-height: 46px;
+  padding: 0 16px;
+  border: 1px solid rgba(232,121,93,.52);
+  border-radius: 14px;
+  background: #44231c;
+  color: #ffd7ca;
+  box-shadow: 0 5px 0 #1a0d0a;
+}
+
+.admin-danger-operation > button:hover {
+  translate: 0 -2px;
+  background: #563027;
+  border-color: #e8795d;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-card-tile,
+  .admin-card-tile-actions button,
+  .admin-danger-operation > button {
+    transition: none !important;
+    translate: none !important;
+    rotate: 0deg !important;
+  }
+}
