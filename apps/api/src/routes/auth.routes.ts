@@ -112,7 +112,7 @@ export async function authRoutes(app: FastifyInstance) {
 			600,
 			JSON.stringify({
 				provider,
-				intent: query.intent satisfies OAuthIntent,
+				intent: query.intent,
 				rememberMe: query.rememberMe === "1",
 				ageConfirmed: query.ageConfirmed === "1",
 				codeVerifier,
