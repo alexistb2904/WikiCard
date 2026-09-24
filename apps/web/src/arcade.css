@@ -2430,3 +2430,10 @@ select option:disabled {
 	.atlas-profile-card { grid-template-columns: 42px minmax(0, 1fr) auto; padding: 10px 11px; }
 	.atlas-profile-card-avatar { width: 42px; height: 42px; border-radius: 14px; }
 }
+
+@media (prefers-reduced-motion: reduce) {
+	.atlas-profile-card {
+		animation: none !important;
+		transition: none !important;
+	}
+}
