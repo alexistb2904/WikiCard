@@ -154,6 +154,7 @@ const content: Record<
 							<li>faire respecter les conditions d’utilisation ;</li>
 							<li>assurer la sécurité et la stabilité du service ;</li>
 							<li>assurer le support et la résolution d’incidents ;</li>
+							<li>mesurer l’audience globale et améliorer l’ergonomie du service au moyen de Rybbit ;</li>
 							<li>journaliser les opérations d’administration présentant un risque pour les utilisateurs ou pour l’intégrité du jeu.</li>
 						</ul>
 					</>
@@ -201,8 +202,8 @@ const content: Record<
 				body: (
 					<>
 						<p>
-							La version actuelle de l’interface charge certaines ressources directement depuis des services tiers, notamment des polices via Google Fonts et certains
-							fichiers audio depuis OpenGameArt.
+							La version actuelle de l’interface charge certaines ressources directement depuis des services tiers, notamment des polices via Google Fonts, certains
+							fichiers audio depuis OpenGameArt et le script de mesure d’audience Rybbit depuis analytics.alexis.qzz.io.
 						</p>
 						<p>
 							Lorsqu’une telle ressource est demandée directement par le navigateur, le fournisseur concerné peut techniquement recevoir l’adresse IP, le user-agent,
