@@ -31,6 +31,7 @@ jobs:
       DATABASE_URL: postgresql://wikicard:wikicard@localhost:5432/wikicard_test?schema=public
       REDIS_URL: redis://localhost:6379
       WEB_ORIGIN: http://localhost:5173
+      VITE_SITE_URL: http://localhost:5173
       WIKIMEDIA_USER_AGENT: WikiCard-CI/0.1 (ci@wikicard.local)
     steps:
       - uses: actions/checkout@v4
