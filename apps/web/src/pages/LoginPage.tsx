@@ -19,8 +19,12 @@ export function LoginPage() {
 	const queryClient = useQueryClient();
 	const mutation = useMutation({
 		mutationFn: async (form: FormData) => {
-			if (mode === "login") return api("/auth/login", { method: "POST", body: JSON.stringify({ identifier: form.get("identifier"), password: form.get("password"), rememberMe }) });
-			return api("/auth/register", { method: "POST", body: JSON.stringify({ username: form.get("username"), email: form.get("email"), password: form.get("password"), rememberMe }) });
+			if (mode === "login")
+				return api("/auth/login", { method: "POST", body: JSON.stringify({ identifier: form.get("identifier"), password: form.get("password"), rememberMe }) });
+			return api("/auth/register", {
+				method: "POST",
+				body: JSON.stringify({ username: form.get("username"), email: form.get("email"), password: form.get("password"), rememberMe }),
+			});
 		},
 		onSuccess: async () => {
 			await queryClient.invalidateQueries({ queryKey: ["me"] });
@@ -144,12 +148,6 @@ export function LoginPage() {
 							setError("");
 							mutation.mutate(new FormData(event.currentTarget));
 						}}>
-						<div className="landing-auth-topline">
-							<span className="landing-auth-spark">
-								<Sparkles size={17} />
-							</span>
-							<span>VOTRE AVENTURE COMMENCE ICI</span>
-						</div>
 						<div className="landing-auth-heading">
 							<h2>{mode === "login" ? "Heureux de vous revoir." : "Créez votre collection."}</h2>
 							<p>{mode === "login" ? "Connectez-vous pour retrouver vos cartes." : "Quelques secondes pour entrer dans le jeu."}</p>
@@ -203,7 +201,12 @@ export function LoginPage() {
 								/>
 							</label>
 						</div>
-						<label className="landing-remember"><input type="checkbox" checked={rememberMe} onChange={(event) => setRememberMe(event.target.checked)} /><span>Rester connecté <small>30 jours sur cet appareil</small></span></label>
+						<label className="landing-remember">
+							<input type="checkbox" checked={rememberMe} onChange={(event) => setRememberMe(event.target.checked)} />
+							<span>
+								Rester connecté <small>30 jours sur cet appareil</small>
+							</span>
+						</label>
 						{error && (
 							<div className="form-error" role="alert">
 								{error}
@@ -214,11 +217,7 @@ export function LoginPage() {
 							<ArrowRight size={19} />
 						</button>
 						{mode === "login" && browserSupportsWebAuthn() && (
-							<button
-								className="landing-passkey-button"
-								type="button"
-								onClick={() => void loginWithPasskey()}
-								disabled={mutation.isPending || passkeyPending}>
+							<button className="landing-passkey-button" type="button" onClick={() => void loginWithPasskey()} disabled={mutation.isPending || passkeyPending}>
 								<KeyRound size={17} />
 								{passkeyPending ? "Vérification de la passkey…" : "Se connecter avec une passkey"}
 							</button>
@@ -316,26 +315,37 @@ export function LoginPage() {
 						<span className="landing-section-index">03 / WIKICARD EN DÉTAIL</span>
 						<h2 id="wikicard-explained-title">Un jeu de cartes à collectionner construit autour du savoir.</h2>
 						<p>
-							WikiCard transforme des sujets issus de Wikipédia francophone en cartes jouables. Le but n’est pas seulement de compléter une collection :
-							chaque ouverture de pack fait découvrir un article, puis vos cartes servent à composer des decks, participer au marché et affronter d’autres joueurs.
+							WikiCard transforme des sujets issus de Wikipédia francophone en cartes jouables. Le but n’est pas seulement de compléter une collection : chaque
+							ouverture de pack fait découvrir un article, puis vos cartes servent à composer des decks, participer au marché et affronter d’autres joueurs.
 						</p>
 					</div>
 					<div className="landing-seo-grid">
 						<article>
 							<h3>Des cartes inspirées de Wikipédia</h3>
-							<p>Les cartes s’appuient sur des articles encyclopédiques, leurs descriptions et leurs métadonnées, avec un lien vers la source pour continuer à explorer le sujet.</p>
+							<p>
+								Les cartes s’appuient sur des articles encyclopédiques, leurs descriptions et leurs métadonnées, avec un lien vers la source pour continuer à
+								explorer le sujet.
+							</p>
 						</article>
 						<article>
 							<h3>Un TCG jouable dans le navigateur</h3>
-							<p>Aucune installation n’est nécessaire pour commencer : ouvrez vos packs, gérez votre collection, créez un deck de cinq cartes et lancez des duels au tour par tour.</p>
+							<p>
+								Aucune installation n’est nécessaire pour commencer : ouvrez vos packs, gérez votre collection, créez un deck de cinq cartes et lancez des duels au
+								tour par tour.
+							</p>
 						</article>
 						<article>
 							<h3>Collection, guildes et marché</h3>
-							<p>Comparez vos collections entre membres d’une guilde, progressez grâce aux quêtes et mettez des cartes aux enchères avec les crédits virtuels du jeu.</p>
+							<p>
+								Comparez vos collections entre membres d’une guilde, progressez grâce aux quêtes et mettez des cartes aux enchères avec les crédits virtuels du jeu.
+							</p>
 						</article>
 						<article>
 							<h3>Un projet indépendant</h3>
-							<p>WikiCard est un projet indépendant et n’est pas affilié à Wikimedia Foundation. Les contenus encyclopédiques et leurs médias restent soumis aux licences de leurs sources.</p>
+							<p>
+								WikiCard est un projet indépendant et n’est pas affilié à Wikimedia Foundation. Les contenus encyclopédiques et leurs médias restent soumis aux
+								licences de leurs sources.
+							</p>
 						</article>
 					</div>
 				</section>
