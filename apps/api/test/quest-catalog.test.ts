@@ -26,9 +26,9 @@ test("procedural quests are stable within a period and rotate across periods", (
 	);
 });
 
-test("procedural quests grant only small credit rewards", () => {
+test("procedural quests grant bounded credits and meaningful xp", () => {
 	for (const quest of buildQuestCatalog(new Date("2026-09-24T12:00:00.000Z"))) {
-		assert.equal(quest.xpReward, 0);
+		assert.ok(quest.xpReward >= 15 && quest.xpReward <= 90);
 		assert.equal(quest.packReward, 0);
 		assert.ok(quest.creditReward >= 30n && quest.creditReward <= 150n);
 		assert.ok(quest.target >= 1 && quest.target <= 15);
