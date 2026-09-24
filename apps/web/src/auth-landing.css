@@ -350,7 +350,7 @@
 	display: flex;
 	flex-direction: column;
 	align-items: stretch;
-	gap: 0;
+	gap: 0.5vh;
 	border: 1px solid #f6ead0;
 	border-radius: 24px;
 	background: #fffaf0;
@@ -444,8 +444,16 @@
 	padding: 0;
 	accent-color: #237652;
 }
-.landing-remember span { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; }
-.landing-remember small { color: #687d6f; font-size: 10px; }
+.landing-remember span {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 6px;
+}
+.landing-remember small {
+	color: #687d6f;
+	font-size: 10px;
+}
 .landing-page .landing-auth-form label {
 	display: grid;
 	gap: 7px;
@@ -1171,7 +1179,6 @@
 	}
 }
 
-
 /* Search-friendly explanatory content: visible to users and crawlers alike. */
 .landing-seo-copy {
 	width: min(1280px, calc(100% - 64px));
@@ -1193,7 +1200,9 @@
 }
 .landing-seo-intro h2 {
 	margin: 0;
-	font: 800 clamp(32px, 4vw, 54px)/1.02 "Bricolage Grotesque", sans-serif;
+	font:
+		800 clamp(32px, 4vw, 54px)/1.02 "Bricolage Grotesque",
+		sans-serif;
 	letter-spacing: -0.055em;
 }
 .landing-seo-intro > p {
@@ -1241,7 +1250,6 @@
 	}
 }
 
-
 .landing-passkey-button {
 	width: 100%;
 	min-height: 45px;
@@ -1277,7 +1285,6 @@
 	opacity: 0.65;
 	cursor: wait;
 }
-
 
 /* Social authentication + compact anti-bot verification */
 .auth-honeypot {
@@ -1382,6 +1389,11 @@
 	letter-spacing: 0.04em;
 }
 
+.oauth-logo {
+	display: block;
+	flex: 0 0 auto;
+}
+
 .oauth-brand-google,
 .oauth-brand-discord {
 	width: 24px;
@@ -1394,7 +1406,9 @@
 }
 
 .oauth-brand-google {
-	font: 900 15px/1 Arial, sans-serif;
+	font:
+		900 15px/1 Arial,
+		sans-serif;
 	background:
 		conic-gradient(from -45deg, #4285f4 0 25%, #34a853 25% 50%, #fbbc05 50% 75%, #ea4335 75%) text,
 		#f4f2e9;
@@ -1415,7 +1429,9 @@
 	align-items: center;
 	gap: 9px;
 	color: #657a71;
-	font: 700 7px "IBM Plex Mono", monospace;
+	font:
+		700 7px "IBM Plex Mono",
+		monospace;
 	text-transform: uppercase;
 	letter-spacing: 0.06em;
 }
@@ -1433,9 +1449,7 @@
 	padding: 10px;
 	border: 1px solid #355047;
 	border-radius: 12px;
-	background:
-		linear-gradient(90deg, rgba(101, 213, 165, 0.025), transparent 45%),
-		#0f211d;
+	background: linear-gradient(90deg, rgba(101, 213, 165, 0.025), transparent 45%), #0f211d;
 	color: #c7d1cc;
 	transition:
 		border-color 0.16s ease,
@@ -1449,9 +1463,7 @@
 
 .landing-captcha.has-error {
 	border-color: #8b4d43;
-	background:
-		linear-gradient(90deg, rgba(165, 70, 56, 0.08), transparent 55%),
-		#241a18;
+	background: linear-gradient(90deg, rgba(165, 70, 56, 0.08), transparent 55%), #241a18;
 }
 
 .landing-captcha-intro {
@@ -1553,7 +1565,9 @@
 	border-radius: 9px;
 	background: #122821;
 	color: #fff0cf;
-	font: 900 14px/1 "IBM Plex Mono", monospace;
+	font:
+		900 14px/1 "IBM Plex Mono",
+		monospace;
 	letter-spacing: 0.13em;
 	text-align: center;
 	text-transform: uppercase;
