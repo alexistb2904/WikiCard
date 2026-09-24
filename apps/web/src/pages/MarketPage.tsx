@@ -161,10 +161,17 @@ export function MarketPage() {
 							{sellable.data?.items.map((group) => {
 								const active = selectedDefinitionId === group.definition.id;
 								return (
-									<button
-										type="button"
+									<div
 										key={group.definition.id}
 										className={`sell-card-choice ${active ? "selected" : ""}`}
+										role="button"
+										tabIndex={0}
+										onKeyDown={(event) => {
+											if (event.key !== "Enter" && event.key !== " ") return;
+											event.preventDefault();
+											setSelectedDefinitionId(group.definition.id);
+											setQuantity(1);
+										}}
 										onClick={() => {
 											setSelectedDefinitionId(group.definition.id);
 											setQuantity(1);
@@ -174,7 +181,7 @@ export function MarketPage() {
 											<span>{group.count} disponible{group.count > 1 ? "s" : ""}</span>
 											{active && <b><Check size={14} /> Sélectionnée</b>}
 										</div>
-									</button>
+									</div>
 								);
 							})}
 						</div>
