@@ -549,6 +549,7 @@ def export_articles(db: sqlite3.Connection, pages_path: Path, output_path: Path,
             wikidata_id = props[0] if props else None
             image_filename = (props[1] or props[2]) if props else None
             internal_links = len(re.findall(r"\[\[(?!Catégorie:|Category:|Fichier:|File:|Image:)", text, flags=re.I))
+            views = pageview_signals(db, page_id)
             record = {
                 "kind": "article",
                 "pageId": page_id,
@@ -564,6 +565,9 @@ def export_articles(db: sqlite3.Connection, pages_path: Path, output_path: Path,
                 "categories": categories,
                 "tags": categories[:12],
                 "referenceCount": reference_count,
+                "avgDailyViews90d": views["avgDailyViews90d"],
+                "avgDailyViews365d": views["avgDailyViews365d"],
+                "viewsStdDev90d": views["viewsStdDev90d"],
                 **semantic_signals(title, description, categories, article_length, reference_count, heading_count, internal_links),
                 "rawMetadata": {
                     "source": "frwiki-dump",
@@ -573,6 +577,8 @@ def export_articles(db: sqlite3.Connection, pages_path: Path, output_path: Path,
                     "articleLicense": "CC BY-SA 4.0",
                     "headingCount": heading_count,
                     "internalLinkCount": internal_links,
+                    "pageviewsDays": views["pageviewsDays"],
+                    "pageviewsTotal": views["pageviewsTotal"],
                     "eligibility": {"eligible": True, "source": "dump"},
                 },
             }
@@ -592,6 +598,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--pages", required=True, type=Path, help="frwiki-latest-pages-articles.xml.bz2")
     parser.add_argument("--page-props", required=True, type=Path, help="frwiki-latest-page_props.sql.gz")
     parser.add_argument("--categorylinks", required=True, type=Path, help="frwiki-latest-categorylinks.sql.gz")
+    parser.add_argument("--pageviews", action="append", type=Path, default=[], help="Optionnel, répétable : pageviews-YYYYMM-user.bz2 de pageview_complete")
     parser.add_argument("--output", required=True, type=Path, help="Sortie *.wikicard.ndjson.gz")
     parser.add_argument("--work-dir", type=Path, default=Path(".wikicard-frwiki-cache"), help="Cache SQLite des métadonnées")
     parser.add_argument("--sql-batch-size", type=int, default=20000)
@@ -602,7 +609,7 @@ def parse_args() -> argparse.Namespace:
 
 def main() -> int:
     args = parse_args()
-    for path in (args.pages, args.page_props, args.categorylinks):
+    for path in (args.pages, args.page_props, args.categorylinks, *args.pageviews):
         if not path.is_file():
             raise SystemExit(f"Fichier introuvable : {path}")
     args.work_dir.mkdir(parents=True, exist_ok=True)
@@ -613,6 +620,7 @@ def main() -> int:
     try:
         load_page_props(db, args.page_props, args.sql_batch_size)
         load_categories(db, args.categorylinks, args.sql_batch_size)
+        load_pageviews(db, args.pageviews, args.sql_batch_size)
         stats = export_articles(
             db,
             args.pages,
