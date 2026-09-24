@@ -1,0 +1,31 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import test from "node:test";
+
+const mainUrl = new URL("../src/main.tsx", import.meta.url);
+const themeUrl = new URL("../src/casino.css", import.meta.url);
+
+test("House Noir is the final visual layer", async () => {
+  const main = await readFile(mainUrl, "utf8");
+  const direction = main.indexOf('import "./direction.css";');
+  const casino = main.indexOf('import "./casino.css";');
+  assert.ok(direction >= 0, "direction.css should still load as the compatibility base");
+  assert.ok(casino > direction, "casino.css must load after every legacy visual layer");
+});
+
+test("House Noir removes generic AI grid and banned accent language", async () => {
+  const css = await readFile(themeUrl, "utf8");
+  assert.match(css, /--casino-felt:/);
+  assert.match(css, /--casino-gold:/);
+  assert.match(css, /--casino-emerald:/);
+  assert.doesNotMatch(css, /repeating-linear-gradient/i);
+  assert.doesNotMatch(css, /\b(?:purple|pink)\b/i);
+  assert.doesNotMatch(css, /background-size:\s*\d+px\s+\d+px/i);
+  assert.match(css, /\.opening-stage-lines\s*\{[^}]*display:\s*none/s);
+});
+
+test("House Noir keeps reduced-motion support", async () => {
+  const css = await readFile(themeUrl, "utf8");
+  assert.match(css, /@media\s*\(prefers-reduced-motion:\s*reduce\)/);
+  assert.match(css, /animation:\s*none\s*!important/);
+});
