@@ -200,16 +200,14 @@ export async function resolveOAuthUser(identity: OAuthIdentity, intent: OAuthInt
 		if (providerLink && providerLink.providerAccountId !== identity.providerAccountId) {
 			throw Object.assign(new Error("oauth_provider_already_linked"), { statusCode: 409 });
 		}
-		await prisma.$transaction([
-			prisma.oAuthAccount.upsert({
-				where: { provider_providerAccountId: { provider: identity.provider, providerAccountId: identity.providerAccountId } },
-				create: { userId: existing.id, provider: identity.provider, providerAccountId: identity.providerAccountId, email: identity.email },
-				update: { email: identity.email },
-			}),
-			...(existing.avatarUrl || !identity.avatarUrl
-				? []
-				: [prisma.user.update({ where: { id: existing.id }, data: { avatarUrl: identity.avatarUrl, emailVerifiedAt: new Date() } })]),
-		]);
+		await prisma.oAuthAccount.upsert({
+			where: { provider_providerAccountId: { provider: identity.provider, providerAccountId: identity.providerAccountId } },
+			create: { userId: existing.id, provider: identity.provider, providerAccountId: identity.providerAccountId, email: identity.email },
+			update: { email: identity.email },
+		});
+		if (!existing.avatarUrl && identity.avatarUrl) {
+			await prisma.user.update({ where: { id: existing.id }, data: { avatarUrl: identity.avatarUrl, emailVerifiedAt: new Date() } });
+		}
 		return { id: existing.id, username: existing.username, created: false };
 	}
 
