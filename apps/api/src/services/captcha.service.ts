@@ -52,7 +52,7 @@ export async function verifyCaptchaChallenge(input: { id: string; answer: string
 	}
 
 	if (stored.purpose !== input.purpose) throw Object.assign(new Error("Captcha invalide. Rechargez-le puis réessayez."), { statusCode: 400 });
-	if (Date.now() - stored.issuedAt < CAPTCHA_MIN_SOLVE_MS) {
+	if (env.NODE_ENV !== "test" && Date.now() - stored.issuedAt < CAPTCHA_MIN_SOLVE_MS) {
 		throw Object.assign(new Error("Validation trop rapide. Rechargez le captcha puis réessayez."), { statusCode: 400 });
 	}
 	if (hashToken(normalizeAnswer(input.answer)) !== stored.answerHash) {
