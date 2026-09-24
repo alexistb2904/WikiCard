@@ -1,18 +1,68 @@
 <!doctype html>
-<html lang="fr">
+<html lang="fr-FR">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#102824" />
-    <meta name="description" content="WikiCard — ouvrez des packs inspirés de Wikipédia, collectionnez des cartes et affrontez d'autres joueurs." />
+    <meta name="color-scheme" content="dark" />
+    <meta name="application-name" content="WikiCard" />
+    <meta name="apple-mobile-web-app-title" content="WikiCard" />
+    <meta
+      name="description"
+      content="WikiCard transforme Wikipédia en jeu de cartes à collectionner : ouvrez des packs, découvrez des sujets, construisez vos decks, rejoignez une guilde et affrontez d’autres joueurs."
+    />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+    <meta name="googlebot" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="WikiCard" />
+    <meta property="og:locale" content="fr_FR" />
+    <meta property="og:title" content="WikiCard — Jeu de cartes à collectionner inspiré de Wikipédia" />
+    <meta
+      property="og:description"
+      content="Ouvrez des packs inspirés de Wikipédia, collectionnez des cartes, créez vos decks et affrontez d’autres joueurs dans WikiCard."
+    />
+    <meta property="og:image" content="%VITE_SITE_URL%/brand-logo.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="320" />
+    <meta property="og:image:height" content="274" />
+    <meta property="og:image:alt" content="Logo WikiCard" />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="WikiCard — Jeu de cartes à collectionner inspiré de Wikipédia" />
+    <meta
+      name="twitter:description"
+      content="Ouvrez des packs inspirés de Wikipédia, collectionnez des cartes, créez vos decks et affrontez d’autres joueurs."
+    />
+    <meta name="twitter:image" content="%VITE_SITE_URL%/brand-logo.png" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
     <link rel="shortcut icon" href="/favicon.ico" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
-    <title>WikiCard</title>
+    <title>WikiCard — Jeu de cartes à collectionner inspiré de Wikipédia</title>
+    <style>
+      #seo-static-fallback { max-width: 920px; margin: 0 auto; padding: 56px 24px; color: #f4ecd9; font-family: Inter, ui-sans-serif, system-ui, sans-serif; }
+      #seo-static-fallback h1 { max-width: 18ch; margin: 0 0 18px; font-size: clamp(38px, 7vw, 72px); line-height: .98; letter-spacing: -.05em; }
+      #seo-static-fallback p { max-width: 68ch; color: #a9bbb3; line-height: 1.7; }
+      #seo-static-fallback ul { display: flex; flex-wrap: wrap; gap: 10px 22px; padding: 0; list-style: none; color: #dbcfad; }
+      #seo-static-fallback a { color: #f2b84b; }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <main id="seo-static-fallback">
+        <h1>WikiCard, le jeu de cartes à collectionner inspiré de Wikipédia.</h1>
+        <p>
+          Ouvrez des packs, découvrez des sujets issus de Wikipédia francophone, collectionnez des cartes,
+          créez des decks de cinq cartes, rejoignez une guilde et affrontez d’autres joueurs.
+        </p>
+        <ul>
+          <li>Découvrir des cartes encyclopédiques</li>
+          <li>Construire sa collection</li>
+          <li>Jouer des combats au tour par tour</li>
+          <li>Participer au marché et aux guildes</li>
+        </ul>
+        <p><a href="/terms">Conditions d’utilisation</a> · <a href="/privacy">Confidentialité</a></p>
+      </main>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

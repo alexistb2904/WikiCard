@@ -19,7 +19,7 @@ interface Me {
 }
 
 const nav = [
-	["/", "Accueil", Home],
+	["/play", "Accueil", Home],
 	["/collection", "Collection", Boxes],
 	["/library", "Librairie", BookOpen],
 	["/market", "Marché", Coins],
@@ -30,7 +30,7 @@ const nav = [
 	["/leaderboard", "Classement", Trophy],
 ] as const;
 
-const primaryRoutes = nav.filter(([to]) => ["/", "/collection", "/market", "/battle"].includes(to));
+const primaryRoutes = nav.filter(([to]) => ["/play", "/collection", "/market", "/battle"].includes(to));
 const explorerRoutes = nav.filter(([to]) => to !== "/profile");
 
 export function AppShell() {
@@ -44,7 +44,7 @@ export function AppShell() {
 	async function logout() {
 		await api("/auth/logout", { method: "POST" });
 		queryClient.clear();
-		await navigate({ to: "/login" });
+		await navigate({ to: "/" });
 	}
 
 	function openAtlas() {
@@ -74,7 +74,7 @@ export function AppShell() {
 	return (
 		<div className="app-shell atlas-shell">
 			<header className="atlas-topbar">
-				<Link to="/" className="atlas-brand" aria-label="WikiCard — accueil" onClick={() => playTone("nav")}>
+				<Link to="/play" className="atlas-brand" aria-label="WikiCard — accueil" onClick={() => playTone("nav")}>
 					<BrandMark />
 					<span className="atlas-brand-copy">
 						<b>WikiCard</b>

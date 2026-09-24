@@ -87,7 +87,7 @@ Le service `migrate` exécute `prisma migrate deploy` avant l'API. Le worker est
 
 `DATABASE_URL`, `REDIS_URL`, `WEB_ORIGIN`, `VITE_API_URL`, `WIKIMEDIA_USER_AGENT`, TTL de session/refresh et noms de cookies sont documentés dans `.env.example`.
 
-En production, utilisez une origine HTTPS, un `WIKIMEDIA_USER_AGENT` identifiant clairement l'application et des secrets/credentials fournis par le gestionnaire de secrets de la plateforme.
+En production, utilisez une origine HTTPS, un `WIKIMEDIA_USER_AGENT` identifiant clairement l'application et des secrets/credentials fournis par le gestionnaire de secrets de la plateforme. `WEB_ORIGIN` est aussi injecté au build du frontend comme `VITE_SITE_URL` afin de produire des URL canoniques stables dans les métadonnées SEO.
 
 ## Wikipédia FR à grande échelle
 
@@ -120,6 +120,16 @@ k6 run -e BASE_URL=http://localhost:3001 loadtest/k6.js
 ```
 
 ## Déploiement Coolify
+
+Le frontend expose **`GET /healthz`** sur le port 80. Ce check traverse Nginx puis `GET /ready` sur l’API, qui vérifie PostgreSQL et Redis : un statut HTTP 200 signifie donc que l’ensemble de la chaîne nécessaire au site est prêt. Les images Docker `web` et `api` contiennent également un `HEALTHCHECK`, et les deux fichiers Compose déclarent explicitement leurs checks.
+
+Dans Coolify, si un chemin de health check doit être renseigné manuellement pour le service public, utiliser :
+
+```text
+/healthz
+```
+
+Le frontend sert également `/robots.txt` et `/sitemap.xml`, pose des signaux canoniques, renvoie de vrais HTTP 404 pour les routes inconnues et place les zones authentifiées en `noindex`. La page publique indexable est `/`; le jeu authentifié commence à `/play`.
 
 Déployer les services `postgres`, `redis`, `migrate`, `api`, `worker` et `web` décrits par `docker-compose.yml`. Exposer uniquement `web` publiquement si vous utilisez le reverse proxy fourni. Pour plusieurs instances API, Socket.IO utilise l'adapter Redis et aucun état critique n'est conservé dans le processus Node.
 

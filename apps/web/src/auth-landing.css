@@ -1170,3 +1170,73 @@
 		margin-block: -4px;
 	}
 }
+
+
+/* Search-friendly explanatory content: visible to users and crawlers alike. */
+.landing-seo-copy {
+	width: min(1280px, calc(100% - 64px));
+	margin: 96px auto 0;
+	padding: clamp(34px, 5vw, 64px);
+	border: 1px solid #334a42;
+	border-radius: 28px;
+	background: #10231f;
+	color: var(--arcade-cream);
+}
+.landing-seo-intro {
+	display: grid;
+	grid-template-columns: minmax(0, 1.1fr) minmax(280px, 0.7fr);
+	gap: 20px 54px;
+	align-items: end;
+}
+.landing-seo-intro .landing-section-index {
+	grid-column: 1 / -1;
+}
+.landing-seo-intro h2 {
+	margin: 0;
+	font: 800 clamp(32px, 4vw, 54px)/1.02 "Bricolage Grotesque", sans-serif;
+	letter-spacing: -0.055em;
+}
+.landing-seo-intro > p {
+	margin: 0;
+	color: #9fb1a9;
+	font-size: 13px;
+	line-height: 1.75;
+}
+.landing-seo-grid {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 10px;
+	margin-top: 34px;
+}
+.landing-seo-grid article {
+	padding: 21px;
+	border: 1px solid #2d443c;
+	border-radius: 17px;
+	background: #132720;
+}
+.landing-seo-grid h3 {
+	margin: 0 0 8px;
+	font-size: 17px;
+	letter-spacing: -0.025em;
+}
+.landing-seo-grid p {
+	margin: 0;
+	color: #8fa198;
+	font-size: 11px;
+	line-height: 1.65;
+}
+
+@media (max-width: 760px) {
+	.landing-seo-copy {
+		width: calc(100% - 40px);
+		margin-top: 60px;
+		padding: 28px 22px;
+	}
+	.landing-seo-intro {
+		grid-template-columns: 1fr;
+		gap: 14px;
+	}
+	.landing-seo-grid {
+		grid-template-columns: 1fr;
+	}
+}
