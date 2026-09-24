@@ -1,3 +1,6 @@
+ALTER TABLE "User"
+  ADD COLUMN "passwordEnabled" BOOLEAN NOT NULL DEFAULT true;
+
 CREATE TABLE "OAuthAccount" (
   "id" UUID NOT NULL,
   "userId" UUID NOT NULL,
