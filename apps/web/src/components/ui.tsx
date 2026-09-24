@@ -1,9 +1,18 @@
 import type { ButtonHTMLAttributes, HTMLAttributes, PropsWithChildren, ReactNode } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { X } from "lucide-react";
+import { playTone } from "../stores/audio";
 
-export function Button({ className = "", ...props }: ButtonHTMLAttributes<HTMLButtonElement>) {
-  return <button className={`wc-button ${className}`} {...props} />;
+export function Button({ className = "", onPointerDown, disabled, ...props }: ButtonHTMLAttributes<HTMLButtonElement>) {
+  return <button
+    className={`wc-button ${className}`}
+    disabled={disabled}
+    onPointerDown={(event) => {
+      if (!disabled) playTone("tap");
+      onPointerDown?.(event);
+    }}
+    {...props}
+  />;
 }
 
 export function Panel({ className = "", ...props }: HTMLAttributes<HTMLDivElement>) {
@@ -31,5 +40,5 @@ export function Modal({ open, onClose, title, children }: PropsWithChildren<{ op
 }
 
 export function Tabs({ items, value, onChange }: { items: Array<{ value: string; label: ReactNode }>; value: string; onChange(value: string): void }) {
-  return <div className="wc-tabs" role="tablist">{items.map((item) => <button key={item.value} role="tab" aria-selected={value === item.value} onClick={() => onChange(item.value)} className={value === item.value ? "active" : ""}>{item.label}</button>)}</div>;
+  return <div className="wc-tabs" role="tablist">{items.map((item) => <button key={item.value} role="tab" aria-selected={value === item.value} onClick={() => { if (value !== item.value) playTone("tap"); onChange(item.value); }} className={value === item.value ? "active" : ""}>{item.label}</button>)}</div>;
 }
