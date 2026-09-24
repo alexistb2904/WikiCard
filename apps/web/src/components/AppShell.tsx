@@ -96,39 +96,66 @@ export function AppShell() {
 				</nav>
 
 				<div className="atlas-account">
-					<div className="atlas-player">
-						<span>{me?.username?.slice(0, 1).toUpperCase() ?? "?"}</span>
+					<Link
+						to="/profile"
+						className="atlas-player atlas-player-link"
+						activeProps={{ className: "atlas-player atlas-player-link active" }}
+						aria-label={`Ouvrir le profil de ${me?.username ?? "Joueur"}`}
+						title="Mon profil"
+						onClick={() => playTone("nav")}>
+						<span>
+							{me?.avatarUrl ? <img src={me.avatarUrl} alt="" /> : (me?.username?.slice(0, 1).toUpperCase() ?? "?")}
+						</span>
 						<div>
 							<b>{me?.username ?? "Joueur"}</b>
 							<small>NIV. {me?.level ?? 1}</small>
 						</div>
-						{me?.role === "VIP" && <Crown size={14} />}
-					</div>
+						{me?.role === "VIP" && <Crown size={14} aria-label="VIP" />}
+					</Link>
 					{me?.wallet && (
-						<Link to="/market" className="atlas-wallet" aria-label={`${me.wallet.balance} crédits disponibles, ouvrir le marché`}>
+						<Link
+							to="/market"
+							className="atlas-wallet"
+							aria-label={`${me.wallet.balance} crédits disponibles, ouvrir le marché`}
+							title="Mes crédits"
+							onClick={() => playTone("nav")}>
 							<Coins size={14} />
 							<strong>{me.wallet.balance}</strong>
 							<span>C</span>
 						</Link>
 					)}
 					<div className="atlas-actions">
-						<Link to="/profile" activeProps={{ className: "active" }} aria-label="Mon profil" title="Mon profil" onClick={() => playTone("nav")}>
-							<UserRound size={17} />
-						</Link>
 						{me?.role === "ADMIN" && (
 							<Link
 								to="/admin"
 								className="atlas-admin-link"
 								activeProps={{ className: "atlas-admin-link active" }}
 								aria-label="Administration"
+								title="Administration"
 								onClick={() => playTone("nav")}>
 								<ShieldCheck size={17} />
 							</Link>
 						)}
-						<button type="button" onClick={() => { playTone("tap"); setAudioOpen((value) => !value); }} aria-label="Réglages audio">
+						<button
+							type="button"
+							className={audioOpen ? "active" : undefined}
+							onClick={() => {
+								playTone("tap");
+								setAudioOpen((value) => !value);
+							}}
+							aria-label="Réglages audio"
+							aria-expanded={audioOpen}
+							title="Réglages audio">
 							{audio.muted ? <VolumeX size={17} /> : <Volume2 size={17} />}
 						</button>
-						<button type="button" onClick={() => { playTone("tap"); void logout(); }} aria-label="Déconnexion">
+						<button
+							type="button"
+							onClick={() => {
+								playTone("tap");
+								void logout();
+							}}
+							aria-label="Déconnexion"
+							title="Déconnexion">
 							<LogOut size={17} />
 						</button>
 					</div>

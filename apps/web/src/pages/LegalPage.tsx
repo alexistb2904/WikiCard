@@ -154,6 +154,7 @@ const content: Record<
 							<li>faire respecter les conditions d’utilisation ;</li>
 							<li>assurer la sécurité et la stabilité du service ;</li>
 							<li>assurer le support et la résolution d’incidents ;</li>
+							<li>mesurer l’audience globale et améliorer l’ergonomie du service au moyen de Rybbit ;</li>
 							<li>journaliser les opérations d’administration présentant un risque pour les utilisateurs ou pour l’intégrité du jeu.</li>
 						</ul>
 					</>
@@ -201,8 +202,8 @@ const content: Record<
 				body: (
 					<>
 						<p>
-							La version actuelle de l’interface charge certaines ressources directement depuis des services tiers, notamment des polices via Google Fonts et certains
-							fichiers audio depuis OpenGameArt.
+							La version actuelle de l’interface charge certaines ressources directement depuis des services tiers, notamment des polices via Google Fonts, certains
+							fichiers audio depuis OpenGameArt et le script de mesure d’audience Rybbit depuis analytics.alexis.qzz.io.
 						</p>
 						<p>
 							Lorsqu’une telle ressource est demandée directement par le navigateur, le fournisseur concerné peut techniquement recevoir l’adresse IP, le user-agent,
@@ -495,7 +496,10 @@ const content: Record<
 							La version actuelle de WikiCard n’intègre aucun cookie publicitaire, pixel marketing, identifiant de ciblage ou outil de suivi comportemental destiné à
 							la publicité.
 						</p>
-						<p>Aucun Google Analytics, Matomo, Plausible, PostHog ou outil équivalent n’est actuellement intégré à l’application.</p>
+						<p>
+							WikiCard utilise Rybbit pour mesurer l’audience et comprendre l’utilisation générale du site. Le script de mesure est servi depuis
+							<strong> analytics.alexis.qzz.io</strong> et n’est pas utilisé par WikiCard à des fins de ciblage publicitaire.
+						</p>
 					</>
 				),
 			},
@@ -549,16 +553,17 @@ const content: Record<
 				),
 			},
 			{
-				title: "Pourquoi aucun bandeau de consentement ?",
+				title: "Cookies nécessaires & mesure d’audience",
 				body: (
 					<>
 						<p>
-							Les cookies d’authentification actuellement utilisés ont pour finalité exclusive de permettre la connexion, le maintien sécurisé de la session et
-							l’accès au service expressément demandé par l’utilisateur.
+							Les cookies d’authentification WikiCard ont pour finalité de permettre la connexion, le maintien sécurisé de la session et l’accès au service demandé
+							par l’utilisateur.
 						</p>
 						<p>
-							Ils sont donc considérés comme strictement nécessaires au fonctionnement du service et ne nécessitent pas de consentement préalable tant qu’ils ne sont
-							pas réutilisés à d’autres fins, notamment publicitaires ou de mesure comportementale.
+							La mesure d’audience Rybbit est distincte de ces cookies d’authentification. WikiCard doit conserver une configuration respectueuse de la vie privée et,
+							si un futur paramétrage introduit un traceur ou identifiant non exempté de consentement, son activation devra être conditionnée au recueil préalable du
+							consentement requis.
 						</p>
 					</>
 				),
@@ -598,8 +603,8 @@ const content: Record<
 				title: "Évolution future",
 				body: (
 					<p>
-						Si WikiCard intègre ultérieurement un outil d’analyse d’audience, publicitaire, social ou tout autre traceur nécessitant un consentement, la présente
-						politique devra être mise à jour et le traceur concerné ne devra être activé qu’après recueil d’un consentement valable lorsque celui-ci est requis.
+						Si WikiCard ajoute ultérieurement un outil publicitaire, social ou un mécanisme de suivi plus intrusif, la présente politique devra être mise à jour et le
+						traceur concerné ne devra être activé qu’après recueil d’un consentement valable lorsque celui-ci est requis.
 					</p>
 				),
 			},

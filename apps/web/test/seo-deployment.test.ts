@@ -20,6 +20,8 @@ test("base HTML exposes descriptive search and social metadata", async () => {
 	assert.match(html, /property="og:title"/);
 	assert.match(html, /name="twitter:card"/);
 	assert.match(html, /manifest\.webmanifest/);
+	assert.match(html, /analytics\.alexis\.qzz\.io\/api\/script\.js\?siteId=122e015bb05a/);
+	assert.match(html, /script[^>]+defer/);
 });
 
 test("public landing is the root while private game routes live outside the indexable home", async () => {
