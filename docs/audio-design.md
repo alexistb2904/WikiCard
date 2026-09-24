@@ -2,31 +2,26 @@
 
 ## Intention
 
-WikiCard doit sonner comme un jeu de cartes physique installé dans une salle de jeu feutrée : carton, papier, film du booster, petites mécaniques, crédits métalliques et ponctuations musicales courtes. Les sons d'interface restent très courts pour ne pas fatiguer le joueur ; les révélations rares gagnent progressivement en largeur et en durée.
+WikiCard doit sonner comme un jeu de cartes physique : déchirure du booster, glissement de papier/carton, contact sec d'une carte, impacts et jingles courts. La musique reste discrète pour laisser la lecture au premier plan.
 
-## Références de banques libres de droits
+## Fichiers audio réels
 
-La direction a été construite après écoute/recherche de catégories proches dans :
+Le moteur n'utilise plus de synthèse Web Audio pour fabriquer les sons. La musique et les effets utilisent désormais de vrais fichiers **MP3/WAV** lus par le navigateur.
 
-- Mixkit — **Paper Sound Effects**, notamment les familles *paper slide*, *page turn* et *stiff paper paging*.
-- Mixkit — **Interface Sound Effects**, pour des clics très courts et des confirmations discrètes.
-- Pixabay — recherches **shuffling paper / cards / casino**, dont *Shuffling Deck of Cards* (OxidVideos) et plusieurs shuffles de cartes.
+Les assets viennent d'OpenGameArt et sont publiés sous **CC0 / domaine public** :
 
-Mixkit autorise l'usage de ses effets sous sa Sound Effects Free License dans les jeux et projets commerciaux, mais limite la redistribution des fichiers sonores comme assets/source indépendants. Pixabay propose ses effets sous la Pixabay Content License.
+- **Musique** — `fast_background.mp3`, par pauliuw, collection *Music Loops*.
+- **Ouverture du pack** — `paper_ripped_-_1.mp3`, par Luckius, *Various Paper Sound Effects*.
+- **Carte qui glisse / menus papier** — `paper_sound_-_1.mp3` et `paper_sound_-_4.mp3`, par Luckius.
+- **Carte retournée** — `contact1.wav`, par BMacZero, *Playing Card Sounds*.
+- **UI** — `click.wav`, par qubodup.
+- **Crédits** — `coin_drop_0.mp3`, par Vinrax.
+- **Récompenses / fin de pack** — `completetask_0.mp3`, par Brandon Morris / HaelDB.
+- **Combat** — `attack_hit.mp3`, par pauliuw.
+- **Erreur** — `playerhit.mp3`, par GreyFrogGames.
 
-Pour garder le dépôt autonome et éviter de redistribuer des fichiers stock tiers, **aucun fichier audio tiers n'est embarqué**. Les sons livrés dans WikiCard sont générés en Web Audio à partir de bruit filtré, transitoires, enveloppes et oscillateurs. Les banques ci-dessus servent de références de texture et de timing.
-
-## Palette
-
-- **Paquet** : déchirure longue en bruit haute fréquence + micro-craquements + impact grave.
-- **Carte qui glisse** : frottement filtré ascendant, très court, avec un léger corps bas.
-- **Carte retournée** : flick sec + petit impact de carton.
-- **Rare / Légendaire / Mythique** : mêmes gestes physiques, puis stingers de plus en plus larges.
-- **Crédits** : clochettes métalliques courtes, sans son de machine à sous agressif.
-- **Combat** : impact grave + couche métallique filtrée.
-- **Récompense** : accord montant et particules aiguës.
-- **Musique** : pads génératifs lents et peu mélodiques afin de ne pas gêner la lecture.
+Les raretés utilisent le même vrai sample de récompense avec des vitesses/volumes différents et peuvent être superposées avec le son réel de pièce. Cela garde une identité cohérente tout en évitant des oscillateurs générés.
 
 ## Mix et accessibilité
 
-Les réglages sont persistés localement. Le joueur peut couper séparément la musique et les effets, régler leurs volumes, couper chaque famille d'effet individuellement ou couper tout le son. Le moteur respecte l'interdiction d'autoplay des navigateurs et ne démarre qu'après la première interaction utilisateur.
+Les réglages restent persistés localement. Le joueur peut couper séparément la musique et les effets, régler leurs volumes, couper chaque famille d'effet individuellement ou couper tout le son. La musique démarre après la première interaction utilisateur pour respecter les restrictions d'autoplay des navigateurs.

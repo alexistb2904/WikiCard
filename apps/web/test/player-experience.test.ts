@@ -102,20 +102,21 @@ test("pack opening owns the viewport and the login stays in the dark arcade them
   assert.match(auth, /\.landing-hero::before\s*\{[\s\S]*?display:\s*none/i);
 });
 
-test("audio engine exposes music, tactile card foley and per-cue controls", async () => {
+test("audio engine uses real audio files for music and sound effects", async () => {
   const audio = await readFile(audioUrl, "utf8");
   const shell = await readFile(shellUrl, "utf8");
   const opening = await readFile(packOpeningUrl, "utf8");
   const main = await readFile(mainUrl, "utf8");
+  assert.match(audio, /fast_background\.mp3/);
+  assert.match(audio, /paper_ripped_-_1\.mp3/);
+  assert.match(audio, /contact1\.wav/);
+  assert.match(audio, /coin_drop_0\.mp3/);
+  assert.match(audio, /new Audio\(/);
+  assert.doesNotMatch(audio, /createOscillator/);
+  assert.doesNotMatch(audio, /createBuffer/);
   assert.match(audio, /musicEnabled/);
-  assert.doesNotMatch(audio, /ambienceEnabled/);
-  assert.doesNotMatch(audio, /startAmbience/);
   assert.match(audio, /sfxEnabled/);
   assert.match(audio, /setSoundEnabled/);
-  assert.match(audio, /"packTear"/);
-  assert.match(audio, /"cardSlide"/);
-  assert.match(audio, /playCardReveal/);
-  assert.match(audio, /schedulePad/);
   assert.match(shell, /AudioSettingsPopover/);
   assert.match(opening, /playTone\("packTear"\)/);
   assert.match(opening, /playCardReveal/);
