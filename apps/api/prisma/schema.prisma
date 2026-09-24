@@ -101,6 +101,7 @@ model User {
   email                String                  @unique
   username             String                  @unique
   passwordHash         String
+  passwordEnabled      Boolean                 @default(true)
   role                 UserRole                @default(USER)
   status               UserStatus              @default(ACTIVE)
   avatarUrl            String?
