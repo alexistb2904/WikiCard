@@ -61,3 +61,11 @@ test("House Noir V2 dealer rail does not clip navigation popovers", async () => 
   assert.doesNotMatch(topbar, /clip-path\s*:/i, "topbar clipping would cut off the audio popover");
   assert.doesNotMatch(topbar, /overflow\s*:\s*hidden/i);
 });
+
+
+test("House Noir V2 quest sequence numbers do not consume a grid column", async () => {
+  const css = await readFile(themeUrl, "utf8");
+  const counter = css.match(/\.quests-page\s+\.quest-card::before\s*\{([\s\S]*?)\}/)?.[1] ?? "";
+  assert.match(counter, /position:\s*absolute/i);
+  assert.match(counter, /left:\s*0/i);
+});
