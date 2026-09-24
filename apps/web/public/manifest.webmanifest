@@ -1,12 +1,17 @@
 {
-  "name": "WikiCard",
+  "id": "/",
+  "name": "WikiCard — Encyclopedia TCG",
   "short_name": "WikiCard",
-  "description": "Le savoir à collectionner : ouvrez des packs, collectionnez des cartes et jouez.",
+  "description": "Le savoir à collectionner : ouvrez des packs inspirés de Wikipédia, collectionnez des cartes, créez des decks et jouez.",
+  "lang": "fr-FR",
+  "dir": "ltr",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone", "minimal-ui"],
   "background_color": "#102824",
   "theme_color": "#102824",
+  "categories": ["games", "education", "entertainment"],
   "icons": [
     { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
