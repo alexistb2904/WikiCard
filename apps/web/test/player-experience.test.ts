@@ -101,3 +101,22 @@ test("pack opening owns the viewport and the login stays in the dark arcade them
   assert.match(auth, /\.landing-page \.landing-auth-form\s*\{[\s\S]*?background:\s*#182c27/i);
   assert.match(auth, /\.landing-hero::before\s*\{[\s\S]*?display:\s*none/i);
 });
+
+test("audio engine exposes layered ambience, tactile card foley and per-cue controls", async () => {
+  const audio = await readFile(audioUrl, "utf8");
+  const shell = await readFile(shellUrl, "utf8");
+  const opening = await readFile(packOpeningUrl, "utf8");
+  const main = await readFile(mainUrl, "utf8");
+  assert.match(audio, /musicEnabled/);
+  assert.match(audio, /ambienceEnabled/);
+  assert.match(audio, /sfxEnabled/);
+  assert.match(audio, /setSoundEnabled/);
+  assert.match(audio, /"packTear"/);
+  assert.match(audio, /"cardSlide"/);
+  assert.match(audio, /playCardReveal/);
+  assert.match(audio, /schedulePad/);
+  assert.match(shell, /AudioSettingsPopover/);
+  assert.match(opening, /playTone\("packTear"\)/);
+  assert.match(opening, /playCardReveal/);
+  assert.match(main, /AudioDirector/);
+});

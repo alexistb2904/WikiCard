@@ -1916,3 +1916,72 @@ body::after {
     transition: none !important;
   }
 }
+
+/* --------------------------------------------------------------------------
+   Sound design control deck
+   -------------------------------------------------------------------------- */
+.audio-settings-popover {
+  position: absolute;
+  z-index: 130;
+  top: 54px;
+  right: 0;
+  left: auto;
+  bottom: auto;
+  width: min(430px, calc(100vw - 28px));
+  max-height: min(720px, calc(100dvh - 90px));
+  padding: 16px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  display: grid;
+  gap: 14px;
+  border: 1px solid #476159;
+  border-radius: 22px;
+  background: rgba(18,35,31,.985);
+  color: var(--arcade-cream);
+  box-shadow: 0 8px 0 #07100f, 0 28px 70px rgba(0,0,0,.48);
+  backdrop-filter: blur(20px);
+}
+.audio-settings-head { display:flex; align-items:flex-start; justify-content:space-between; gap:14px; padding-bottom:12px; border-bottom:1px solid #30463f; }
+.audio-settings-head > div { display:grid; gap:5px; }
+.audio-settings-head span { display:inline-flex; align-items:center; gap:6px; color:#7ed8ae; font:700 8px "IBM Plex Mono",monospace; letter-spacing:.13em; }
+.audio-settings-head strong { font:800 22px/1.05 "Bricolage Grotesque",sans-serif; letter-spacing:-.035em; }
+.audio-settings-popover .audio-reset { width:34px; height:34px; padding:0; display:grid; place-items:center; border:1px solid #3b544c; border-radius:11px; background:#1b302b; color:#9fb0aa; }
+.audio-settings-popover .audio-reset:hover { color:var(--arcade-cream); background:#244038; }
+.audio-volume-row { display:grid !important; gap:8px !important; color:inherit !important; }
+.audio-volume-row > span { display:flex; justify-content:space-between; gap:12px; align-items:baseline; }
+.audio-volume-row b { color:#dce5df; font-size:11px; }
+.audio-volume-row small { color:#7f938b; font:700 9px "IBM Plex Mono",monospace; }
+.audio-volume-row input[type="range"] { width:100%; height:5px; accent-color:var(--arcade-gold); }
+.audio-master-row { padding:2px 1px 5px; }
+.audio-bus-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; }
+.audio-settings-popover .audio-bus-toggle { min-width:0; min-height:68px; padding:10px; display:grid; grid-template-columns:auto 1fr; align-items:center; gap:8px; text-align:left; border:1px solid #314941; border-radius:15px; background:#132520; color:#81958d; box-shadow:none; }
+.audio-settings-popover .audio-bus-toggle.active { border-color:#537264; background:#213a33; color:var(--arcade-gold); }
+.audio-bus-toggle span { min-width:0; display:grid; gap:2px; }
+.audio-bus-toggle b { color:#d8e1dc; font-size:10px; }
+.audio-bus-toggle small { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#788c84; font-size:8px; }
+.audio-mix-sliders { display:grid; gap:10px; padding:13px; border:1px solid #2d443d; border-radius:16px; background:#10211d; }
+.audio-cue-details { border:1px solid #314941; border-radius:16px; background:#142722; overflow:hidden; }
+.audio-cue-details > summary { list-style:none; padding:13px 14px; display:flex; align-items:center; justify-content:space-between; gap:12px; cursor:pointer; color:#dce5df; font-size:11px; font-weight:800; }
+.audio-cue-details > summary::-webkit-details-marker { display:none; }
+.audio-cue-details > summary small { color:#82968e; font:700 8px "IBM Plex Mono",monospace; }
+.audio-cue-list { max-height:310px; overflow:auto; border-top:1px solid #2c433b; }
+.audio-cue-toggle { position:relative; min-height:54px; padding:9px 52px 9px 13px; display:grid !important; align-items:center; border-bottom:1px solid #263b35; cursor:pointer; }
+.audio-cue-toggle:last-child { border-bottom:0; }
+.audio-cue-toggle > span { display:grid; gap:3px; }
+.audio-cue-toggle b { color:#d5dfd9; font-size:10px; }
+.audio-cue-toggle small { color:#73877f; font-size:8px; line-height:1.35; }
+.audio-cue-toggle input { position:absolute; opacity:0; pointer-events:none; }
+.audio-cue-toggle > i { position:absolute; right:13px; width:30px; height:18px; border-radius:99px; background:#293a35; box-shadow:inset 0 0 0 1px #3c514a; transition:background .16s ease; }
+.audio-cue-toggle > i::after { content:""; position:absolute; top:3px; left:3px; width:12px; height:12px; border-radius:50%; background:#82938d; transition:translate .16s ease,background .16s ease; }
+.audio-cue-toggle input:checked + i { background:#355a48; }
+.audio-cue-toggle input:checked + i::after { translate:12px 0; background:var(--arcade-gold); }
+.audio-cue-toggle:has(input:focus-visible) { outline:2px solid var(--arcade-mint); outline-offset:-2px; }
+.audio-settings-popover .audio-master-toggle { min-height:40px; border:1px solid #435d54; border-radius:13px; background:#1d332d; color:#d8e1dc; font-size:10px; font-weight:800; }
+.audio-settings-popover .audio-master-toggle.muted { border-color:#805247; background:#3a2520; color:#ffc0ac; }
+@media (max-width:860px) {
+  .audio-settings-popover { position:fixed; top:auto; right:12px; bottom:90px; left:12px; width:auto; max-height:min(680px,calc(100dvh - 120px)); }
+}
+@media (max-width:480px) {
+  .audio-bus-grid { grid-template-columns:1fr; }
+  .audio-settings-popover .audio-bus-toggle { min-height:52px; }
+}
