@@ -14,7 +14,8 @@
     "prisma:migrate": "prisma migrate dev",
     "prisma:deploy": "prisma migrate deploy",
     "prisma:seed": "tsx prisma/seed.ts",
-    "prisma:push": "prisma db push"
+    "prisma:push": "prisma db push",
+    "wikipedia:import": "tsx src/scripts/import-wikipedia-dump.ts"
   },
   "dependencies": {
     "@fastify/cookie": "^11.0.2",

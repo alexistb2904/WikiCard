@@ -161,13 +161,17 @@ const wikipediaWorker = new Worker("wikipedia", async (job) => {
     if (waiting + active + delayed > 40) return { queued: 0, deferred: true, queueDepth: waiting + active + delayed };
 
     const staleBefore = new Date(Date.now() - 14 * 86_400_000);
-    const articles = await prisma.wikipediaArticle.findMany({
-      where: { OR: [{ hydratedAt: null }, { statsUpdatedAt: { lt: staleBefore } }] },
-      orderBy: [{ avgDailyViews365d: "desc" }, { cataloguedAt: "asc" }],
+    const candidates = await prisma.cardDefinition.findMany({
+      where: {
+        active: true,
+        article: { OR: [{ hydratedAt: null }, { statsUpdatedAt: { lt: staleBefore } }] },
+      },
+      orderBy: [{ rarityScore: "desc" }, { createdAt: "asc" }],
       take: 20,
-      select: { title: true },
+      select: { article: { select: { title: true } } },
     });
-    for (const article of articles) {
+    for (const candidate of candidates) {
+      const article = candidate.article;
       await wikipediaQueue.add("hydrate", { title: article.title }, {
         jobId: jobKey("hydrate", article.title),
         attempts: 6,
@@ -176,7 +180,7 @@ const wikipediaWorker = new Worker("wikipedia", async (job) => {
         removeOnFail: 5000,
       });
     }
-    return { queued: articles.length, deferred: false, queueDepth: waiting + active + delayed };
+    return { queued: candidates.length, deferred: false, queueDepth: waiting + active + delayed };
   }
 
   if (job.name === "regrade-rarity") {

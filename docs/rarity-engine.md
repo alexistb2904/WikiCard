@@ -1,17 +1,43 @@
-# RarityEngine — `rarity-fr-v2`
+# Rarity Engine France-first — v3
 
-La rareté n'est jamais un alias du nombre de vues. Elle est calculée à partir de facteurs normalisés et reproductibles, avec une pondération volontairement sensible à l'impact en France.
+Le moteur de rareté est une heuristique de gameplay, pas un jugement moral ni un classement objectif des personnes et sujets Wikipédia.
 
-Facteurs principaux : importance culturelle, qualité encyclopédique, popularité long terme, intérêt France, influence internet, importance historique, unicité, intérêt communautaire et stabilité.
+## Intention
 
-Les signaux mesurés comprennent notamment : vues moyennes 90/365 jours, variance, longueur, références, backlinks, âge, catégories, langues/sitelinks et signaux sémantiques déterministes. `franceRelevance` combine contexte francophone/français persistant en base et popularité observée sur Wikipédia FR. La version 2 donne davantage de poids à la popularité durable, aux liens entrants et à la profondeur de l'article ; elle réduit l'effet des mots-clés et des pics de vues récents. Les vues sur Wikipédia FR restent un signal de l'intérêt francophone.
+Une carte premium doit représenter un sujet durablement reconnaissable, culturellement marquant ou historiquement important. Les vues comptent fortement, surtout les vues durables sur Wikipédia FR, mais elles ne peuvent plus suffire à produire une carte Légendaire ou Mythique.
 
-Le moteur produit `rarityScore`, `rarity`, `rarityVersion` et `rarityFactors`. Les overrides administrateur sont conservés séparément pour ne jamais perdre le résultat automatique lors d'un recalcul.
+Le moteur combine :
 
-Le worker recalcule par lots les cartes déjà hydratées dont `rarityVersion` est ancienne avec les signaux conservés en base. Les nouvelles pages utilisent directement la version 2. La qualité de la catégorie dépend de la fraîcheur et de la disponibilité des signaux Wikimedia ; le score reste une heuristique de jeu, pas une mesure objective de l'importance historique ou culturelle.
+- popularité 365 jours, avec 90 jours comme signal secondaire ;
+- stabilité des vues afin de réduire l'effet d'un buzz ponctuel ;
+- intérêt France/francophone ;
+- importance culturelle et historique ;
+- backlinks, langues et sitelinks Wikidata ;
+- profondeur encyclopédique : longueur, références et qualité ;
+- spécificité du sujet ;
+- portée communautaire ;
+- confiance dans les données disponibles.
 
-## Drops
+## Premium tiers
 
-Le pack ne choisit pas une page au hasard pour accepter ensuite sa rareté. Il tire d'abord une rareté selon la configuration : 45 / 28 / 14 / 8 / 3.5 / 1.2 / 0.3 %, puis cherche une `CardDefinition` active dans cette classe. Cela garantit une économie maîtrisable même lorsque la distribution naturelle du catalogue évolue.
+Les seuils de score restent progressifs, mais les deux niveaux supérieurs ont maintenant des conditions supplémentaires.
 
-Le pity est appliqué après le tirage et avant la sélection de carte, avec seuil et rareté minimale configurables.
+Une carte **Légendaire** doit disposer de plusieurs signaux indépendants : statut iconique suffisamment élevé, couverture de données correcte, spécificité minimale et au moins une preuve forte de popularité durable, importance culturelle ou importance historique.
+
+Une carte **Mythique** demande encore plus : statut iconique très élevé, forte confiance dans les données, popularité durable et signal culturel/historique/France élevé.
+
+Cela empêche une page momentanément virale ou très consultée mais générique d'obtenir automatiquement une rareté premium.
+
+## Imports dump
+
+Le programme `tools/frwiki-exporter` calcule seulement les signaux disponibles offline. Il n'a pas encore les pageviews 365 jours, backlinks, âge historique ni portée Wikidata complète.
+
+Les cartes créées à l'import portent donc `rarity-fr-v3-cult:dump`. Elles sont jouables immédiatement mais l'import offline est volontairement plafonné sous les niveaux premium faute de preuves suffisantes.
+
+Le worker WikiCard hydrate ensuite en priorité les cartes ayant le meilleur score offline. L'hydratation récupère les signaux live, recalcule la rareté avec `rarity-fr-v3-cult` et remplace le classement provisoire.
+
+Les ajouts/recalculs manuels depuis l'administration utilisent exactement le même moteur live.
+
+## À propos de « l'appréciation »
+
+Wikipédia ne fournit pas un score fiable permettant d'affirmer qu'une personnalité est « aimée » ou « détestée ». WikiCard n'invente donc pas de sentiment. L'affinité française est approximée par l'intérêt durable observé sur Wikipédia FR et par les signaux culturels/français du sujet. Une personnalité connue et durablement suivie en France peut ainsi obtenir une forte valeur, sans prétendre mesurer l'opinion publique.

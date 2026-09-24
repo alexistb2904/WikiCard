@@ -130,3 +130,16 @@ Les sons MVP sont synthétisés via Web Audio ; aucun son propriétaire n'est em
 ## Licence
 
 Aucune licence open-source n'est implicitement accordée tant qu'un fichier `LICENSE` n'est pas ajouté par le propriétaire du repository.
+
+
+## Import bulk Wikipédia FR
+
+Après génération du fichier par `tools/frwiki-exporter` :
+
+```bash
+pnpm --filter @wikicard/api prisma:deploy
+pnpm --filter @wikicard/api prisma:generate
+pnpm --filter @wikicard/api wikipedia:import -- /data/frwiki-latest.wikicard.ndjson.gz
+```
+
+Ajouter `--no-cards` pour importer uniquement le catalogue d'articles. Le moteur live de recherche/hydratation reste disponible dans l'administration pour ajouter une page précise ou recalculer une carte.

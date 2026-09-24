@@ -89,6 +89,36 @@ function keywordScore(text: string, terms: string[]): number {
   return Math.min(1, hits / Math.max(1, Math.min(4, terms.length)));
 }
 
+const ARTICLE_TYPE_RULES: Array<[string, string[]]> = [
+  ["PERSON", ["naissance en ", "décès en ", "acteur ", "actrice ", "chanteur ", "chanteuse ", "personnalité ", "footballeur ", "écrivain ", "homme politique", "femme politique"]],
+  ["PLACE", ["commune en france", "ville en france", "département français", "région française", "capitale", "île ", "montagne ", "cours d'eau"]],
+  ["FILM_TV", ["film ", "série télévisée", "émission de télévision", "personnage de série"]],
+  ["MUSIC", ["album musical", "chanson ", "groupe musical", "rappeur ", "chanteur ", "chanteuse "]],
+  ["VIDEO_GAME", ["jeu vidéo", "personnage de jeu vidéo", "développeur de jeux vidéo", "éditeur de jeux vidéo"]],
+  ["SPORT", ["club de football", "compétition de football", "sportif ", "sportive ", "football en france"]],
+  ["ORGANIZATION", ["entreprise ", "association ", "organisation ", "parti politique", "université "]],
+  ["SCIENCE", ["physique", "chimie", "mathématiques", "biologie", "astronomie", "médecine", "scientifique "]],
+  ["TECHNOLOGY", ["informatique", "logiciel", "site web", "réseau social", "intelligence artificielle", "internet"]],
+  ["HISTORY", ["histoire de france", "bataille", "guerre", "révolution", "empire", "dynastie"]],
+  ["NATURE", ["espèce", "genre (nom scientifique)", "animal", "plante", "oiseau", "mammifère", "poisson"]],
+  ["EVENT", ["festival", "événement sportif", "catastrophe", "élection", "manifestation"]],
+  ["WORK", ["roman ", "bande dessinée", "manga", "œuvre littéraire", "livre paru"]],
+];
+
+function classifyArticleType(title: string, extract: string, categories: string[]): string {
+  const source = `${title} ${extract} ${categories.join(" ")}`.toLocaleLowerCase("fr-FR");
+  let best = "OTHER";
+  let bestScore = 0;
+  for (const [type, terms] of ARTICLE_TYPE_RULES) {
+    const score = terms.reduce((sum, term) => sum + (source.includes(term) ? 1 : 0), 0);
+    if (score > bestScore) {
+      best = type;
+      bestScore = score;
+    }
+  }
+  return best;
+}
+
 export function shortWikipediaDescription(extract: string): string {
   const normalized = extract.replace(/\s+/g, " ").trim();
   const sentences = normalized.match(/.*?[.!?](?=\s|$)|.+$/g) ?? [];
@@ -384,6 +414,38 @@ export class WikipediaService {
     return Object.keys(payload.entities?.[wikidataId]?.sitelinks ?? {}).length;
   }
 
+  private async imageMetadata(filename?: string): Promise<Record<string, unknown> | null> {
+    if (!filename) return null;
+    const url = new URL(MEDIAWIKI_API);
+    url.search = new URLSearchParams({
+      action: "query",
+      format: "json",
+      prop: "imageinfo",
+      titles: `File:${filename}`,
+      iiprop: "url|extmetadata",
+      iiextmetadatafilter: "LicenseShortName|LicenseUrl|Artist|Credit|Copyrighted",
+      utf8: "1",
+    }).toString();
+    const payload = await fetchJson<{ query?: { pages?: Record<string, any> } }>(url);
+    const page = Object.values(payload.query?.pages ?? {})[0] as any;
+    const info = page?.imageinfo?.[0];
+    if (!info) return null;
+    const meta = info.extmetadata ?? {};
+    const plain = (value: unknown) => typeof value === "string"
+      ? value.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim()
+      : null;
+    return {
+      fileName: filename,
+      url: info.url ?? null,
+      descriptionUrl: info.descriptionurl ?? null,
+      license: plain(meta.LicenseShortName?.value),
+      licenseUrl: meta.LicenseUrl?.value ?? null,
+      artist: plain(meta.Artist?.value),
+      credit: plain(meta.Credit?.value),
+      copyrighted: meta.Copyrighted?.value === "True" ? true : meta.Copyrighted?.value === "False" ? false : null,
+    };
+  }
+
   async hydrate(title: string) {
     const preflightPage = await this.preflightDetails(title);
     const canonicalTitle = String(preflightPage.title);
@@ -430,11 +492,13 @@ export class WikipediaService {
     const categoryText = categories.join(" ");
     const text = `${canonicalTitle} ${eligibleExtract} ${categoryText}`;
 
-    const [views365, incomingLinks, wikidataSitelinks, firstRevisionAt] = await Promise.all([
+    const imageFileName = typeof preflightPage.pageimage === "string" ? preflightPage.pageimage : undefined;
+    const [views365, incomingLinks, wikidataSitelinks, firstRevisionAt, imageMetadata] = await Promise.all([
       this.pageviews(canonicalTitle, 365).catch(() => []),
       this.countBacklinks(canonicalTitle).catch(() => 0),
       this.wikidataSitelinks(page.pageprops?.wikibase_item).catch(() => 0),
       this.firstRevisionTimestamp(canonicalTitle).catch(() => new Date()),
+      this.imageMetadata(imageFileName).catch(() => null),
     ]);
     const views90 = views365.slice(-90);
     const ageDays = Math.max(0, Math.floor((Date.now() - firstRevisionAt.getTime()) / 86_400_000));
@@ -445,10 +509,21 @@ export class WikipediaService {
       keywordScore(text, ["france", "français", "française", "paris", "hexagone", "république française"]),
       normalize01(avg(views365), 30_000) * 0.65,
     );
-    const culturalSignal = keywordScore(text, ["culture", "art", "musique", "cinéma", "littérature", "culte", "patrimoine", "célèbre"]);
-    const historicalSignal = keywordScore(text, ["histoire", "historique", "siècle", "guerre", "empire", "révolution", "antiquité", "roi", "reine"]);
-    const internetSignal = keywordScore(text, ["internet", "web", "jeu vidéo", "logiciel", "réseau social", "mème", "informatique", "youtube"]);
-    const uniquenessSignal = Math.min(1, 0.25 + normalize01(categories.length, 25) * 0.35 + normalize01(wikidataSitelinks, 300) * 0.4);
+    const culturalSignal = keywordScore(text, [
+      "culture", "art", "musique", "cinéma", "littérature", "culte", "patrimoine", "célèbre",
+      "acteur", "actrice", "chanteur", "chanteuse", "artiste", "sportif", "sportive", "football", "télévision", "jeu vidéo",
+    ]);
+    const historicalSignal = keywordScore(text, ["histoire", "historique", "siècle", "guerre", "empire", "révolution", "antiquité", "roi", "reine", "bataille"]);
+    const internetSignal = keywordScore(text, ["internet", "web", "jeu vidéo", "logiciel", "réseau social", "mème", "informatique", "youtube", "streamer"]);
+    const genericTitle = ["france", "football", "musique", "cinéma", "internet", "science", "histoire", "eau", "homme", "femme"].includes(canonicalTitle.toLocaleLowerCase("fr-FR"));
+    const uniquenessSignal = Math.max(0, Math.min(1,
+      0.18 +
+      normalize01(categories.length, 30) * 0.30 +
+      normalize01(referenceCount, 250) * 0.22 +
+      normalize01(Number(page.length ?? 0), 100_000) * 0.18 +
+      normalize01(wikidataSitelinks, 300) * 0.12 -
+      (genericTitle ? 0.22 : 0),
+    ));
     const qualitySignal = Math.min(1,
       normalize01(Number(page.length ?? 0), 100_000) * 0.30 +
       normalize01(referenceCount, 250) * 0.35 +
@@ -476,31 +551,40 @@ export class WikipediaService {
       qualitySignal,
     };
 
+    const articleType = classifyArticleType(canonicalTitle, eligibleExtract, categories);
     const rarity = calculateRarity(signals);
     const stats = calculateCardStats(signals, rarity.rarity);
     const baseValue = BigInt(Math.max(25, Math.round(50 + rarity.rarityScore * 12_000 + stats.power * 0.65)));
+    const liveRawMetadata = {
+      source: "wikimedia-live",
+      articleLicense: "CC BY-SA 4.0",
+      imageMetadata,
+      headingCount,
+      pageviewsDays: views365.length,
+      eligibility: { eligible: true },
+    } as unknown as Prisma.InputJsonValue;
     const article = await prisma.wikipediaArticle.upsert({
       where: { pageId: BigInt(preflightPage.pageid) },
       create: {
         pageId: BigInt(preflightPage.pageid), title: canonicalTitle, normalizedTitle: canonicalTitle.toLocaleLowerCase("fr-FR"),
         description: shortWikipediaDescription(eligibleExtract),
         extract: eligibleExtract, url: page.fullurl ?? `https://fr.wikipedia.org/wiki/${encodeURIComponent(canonicalTitle.replaceAll(" ", "_"))}`,
-        imageUrl: eligibleImageUrl, wikidataId: page.pageprops?.wikibase_item ?? null,
+        imageUrl: eligibleImageUrl, wikidataId: page.pageprops?.wikibase_item ?? null, articleType,
         articleLength: signals.articleLength, categories, tags: categories.slice(0, 12), avgDailyViews90d: signals.avgDailyViews90d,
         avgDailyViews365d: signals.avgDailyViews365d, viewsStdDev90d: signals.viewsStdDev90d, incomingLinks,
         referenceCount, languageCount: signals.languageCount, wikidataSitelinks, ageDays, franceRelevance,
         culturalSignal, historicalSignal, internetSignal, uniquenessSignal, qualitySignal,
-        rawMetadata: { headingCount, pageviewsDays: views365.length, eligibility: { eligible: true } }, hydratedAt: new Date(), statsUpdatedAt: new Date(),
+        rawMetadata: liveRawMetadata, hydratedAt: new Date(), statsUpdatedAt: new Date(),
       },
       update: {
         title: canonicalTitle, normalizedTitle: canonicalTitle.toLocaleLowerCase("fr-FR"),
         description: shortWikipediaDescription(eligibleExtract),
         extract: eligibleExtract, url: page.fullurl, imageUrl: eligibleImageUrl,
-        wikidataId: page.pageprops?.wikibase_item ?? null, articleLength: signals.articleLength, categories, tags: categories.slice(0, 12),
+        wikidataId: page.pageprops?.wikibase_item ?? null, articleType, articleLength: signals.articleLength, categories, tags: categories.slice(0, 12),
         avgDailyViews90d: signals.avgDailyViews90d, avgDailyViews365d: signals.avgDailyViews365d, viewsStdDev90d: signals.viewsStdDev90d,
         incomingLinks, referenceCount, languageCount: signals.languageCount, wikidataSitelinks, ageDays, franceRelevance,
         culturalSignal, historicalSignal, internetSignal, uniquenessSignal, qualitySignal,
-        rawMetadata: { headingCount, pageviewsDays: views365.length, eligibility: { eligible: true } }, hydratedAt: new Date(), statsUpdatedAt: new Date(),
+        rawMetadata: liveRawMetadata, hydratedAt: new Date(), statsUpdatedAt: new Date(),
       },
     });
 

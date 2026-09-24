@@ -35,6 +35,35 @@ test("a short-lived view spike cannot outweigh lasting encyclopedic interest", (
 
 test("semantic keywords alone cannot make an obscure article legendary", () => {
   const buzzwords = { ...low, franceRelevance: 1, culturalSignal: 1, historicalSignal: 1, internetSignal: 1, uniquenessSignal: 1 };
-  assert.ok(calculateRarity(buzzwords).rarityScore < 0.42);
-  assert.ok(calculateRarity(iconic).rarityScore >= 0.78);
+  const buzzResult = calculateRarity(buzzwords);
+  assert.ok(buzzResult.rarityScore < 0.67);
+  assert.ok(!["LEGENDARY", "MYTHIC"].includes(buzzResult.rarity));
+  const iconicResult = calculateRarity(iconic);
+  assert.ok(iconicResult.rarityScore >= 0.78);
+  assert.equal(iconicResult.rarity, "MYTHIC");
+});
+
+
+test("raw popularity alone does not create a legendary collectible", () => {
+  const viralGeneric: ArticleSignals = {
+    ...low,
+    avgDailyViews90d: 120_000,
+    avgDailyViews365d: 90_000,
+    viewsStdDev90d: 70_000,
+    incomingLinks: 200,
+    languageCount: 8,
+    wikidataSitelinks: 10,
+    ageDays: 1_000,
+    referenceCount: 5,
+    articleLength: 5_000,
+    qualitySignal: 0.2,
+    franceRelevance: 0.1,
+    culturalSignal: 0.1,
+    historicalSignal: 0.05,
+    internetSignal: 0.8,
+    uniquenessSignal: 0.05,
+  };
+  const result = calculateRarity(viralGeneric);
+  assert.ok(!["LEGENDARY", "MYTHIC"].includes(result.rarity));
+  assert.ok(result.factors.commonnessPenalty > 0.1);
 });

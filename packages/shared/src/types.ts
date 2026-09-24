@@ -20,6 +20,9 @@ export interface RarityFactors {
   uniqueness: number;
   communityInterest: number;
   stabilityBonus: number;
+  iconicStatus: number;
+  evidenceConfidence: number;
+  commonnessPenalty: number;
 }
 
 export interface ArticleSignals {
