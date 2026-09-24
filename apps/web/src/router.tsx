@@ -6,6 +6,7 @@ import { AppShell } from "./components/AppShell";
 import { SeoManager } from "./components/SeoManager";
 import { LoginPage } from "./pages/LoginPage";
 import { HomePage } from "./pages/HomePage";
+
 const CollectionPage = lazy(() => import("./pages/CollectionPage").then((module) => ({ default: module.CollectionPage })));
 const LibraryPage = lazy(() => import("./pages/CollectionPage").then((module) => ({ default: module.LibraryPage })));
 const MarketPage = lazy(() => import("./pages/MarketPage").then((module) => ({ default: module.MarketPage })));
@@ -21,20 +22,23 @@ const LegalPage = lazy(() => import("./pages/LegalPage").then((module) => ({ def
 export interface RouterContext {
 	queryClient: QueryClient;
 }
+
 const rootRoute = createRootRouteWithContext<RouterContext>()({
 	component: () => (
 		<>
 			<SeoManager />
 			<Suspense
-			fallback={
-				<div className="route-loading" role="status">
-					Chargement de la page…
-				</div>
-			}>
-			<Outlet />
-		</Suspense>
+				fallback={
+					<div className="route-loading" role="status">
+						Chargement de la page…
+					</div>
+				}>
+				<Outlet />
+			</Suspense>
+		</>
 	),
 });
+
 const landingRoute = createRoute({ getParentRoute: () => rootRoute, path: "/", component: LoginPage });
 const loginRoute = createRoute({
 	getParentRoute: () => rootRoute,
@@ -49,6 +53,7 @@ const dataRightsRoute = createRoute({ getParentRoute: () => rootRoute, path: "/d
 const cookiesRoute = createRoute({ getParentRoute: () => rootRoute, path: "/cookies", component: () => <LegalPage kind="cookies" /> });
 const termsRoute = createRoute({ getParentRoute: () => rootRoute, path: "/terms", component: () => <LegalPage kind="terms" /> });
 const legalRoute = createRoute({ getParentRoute: () => rootRoute, path: "/legal", component: () => <LegalPage kind="legal" /> });
+
 const authenticated = createRoute({
 	getParentRoute: () => rootRoute,
 	id: "_authenticated",
@@ -56,12 +61,13 @@ const authenticated = createRoute({
 		try {
 			await context.queryClient.fetchQuery({ queryKey: ["me"], queryFn: () => api("/me"), staleTime: 30_000 });
 		} catch (error) {
-			if (error instanceof ApiError && error.status === 401) throw redirect({ to: "/login" });
+			if (error instanceof ApiError && error.status === 401) throw redirect({ to: "/" });
 			throw error;
 		}
 	},
 	component: AppShell,
 });
+
 const homeRoute = createRoute({ getParentRoute: () => authenticated, path: "/play", component: HomePage });
 const collectionRoute = createRoute({ getParentRoute: () => authenticated, path: "/collection", component: CollectionPage });
 const libraryRoute = createRoute({ getParentRoute: () => authenticated, path: "/library", component: LibraryPage });
@@ -81,10 +87,11 @@ const adminRoute = createRoute({
 			queryFn: () => api<{ role: string }>("/me"),
 			staleTime: 30_000,
 		});
-		if (me.role !== "ADMIN") throw redirect({ to: "/" });
+		if (me.role !== "ADMIN") throw redirect({ to: "/play" });
 	},
 	component: AdminPage,
 });
+
 const routeTree = rootRoute.addChildren([
 	landingRoute,
 	loginRoute,
@@ -107,7 +114,9 @@ const routeTree = rootRoute.addChildren([
 		adminRoute,
 	]),
 ]);
+
 export const router = createRouter({ routeTree, context: { queryClient: undefined as unknown as QueryClient }, defaultPreload: "intent" });
+
 declare module "@tanstack/react-router" {
 	interface Register {
 		router: typeof router;
