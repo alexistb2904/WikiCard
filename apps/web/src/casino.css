@@ -56,6 +56,7 @@ body {
 
 body {
   position: relative;
+  isolation: isolate;
   min-height: 100dvh;
   background: var(--casino-black);
   color: var(--casino-ivory);
@@ -738,7 +739,10 @@ h3,
   background: #020604;
 }
 
-.opening-stage-lines,
+.opening-stage-lines {
+  display: none;
+}
+
 .opening-grid {
   display: none;
 }
