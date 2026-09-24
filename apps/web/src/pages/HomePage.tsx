@@ -65,7 +65,7 @@ export function HomePage() {
 				<section className="home-pack-chamber" aria-label="Réserve de packs">
 					<div className="home-pack-hud" aria-live="polite">
 						<div className="home-pack-count">
-							<strong>{packs ? live.count : "—"}</strong>
+							<strong>{packs ? live.count : "-"}</strong>
 							<span>/ {packs?.max ?? 20}</span>
 						</div>
 						<div className="home-pack-countdown">{packs && live.count >= packs.max ? "MAX" : countdown}</div>

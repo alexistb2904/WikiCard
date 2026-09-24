@@ -62,7 +62,12 @@ export function BattleDetailPage() {
 		},
 	});
 
-	if (!data) return <div className="page"><Panel>Chargement du duel…</Panel></div>;
+	if (!data)
+		return (
+			<div className="page">
+				<Panel>Chargement du duel…</Panel>
+			</div>
+		);
 
 	const needsAccept = data.status === "PENDING" && data.opponentId === me.data?.id;
 	const waitingForOpponent = data.status === "PENDING" && data.challengerId === me.data?.id;
@@ -70,8 +75,7 @@ export function BattleDetailPage() {
 	const rule = ROUND_RULES[nextRound - 1]!;
 	const RuleIcon = rule.icon;
 	const actionLocked = Boolean(data.pendingActionCardId);
-	const winnerName =
-		data.winnerId === data.challengerId ? data.challenger.username : data.winnerId === data.opponentId ? data.opponent.username : null;
+	const winnerName = data.winnerId === data.challengerId ? data.challenger.username : data.winnerId === data.opponentId ? data.opponent.username : null;
 
 	return (
 		<div className="page battle-detail-page">
@@ -95,14 +99,24 @@ export function BattleDetailPage() {
 
 			{needsAccept && (
 				<Panel className="battle-invite-panel">
-					<div><span className="eyebrow">DÉFI REÇU</span><h2>@{data.challenger.username} vous provoque</h2><p>Choisissez un deck complet de cinq cartes. Chaque carte ne pourra être jouée qu’une seule fois.</p></div>
+					<div>
+						<span className="eyebrow">DÉFI REÇU</span>
+						<h2>@{data.challenger.username} vous provoque</h2>
+						<p>Choisissez un deck complet de cinq cartes. Chaque carte ne pourra être jouée qu’une seule fois.</p>
+					</div>
 					<div className="deck-choices">
-						{decks.data?.filter((deck) => deck.cards.length === 5).map((deck) => (
-							<Button key={deck.id} disabled={accept.isPending} onClick={() => accept.mutate(deck.id)}>{deck.name}</Button>
-						))}
+						{decks.data
+							?.filter((deck) => deck.cards.length === 5)
+							.map((deck) => (
+								<Button key={deck.id} disabled={accept.isPending} onClick={() => accept.mutate(deck.id)}>
+									{deck.name}
+								</Button>
+							))}
 					</div>
 					<div className="battle-invite-actions">
-						<button disabled={decline.isPending} onClick={() => decline.mutate()}><X size={16} /> Refuser</button>
+						<button disabled={decline.isPending} onClick={() => decline.mutate()}>
+							<X size={16} /> Refuser
+						</button>
 					</div>
 					{accept.isError && <p className="form-error">{accept.error.message}</p>}
 					{decline.isError && <p className="form-error">{decline.error.message}</p>}
@@ -112,17 +126,33 @@ export function BattleDetailPage() {
 			{waitingForOpponent && (
 				<Panel className="battle-wait-panel">
 					<Clock3 />
-					<div><span className="eyebrow">DÉFI ENVOYÉ</span><h2>En attente de @{data.opponent.username}</h2><p>Le combat commencera dès que votre adversaire aura choisi son deck.</p></div>
-					<button disabled={cancel.isPending} onClick={() => cancel.mutate()}>Annuler le défi</button>
+					<div>
+						<span className="eyebrow">DÉFI ENVOYÉ</span>
+						<h2>En attente de @{data.opponent.username}</h2>
+						<p>Le combat commencera dès que votre adversaire aura choisi son deck.</p>
+					</div>
+					<button disabled={cancel.isPending} onClick={() => cancel.mutate()}>
+						Annuler le défi
+					</button>
 				</Panel>
 			)}
 
-			{data.status === "CANCELLED" && <Panel className="battle-wait-panel"><X /><div><h2>Défi annulé</h2><p>Ce combat n’a pas été joué.</p></div></Panel>}
+			{data.status === "CANCELLED" && (
+				<Panel className="battle-wait-panel">
+					<X />
+					<div>
+						<h2>Défi annulé</h2>
+						<p>Ce combat n’a pas été joué.</p>
+					</div>
+				</Panel>
+			)}
 
 			{data.status === "ACTIVE" && own?.deck?.cards && (
 				<>
 					<section className="battle-rule-card">
-						<div className="battle-rule-icon"><RuleIcon /></div>
+						<div className="battle-rule-icon">
+							<RuleIcon />
+						</div>
 						<div>
 							<span className="eyebrow">RÈGLE DU TOUR {nextRound}</span>
 							<h2>{rule.label}</h2>
@@ -134,7 +164,10 @@ export function BattleDetailPage() {
 					{actionLocked && (
 						<div className="battle-locked-banner">
 							<Check />
-							<div><b>Carte verrouillée</b><span>Votre choix est envoyé. En attente de l’adversaire…</span></div>
+							<div>
+								<b>Carte verrouillée</b>
+								<span>Votre choix est envoyé. En attente de l’adversaire…</span>
+							</div>
 						</div>
 					)}
 
@@ -144,16 +177,31 @@ export function BattleDetailPage() {
 							const isLocked = data.pendingActionCardId === entry.cardInstance.id;
 							return (
 								<div className={`battle-hand-card ${wasUsed ? "used" : ""} ${isLocked ? "locked" : ""}`} key={entry.id}>
-									<div className="battle-card-slot"><span>{entry.slot + 1}</span>{isLocked && <b>CHOIX DU TOUR</b>}</div>
+									<div className="battle-card-slot">
+										<span>{entry.slot + 1}</span>
+										{isLocked && <b>CHOIX DU TOUR</b>}
+									</div>
 									<WikiCard card={entry.cardInstance.definition} compact />
 									<Button disabled={wasUsed || actionLocked || play.isPending} onClick={() => play.mutate(entry.cardInstance.id)}>
-										{wasUsed ? <><Check /> Jouée</> : isLocked ? "En attente…" : "Jouer cette carte"}
+										{wasUsed ? (
+											<>
+												<Check /> Jouée
+											</>
+										) : isLocked ? (
+											"En attente…"
+										) : (
+											"Jouer cette carte"
+										)}
 									</Button>
 								</div>
 							);
 						})}
 					</div>
-					{play.isError && <Panel><p className="form-error">{play.error.message}</p></Panel>}
+					{play.isError && (
+						<Panel>
+							<p className="form-error">{play.error.message}</p>
+						</Panel>
+					)}
 				</>
 			)}
 
@@ -162,23 +210,44 @@ export function BattleDetailPage() {
 					<Trophy />
 					<span className="eyebrow">COMBAT TERMINÉ</span>
 					<h2>{winnerName ? `Victoire de @${winnerName}` : "Égalité parfaite"}</h2>
-					<p>Score final : {data.challengerScore} — {data.opponentScore}</p>
+					<p>
+						Score final : {data.challengerScore} - {data.opponentScore}
+					</p>
 					{data.winnerId === me.data?.id && <strong>+50 XP</strong>}
 					{data.winnerId && data.winnerId !== me.data?.id && <strong>+15 XP</strong>}
 				</Panel>
 			)}
 
 			<section className="turn-history">
-				<div className="section-heading"><div><span className="eyebrow">HISTORIQUE</span><h2>Les manches</h2></div></div>
+				<div className="section-heading">
+					<div>
+						<span className="eyebrow">HISTORIQUE</span>
+						<h2>Les manches</h2>
+					</div>
+				</div>
 				<div className="battle-round-track">
 					{ROUND_RULES.map((roundRule, index) => {
 						const turn = data.turns[index];
 						const Icon = roundRule.icon;
 						return (
-							<article className={`battle-round-summary ${turn ? "resolved" : ""} ${data.status === "ACTIVE" && index === data.turns.length ? "current" : ""}`} key={roundRule.key}>
-								<div><span>{index + 1}</span><Icon size={16} /></div>
+							<article
+								className={`battle-round-summary ${turn ? "resolved" : ""} ${data.status === "ACTIVE" && index === data.turns.length ? "current" : ""}`}
+								key={roundRule.key}>
+								<div>
+									<span>{index + 1}</span>
+									<Icon size={16} />
+								</div>
 								<b>{turn?.result?.ruleLabel ?? roundRule.label}</b>
-								{turn ? <><strong>{turn.result.firstScore} — {turn.result.secondScore}</strong><small>{turn.result.winnerId ? "Manche remportée" : "Égalité"}</small></> : <small>{roundRule.description}</small>}
+								{turn ? (
+									<>
+										<strong>
+											{turn.result.firstScore} - {turn.result.secondScore}
+										</strong>
+										<small>{turn.result.winnerId ? "Manche remportée" : "Égalité"}</small>
+									</>
+								) : (
+									<small>{roundRule.description}</small>
+								)}
 							</article>
 						);
 					})}

@@ -1,4 +1,4 @@
-# BattleEngine — `duel-v1`
+# BattleEngine - `duel-v1`
 
 Une bataille utilise deux decks de cinq instances de cartes réellement possédées. Chaque carte ne peut être jouée qu'une fois. Les choix sont simultanés : Redis conserve brièvement un choix en attente, puis PostgreSQL fige le tour une fois les deux actions reçues.
 

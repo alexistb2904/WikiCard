@@ -1,4 +1,4 @@
-# House Noir V2 — Visual System Redesign
+# House Noir V2 - Visual System Redesign
 
 ## Intent
 
@@ -26,27 +26,31 @@ The interface should evoke a gaming table, ticket/cashier rail, collector binder
 ## Global material language
 
 ### Background
+
 - Base: solid near-black green/obsidian.
 - Atmosphere: one low-opacity radial spotlight and fine monochrome grain through pseudo-elements.
 - No linear grid lines, tiled square pattern, dashed technical frames, or repeated dot matrix.
 
 ### Surfaces
+
 - `.wc-panel` becomes visually neutral/open by default: no rounded box, no generic fill, no default shadow.
 - Components that genuinely need containment get a local treatment:
-  - modal: dark raised sheet with soft shadow;
-  - auction item: ticket/slip silhouette;
-  - pack: foil object;
-  - active guild: club crest/table plaque;
-  - admin inspector: fixed operational drawer;
-  - menus/popovers: small raised trays.
+    - modal: dark raised sheet with soft shadow;
+    - auction item: ticket/slip silhouette;
+    - pack: foil object;
+    - active guild: club crest/table plaque;
+    - admin inspector: fixed operational drawer;
+    - menus/popovers: small raised trays.
 - Use separators, inset lines, asymmetric margins and whitespace before adding borders.
 
 ### Shape
+
 - Large surfaces favor clipped/chamfered corners or open edges rather than ubiquitous 12–20px rounded rectangles.
 - Circular shapes are reserved for avatar/chip/action affordances.
 - Buttons use a ticket/chip-inspired bevel, not pill shapes by default.
 
 ### Typography
+
 - Bricolage Grotesque stays as the strong display face.
 - Instrument Sans stays for body/UI.
 - IBM Plex Mono stays for odds/status/metadata.
@@ -62,38 +66,46 @@ The interface should evoke a gaming table, ticket/cashier rail, collector binder
 ## Page composition
 
 ### Home
+
 - Keep the pack as the sole hero object.
 - Replace any panel-like HUD with two floating counters, connected by a thin rule.
 - Add a soft elliptical table spotlight under the pack and subtle edge vignette.
 - Open button receives a restrained breathing/shine cue only when a pack is available.
 
 ### Collection
+
 - Toolbar becomes a continuous “binder index” rail, not a rounded card.
 - Card grid stays because cards are the content; outer wrappers must disappear visually.
 - List view becomes an open archival ledger with separators.
 
 ### Market
+
 - Auctions become horizontal betting/auction slips with a clear price/time/action axis.
 - Keep the card visual prominent; remove the feeling of repeated nested cards.
 
 ### Battle
+
 - Compose an arena with a central axis and opposing zones rather than two generic panels.
 - Deck rail reads like a hand/bench.
 - Battle history becomes a match sheet.
 
 ### Quests
+
 - Use ledger/mission strips with large sequence numbers and progress rails.
 - Rewards read like chips/stamps, not nested pills.
 
 ### Guilds
+
 - Use crest-led club plaques with variable vertical rhythm.
 - Current guild receives a club-house treatment distinct from directory entries.
 
 ### Leaderboard
+
 - Use a sports-book/table hierarchy: top three enlarged/offset, remaining rows as open standings.
 - Avoid boxed rows.
 
 ### Admin
+
 - Preserve information density.
 - Navigation remains an operational rail.
 - Lists and KPI regions should use rules and grouped typography instead of mosaics of little boxes.

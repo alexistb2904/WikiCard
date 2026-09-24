@@ -8,7 +8,7 @@ type SeoPage = {
 	indexable: boolean;
 };
 
-const HOME_TITLE = "WikiCard — Jeu de cartes à collectionner inspiré de Wikipédia";
+const HOME_TITLE = "WikiCard - Jeu de cartes à collectionner inspiré de Wikipédia";
 const HOME_DESCRIPTION =
 	"WikiCard transforme Wikipédia en jeu de cartes à collectionner : ouvrez des packs, découvrez des sujets, construisez vos decks, rejoignez une guilde et affrontez d’autres joueurs.";
 
@@ -91,7 +91,9 @@ function removeSeoLink(rel: string) {
 }
 
 function absoluteOrigin() {
-	const configured = String(import.meta.env.VITE_SITE_URL ?? "").trim().replace(/\/$/, "");
+	const configured = String(import.meta.env.VITE_SITE_URL ?? "")
+		.trim()
+		.replace(/\/$/, "");
 	return configured || window.location.origin.replace(/\/$/, "");
 }
 
@@ -158,9 +160,7 @@ export function SeoManager() {
 		document.title = page.title;
 
 		upsertMeta("name", "description", page.description);
-		const robots = page.indexable
-			? "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"
-			: "noindex, nofollow, noarchive";
+		const robots = page.indexable ? "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" : "noindex, nofollow, noarchive";
 		upsertMeta("name", "robots", robots);
 		upsertMeta("name", "googlebot", robots);
 
@@ -192,10 +192,7 @@ export function SeoManager() {
 		} else {
 			removeSeoLink("canonical");
 			document.head.querySelector("#wikicard-structured-data")?.remove();
-			for (const selector of [
-				'meta[property^="og:"]',
-				'meta[name^="twitter:"]',
-			]) {
+			for (const selector of ['meta[property^="og:"]', 'meta[name^="twitter:"]']) {
 				document.head.querySelectorAll(selector).forEach((element) => element.remove());
 			}
 		}

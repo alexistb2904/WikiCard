@@ -1,10 +1,5 @@
 @import url("https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700;12..96,800&family=IBM+Plex+Mono:wght@500;600&family=Instrument+Sans:opsz,wght@9..75,400;9..75,500;9..75,600;9..75,700&display=swap");
 
-/* ==========================================================================
-   House Noir V2 — Casino Nocturne / Collector Club
-   Final visual layer. Legacy styles remain functional underneath.
-   ========================================================================== */
-
 :root {
 	--casino-black: #040806;
 	--casino-ink-black: #07100c;
@@ -133,10 +128,6 @@ h3,
 	letter-spacing: 0.075em;
 }
 
-/* --------------------------------------------------------------------------
-   Motion grammar — short, consequential, never ambient wallpaper.
-   -------------------------------------------------------------------------- */
-
 .atlas-main > * {
 	animation: casino-enter 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
@@ -176,10 +167,6 @@ h3,
 		box-shadow: 0 18px 42px rgba(209, 173, 85, 0.32);
 	}
 }
-
-/* --------------------------------------------------------------------------
-   Navigation — one continuous dealer rail.
-   -------------------------------------------------------------------------- */
 
 .app-shell.atlas-shell {
 	min-height: 100dvh;
@@ -436,10 +423,6 @@ h3,
 	border-top-color: rgba(236, 220, 180, 0.1);
 }
 
-/* --------------------------------------------------------------------------
-   Shared primitives — open by default. Containment must be semantic.
-   -------------------------------------------------------------------------- */
-
 .page {
 	max-width: 1510px;
 }
@@ -608,10 +591,6 @@ h3,
 	background: var(--casino-acid);
 }
 
-/* --------------------------------------------------------------------------
-   Home — one object on a gaming table, not a dashboard.
-   -------------------------------------------------------------------------- */
-
 .home-page.home-minimal {
 	max-width: none;
 	padding: 0;
@@ -732,10 +711,6 @@ h3,
 .home-open-button:not(:disabled) {
 	animation: casino-available 2.8s ease-in-out infinite;
 }
-
-/* --------------------------------------------------------------------------
-   Foil packet and opening — the product's strongest contained object.
-   -------------------------------------------------------------------------- */
 
 .pack-visual {
 	border: 1px solid rgba(239, 210, 123, 0.46);
@@ -871,10 +846,6 @@ h3,
 	background: transparent;
 }
 
-/* --------------------------------------------------------------------------
-   Trading cards — content can remain materially rich.
-   -------------------------------------------------------------------------- */
-
 .wiki-card {
 	transition:
 		transform 0.14s ease,
@@ -948,10 +919,6 @@ h3,
 	mix-blend-mode: screen;
 	animation: none;
 }
-
-/* --------------------------------------------------------------------------
-   Collection — binder index, cards are the content.
-   -------------------------------------------------------------------------- */
 
 .collection-page .collection-toolbar {
 	top: 88px;
@@ -1043,10 +1010,6 @@ h3,
 	border-radius: 0;
 }
 
-/* --------------------------------------------------------------------------
-   Market — auction slips, not nested cards.
-   -------------------------------------------------------------------------- */
-
 .market-page .market-grid {
 	display: grid;
 	grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1115,10 +1078,6 @@ h3,
 	align-self: end;
 	min-width: 150px;
 }
-
-/* --------------------------------------------------------------------------
-   Battle — arena axis and match sheet.
-   -------------------------------------------------------------------------- */
 
 .battle-page {
 	position: relative;
@@ -1209,11 +1168,6 @@ h3,
 .battle-page .status-pill {
 	border-radius: 0;
 }
-
-/* --------------------------------------------------------------------------
-   Quests — mission ledger.
-   -------------------------------------------------------------------------- */
-
 .quests-page .quest-board {
 	gap: 0;
 	border-top: 1px solid rgba(236, 220, 180, 0.11);
@@ -1275,10 +1229,6 @@ h3,
 	color: #c7b57f;
 }
 
-/* --------------------------------------------------------------------------
-   Guilds — club plaques and crests.
-   -------------------------------------------------------------------------- */
-
 .guilds-page .guild-home {
 	position: relative;
 	padding: 24px 22px;
@@ -1328,10 +1278,6 @@ h3,
 	padding: 12px 0;
 	border-bottom: 1px solid rgba(236, 220, 180, 0.08);
 }
-
-/* --------------------------------------------------------------------------
-   Leaderboard — sportsbook standings, open rows.
-   -------------------------------------------------------------------------- */
 
 .leaderboard-page .wc-tabs {
 	width: max-content;
@@ -1388,10 +1334,6 @@ h3,
 .leaderboard-page .rank svg {
 	color: var(--casino-gold);
 }
-
-/* --------------------------------------------------------------------------
-   Forms, auth and legal — editorial, not card-stack UI.
-   -------------------------------------------------------------------------- */
 
 .auth-page {
 	background: var(--casino-black);
@@ -1507,10 +1449,6 @@ h3,
 	border-radius: 0;
 	background: rgba(12, 31, 21, 0.6);
 }
-
-/* --------------------------------------------------------------------------
-   Admin — bookmaker operations board. Dense, readable, open.
-   -------------------------------------------------------------------------- */
 
 .admin-control-center {
 	max-width: 1680px;
@@ -1866,10 +1804,6 @@ h3,
 .wiki-job-line {
 	border-top-color: rgba(236, 220, 180, 0.07);
 }
-
-/* --------------------------------------------------------------------------
-   Mobile — same materials, less chrome.
-   -------------------------------------------------------------------------- */
 
 @media (max-width: 1180px) {
 	.market-page .market-grid {
@@ -2406,11 +2340,6 @@ body::after {
 		width: 100%;
 	}
 }
-
-/* ==========================================================================
-   Playhouse Casino — rounded collector game
-   Final layer: playful, tactile, readable, motion-led.
-   ========================================================================== */
 
 :root {
 	--casino-black: #0c1516;

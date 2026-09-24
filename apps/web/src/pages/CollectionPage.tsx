@@ -327,7 +327,7 @@ export function CollectionPage({ library = false }: { library?: boolean }) {
 								<details className="rarity-admin-debug">
 									<summary>
 										<ShieldCheck size={15} />
-										<span>Diagnostic rareté — admin</span>
+										<span>Diagnostic rareté - admin</span>
 										<strong>{Math.round(selected.rarityScore * 100)}/100</strong>
 									</summary>
 									<div className="rarity-debug-body">

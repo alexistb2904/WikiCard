@@ -621,12 +621,6 @@ h1, h2, h3, .brand-lockup b, .atlas-brand-copy b, .home-pack-count strong, .home
   .atlas-route-strip a, .atlas-route-strip .atlas-more, .home-pack-button, .opening-pack-button { transition: none !important; }
 }
 
-
-/* ==========================================================================
-   Collector Broadcast v2 — premium TCG client
-   This final layer intentionally overrides older experiments imported earlier.
-   ========================================================================== */
-
 :root {
   --bg: #090a0b;
   --bg-soft: #0e1011;

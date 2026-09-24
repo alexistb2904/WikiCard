@@ -1,4 +1,4 @@
-# WikiCard — direction sonore
+# WikiCard - direction sonore
 
 ## Intention
 
@@ -10,15 +10,15 @@ Le moteur n'utilise plus de synthèse Web Audio pour fabriquer les sons. La musi
 
 Les assets viennent d'OpenGameArt et sont publiés sous **CC0 / domaine public** :
 
-- **Musique** — `fast_background.mp3`, par pauliuw, collection *Music Loops*.
-- **Ouverture du pack** — `paper_ripped_-_1.mp3`, par Luckius, *Various Paper Sound Effects*.
-- **Carte qui glisse / menus papier** — `paper_sound_-_1.mp3` et `paper_sound_-_4.mp3`, par Luckius.
-- **Carte retournée** — `contact1.wav`, par BMacZero, *Playing Card Sounds*.
-- **UI** — `click.wav`, par qubodup.
-- **Crédits** — `coin_drop_0.mp3`, par Vinrax.
-- **Récompenses / fin de pack** — `completetask_0.mp3`, par Brandon Morris / HaelDB.
-- **Combat** — `attack_hit.mp3`, par pauliuw.
-- **Erreur** — `playerhit.mp3`, par GreyFrogGames.
+- **Musique** - `fast_background.mp3`, par pauliuw, collection _Music Loops_.
+- **Ouverture du pack** - `paper_ripped_-_1.mp3`, par Luckius, _Various Paper Sound Effects_.
+- **Carte qui glisse / menus papier** - `paper_sound_-_1.mp3` et `paper_sound_-_4.mp3`, par Luckius.
+- **Carte retournée** - `contact1.wav`, par BMacZero, _Playing Card Sounds_.
+- **UI** - `click.wav`, par qubodup.
+- **Crédits** - `coin_drop_0.mp3`, par Vinrax.
+- **Récompenses / fin de pack** - `completetask_0.mp3`, par Brandon Morris / HaelDB.
+- **Combat** - `attack_hit.mp3`, par pauliuw.
+- **Erreur** - `playerhit.mp3`, par GreyFrogGames.
 
 Les raretés utilisent le même vrai sample de récompense avec des vitesses/volumes différents et peuvent être superposées avec le son réel de pièce. Cela garde une identité cohérente tout en évitant des oscillateurs générés.
 

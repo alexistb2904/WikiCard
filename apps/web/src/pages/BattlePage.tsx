@@ -193,7 +193,7 @@ export function BattlePage() {
 								</div>
 								<span className={`status-pill ${item.status.toLowerCase()}`}>{item.status}</span>
 								<strong>
-									{item.challengerScore} — {item.opponentScore}
+									{item.challengerScore} - {item.opponentScore}
 								</strong>
 							</Link>
 						))}
@@ -231,7 +231,10 @@ export function BattlePage() {
 							return (
 								<div key={card.id} className={`deck-picker-card ${active ? "selected" : ""}`}>
 									<WikiCard card={card.definition} compact onClick={() => toggle(card.id)} />
-									<div><span>{active ? "Dans le deck" : "Ajouter"}</span><small>n°{card.serialNumber}</small></div>
+									<div>
+										<span>{active ? "Dans le deck" : "Ajouter"}</span>
+										<small>n°{card.serialNumber}</small>
+									</div>
 								</div>
 							);
 						})}

@@ -1,4 +1,4 @@
-# WikiCard — exporteur Wikipédia FR
+# WikiCard - exporteur Wikipédia FR
 
 Programme autonome pour transformer les trois dumps officiels Wikipédia FR en un fichier compact et streamable compris par WikiCard.
 
@@ -58,7 +58,6 @@ pnpm --filter @wikicard/api wikipedia:import -- /data/frwiki-latest.wikicard.ndj
 ```
 
 L'import est effectué par lots et n'a pas besoin de charger tout le fichier en mémoire.
-
 
 ## Pageviews bulk (optionnel)
 

@@ -48,10 +48,7 @@ export function MarketPage() {
 		queryFn: () => api<{ items: SellableGroup[]; pages: number; total: number }>(`/market/sellable?page=${cardPage}&limit=12`),
 		enabled: sellOpen,
 	});
-	const selectedGroup = useMemo(
-		() => sellable.data?.items.find((group) => group.definition.id === selectedDefinitionId) ?? null,
-		[sellable.data, selectedDefinitionId]
-	);
+	const selectedGroup = useMemo(() => sellable.data?.items.find((group) => group.definition.id === selectedDefinitionId) ?? null, [sellable.data, selectedDefinitionId]);
 	const quantityMax = Math.min(20, selectedGroup?.instances.length ?? 1);
 
 	const create = useMutation({
@@ -112,7 +109,13 @@ export function MarketPage() {
 				</Button>
 			</header>
 
-			{query.isError && <Panel><p className="form-error" role="alert">{query.error.message}</p></Panel>}
+			{query.isError && (
+				<Panel>
+					<p className="form-error" role="alert">
+						{query.error.message}
+					</p>
+				</Panel>
+			)}
 			<div className="market-grid">
 				{query.data?.items.map((auction) => (
 					<Panel className="auction-card" key={auction.id}>
@@ -120,13 +123,21 @@ export function MarketPage() {
 						<div className="auction-meta">
 							<div>
 								<small>Enchère actuelle</small>
-								<strong><Coins size={16} />{auction.currentPrice} C</strong>
+								<strong>
+									<Coins size={16} />
+									{auction.currentPrice} C
+								</strong>
 							</div>
-							<Badge><Clock3 size={13} />{remaining(auction.endsAt)}</Badge>
+							<Badge>
+								<Clock3 size={13} />
+								{remaining(auction.endsAt)}
+							</Badge>
 						</div>
 						<div className="auction-bottom">
 							<span>par @{auction.seller.username}</span>
-							<span>{auction._count.bids} offre{auction._count.bids > 1 ? "s" : ""}</span>
+							<span>
+								{auction._count.bids} offre{auction._count.bids > 1 ? "s" : ""}
+							</span>
 						</div>
 						<Button className="auction-bid" disabled={auction.seller.username === me.data?.username} onClick={() => setSelected(auction)}>
 							{auction.seller.username === me.data?.username ? "Votre vente" : "Enchérir"}
@@ -134,13 +145,23 @@ export function MarketPage() {
 					</Panel>
 				))}
 			</div>
-			{query.data?.items.length === 0 && <Panel><p className="muted">Aucune enchère active. Vous pouvez ouvrir le marché avec une de vos cartes.</p></Panel>}
+			{query.data?.items.length === 0 && (
+				<Panel>
+					<p className="muted">Aucune enchère active. Vous pouvez ouvrir le marché avec une de vos cartes.</p>
+				</Panel>
+			)}
 
 			{(query.data?.pages ?? 0) > 1 && (
 				<nav className="catalog-pagination" aria-label="Pages du marché">
-					<button disabled={page === 1} onClick={() => setPage(page - 1)}>Précédent</button>
-					<span>Page {page} sur {query.data?.pages}</span>
-					<button disabled={page >= (query.data?.pages ?? 0)} onClick={() => setPage(page + 1)}>Suivant</button>
+					<button disabled={page === 1} onClick={() => setPage(page - 1)}>
+						Précédent
+					</button>
+					<span>
+						Page {page} sur {query.data?.pages}
+					</span>
+					<button disabled={page >= (query.data?.pages ?? 0)} onClick={() => setPage(page + 1)}>
+						Suivant
+					</button>
 				</nav>
 			)}
 
@@ -153,7 +174,13 @@ export function MarketPage() {
 					}}>
 					<div className="sell-card-step">
 						<div className="sell-step-heading">
-							<div><span>1</span><div><b>Choisissez une carte</b><small>Vos exemplaires disponibles sont regroupés.</small></div></div>
+							<div>
+								<span>1</span>
+								<div>
+									<b>Choisissez une carte</b>
+									<small>Vos exemplaires disponibles sont regroupés.</small>
+								</div>
+							</div>
 							<strong>{sellable.data?.total ?? 0} types</strong>
 						</div>
 						{sellable.isPending && <p className="muted">Chargement de votre collection…</p>}
@@ -178,14 +205,26 @@ export function MarketPage() {
 										}}>
 										<WikiCard card={group.definition} compact />
 										<div className="sell-choice-meta">
-											<span>{group.count} disponible{group.count > 1 ? "s" : ""}</span>
-											{active && <b><Check size={14} /> Sélectionnée</b>}
+											<span>
+												{group.count} disponible{group.count > 1 ? "s" : ""}
+											</span>
+											{active && (
+												<b>
+													<Check size={14} /> Sélectionnée
+												</b>
+											)}
 										</div>
 									</div>
 								);
 							})}
 						</div>
-						{sellable.data?.items.length === 0 && <div className="sell-empty"><ShoppingBag /><b>Aucune carte disponible</b><span>Les cartes déjà en deck, verrouillées ou en enchère ne peuvent pas être vendues.</span></div>}
+						{sellable.data?.items.length === 0 && (
+							<div className="sell-empty">
+								<ShoppingBag />
+								<b>Aucune carte disponible</b>
+								<span>Les cartes déjà en deck, verrouillées ou en enchère ne peuvent pas être vendues.</span>
+							</div>
+						)}
 						{(sellable.data?.pages ?? 0) > 1 && (
 							<div className="admin-pagination">
 								<button
@@ -198,7 +237,9 @@ export function MarketPage() {
 									}}>
 									Précédent
 								</button>
-								<span>Page {cardPage}/{sellable.data?.pages}</span>
+								<span>
+									Page {cardPage}/{sellable.data?.pages}
+								</span>
 								<button
 									type="button"
 									disabled={cardPage >= (sellable.data?.pages ?? 0)}
@@ -215,20 +256,33 @@ export function MarketPage() {
 
 					<div className={`sell-card-config ${selectedGroup ? "ready" : ""}`}>
 						<div className="sell-step-heading">
-							<div><span>2</span><div><b>Quantité et enchère</b><small>{selectedGroup ? selectedGroup.definition.article.title : "Sélectionnez d’abord une carte."}</small></div></div>
+							<div>
+								<span>2</span>
+								<div>
+									<b>Quantité et enchère</b>
+									<small>{selectedGroup ? selectedGroup.definition.article.title : "Sélectionnez d’abord une carte."}</small>
+								</div>
+							</div>
 						</div>
 						<div className="sell-quantity">
 							<label>Nombre d’exemplaires</label>
 							<div>
-								<button type="button" disabled={!selectedGroup || quantity <= 1} onClick={() => setQuantity((value) => Math.max(1, value - 1))}><Minus size={16} /></button>
-								<strong>{selectedGroup ? quantity : "—"}</strong>
-								<button type="button" disabled={!selectedGroup || quantity >= quantityMax} onClick={() => setQuantity((value) => Math.min(quantityMax, value + 1))}><Plus size={16} /></button>
+								<button type="button" disabled={!selectedGroup || quantity <= 1} onClick={() => setQuantity((value) => Math.max(1, value - 1))}>
+									<Minus size={16} />
+								</button>
+								<strong>{selectedGroup ? quantity : "-"}</strong>
+								<button type="button" disabled={!selectedGroup || quantity >= quantityMax} onClick={() => setQuantity((value) => Math.min(quantityMax, value + 1))}>
+									<Plus size={16} />
+								</button>
 							</div>
-							<small>{selectedGroup ? `Maximum ${quantityMax} à la fois · ${selectedGroup.count} possédé(s)` : "—"}</small>
+							<small>{selectedGroup ? `Maximum ${quantityMax} à la fois · ${selectedGroup.count} possédé(s)` : "-"}</small>
 						</div>
 						<label>
 							Prix de départ par carte
-							<div className="input-with-icon"><Coins size={16} /><input name="price" type="number" min="1" step="1" required disabled={!selectedGroup} /></div>
+							<div className="input-with-icon">
+								<Coins size={16} />
+								<input name="price" type="number" min="1" step="1" required disabled={!selectedGroup} />
+							</div>
 						</label>
 						<label>
 							Durée
@@ -239,7 +293,11 @@ export function MarketPage() {
 								<option value="10080">7 jours</option>
 							</select>
 						</label>
-						{create.isError && <p className="form-error" role="alert">{create.error.message}</p>}
+						{create.isError && (
+							<p className="form-error" role="alert">
+								{create.error.message}
+							</p>
+						)}
 						<Button disabled={create.isPending || !selectedGroup}>
 							<Gavel size={16} />
 							{create.isPending ? "Mise en vente…" : `Mettre ${quantity} carte${quantity > 1 ? "s" : ""} en vente`}
@@ -256,13 +314,19 @@ export function MarketPage() {
 							event.preventDefault();
 							bid.mutate(String(new FormData(event.currentTarget).get("amount")));
 						}}>
-						<p>Offre actuelle : <b>{selected.currentPrice} C</b>. Minimum : <b>{minimum.toString()} C</b>.</p>
+						<p>
+							Offre actuelle : <b>{selected.currentPrice} C</b>. Minimum : <b>{minimum.toString()} C</b>.
+						</p>
 						<label>
 							Votre offre
 							<input name="amount" type="number" min={minimum.toString()} step="1" defaultValue={minimum.toString()} required />
 						</label>
 						<p className="muted">Le montant est bloqué jusqu’à la fin de l’enchère ou une surenchère.</p>
-						{bid.isError && <p className="form-error" role="alert">{bid.error.message}</p>}
+						{bid.isError && (
+							<p className="form-error" role="alert">
+								{bid.error.message}
+							</p>
+						)}
 						<Button disabled={bid.isPending}>Confirmer l’offre</Button>
 					</form>
 				)}

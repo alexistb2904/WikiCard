@@ -1,4 +1,4 @@
-# Rareté WikiCard — v4
+# Rareté WikiCard - v4
 
 La rareté classe les cartes du catalogue ; les probabilités d'un pack règlent la fréquence à laquelle chaque classe sort. Ces deux répartitions sont volontairement différentes.
 
@@ -8,15 +8,15 @@ Le score va de 0 à 1. Les vues moyennes quotidiennes sur un an comptent pour 85
 
 Les seuils ont été étalonnés sur les 2,58 millions d'articles français importés le 24 septembre 2026. Ils visent cette répartition approximative :
 
-| Rareté | Part du catalogue | Score minimum |
-| --- | ---: | ---: |
-| BASIC | 45 % | 0 |
-| COMMON | 29 % | 0,2065 |
-| ULTRA_COMMON | 15 % | 0,2762 |
-| RARE | 7 % | 0,3387 |
-| ULTRA_RARE | 3 % | 0,4155 |
-| LEGENDARY | 0,9 % | 0,5099 |
-| MYTHIC | 0,1 % | 0,6226 |
+| Rareté       | Part du catalogue | Score minimum |
+| ------------ | ----------------: | ------------: |
+| BASIC        |              45 % |             0 |
+| COMMON       |              29 % |        0,2065 |
+| ULTRA_COMMON |              15 % |        0,2762 |
+| RARE         |               7 % |        0,3387 |
+| ULTRA_RARE   |               3 % |        0,4155 |
+| LEGENDARY    |             0,9 % |        0,5099 |
+| MYTHIC       |             0,1 % |        0,6226 |
 
 Les seuils sont fixes jusqu'à un nouvel étalonnage. Ils évitent qu'un import incomplet concentre toutes les cartes dans un seul niveau. Une mise à jour massive des vues peut déplacer la distribution : mesurer les sept effectifs après une telle mise à jour et réétalonner les seuils si nécessaire.
 

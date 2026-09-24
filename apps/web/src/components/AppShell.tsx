@@ -74,7 +74,7 @@ export function AppShell() {
 	return (
 		<div className="app-shell atlas-shell">
 			<header className="atlas-topbar">
-				<Link to="/play" className="atlas-brand" aria-label="WikiCard — accueil" onClick={() => playTone("nav")}>
+				<Link to="/play" className="atlas-brand" aria-label="WikiCard - accueil" onClick={() => playTone("nav")}>
 					<BrandMark />
 					<span className="atlas-brand-copy">
 						<b>WikiCard</b>
@@ -103,9 +103,7 @@ export function AppShell() {
 						aria-label={`Ouvrir le profil de ${me?.username ?? "Joueur"}`}
 						title="Mon profil"
 						onClick={() => playTone("nav")}>
-						<span>
-							{me?.avatarUrl ? <img src={me.avatarUrl} alt="" /> : (me?.username?.slice(0, 1).toUpperCase() ?? "?")}
-						</span>
+						<span>{me?.avatarUrl ? <img src={me.avatarUrl} alt="" /> : (me?.username?.slice(0, 1).toUpperCase() ?? "?")}</span>
 						<div>
 							<b>{me?.username ?? "Joueur"}</b>
 							<small>NIV. {me?.level ?? 1}</small>
@@ -228,7 +226,9 @@ export function AppShell() {
 								<span className="atlas-profile-card-copy">
 									<small>PROFIL JOUEUR</small>
 									<strong>{me?.username ?? "Joueur"}</strong>
-									<span>Niveau {me?.level ?? 1} · {me?.xp ?? 0} XP{me?.role === "ADMIN" ? " · Admin" : me?.role === "VIP" ? " · VIP" : ""}</span>
+									<span>
+										Niveau {me?.level ?? 1} · {me?.xp ?? 0} XP{me?.role === "ADMIN" ? " · Admin" : me?.role === "VIP" ? " · VIP" : ""}
+									</span>
 								</span>
 								<ArrowRight size={17} />
 							</Link>
@@ -244,7 +244,13 @@ export function AppShell() {
 
 							<div className="atlas-map-footer">
 								<div className="atlas-map-actions">
-									<button type="button" onClick={() => { playTone("tap"); setAtlasOpen(false); setAudioOpen(true); }}>
+									<button
+										type="button"
+										onClick={() => {
+											playTone("tap");
+											setAtlasOpen(false);
+											setAudioOpen(true);
+										}}>
 										<Volume2 size={18} /> Réglages audio
 									</button>
 									<button type="button" onClick={logout}>
