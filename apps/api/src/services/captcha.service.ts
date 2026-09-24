@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import svgCaptcha from "svg-captcha";
 import { redis } from "../lib/redis.js";
+import { env } from "../lib/config.js";
 import { hashToken } from "../lib/security.js";
 
 export type CaptchaPurpose = "login" | "register";
@@ -35,6 +36,7 @@ export async function createCaptchaChallenge(purpose: CaptchaPurpose) {
 		id,
 		svg: captcha.data,
 		expiresInSeconds: CAPTCHA_TTL_SECONDS,
+		...(env.NODE_ENV === "test" ? { debugAnswer: captcha.text } : {}),
 	};
 }
 
