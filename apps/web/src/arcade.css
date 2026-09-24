@@ -1212,8 +1212,16 @@ body::after {
 }
 
 /* Footer and legal */
-.site-footer-brand > .wikicard-logo-mark {
+.site-footer-brand > .wikicard-logo-mark,
+.admin-nav-title > .wikicard-logo-mark {
+  width: 36px;
+  height: 36px;
   flex: 0 0 36px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  box-shadow: none;
 }
 
 .legal-note,
