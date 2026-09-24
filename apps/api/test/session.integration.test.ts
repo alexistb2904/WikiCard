@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import test from "node:test";
 import { buildApp } from "../src/app.js";
 import { prisma } from "../src/lib/prisma.js";
+import { captchaProof } from "./auth-test-helpers.js";
 
 function cookies(response: { headers: Record<string, unknown> }): string {
   const header = response.headers["set-cookie"];
@@ -16,7 +17,8 @@ test("session cookie expires with browser unless remember me is selected", async
   for (const rememberMe of [false, true]) {
     const suffix = randomUUID().slice(0, 8);
     const email = `session-${suffix}@example.com`;
-    const registered = await app.inject({ method: "POST", url: "/auth/register", payload: { email, username: `session_${suffix}`, password: "correct-horse-battery-staple", rememberMe } });
+    const proof = await captchaProof(app, "register");
+    const registered = await app.inject({ method: "POST", url: "/auth/register", payload: { email, username: `session_${suffix}`, password: "correct-horse-battery-staple", rememberMe, ageConfirmed: true, ...proof } });
     assert.equal(registered.statusCode, 201, registered.body);
     const userId = registered.json().id as string;
     try {
