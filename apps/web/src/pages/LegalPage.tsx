@@ -1163,7 +1163,7 @@ export function LegalPage({ kind }: { kind: LegalKind }) {
 					<div>
 						<span className="eyebrow">{page.kicker}</span>
 						<h1>{page.title}</h1>
-						<p>Version du 24 septembre 2026</p>
+						<p>Version du 25 septembre 2026</p>
 					</div>
 
 					<Icon size={32} />
