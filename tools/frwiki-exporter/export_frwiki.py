@@ -399,8 +399,10 @@ def export_articles(db: sqlite3.Connection, pages_path: Path, output_path: Path,
     started = time.time()
     with bz2.open(pages_path, "rb") as xml, gzip.open(tmp, "wt", encoding="utf-8", compresslevel=6) as out:
         out.write(json.dumps(header, ensure_ascii=False, separators=(",", ":")) + "\n")
-        for _, elem in ET.iterparse(xml, events=("end",)):
-            if local_name(elem.tag) != "page":
+        context = ET.iterparse(xml, events=("start", "end"))
+        _, root = next(context)
+        for event, elem in context:
+            if event != "end" or local_name(elem.tag) != "page":
                 continue
             stats["seen"] += 1
             title = child_text(elem, "title") or ""
@@ -409,31 +411,37 @@ def export_articles(db: sqlite3.Connection, pages_path: Path, output_path: Path,
             if ns != "0":
                 stats["nonMain"] += 1
                 elem.clear()
+                root.clear()
                 continue
             if page_has_redirect(elem):
                 stats["redirects"] += 1
                 elem.clear()
+                root.clear()
                 continue
             try:
                 page_id = int(page_id_text)
             except ValueError:
                 elem.clear()
+                root.clear()
                 continue
             text = revision_text(elem)
             article_length = len(text.encode("utf-8", errors="ignore"))
             if article_length < MIN_ARTICLE_BYTES:
                 stats["tooShort"] += 1
                 elem.clear()
+                root.clear()
                 continue
             categories = [row[0] for row in db.execute("SELECT category FROM categorylinks WHERE page_id=? ORDER BY category", (page_id,))]
             if is_disambiguation(text, categories):
                 stats["disambiguation"] += 1
                 elem.clear()
+                root.clear()
                 continue
             description, extract, reference_count, heading_count = extract_plain_lead(text)
             if not description or not extract:
                 stats["noDescription"] += 1
                 elem.clear()
+                root.clear()
                 continue
             props = db.execute("SELECT wikidata_id, page_image_free, page_image FROM page_props WHERE page_id=?", (page_id,)).fetchone()
             wikidata_id = props[0] if props else None
@@ -469,6 +477,7 @@ def export_articles(db: sqlite3.Connection, pages_path: Path, output_path: Path,
             out.write(json.dumps(record, ensure_ascii=False, separators=(",", ":")) + "\n")
             stats["written"] += 1
             elem.clear()
+            root.clear()
             if progress_every and stats["seen"] % progress_every == 0:
                 rate = stats["seen"] / max(0.001, time.time() - started)
                 print(f"[pages] vues={stats['seen']:,} exportées={stats['written']:,} débit={rate:,.0f}/s", flush=True)
