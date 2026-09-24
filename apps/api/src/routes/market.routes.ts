@@ -5,7 +5,7 @@ import { getAuctionQueue, jobKey } from "../lib/queues.js";
 import { jsonSafe } from "../lib/json.js";
 import { requireUser } from "../services/auth.service.js";
 import { getRuntimeGameConfig } from "../services/config.service.js";
-import { createAuction, placeBid } from "../services/market.service.js";
+import { createAuction, createAuctionsBatch, placeBid } from "../services/market.service.js";
 
 export async function marketRoutes(app: FastifyInstance) {
 	app.get("/market", async (request) => {
@@ -54,6 +54,28 @@ export async function marketRoutes(app: FastifyInstance) {
 			{ jobId: jobKey("settle", `${auction.id}:${auction.endsAt.getTime()}`), delay, removeOnComplete: 1000, removeOnFail: 5000 }
 		);
 		return jsonSafe(auction);
+	});
+
+	app.post("/market/auctions/batch", async (request) => {
+		const user = await requireUser(request);
+		const input = z
+			.object({
+				cardInstanceIds: z.array(z.string().uuid()).min(1).max(20),
+				startingPrice: z.coerce.bigint().positive(),
+				durationMinutes: z.coerce.number().int().min(5).max(10080).default(1440),
+			})
+			.parse(request.body);
+		const auctions = await createAuctionsBatch({ sellerId: user.id, ...input });
+		await Promise.all(
+			auctions.map((auction) =>
+				getAuctionQueue().add(
+					"settle",
+					{ auctionId: auction.id },
+					{ jobId: jobKey("settle", `${auction.id}:${auction.endsAt.getTime()}`), delay: Math.max(0, auction.endsAt.getTime() - Date.now()), removeOnComplete: 1000, removeOnFail: 5000 }
+				)
+			)
+		);
+		return jsonSafe({ items: auctions, count: auctions.length });
 	});
 
 	app.post("/market/auctions/:id/bids", { config: { rateLimit: { max: 60, timeWindow: "1 minute" } } }, async (request) => {
