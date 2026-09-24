@@ -19,7 +19,24 @@ export async function cardRoutes(app: FastifyInstance) {
 				orderBy: [{ mintedAt: "desc" }, { id: "asc" }],
 				skip: (query.page - 1) * query.limit,
 				take: query.limit,
-				select: { id: true, serialNumber: true, status: true, definition: { select: { id: true, rarity: true, article: { select: { title: true } } } } },
+				select: {
+					id: true,
+					serialNumber: true,
+					status: true,
+					definition: {
+						select: {
+							id: true,
+							rarity: true,
+							attack: true,
+							defense: true,
+							power: true,
+							baseValue: true,
+							marketValue: true,
+							imageOverrideUrl: true,
+							article: { select: { id: true, title: true, description: true, imageUrl: true, url: true, tags: true, avgDailyViews90d: true, avgDailyViews365d: true } },
+						},
+					},
+				},
 			}),
 			prisma.cardInstance.count({ where }),
 		]);

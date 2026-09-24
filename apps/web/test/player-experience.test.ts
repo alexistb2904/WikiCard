@@ -83,7 +83,7 @@ test("card detail modal is portaled above the HUD and uses a compact dossier lay
 	assert.match(collection, /hideTitle/);
 	assert.match(css, /\.wc-modal-backdrop\s*\{[\s\S]*?z-index:\s*300/i);
 	assert.match(css, /\.card-detail-modal\s*\{[\s\S]*?max-height:\s*calc\(100dvh\s*-\s*40px\)/i);
-	assert.match(css, /\.player-card-copy\s*\{[\s\S]*?grid-template-columns:\s*repeat\(2,minmax\(0,1fr\)\)/i);
+	assert.match(css, /\.player-card-copy\s*\{[\s\S]*?grid-template-columns:\s*repeat\(\s*2\s*,\s*minmax\(\s*0\s*,\s*1fr\s*\)\s*\)/i);
 });
 
 test("image-less cards use the arcade fallback instead of legacy colored artwork", async () => {

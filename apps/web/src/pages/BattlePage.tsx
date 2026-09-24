@@ -3,6 +3,8 @@ import { Link } from "@tanstack/react-router";
 import { Plus, Swords, UserRoundSearch, Zap } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { api } from "../lib/api";
+import type { CardDefinition } from "../lib/types";
+import { WikiCard } from "../components/WikiCard";
 import { Button, Modal, Panel } from "../components/ui";
 import { playTone } from "../stores/audio";
 
@@ -14,7 +16,8 @@ interface Deck {
 }
 interface AvailableCard {
 	id: string;
-	definition: { article: { title: string }; rarity: string };
+	serialNumber: string;
+	definition: CardDefinition;
 }
 interface Battle {
 	id: string;
@@ -222,14 +225,16 @@ export function BattlePage() {
 						<span>Sélectionnez 5 cartes disponibles</span>
 						<strong>{selected.length}/5</strong>
 					</div>
-					<div className="deck-picker">
-						{cards.data?.items.map((card) => (
-							<label key={card.id} className={selected.includes(card.id) ? "selected" : ""}>
-								<input type="checkbox" checked={selected.includes(card.id)} onChange={() => toggle(card.id)} />
-								<span>{card.definition.article.title}</span>
-								<small>{card.definition.rarity.replaceAll("_", " ")}</small>
-							</label>
-						))}
+					<div className="deck-picker deck-picker-visual">
+						{cards.data?.items.map((card) => {
+							const active = selected.includes(card.id);
+							return (
+								<div key={card.id} className={`deck-picker-card ${active ? "selected" : ""}`}>
+									<WikiCard card={card.definition} compact onClick={() => toggle(card.id)} />
+									<div><span>{active ? "Dans le deck" : "Ajouter"}</span><small>n°{card.serialNumber}</small></div>
+								</div>
+							);
+						})}
 						{cards.isPending && <p>Chargement de vos cartes…</p>}
 						{cards.data?.items.length === 0 && <p>Ouvrez des packs pour obtenir des cartes.</p>}
 					</div>

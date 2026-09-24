@@ -7,8 +7,8 @@ import { getAuctionQueue, getMaintenanceQueue, getWikipediaQueue, jobKey } from 
 import { jsonSafe } from "../lib/json.js";
 import { hashPassword, requireAdmin } from "../services/auth.service.js";
 import { secureToken } from "../lib/security.js";
-import { invalidateGameConfigCache } from "../services/config.service.js";
-import { validateDropRates } from "@wikicard/shared";
+import { getRuntimeGameConfig, invalidateGameConfigCache } from "../services/config.service.js";
+import { levelFromXp, validateDropRates } from "@wikicard/shared";
 import { cancelAuction } from "../services/market.service.js";
 import { purgeCardDefinitions } from "../services/admin-card.service.js";
 
@@ -204,6 +204,7 @@ export async function adminRoutes(app: FastifyInstance) {
 		if (before.status === "DELETED") throw Object.assign(new Error("Deleted accounts are immutable"), { statusCode: 409 });
 		const { reason, ...candidate } = body;
 		const data = Object.fromEntries(Object.entries(candidate).filter(([, value]) => value !== undefined)) as Prisma.UserUpdateInput;
+		if (body.xp !== undefined && body.level === undefined) data.level = levelFromXp(body.xp);
 		const after = await prisma.user.update({ where: { id }, data, select: { xp: true, level: true, packCount: true, pityCounter: true, wins: true, losses: true } });
 		await prisma.auditLog.create({ data: { actorUserId: admin.id, action: "USER_PROGRESSION_UPDATE", targetType: "User", targetId: id, reason, before, after } });
 		return after;
@@ -667,12 +668,13 @@ export async function adminRoutes(app: FastifyInstance) {
 
 	app.get("/admin/settings", async (request) => {
 		await requireAdmin(request);
-		const [game, rarities, catalogAvailability] = await Promise.all([
+		const [game, rarities, catalogAvailability, effectiveGame] = await Promise.all([
 			prisma.gameConfig.findMany({ orderBy: { key: "asc" } }),
 			prisma.rarityConfig.findMany({ orderBy: { minScore: "asc" } }),
 			prisma.cardDefinition.groupBy({ by: ["rarity"], where: { active: true }, _count: { _all: true } }),
+			getRuntimeGameConfig(),
 		]);
-		return jsonSafe({ game, rarities, catalogAvailability: Object.fromEntries(catalogAvailability.map((row) => [row.rarity, row._count._all])) });
+		return jsonSafe({ game, effectiveGame, rarities, catalogAvailability: Object.fromEntries(catalogAvailability.map((row) => [row.rarity, row._count._all])) });
 	});
 
 	app.put("/admin/settings/:key", async (request) => {

@@ -1,5 +1,10 @@
 export class ApiError extends Error {
-  constructor(public status: number, message: string) { super(message); }
+  status: number;
+
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
 }
 
 export function createApiClient(baseUrl: string, fetcher: typeof fetch, onSessionExpired: () => void) {
@@ -24,8 +29,8 @@ export function createApiClient(baseUrl: string, fetcher: typeof fetch, onSessio
     const request = () => fetcher(`${baseUrl}${path}`, { ...init, credentials: "include", headers });
     let response = await request();
     if (response.status === 401 && !path.startsWith("/auth/")) {
-      if (await refresh()) response = await request();
-      else if (!expiredNotified) { expiredNotified = true; onSessionExpired(); }
+      await refresh().catch(() => false);
+      response = await request();
       if (response.status === 401 && !expiredNotified) { expiredNotified = true; onSessionExpired(); }
     }
     if (response.ok) expiredNotified = false;

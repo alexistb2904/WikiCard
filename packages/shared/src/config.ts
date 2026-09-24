@@ -1,8 +1,21 @@
 import type { PackDropRates, Rarity } from "./types.js";
 
+export type PackGrade = "USER" | "VIP" | "ADMIN";
+export type PackGradeRule = {
+	maxPacks: number;
+	packEveryMinutes: number;
+};
+
+export const DEFAULT_PACK_RULES: Record<PackGrade, PackGradeRule> = Object.freeze({
+	USER: Object.freeze({ maxPacks: 20, packEveryMinutes: 0.5 }),
+	VIP: Object.freeze({ maxPacks: 30, packEveryMinutes: 0.5 }),
+	ADMIN: Object.freeze({ maxPacks: 50, packEveryMinutes: 0.25 }),
+});
+
 export const DEFAULT_GAME_CONFIG = Object.freeze({
 	packMax: 20,
 	packsPerMinute: 2,
+	packRulesByRole: DEFAULT_PACK_RULES,
 	cardsPerPack: 5,
 	pityThreshold: 20,
 	pityMinimumRarity: "ULTRA_RARE" as Rarity,

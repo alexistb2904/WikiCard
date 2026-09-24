@@ -13,6 +13,7 @@ import "./casino.css";
 import "./admin-cards.css";
 import "./arcade.css";
 import "./auth-landing.css";
+import "./social-rework.css";
 
 const queryClient = new QueryClient({
 	mutationCache: new MutationCache({ onError: () => playTone("error") }),

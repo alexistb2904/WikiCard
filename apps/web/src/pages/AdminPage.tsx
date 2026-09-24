@@ -191,7 +191,41 @@ export function AdminPage() {
           </>}
 
           {section === "rarities" && <Panel><h3>Probabilités de tirage</h3><p className="muted">La somme doit être égale à 100 %. La sélection retombe sur la rareté disponible la plus proche lorsqu’un pool est vide.</p><form className="admin-rate-form" onSubmit={(event) => { event.preventDefault(); const form = new FormData(event.currentTarget); mutation.mutate({ path: "/admin/rarities", method: "PUT", payload: { rates: Object.fromEntries(data.rarities.map((row: any) => [row.rarity, Number(form.get(row.rarity))])), reason: form.get("reason") } }); }}><div className="admin-rate-grid">{data.rarities?.map((row: any) => <label key={row.rarity}>{rarityNames[row.rarity]}<input name={row.rarity} type="number" min="0" max="100" step="0.01" defaultValue={row.dropRate} required/><span>% · {data.catalogAvailability?.[row.rarity] ?? 0} cartes actives</span></label>)}</div><label className="admin-field">Motif<input name="reason" minLength={5} required/></label>{mutation.isError && <p className="form-error">{mutation.error.message}</p>}<Button disabled={mutation.isPending}>Enregistrer</Button></form></Panel>}
-          {section === "settings" && <SimpleRows rows={data.game ?? []} render={(item) => <><div className="admin-item-main"><b>{item.key}</b><small>{JSON.stringify(item.value)} · version {item.version}</small></div><button onClick={() => open({ title: `Modifier ${item.key}`, path: `/admin/settings/${encodeURIComponent(item.key)}`, method: "PUT", fields: [{ name: "value", label: "Valeur JSON", value: JSON.stringify(item.value), required: true }, reason], payload: (form) => ({ value: JSON.parse(String(form.get("value"))), reason: form.get("reason") }) })}>Modifier</button></>}/>}
+          {section === "settings" && <div className="admin-settings-stack">
+            <Panel className="admin-pack-rules">
+              <div className="admin-pack-rules-head">
+                <div><span className="eyebrow">PACKS / PAR GRADE</span><h3>Distribution automatique</h3><p>Définissez la réserve maximale et le temps nécessaire pour générer un pack pour chaque grade.</p></div>
+                <PackagePlus size={24}/>
+              </div>
+              <form onSubmit={(event) => {
+                event.preventDefault();
+                const form = new FormData(event.currentTarget);
+                const value = Object.fromEntries(["USER", "VIP", "ADMIN"].map((role) => [role, {
+                  maxPacks: Number(form.get(`${role}.maxPacks`)),
+                  packEveryMinutes: Number(form.get(`${role}.packEveryMinutes`)),
+                }]));
+                mutation.mutate({ path: "/admin/settings/packRulesByRole", method: "PUT", payload: { value, reason: form.get("reason") } });
+              }}>
+                <div className="admin-pack-rule-grid">
+                  {(["USER", "VIP", "ADMIN"] as const).map((role) => {
+                    const current = data.effectiveGame?.packRulesByRole?.[role] ?? { maxPacks: 20, packEveryMinutes: 0.5 };
+                    return <section key={role}>
+                      <div><span className={`admin-grade grade-${role.toLowerCase()}`}>{role === "USER" ? "Standard" : role}</span><small>{role === "ADMIN" ? "Administrateurs" : role === "VIP" ? "Joueurs VIP" : "Joueurs classiques"}</small></div>
+                      <label>Maximum de packs<input name={`${role}.maxPacks`} type="number" min="1" max="1000" step="1" defaultValue={current.maxPacks} required/></label>
+                      <label>1 pack toutes les<input name={`${role}.packEveryMinutes`} type="number" min="0.05" max="10080" step="0.05" defaultValue={current.packEveryMinutes} required/><span>minutes</span></label>
+                    </section>;
+                  })}
+                </div>
+                <label className="admin-field">Motif<input name="reason" minLength={5} required placeholder="Ex. équilibrage de la progression"/></label>
+                {mutation.isError && <p className="form-error">{mutation.error.message}</p>}
+                <Button disabled={mutation.isPending}>Enregistrer les règles de packs</Button>
+              </form>
+            </Panel>
+            <Panel className="admin-advanced-settings">
+              <div className="admin-pack-rules-head"><div><span className="eyebrow">AVANCÉ</span><h3>Configuration brute</h3><p>Paramètres techniques stockés en base. Utilisez l’éditeur JSON uniquement pour les réglages non couverts ci-dessus.</p></div><Settings size={22}/></div>
+              <SimpleRows rows={(data.game ?? []).filter((item: any) => item.key !== "packRulesByRole")} render={(item) => <><div className="admin-item-main"><b>{item.key}</b><small>{JSON.stringify(item.value)} · version {item.version}</small></div><button onClick={() => open({ title: `Modifier ${item.key}`, path: `/admin/settings/${encodeURIComponent(item.key)}`, method: "PUT", fields: [{ name: "value", label: "Valeur JSON", value: JSON.stringify(item.value), required: true }, reason], payload: (form) => ({ value: JSON.parse(String(form.get("value"))), reason: form.get("reason") }) })}>Modifier</button></>}/>
+            </Panel>
+          </div>}
           {section === "economy" && <Kpis values={[["Masse monétaire", data.mass?._sum?.balance], ["Créés 24 h", data.created24h], ["Dépensés 24 h", data.spentOrHeld24h], ["Ventes 24 h", data.sales24h?._count?.id]]}/>}
           {section === "jobs" && <Jobs data={data} onRetry={(job) => open({ title: `Relancer ${job.name}`, path: `/admin/jobs/${job.queue}/${encodeURIComponent(job.id)}/retry`, method: "POST", fields: [reason], payload: (form) => ({ reason: form.get("reason") }) })}/>}
           {section === "auctions" && <SimpleRows rows={rows} render={(row) => <><div className="admin-item-main"><b>{row.cardInstance?.definition?.article?.title ?? "Carte"}</b><small>@{row.seller?.username} · {row.status} · {row.currentPrice} C</small></div>{row.status === "ACTIVE" && <button onClick={() => open({ title: "Annuler cette enchère", path: `/admin/auctions/${row.id}/cancel`, method: "POST", fields: [reason], payload: (form) => ({ reason: form.get("reason") }) })}>Annuler</button>}</>}/>}

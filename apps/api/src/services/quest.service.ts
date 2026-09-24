@@ -1,3 +1,4 @@
+import { levelFromXp } from "@wikicard/shared";
 import type { Prisma } from "../../generated/prisma/client.js";
 import { prisma } from "../lib/prisma.js";
 import { getRuntimeGameConfig } from "./config.service.js";
@@ -127,12 +128,15 @@ export async function claimQuest(userId: string, progressId: string) {
 				},
 			});
 		}
-		const user = await tx.user.findUniqueOrThrow({ where: { id: userId }, select: { packCount: true } });
+		const user = await tx.user.findUniqueOrThrow({ where: { id: userId }, select: { packCount: true, xp: true, role: true } });
+		const nextXp = user.xp + quest.xpReward;
+		const packRule = config.packRulesByRole[user.role];
 		await tx.user.update({
 			where: { id: userId },
 			data: {
-				xp: { increment: quest.xpReward },
-				packCount: Math.min(config.packMax, user.packCount + quest.packReward),
+				xp: nextXp,
+				level: levelFromXp(nextXp),
+				packCount: Math.min(packRule.maxPacks, user.packCount + quest.packReward),
 			},
 		});
 		return tx.questProgress.update({ where: { id: progress.id }, data: { status: "CLAIMED", claimedAt: new Date() } });

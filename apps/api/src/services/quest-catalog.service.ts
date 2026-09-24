@@ -2,22 +2,22 @@ import { createHash } from "node:crypto";
 import { prisma } from "../lib/prisma.js";
 
 type Cadence = "DAILY" | "WEEKLY";
-type Template = { eventType: string; title: string; target: number; credits: bigint; metadata?: { rarity: "BASIC" } };
+type Template = { eventType: string; title: string; target: number; credits: bigint; xp: number; metadata?: { rarity: "BASIC" } };
 
 const daily: Template[] = [
-	{ eventType: "OPEN_PACK", title: "Ouvrir un pack", target: 1, credits: 40n },
-	{ eventType: "OBTAIN_CARD", title: "Obtenir des cartes", target: 3, credits: 35n },
-	{ eventType: "OBTAIN_CARD", title: "Obtenir des cartes basiques", target: 2, credits: 35n, metadata: { rarity: "BASIC" } },
-	{ eventType: "BATTLE_WIN", title: "Gagner un combat", target: 1, credits: 80n },
-	{ eventType: "LIST_CARD", title: "Mettre une carte en vente", target: 1, credits: 50n },
+	{ eventType: "OPEN_PACK", title: "Ouvrir un pack", target: 1, credits: 40n, xp: 15 },
+	{ eventType: "OBTAIN_CARD", title: "Obtenir des cartes", target: 3, credits: 35n, xp: 15 },
+	{ eventType: "OBTAIN_CARD", title: "Obtenir des cartes basiques", target: 2, credits: 35n, xp: 20, metadata: { rarity: "BASIC" } },
+	{ eventType: "BATTLE_WIN", title: "Gagner un combat", target: 1, credits: 80n, xp: 35 },
+	{ eventType: "LIST_CARD", title: "Mettre une carte en vente", target: 1, credits: 50n, xp: 20 },
 ];
 const weekly: Template[] = [
-	{ eventType: "OPEN_PACK", title: "Ouvrir des packs", target: 5, credits: 110n },
-	{ eventType: "OBTAIN_CARD", title: "Obtenir des cartes", target: 15, credits: 100n },
-	{ eventType: "OBTAIN_CARD", title: "Obtenir des cartes basiques", target: 10, credits: 90n, metadata: { rarity: "BASIC" } },
-	{ eventType: "BATTLE_WIN", title: "Gagner des combats", target: 3, credits: 150n },
-	{ eventType: "SELL_CARD", title: "Vendre des cartes", target: 3, credits: 120n },
-	{ eventType: "BUY_CARD", title: "Acheter des cartes", target: 3, credits: 120n },
+	{ eventType: "OPEN_PACK", title: "Ouvrir des packs", target: 5, credits: 110n, xp: 60 },
+	{ eventType: "OBTAIN_CARD", title: "Obtenir des cartes", target: 15, credits: 100n, xp: 55 },
+	{ eventType: "OBTAIN_CARD", title: "Obtenir des cartes basiques", target: 10, credits: 90n, xp: 50, metadata: { rarity: "BASIC" } },
+	{ eventType: "BATTLE_WIN", title: "Gagner des combats", target: 3, credits: 150n, xp: 90 },
+	{ eventType: "SELL_CARD", title: "Vendre des cartes", target: 3, credits: 120n, xp: 70 },
+	{ eventType: "BUY_CARD", title: "Acheter des cartes", target: 3, credits: 120n, xp: 70 },
 ];
 
 export function questPeriod(cadence: Cadence, now = new Date()): string {
@@ -48,7 +48,7 @@ function pick(templates: Template[], cadence: Cadence, count: number, now: Date)
 			eventType: template.eventType,
 			target: template.target,
 			creditReward: template.credits,
-			xpReward: 0,
+			xpReward: template.xp,
 			packReward: 0,
 			metadata: template.metadata ?? {},
 			active: true,
@@ -74,7 +74,10 @@ export async function ensureQuestCatalog(now = new Date()): Promise<void> {
 			await tx.$executeRaw`SELECT pg_advisory_xact_lock(71549012)`;
 			const catalogue = buildQuestCatalog(now);
 			await tx.quest.updateMany({ where: { active: true, key: { notIn: catalogue.map((quest) => quest.key) } }, data: { active: false } });
-			for (const quest of catalogue) await tx.quest.upsert({ where: { key: quest.key }, create: quest, update: { active: true } });
+			for (const quest of catalogue) {
+				const { key, ...questData } = quest;
+				await tx.quest.upsert({ where: { key }, create: { key, ...questData }, update: questData });
+			}
 		})
 		.then(() => {
 			loadedPeriod = period;

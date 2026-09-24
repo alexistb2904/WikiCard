@@ -80,12 +80,13 @@ export async function getPackBalance(userId: string) {
 	const now = new Date();
 	return prisma.$transaction(async (tx) => {
 		await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId}::uuid FOR UPDATE`;
-		const user = await tx.user.findUniqueOrThrow({ where: { id: userId }, select: { packCount: true, lastPackGenerationAt: true } });
-		const state = computePackState(user.packCount, user.lastPackGenerationAt, now, config.packMax, config.packsPerMinute);
+		const user = await tx.user.findUniqueOrThrow({ where: { id: userId }, select: { packCount: true, lastPackGenerationAt: true, role: true } });
+		const rule = config.packRulesByRole[user.role];
+		const state = computePackState(user.packCount, user.lastPackGenerationAt, now, rule.maxPacks, 1 / Math.max(0.01, rule.packEveryMinutes));
 		if (state.packCount !== user.packCount || state.lastPackGenerationAt.getTime() !== user.lastPackGenerationAt.getTime()) {
 			await tx.user.update({ where: { id: userId }, data: { packCount: state.packCount, lastPackGenerationAt: state.lastPackGenerationAt } });
 		}
-		return { count: state.packCount, max: config.packMax, nextPackAt: state.nextPackAt };
+		return { count: state.packCount, max: rule.maxPacks, nextPackAt: state.nextPackAt, packEveryMinutes: rule.packEveryMinutes };
 	});
 }
 
@@ -116,8 +117,9 @@ export async function openPack(userId: string, idempotencyKey: string) {
 			if (replay.userId !== userId) throw Object.assign(new Error("Idempotency key already used"), { statusCode: 409 });
 			return { id: replay.id, created: false };
 		}
-		const user = await tx.user.findUniqueOrThrow({ where: { id: userId }, select: { packCount: true, lastPackGenerationAt: true, pityCounter: true } });
-		const state = computePackState(user.packCount, user.lastPackGenerationAt, now, config.packMax, config.packsPerMinute);
+		const user = await tx.user.findUniqueOrThrow({ where: { id: userId }, select: { packCount: true, lastPackGenerationAt: true, pityCounter: true, role: true } });
+		const rule = config.packRulesByRole[user.role];
+		const state = computePackState(user.packCount, user.lastPackGenerationAt, now, rule.maxPacks, 1 / Math.max(0.01, rule.packEveryMinutes));
 		if (state.packCount < 1) throw Object.assign(new Error("No pack available yet"), { statusCode: 409 });
 
 		const picked = selected.slice();

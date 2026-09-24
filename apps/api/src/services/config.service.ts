@@ -1,4 +1,4 @@
-import { DEFAULT_DROP_RATES, DEFAULT_GAME_CONFIG, type PackDropRates } from "@wikicard/shared";
+import { DEFAULT_DROP_RATES, DEFAULT_GAME_CONFIG, type PackDropRates, type PackGrade, type PackGradeRule } from "@wikicard/shared";
 import { prisma } from "../lib/prisma.js";
 import { redis } from "../lib/redis.js";
 
@@ -15,9 +15,31 @@ export async function getRuntimeGameConfig(): Promise<RuntimeGameConfig> {
 	const dropRates = { ...DEFAULT_DROP_RATES };
 	for (const row of rarityRows) dropRates[row.rarity] = row.dropRate;
 
+	const customPackRules =
+		overrides.packRulesByRole && typeof overrides.packRulesByRole === "object" && !Array.isArray(overrides.packRulesByRole)
+			? (overrides.packRulesByRole as Partial<Record<PackGrade, PackGradeRule>>)
+			: {};
+	const packRulesByRole = Object.fromEntries(
+		(Object.keys(DEFAULT_GAME_CONFIG.packRulesByRole) as PackGrade[]).map((role) => {
+			const fallback = DEFAULT_GAME_CONFIG.packRulesByRole[role];
+			const candidate = customPackRules[role];
+			const maxPacks = Number(candidate?.maxPacks);
+			const packEveryMinutes = Number(candidate?.packEveryMinutes);
+			return [
+				role,
+				{
+					maxPacks: Number.isFinite(maxPacks) && maxPacks > 0 ? Math.min(1000, Math.max(1, Math.floor(maxPacks))) : fallback.maxPacks,
+					packEveryMinutes:
+						Number.isFinite(packEveryMinutes) && packEveryMinutes > 0 ? Math.min(10080, Math.max(0.05, packEveryMinutes)) : fallback.packEveryMinutes,
+				},
+			];
+		})
+	) as Record<PackGrade, PackGradeRule>;
+
 	const config: RuntimeGameConfig = {
 		...DEFAULT_GAME_CONFIG,
 		...overrides,
+		packRulesByRole,
 		dropRates,
 	} as RuntimeGameConfig;
 	await redis.set(CONFIG_CACHE_KEY, JSON.stringify(config), "EX", 60).catch(() => undefined);
