@@ -66,6 +66,8 @@ services:
       args:
         VITE_API_URL: /api
         VITE_SITE_URL: ${WEB_ORIGIN:-http://localhost:5173}
+    environment:
+      PUBLIC_SITE_URL: ${WEB_ORIGIN:-http://localhost:5173}
     depends_on:
       api: { condition: service_healthy }
     healthcheck:
