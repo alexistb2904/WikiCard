@@ -61,12 +61,12 @@ const content: Record<
 					<>
 						<p>Lors de la création et de la gestion d’un compte, WikiCard peut traiter les données suivantes :</p>
 						<ul>
-							<li>adresse e-mail ;</li>
-							<li>pseudo ;</li>
-							<li>avatar lorsqu’un avatar est renseigné ;</li>
-							<li>date de création du compte ;</li>
-							<li>rôle et statut du compte ;</li>
-							<li>mot de passe exclusivement sous forme de hash cryptographique Argon2id ;</li>
+							<li>adresse e-mail</li>
+							<li>pseudo</li>
+							<li>avatar lorsqu’un avatar est renseigné</li>
+							<li>date de création du compte</li>
+							<li>rôle et statut du compte</li>
+							<li>mot de passe exclusivement sous forme de hash cryptographique Argon2id</li>
 							<li>identifiants techniques liés aux passkeys lorsque cette méthode d’authentification est utilisée.</li>
 						</ul>
 						<p>Le mot de passe en clair n’est pas conservé par WikiCard.</p>
@@ -79,12 +79,12 @@ const content: Record<
 					<>
 						<p>Pour assurer l’authentification, protéger les comptes et détecter les usages anormaux, WikiCard traite notamment :</p>
 						<ul>
-							<li>les sessions ouvertes ;</li>
-							<li>la date de création et de dernière utilisation d’une session ;</li>
-							<li>la date d’expiration ou de révocation d’une session ;</li>
-							<li>une empreinte cryptographique de l’adresse IP utilisée lors de la création d’une session ;</li>
-							<li>le user-agent du navigateur ;</li>
-							<li>les identifiants de session et de renouvellement sous forme hashée côté serveur ;</li>
+							<li>les sessions ouvertes</li>
+							<li>la date de création et de dernière utilisation d’une session</li>
+							<li>la date d’expiration ou de révocation d’une session</li>
+							<li>une empreinte cryptographique de l’adresse IP utilisée lors de la création d’une session</li>
+							<li>le user-agent du navigateur</li>
+							<li>les identifiants de session et de renouvellement sous forme hashée côté serveur</li>
 							<li>
 								les données techniques associées aux passkeys, telles que la clé publique, le compteur de sécurité, les transports disponibles et la dernière
 								utilisation.
@@ -100,15 +100,15 @@ const content: Record<
 					<>
 						<p>L’utilisation de WikiCard entraîne la création de données nécessaires au fonctionnement du jeu, notamment :</p>
 						<ul>
-							<li>niveau, expérience, victoires et défaites ;</li>
-							<li>packs disponibles et historique d’ouverture ;</li>
-							<li>cartes possédées, favoris et statut des cartes ;</li>
-							<li>decks et cartes composant chaque deck ;</li>
-							<li>progression des quêtes et récompenses obtenues ;</li>
-							<li>crédits virtuels et historique des mouvements du portefeuille ;</li>
-							<li>enchères, offres, achats et ventes ;</li>
-							<li>combats, participants, tours, actions et résultats ;</li>
-							<li>guildes, rôles, invitations, adhésions et progression de guilde ;</li>
+							<li>niveau, expérience, victoires et défaites</li>
+							<li>packs disponibles et historique d’ouverture</li>
+							<li>cartes possédées, favoris et statut des cartes</li>
+							<li>decks et cartes composant chaque deck</li>
+							<li>progression des quêtes et récompenses obtenues</li>
+							<li>crédits virtuels et historique des mouvements du portefeuille</li>
+							<li>enchères, offres, achats et ventes</li>
+							<li>combats, participants, tours, actions et résultats</li>
+							<li>guildes, rôles, invitations, adhésions et progression de guilde</li>
 							<li>notifications et événements techniques de jeu.</li>
 						</ul>
 						<p>
@@ -144,17 +144,17 @@ const content: Record<
 					<>
 						<p>Les données sont utilisées afin de :</p>
 						<ul>
-							<li>créer, authentifier et sécuriser les comptes ;</li>
-							<li>maintenir les sessions utilisateur ;</li>
-							<li>fournir les fonctionnalités du jeu ;</li>
-							<li>conserver la progression entre plusieurs connexions ;</li>
-							<li>gérer les cartes, decks, guildes, quêtes et combats ;</li>
-							<li>assurer le fonctionnement et la cohérence de l’économie virtuelle ;</li>
-							<li>prévenir la fraude, les abus et les manipulations du jeu ;</li>
-							<li>faire respecter les conditions d’utilisation ;</li>
-							<li>assurer la sécurité et la stabilité du service ;</li>
-							<li>assurer le support et la résolution d’incidents ;</li>
-							<li>mesurer l’audience globale et améliorer l’ergonomie du service au moyen de Rybbit ;</li>
+							<li>créer, authentifier et sécuriser les comptes</li>
+							<li>maintenir les sessions utilisateur</li>
+							<li>fournir les fonctionnalités du jeu</li>
+							<li>conserver la progression entre plusieurs connexions</li>
+							<li>gérer les cartes, decks, guildes, quêtes et combats</li>
+							<li>assurer le fonctionnement et la cohérence de l’économie virtuelle</li>
+							<li>prévenir la fraude, les abus et les manipulations du jeu</li>
+							<li>faire respecter les conditions d’utilisation</li>
+							<li>assurer la sécurité et la stabilité du service</li>
+							<li>assurer le support et la résolution d’incidents</li>
+							<li>mesurer l’audience globale et améliorer l’ergonomie du service au moyen de Rybbit</li>
 							<li>journaliser les opérations d’administration présentant un risque pour les utilisateurs ou pour l’intégrité du jeu.</li>
 						</ul>
 					</>
@@ -258,14 +258,14 @@ const content: Record<
 						<p>L’utilisateur peut demander la suppression de son compte depuis son profil.</p>
 						<p>La suppression entraîne notamment :</p>
 						<ul>
-							<li>le passage du compte à l’état supprimé ;</li>
-							<li>le remplacement de l’adresse e-mail et du pseudo par des valeurs techniques anonymisées ;</li>
-							<li>la suppression de l’avatar ;</li>
-							<li>la neutralisation du mot de passe ;</li>
-							<li>la suppression des sessions ;</li>
-							<li>la suppression des jetons de réinitialisation ;</li>
-							<li>la suppression des notifications personnelles ;</li>
-							<li>la désactivation des guildes possédées par le compte ;</li>
+							<li>le passage du compte à l’état supprimé</li>
+							<li>le remplacement de l’adresse e-mail et du pseudo par des valeurs techniques anonymisées</li>
+							<li>la suppression de l’avatar</li>
+							<li>la neutralisation du mot de passe</li>
+							<li>la suppression des sessions</li>
+							<li>la suppression des jetons de réinitialisation</li>
+							<li>la suppression des notifications personnelles</li>
+							<li>la désactivation des guildes possédées par le compte</li>
 							<li>la rédaction de certaines traces d’administration contenant antérieurement des informations d’identité.</li>
 						</ul>
 						<p>
@@ -281,17 +281,17 @@ const content: Record<
 					<>
 						<p>WikiCard applique notamment les mesures suivantes :</p>
 						<ul>
-							<li>hashage Argon2id des mots de passe ;</li>
-							<li>jetons de session opaques et aléatoires ;</li>
-							<li>stockage serveur uniquement du hash des jetons ;</li>
-							<li>cookies d’authentification HttpOnly ;</li>
-							<li>attribut Secure en environnement de production ;</li>
-							<li>SameSite=Lax ;</li>
-							<li>rotation des jetons de renouvellement ;</li>
-							<li>révocation de sessions lors de certaines opérations sensibles ;</li>
-							<li>limitation de débit sur les opérations d’authentification ;</li>
-							<li>prise en charge des passkeys WebAuthn ;</li>
-							<li>journalisation des opérations administratives sensibles ;</li>
+							<li>hashage Argon2id des mots de passe</li>
+							<li>jetons de session opaques et aléatoires</li>
+							<li>stockage serveur uniquement du hash des jetons</li>
+							<li>cookies d’authentification HttpOnly</li>
+							<li>attribut Secure en environnement de production</li>
+							<li>SameSite=Lax</li>
+							<li>rotation des jetons de renouvellement</li>
+							<li>révocation de sessions lors de certaines opérations sensibles</li>
+							<li>limitation de débit sur les opérations d’authentification</li>
+							<li>prise en charge des passkeys WebAuthn</li>
+							<li>journalisation des opérations administratives sensibles</li>
 							<li>séparation logique entre l’interface web, l’API, PostgreSQL et Redis.</li>
 						</ul>
 						<p>
@@ -659,11 +659,11 @@ const content: Record<
 					<>
 						<p>Sont notamment interdits :</p>
 						<ul>
-							<li>l’exploitation volontaire d’une faille ou d’un comportement non prévu ;</li>
-							<li>la manipulation artificielle du marché, des classements ou des récompenses ;</li>
-							<li>la duplication de cartes ou de crédits ;</li>
-							<li>l’utilisation d’outils automatisés destinés à obtenir un avantage indu ;</li>
-							<li>les tentatives d’accès non autorisé ;</li>
+							<li>l’exploitation volontaire d’une faille ou d’un comportement non prévu</li>
+							<li>la manipulation artificielle du marché, des classements ou des récompenses</li>
+							<li>la duplication de cartes ou de crédits</li>
+							<li>l’utilisation d’outils automatisés destinés à obtenir un avantage indu</li>
+							<li>les tentatives d’accès non autorisé</li>
 							<li>les actions destinées à perturber, surcharger ou dégrader le service.</li>
 						</ul>
 					</>
