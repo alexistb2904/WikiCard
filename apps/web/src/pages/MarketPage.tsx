@@ -193,140 +193,222 @@ export function MarketPage() {
 						event.preventDefault();
 						create.mutate(new FormData(event.currentTarget));
 					}}>
-					<div className="sell-card-step">
+					<section className="sell-card-step" aria-labelledby="sell-card-picker-title">
 						<div className="sell-step-heading">
 							<div>
 								<span>1</span>
 								<div>
-									<b>Choisissez une carte</b>
-									<small>Vos exemplaires disponibles sont regroupés.</small>
+									<b id="sell-card-picker-title">Choisissez une carte</b>
+									<small>Sélectionnez un type de carte parmi vos exemplaires réellement disponibles.</small>
 								</div>
 							</div>
-							<strong>{sellable.data?.total ?? 0} types</strong>
+							<strong>{sellable.data?.total ?? 0} types disponibles</strong>
 						</div>
-						{sellable.isPending && <p className="muted">Chargement de votre collection…</p>}
-						<div className="sell-picker-grid">
-							{sellable.data?.items.map((group) => {
-								const active = selectedDefinitionId === group.definition.id;
-								return (
-									<div
-										key={group.definition.id}
-										className={`sell-card-choice ${active ? "selected" : ""}`}
-										role="button"
-										tabIndex={0}
-										onKeyDown={(event) => {
-											if (event.key !== "Enter" && event.key !== " ") return;
-											event.preventDefault();
-											setSelectedDefinitionId(group.definition.id);
-											setQuantity(1);
-										}}
-										onClick={() => {
-											setSelectedDefinitionId(group.definition.id);
-											setQuantity(1);
-										}}>
-										<WikiCard card={group.definition} compact />
-										<div className="sell-choice-meta">
-											<span>
-												{group.count} disponible{group.count > 1 ? "s" : ""}
-											</span>
-											{active && (
-												<b>
-													<Check size={14} /> Sélectionnée
-												</b>
-											)}
-										</div>
-									</div>
-								);
-							})}
-						</div>
-						{sellable.data?.items.length === 0 && (
-							<div className="sell-empty">
-								<ShoppingBag />
-								<b>Aucune carte disponible</b>
-								<span>Les cartes déjà en deck, verrouillées ou en enchère ne peuvent pas être vendues.</span>
-							</div>
-						)}
-						{(sellable.data?.pages ?? 0) > 1 && (
-							<div className="admin-pagination">
-								<button
-									type="button"
-									disabled={cardPage === 1}
-									onClick={() => {
-										setCardPage((value) => value - 1);
-										setSelectedDefinitionId(null);
-										setQuantity(1);
-									}}>
-									Précédent
-								</button>
-								<span>
-									Page {cardPage}/{sellable.data?.pages}
-								</span>
-								<button
-									type="button"
-									disabled={cardPage >= (sellable.data?.pages ?? 0)}
-									onClick={() => {
-										setCardPage((value) => value + 1);
-										setSelectedDefinitionId(null);
-										setQuantity(1);
-									}}>
-									Suivant
-								</button>
-							</div>
-						)}
-					</div>
 
-					<div className={`sell-card-config ${selectedGroup ? "ready" : ""}`}>
+						<div className="sell-card-catalog">
+							{sellable.isPending && (
+								<div className="sell-loading" role="status">
+									<ShoppingBag size={20} />
+									<span>Chargement de votre collection…</span>
+								</div>
+							)}
+							<div className="sell-picker-grid">
+								{sellable.data?.items.map((group) => {
+									const active = selectedDefinitionId === group.definition.id;
+									const choose = () => chooseSellableCard(group.definition.id);
+									return (
+										<div key={group.definition.id} className={`sell-card-choice ${active ? "selected" : ""}`}>
+											<div className="sell-card-visual">
+												<WikiCard card={group.definition} compact onClick={choose} />
+												{active && (
+													<span className="sell-selected-badge" aria-hidden="true">
+														<Check size={15} />
+													</span>
+												)}
+											</div>
+											<div className="sell-choice-meta">
+												<div>
+													<b>{group.definition.article.title}</b>
+													<span>
+														{group.count} exemplaire{group.count > 1 ? "s" : ""} disponible{group.count > 1 ? "s" : ""}
+													</span>
+												</div>
+												<button type="button" className={active ? "active" : ""} onClick={choose} aria-pressed={active}>
+													{active ? (
+														<>
+															<Check size={13} /> Choisie
+														</>
+													) : (
+														"Choisir"
+													)}
+												</button>
+											</div>
+										</div>
+									);
+								})}
+							</div>
+
+							{sellable.data?.items.length === 0 && (
+								<div className="sell-empty">
+									<ShoppingBag />
+									<b>Aucune carte disponible</b>
+									<span>Les cartes déjà en deck, verrouillées ou en enchère ne peuvent pas être vendues.</span>
+								</div>
+							)}
+
+							{(sellable.data?.pages ?? 0) > 1 && (
+								<nav className="sell-pagination" aria-label="Pages de cartes disponibles">
+									<button
+										type="button"
+										disabled={cardPage === 1}
+										onClick={() => {
+											setCardPage((value) => value - 1);
+											setSelectedDefinitionId(null);
+											setQuantity(1);
+											setStartingPrice("");
+										}}>
+										Précédent
+									</button>
+									<span>
+										Page <strong>{cardPage}</strong> sur {sellable.data?.pages}
+									</span>
+									<button
+										type="button"
+										disabled={cardPage >= (sellable.data?.pages ?? 0)}
+										onClick={() => {
+											setCardPage((value) => value + 1);
+											setSelectedDefinitionId(null);
+											setQuantity(1);
+											setStartingPrice("");
+										}}>
+										Suivant
+									</button>
+								</nav>
+							)}
+						</div>
+					</section>
+
+					<aside className={`sell-card-config ${selectedGroup ? "ready" : ""}`} aria-labelledby="sell-card-config-title">
 						<div className="sell-step-heading">
 							<div>
 								<span>2</span>
 								<div>
-									<b>Quantité et enchère</b>
-									<small>{selectedGroup ? selectedGroup.definition.article.title : "Sélectionnez d’abord une carte."}</small>
+									<b id="sell-card-config-title">Préparez l’enchère</b>
+									<small>Quantité, prix de départ et durée.</small>
 								</div>
 							</div>
 						</div>
-						<div className="sell-quantity">
-							<label>Nombre d’exemplaires</label>
-							<div>
-								<button type="button" disabled={!selectedGroup || quantity <= 1} onClick={() => setQuantity((value) => Math.max(1, value - 1))}>
+
+						{selectedGroup ? (
+							<div className="sell-selection-summary">
+								<div className="sell-selection-art">
+									{selectedImage ? <img src={selectedImage} alt="" /> : <BookOpen size={24} />}
+								</div>
+								<div>
+									<small>CARTE SÉLECTIONNÉE</small>
+									<strong>{selectedGroup.definition.article.title}</strong>
+									<span>
+										PWR {selectedGroup.definition.power} · {selectedGroup.count} disponible{selectedGroup.count > 1 ? "s" : ""}
+									</span>
+								</div>
+								<span className="sell-selection-check">
+									<Check size={16} />
+								</span>
+							</div>
+						) : (
+							<div className="sell-selection-summary empty">
+								<div className="sell-selection-art">
+									<ShoppingBag size={22} />
+								</div>
+								<div>
+									<small>EN ATTENTE</small>
+									<strong>Aucune carte sélectionnée</strong>
+									<span>Choisissez une carte à gauche pour continuer.</span>
+								</div>
+							</div>
+						)}
+
+						<div className="sell-field-group">
+							<div className="sell-field-heading">
+								<label>Nombre d’exemplaires</label>
+								<span>{selectedGroup ? `${selectedGroup.count} disponible${selectedGroup.count > 1 ? "s" : ""}` : "—"}</span>
+							</div>
+							<div className="sell-quantity">
+								<button type="button" aria-label="Retirer un exemplaire" disabled={!selectedGroup || quantity <= 1} onClick={() => setQuantity((value) => Math.max(1, value - 1))}>
 									<Minus size={16} />
 								</button>
-								<strong>{selectedGroup ? quantity : "-"}</strong>
-								<button type="button" disabled={!selectedGroup || quantity >= quantityMax} onClick={() => setQuantity((value) => Math.min(quantityMax, value + 1))}>
+								<strong>{selectedGroup ? quantity : "—"}</strong>
+								<button type="button" aria-label="Ajouter un exemplaire" disabled={!selectedGroup || quantity >= quantityMax} onClick={() => setQuantity((value) => Math.min(quantityMax, value + 1))}>
 									<Plus size={16} />
 								</button>
 							</div>
-							<small>{selectedGroup ? `Maximum ${quantityMax} à la fois · ${selectedGroup.count} possédé(s)` : "-"}</small>
+							<small className="sell-field-note">{selectedGroup ? `Maximum ${quantityMax} exemplaire${quantityMax > 1 ? "s" : ""} par mise en vente.` : "Sélectionnez d’abord une carte."}</small>
 						</div>
-						<label>
-							Prix de départ par carte
+
+						<div className="sell-field-group">
+							<label htmlFor="sell-starting-price">Prix de départ par carte</label>
 							<div className="input-with-icon">
 								<Coins size={16} />
-								<input name="price" type="number" min="1" step="1" required disabled={!selectedGroup} />
+								<input
+									id="sell-starting-price"
+									name="price"
+									type="number"
+									min="1"
+									step="1"
+									value={startingPrice}
+									onChange={(event) => setStartingPrice(event.target.value)}
+									placeholder="Ex. 250"
+									required
+									disabled={!selectedGroup}
+								/>
 							</div>
-						</label>
-						<label>
-							Durée
-							<select name="duration" defaultValue="1440" disabled={!selectedGroup}>
-								<option value="60">1 heure</option>
-								<option value="360">6 heures</option>
-								<option value="1440">24 heures</option>
-								<option value="10080">7 jours</option>
-							</select>
-						</label>
+							<small className="sell-field-note">Chaque exemplaire sera créé comme une enchère distincte au même prix de départ.</small>
+						</div>
+
+						<div className="sell-field-group">
+							<label>Durée de l’enchère</label>
+							<input type="hidden" name="duration" value={durationMinutes} />
+							<div className="sell-duration-options" role="group" aria-label="Durée de l’enchère">
+								{[
+									[60, "1 h"],
+									[360, "6 h"],
+									[1440, "24 h"],
+									[10080, "7 j"],
+								].map(([value, label]) => (
+									<button
+										key={value}
+										type="button"
+										className={durationMinutes === value ? "active" : ""}
+										aria-pressed={durationMinutes === value}
+										disabled={!selectedGroup}
+										onClick={() => setDurationMinutes(Number(value))}>
+										{label}
+									</button>
+								))}
+							</div>
+						</div>
+
+						<div className="sell-total">
+							<div>
+								<span>Valeur de départ cumulée</span>
+								<small>{selectedGroup && startingPrice ? `${startingPrice} C × ${quantity}` : "Renseignez un prix pour afficher le total."}</small>
+							</div>
+							<strong>{totalStartingPrice !== null ? `${totalStartingPrice.toLocaleString("fr-FR")} C` : "—"}</strong>
+						</div>
+
 						{create.isError && (
 							<p className="form-error" role="alert">
 								{create.error.message}
 							</p>
 						)}
-						<Button disabled={create.isPending || !selectedGroup}>
-							<Gavel size={16} />
+
+						<Button className="sell-submit" disabled={create.isPending || !selectedGroup || !startingPrice}>
+							<Gavel size={17} />
 							{create.isPending ? "Mise en vente…" : `Mettre ${quantity} carte${quantity > 1 ? "s" : ""} en vente`}
 						</Button>
-					</div>
+					</aside>
 				</form>
 			</Modal>
-
 			<Modal open={Boolean(selected)} onClose={() => setSelected(null)} {...(selected ? { title: `Enchérir sur ${selected.cardInstance.definition.article.title}` } : {})}>
 				{selected && (
 					<form
