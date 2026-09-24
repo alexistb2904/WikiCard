@@ -11,7 +11,7 @@ import {
   type OpeningState,
 } from "../lib/opening-flow";
 import type { PackOpening as PackOpeningData, Rarity } from "../lib/types";
-import { playTone } from "../stores/audio";
+import { playCardReveal, playTone } from "../stores/audio";
 import { PackVisual } from "./PackVisual";
 import { WikiCard } from "./WikiCard";
 import { Button } from "./ui";
@@ -25,18 +25,6 @@ const labels: Record<Rarity, string> = {
   LEGENDARY: "Légendaire",
   MYTHIC: "Mythique",
 };
-
-function playCardTone(rarity: Rarity) {
-  playTone(
-    rarity === "MYTHIC"
-      ? "mythic"
-      : rarity === "LEGENDARY"
-        ? "legendary"
-        : ["RARE", "ULTRA_RARE"].includes(rarity)
-          ? "rare"
-          : "card",
-  );
-}
 
 function effectiveImage(opening: PackOpeningData | null, index: number) {
   const definition = opening?.cards[index]?.definition;
@@ -119,8 +107,8 @@ export function PackOpening({ opening, onClose, onContinue, canContinue, continu
       setFlow(beginOpening(0));
       return;
     }
-    playTone("open");
-    playCardTone(first.definition.rarity);
+    playTone("packTear");
+    playCardReveal(first.definition.rarity, true);
     setTearFlash(true);
     setTransitioning(!reduceMotion);
     setFlow(beginOpening(cards.length));
@@ -140,7 +128,7 @@ export function PackOpening({ opening, onClose, onContinue, canContinue, continu
     const nextCard = cards[next.index];
     if (!nextCard) return;
     clearGatherTimer();
-    playCardTone(nextCard.definition.rarity);
+    playCardReveal(nextCard.definition.rarity);
     setTransitioning(!reduceMotion);
     setFlow(next);
     if (reduceMotion && next.gathering) {

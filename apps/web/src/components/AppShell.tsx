@@ -7,6 +7,7 @@ import { api } from "../lib/api";
 import { playTone, useAudioStore } from "../stores/audio";
 import { SiteFooter } from "./SiteFooter";
 import { BrandMark } from "./BrandMark";
+import { AudioSettingsPopover } from "./AudioSettings";
 
 interface Me { username: string; role: "USER" | "VIP" | "ADMIN"; level: number; xp: number; wallet?: { balance: string } }
 
@@ -73,11 +74,7 @@ export function AppShell() {
           {me?.role === "ADMIN" && <Link to="/admin" className="atlas-admin-link" activeProps={{ className: "atlas-admin-link active" }} aria-label="Administration" onClick={() => playTone("nav")}><ShieldCheck size={17}/></Link>}
           <button type="button" onClick={() => { playTone("tap"); setAudioOpen((value) => !value); }} aria-label="Réglages audio">{audio.muted ? <VolumeX size={17}/> : <Volume2 size={17}/>}</button>
           <button type="button" onClick={() => { playTone("tap"); void logout(); }} aria-label="Déconnexion"><LogOut size={17}/></button>
-          {audioOpen && <div className="atlas-audio-popover">
-            <label>Volume <input type="range" min="0" max="1" step="0.05" value={audio.master} onChange={(event) => audio.setMaster(Number(event.target.value))}/></label>
-            <label>SFX <input type="range" min="0" max="1" step="0.05" value={audio.sfx} onChange={(event) => audio.setSfx(Number(event.target.value))}/></label>
-            <button type="button" onClick={audio.toggleMute}>{audio.muted ? "Réactiver" : "Couper le son"}</button>
-          </div>}
+          {audioOpen && <AudioSettingsPopover/>}
         </div>
       </div>
     </header>

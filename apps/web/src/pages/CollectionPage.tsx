@@ -64,7 +64,7 @@ export function CollectionPage({ library = false }: { library?: boolean }) {
   };
 
   const openCard = (card: CardDefinition) => {
-    playTone("card");
+    playTone("cardFlip");
     setSelected(card);
   };
 
