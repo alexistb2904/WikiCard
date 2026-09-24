@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import bz2
+import calendar
 import gzip
 import json
 import os
@@ -177,6 +178,14 @@ def open_stage(path: Path) -> sqlite3.Connection:
           PRIMARY KEY (page_id, category)
         ) WITHOUT ROWID;
         CREATE INDEX IF NOT EXISTS categorylinks_page_idx ON categorylinks(page_id);
+        CREATE TABLE IF NOT EXISTS pageviews_monthly (
+          page_id INTEGER NOT NULL,
+          month TEXT NOT NULL,
+          views INTEGER NOT NULL,
+          days INTEGER NOT NULL,
+          PRIMARY KEY (page_id, month)
+        ) WITHOUT ROWID;
+        CREATE INDEX IF NOT EXISTS pageviews_monthly_page_idx ON pageviews_monthly(page_id);
         CREATE TABLE IF NOT EXISTS stage_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
         """
     )
@@ -280,6 +289,99 @@ def load_categories(db: sqlite3.Connection, path: Path, batch_size: int) -> None
     db.commit()
     mark_stage_completed(db, "categorylinks", path)
     print(f"[categorylinks] terminé : {accepted:,}", flush=True)
+
+
+
+def pageviews_month_from_name(path: Path) -> tuple[str, int]:
+    match = re.search(r"pageviews-(\d{4})(\d{2})(?:\d{2})?-user", path.name)
+    if not match:
+        raise SystemExit(f"Nom pageviews non reconnu : {path.name}")
+    year = int(match.group(1))
+    month = int(match.group(2))
+    return f"{year:04d}-{month:02d}", calendar.monthrange(year, month)[1]
+
+
+def flush_pageviews(db: sqlite3.Connection, month: str, days: int, pending: dict[int, int]) -> None:
+    if not pending:
+        return
+    db.executemany(
+        """
+        INSERT INTO pageviews_monthly(page_id, month, views, days)
+        VALUES (?, ?, ?, ?)
+        ON CONFLICT(page_id, month) DO UPDATE SET
+          views = pageviews_monthly.views + excluded.views,
+          days = excluded.days
+        """,
+        [(page_id, month, views, days) for page_id, views in pending.items()],
+    )
+    pending.clear()
+
+
+def load_pageviews(db: sqlite3.Connection, paths: list[Path], batch_size: int) -> None:
+    for path in paths:
+        month, days = pageviews_month_from_name(path)
+        cache_key = f"pageviews:{path.name}"
+        if stage_completed(db, cache_key, path):
+            print(f"[pageviews] cache valide pour {path.name}, étape ignorée", flush=True)
+            continue
+        print(f"[pageviews] lecture {path} ({month})", flush=True)
+        db.execute("DELETE FROM pageviews_monthly WHERE month=?", (month,))
+        db.commit()
+        pending: dict[int, int] = {}
+        accepted = 0
+        with bz2.open(path, "rt", encoding="utf-8", errors="replace") as handle:
+            for line in handle:
+                if not line.startswith("fr.wikipedia "):
+                    continue
+                parts = line.split()
+                # Rows with a page id have:
+                # wiki title page_id access_method total hourly_counts.
+                # Wikimedia documents that rows without page ids have only 5 columns.
+                if len(parts) < 6 or not parts[2].isdigit() or not parts[4].isdigit():
+                    continue
+                page_id = int(parts[2])
+                views = int(parts[4])
+                pending[page_id] = pending.get(page_id, 0) + views
+                accepted += 1
+                if len(pending) >= max(20_000, batch_size * 5):
+                    flush_pageviews(db, month, days, pending)
+                    db.commit()
+                    if accepted % 500_000 < max(20_000, batch_size * 5):
+                        print(f"[pageviews] {month}: {accepted:,} lignes frwiki", flush=True)
+        flush_pageviews(db, month, days, pending)
+        db.commit()
+        mark_stage_completed(db, cache_key, path)
+        print(f"[pageviews] {month} terminé : {accepted:,} lignes frwiki", flush=True)
+
+
+def pageview_signals(db: sqlite3.Connection, page_id: int) -> dict[str, float | int]:
+    rows = list(db.execute(
+        "SELECT month, views, days FROM pageviews_monthly WHERE page_id=? ORDER BY month DESC LIMIT 12",
+        (page_id,),
+    ))
+    if not rows:
+        return {
+            "avgDailyViews90d": 0.0,
+            "avgDailyViews365d": 0.0,
+            "viewsStdDev90d": 0.0,
+            "pageviewsDays": 0,
+            "pageviewsTotal": 0,
+        }
+    recent = rows[:3]
+    views365 = sum(int(row[1]) for row in rows)
+    days365 = sum(int(row[2]) for row in rows)
+    views90 = sum(int(row[1]) for row in recent)
+    days90 = sum(int(row[2]) for row in recent)
+    monthly_daily = [int(row[1]) / max(1, int(row[2])) for row in recent]
+    mean90 = sum(monthly_daily) / len(monthly_daily)
+    variance = sum((value - mean90) ** 2 for value in monthly_daily) / len(monthly_daily)
+    return {
+        "avgDailyViews90d": round(views90 / max(1, days90), 6),
+        "avgDailyViews365d": round(views365 / max(1, days365), 6),
+        "viewsStdDev90d": round(variance ** 0.5, 6),
+        "pageviewsDays": days365,
+        "pageviewsTotal": views365,
+    }
 
 
 def is_disambiguation(wikitext: str, categories: list[str]) -> bool:
