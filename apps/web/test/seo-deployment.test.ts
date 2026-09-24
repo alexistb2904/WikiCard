@@ -69,6 +69,6 @@ test("containers and compose expose healthchecks usable by Coolify", async () =>
 	]);
 	assert.match(webDocker, /HEALTHCHECK[\s\S]*?\/healthz/);
 	assert.match(apiDocker, /HEALTHCHECK[\s\S]*?\/ready/);
-	assert.match(compose, /web:[\s\S]*?healthcheck:[\s\S]*?\/healthz/);
+	assert.match(compose, /web:[\s\S]*?healthcheck:[\s\S]*?127\.0\.0\.1\/healthz/);
 	assert.match(compose, /VITE_SITE_URL/);
 });
