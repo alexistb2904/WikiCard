@@ -8,7 +8,7 @@ export function SiteFooter() {
 				<BrandMark compact />
 				<div>
 					<b>WikiCard</b>
-					<small>ENCYCLOPEDIA TCG</small>
+					<small>JEU TCG</small>
 				</div>
 			</div>
 			<nav aria-label="Informations légales">

@@ -78,7 +78,7 @@ export function AppShell() {
 					<BrandMark />
 					<span className="atlas-brand-copy">
 						<b>WikiCard</b>
-						<small>ENCYCLOPEDIA TCG</small>
+						<small>JEU TCG</small>
 					</span>
 				</Link>
 

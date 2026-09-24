@@ -3168,10 +3168,7 @@ textarea:focus,
 
 .collection-page .owned-card-wrap {
 	padding: 8px;
-	border: 1px solid rgba(248, 241, 223, 0.08);
 	border-radius: 20px;
-	background: #14211f;
-	box-shadow: 0 6px 0 rgba(5, 11, 10, 0.35);
 	transition:
 		translate 0.18s ease,
 		rotate 0.18s ease,

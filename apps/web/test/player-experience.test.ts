@@ -30,7 +30,7 @@ test("player HUD uses the official brand assets and tactile explorer interaction
 	assert.match(shell, /playTone\("cardSlide"\)/);
 	assert.match(shell, /playTone\("cardFlip"\)/);
 	assert.match(shell, /atlas-profile-card/);
-	assert.match(shell, /ENCYCLOPEDIA TCG/);
+	assert.match(shell, /JEU TCG/);
 	assert.match(brand, /brand-icon\.png/);
 	assert.match(brand, /brand-logo\.png/);
 });
