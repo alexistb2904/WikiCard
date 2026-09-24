@@ -49,9 +49,10 @@ test("landing contains useful semantic content instead of metadata-only SEO", as
 	assert.match(landing, /projet indépendant/);
 });
 
-test("nginx publishes a full-stack healthcheck and crawler controls", async () => {
+test("nginx publishes stable liveness, deep readiness and crawler controls", async () => {
 	const nginx = await readFile(nginxUrl, "utf8");
-	assert.match(nginx, /location = \/healthz[\s\S]*?proxy_pass http:\/\/api:3001\/ready/);
+	assert.match(nginx, /location = \/healthz[\s\S]*?return 200/);
+	assert.match(nginx, /location = \/readyz[\s\S]*?proxy_pass http:\/\/api:3001\/ready/);
 	assert.match(nginx, /location = \/robots\.txt/);
 	assert.match(nginx, /location = \/sitemap\.xml/);
 	assert.match(nginx, /X-Robots-Tag \$wikicard_robots/);
