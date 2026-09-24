@@ -23,7 +23,7 @@ export function LoginPage() {
 		},
 		onSuccess: async () => {
 			await queryClient.invalidateQueries({ queryKey: ["me"] });
-			await navigate({ to: "/" });
+			await navigate({ to: "/play" });
 		},
 		onError: (err) => setError(err instanceof Error ? err.message : "Connexion impossible"),
 	});
