@@ -28,6 +28,9 @@ const articleSchema = z.object({
   categories: z.array(z.string().max(500)).max(1000),
   tags: z.array(z.string().max(500)).max(32),
   referenceCount: z.number().int().nonnegative(),
+  avgDailyViews90d: z.number().nonnegative().optional().default(0),
+  avgDailyViews365d: z.number().nonnegative().optional().default(0),
+  viewsStdDev90d: z.number().nonnegative().optional().default(0),
   franceRelevance: z.number().min(0).max(1),
   culturalSignal: z.number().min(0).max(1),
   historicalSignal: z.number().min(0).max(1),
@@ -59,9 +62,9 @@ interface ImportOptions {
 
 function signalsFor(record: DumpArticle): ArticleSignals {
   return {
-    avgDailyViews90d: 0,
-    avgDailyViews365d: 0,
-    viewsStdDev90d: 0,
+    avgDailyViews90d: record.avgDailyViews90d,
+    avgDailyViews365d: record.avgDailyViews365d,
+    viewsStdDev90d: record.viewsStdDev90d,
     articleLength: record.articleLength,
     languageCount: 0,
     incomingLinks: 0,
@@ -93,6 +96,9 @@ function articleCreateData(record: DumpArticle): Prisma.WikipediaArticleCreateMa
     categories: record.categories as unknown as Prisma.InputJsonValue,
     tags: record.tags.slice(0, 12),
     referenceCount: record.referenceCount,
+    avgDailyViews90d: record.avgDailyViews90d,
+    avgDailyViews365d: record.avgDailyViews365d,
+    viewsStdDev90d: record.viewsStdDev90d,
     franceRelevance: record.franceRelevance,
     culturalSignal: record.culturalSignal,
     historicalSignal: record.historicalSignal,
@@ -132,11 +138,12 @@ async function flushBatch(records: DumpArticle[], createCards: boolean): Promise
     if (!record) continue;
     const signals = signalsFor(record);
     const rarity = calculateRarity(signals);
-    const stats = calculateCardStats(signals, rarity.rarity);
+    const provisionalRarity = rarity.rarity === "MYTHIC" || rarity.rarity === "LEGENDARY" ? "ULTRA_RARE" : rarity.rarity;
+    const stats = calculateCardStats(signals, provisionalRarity);
     const baseValue = BigInt(Math.max(25, Math.round(50 + rarity.rarityScore * 12_000 + stats.power * 0.65)));
     cards.push({
       wikipediaArticleId: article.id,
-      rarity: rarity.rarity,
+      rarity: provisionalRarity,
       rarityScore: rarity.rarityScore,
       rarityVersion: `${rarity.rarityVersion}:dump`,
       rarityFactors: rarity.factors as unknown as Prisma.InputJsonValue,
