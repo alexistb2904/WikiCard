@@ -1134,8 +1134,11 @@ h3,
   counter-increment: quest-counter;
   position: relative;
   min-height: 132px;
-  grid-template-columns: 70px minmax(0, 1fr) auto;
-  padding: 18px 0;
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 18px;
+  padding: 18px 0 18px 66px;
   border: 0;
   border-bottom: 1px solid rgba(236, 220, 180, .09);
   border-radius: 0;
@@ -1145,6 +1148,10 @@ h3,
 
 .quests-page .quest-card::before {
   content: counter(quest-counter, decimal-leading-zero);
+  position: absolute;
+  left: 0;
+  top: 24px;
+  width: 52px;
   color: rgba(209, 173, 85, .28);
   font: 800 34px/1 "Bricolage Grotesque", sans-serif;
 }
@@ -1882,7 +1889,20 @@ h3,
   }
 
   .quests-page .quest-card {
-    grid-template-columns: 48px minmax(0, 1fr);
+    grid-template-columns: 40px minmax(0, 1fr);
+    gap: 12px;
+    padding-left: 44px;
+  }
+
+  .quests-page .quest-card::before {
+    top: 21px;
+    width: 36px;
+    font-size: 22px;
+  }
+
+  .quests-page .quest-card .wc-button {
+    grid-column: 2;
+    justify-self: start;
   }
 }
 
