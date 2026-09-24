@@ -32,7 +32,7 @@ export async function createAuction(input: { sellerId: string; cardInstanceId: s
 
 export async function createAuctionsBatch(input: { sellerId: string; cardInstanceIds: string[]; startingPrice: bigint; durationMinutes: number }) {
 	requirePositiveCredits(input.startingPrice, "Starting price");
-	const ids = [...new Set(input.cardInstanceIds)];
+	const ids = [...new Set(input.cardInstanceIds)].sort();
 	if (!ids.length || ids.length > 20) throw Object.assign(new Error("Select between 1 and 20 cards"), { statusCode: 400 });
 	const duration = Math.max(5, Math.min(10_080, input.durationMinutes));
 	const auctions = await prisma.$transaction(async (tx) => {
