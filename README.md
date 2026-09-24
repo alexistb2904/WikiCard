@@ -7,12 +7,6 @@
 **Ouvre des packs issus de Wikipédia, collectionne des cartes, construis tes decks, rejoins une guilde et affronte d'autres joueurs.**
 
 <p>
-  <img src="https://img.shields.io/badge/Jeu-TCG-F3C969?style=for-the-badge" alt="Jeu TCG" />
-  <img src="https://img.shields.io/badge/Wikip%C3%A9dia-FR-1F5C4A?style=for-the-badge&logo=wikipedia&logoColor=white" alt="Wikipédia FR" />
-  <img src="https://img.shields.io/badge/Multiplayer-Temps-Réel-D76B4E?style=for-the-badge" alt="Multiplayer Temps Réel" />
-</p>
-
-<p>
   <a href="#-démarrage-rapide"><strong>Démarrer en local</strong></a>
   ·
   <a href="#-architecture"><strong>Architecture</strong></a>
