@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, Clock3, Coins, Gavel, Minus, Plus, ShoppingBag } from "lucide-react";
+import { BookOpen, Check, Clock3, Coins, Gavel, Minus, Plus, ShoppingBag } from "lucide-react";
 import { useMemo, useState, type FormEvent } from "react";
 import { api, idempotencyKey } from "../lib/api";
 import type { CardDefinition } from "../lib/types";
@@ -35,6 +35,8 @@ export function MarketPage() {
 	const [selected, setSelected] = useState<Auction | null>(null);
 	const [selectedDefinitionId, setSelectedDefinitionId] = useState<string | null>(null);
 	const [quantity, setQuantity] = useState(1);
+	const [startingPrice, setStartingPrice] = useState("");
+	const [durationMinutes, setDurationMinutes] = useState(1440);
 	const [page, setPage] = useState(1);
 	const [cardPage, setCardPage] = useState(1);
 	const me = useQuery({ queryKey: ["me"], queryFn: () => api<{ username: string }>("/me"), staleTime: 60_000 });
@@ -50,6 +52,15 @@ export function MarketPage() {
 	});
 	const selectedGroup = useMemo(() => sellable.data?.items.find((group) => group.definition.id === selectedDefinitionId) ?? null, [sellable.data, selectedDefinitionId]);
 	const quantityMax = Math.min(20, selectedGroup?.instances.length ?? 1);
+	const selectedImage = selectedGroup?.definition.imageOverrideUrl ?? selectedGroup?.definition.article.imageUrl ?? null;
+	const totalStartingPrice = useMemo(() => {
+		if (!selectedGroup || !startingPrice || !/^\d+$/.test(startingPrice)) return null;
+		try {
+			return BigInt(startingPrice) * BigInt(quantity);
+		} catch {
+			return null;
+		}
+	}, [quantity, selectedGroup, startingPrice]);
 
 	const create = useMutation({
 		mutationFn: (form: FormData) => {
@@ -68,6 +79,8 @@ export function MarketPage() {
 			setSellOpen(false);
 			setSelectedDefinitionId(null);
 			setQuantity(1);
+			setStartingPrice("");
+			setDurationMinutes(1440);
 			await Promise.all([
 				qc.invalidateQueries({ queryKey: ["market"] }),
 				qc.invalidateQueries({ queryKey: ["market-sellable"] }),
@@ -88,10 +101,18 @@ export function MarketPage() {
 	});
 	const minimum = selected ? BigInt(selected.currentPrice) + BigInt(selected._count.bids ? selected.minimumIncrement : 0) : 0n;
 
+	function chooseSellableCard(definitionId: string) {
+		setSelectedDefinitionId(definitionId);
+		setQuantity(1);
+		setStartingPrice("");
+	}
+
 	function openSell() {
 		setCardPage(1);
 		setSelectedDefinitionId(null);
 		setQuantity(1);
+		setStartingPrice("");
+		setDurationMinutes(1440);
 		setSellOpen(true);
 	}
 
