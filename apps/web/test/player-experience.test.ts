@@ -1,0 +1,65 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import test from "node:test";
+
+const mainUrl = new URL("../src/main.tsx", import.meta.url);
+const shellUrl = new URL("../src/components/AppShell.tsx", import.meta.url);
+const collectionUrl = new URL("../src/pages/CollectionPage.tsx", import.meta.url);
+const audioUrl = new URL("../src/stores/audio.ts", import.meta.url);
+const uiUrl = new URL("../src/components/ui.tsx", import.meta.url);
+const arcadeUrl = new URL("../src/arcade.css", import.meta.url);
+
+test("arcade layer is the final global visual layer", async () => {
+  const main = await readFile(mainUrl, "utf8");
+  const casino = main.indexOf('import "./casino.css";');
+  const admin = main.indexOf('import "./admin-cards.css";');
+  const arcade = main.indexOf('import "./arcade.css";');
+  assert.ok(casino >= 0);
+  assert.ok(admin > casino);
+  assert.ok(arcade > admin);
+});
+
+test("player HUD uses a dedicated brand mark and navigation sounds", async () => {
+  const shell = await readFile(shellUrl, "utf8");
+  assert.match(shell, /BrandMark/);
+  assert.match(shell, /playTone\("nav"\)/);
+  assert.match(shell, /ENCYCLOPEDIA TCG/);
+});
+
+test("library detail is player-facing while rarity diagnostics stay admin-only", async () => {
+  const source = await readFile(collectionUrl, "utf8");
+  assert.match(source, /me\?\.role === "ADMIN"/);
+  assert.match(source, /card-player-stats/);
+  assert.match(source, /Provenance & droits/);
+  assert.match(source, /Description/);
+  assert.match(source, /rarity-admin-debug/);
+  assert.match(source, /isAdmin &&/);
+});
+
+test("shared game controls have tactile sound feedback", async () => {
+  const audio = await readFile(audioUrl, "utf8");
+  const ui = await readFile(uiUrl, "utf8");
+  assert.match(audio, /"tap"/);
+  assert.match(audio, /"nav"/);
+  assert.match(audio, /"drawer"/);
+  assert.match(ui, /playTone\("tap"\)/);
+});
+
+test("arcade layer removes dashboard-grid language and uses rounded game surfaces", async () => {
+  const css = await readFile(arcadeUrl, "utf8");
+  assert.doesNotMatch(css, /\b(?:purple|pink)\b/i);
+  assert.doesNotMatch(css, /repeating-linear-gradient/i);
+  assert.doesNotMatch(css, /background-size:\s*\d+px\s+\d+px/i);
+  assert.match(css, /--arcade-radius-xl:\s*30px/i);
+  assert.match(css, /\.atlas-topbar\s*\{[\s\S]*?background:\s*transparent/i);
+  assert.match(css, /\.atlas-route-strip\s*\{[\s\S]*?border-radius:\s*22px/i);
+  assert.match(css, /\.wc-panel\s*\{[\s\S]*?border-radius:\s*var\(--arcade-radius-lg\)/i);
+  assert.match(css, /\.battle-page\s+\.battle-layout\s*>\s*\.wc-panel\s*\{[\s\S]*?min-height:\s*0/i);
+});
+
+test("arcade layer preserves reduced motion support", async () => {
+  const css = await readFile(arcadeUrl, "utf8");
+  const reduced = css.match(/@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{([\s\S]*)\}\s*$/)?.[1] ?? "";
+  assert.match(reduced, /animation:\s*none\s*!important/);
+  assert.match(reduced, /transition:\s*none\s*!important/);
+});
