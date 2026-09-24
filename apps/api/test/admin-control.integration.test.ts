@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import test from "node:test";
 import { buildApp } from "../src/app.js";
 import { prisma } from "../src/lib/prisma.js";
+import { purgeCardDefinitions } from "../src/services/admin-card.service.js";
 
 function cookieHeader(setCookie: string | string[] | undefined): string {
   const rows = Array.isArray(setCookie) ? setCookie : setCookie ? [setCookie] : [];
@@ -165,6 +166,90 @@ test("admin can grant and remove a card instance from a player inventory", async
     await prisma.cardDefinition.delete({ where: { id: definition.id } }).catch(() => undefined);
     await prisma.wikipediaArticle.delete({ where: { id: article.id } }).catch(() => undefined);
     await cleanupUsers([admin.user.id, target.user.id]);
+  }
+});
+
+test("card purge service removes a selected definition and its dependent gameplay rows but keeps the Wikipedia article", async () => {
+  const owner = await register(app, "purgeowner");
+  const suffix = randomUUID().slice(0, 8);
+  const article = await prisma.wikipediaArticle.create({
+    data: {
+      pageId: BigInt(Date.now()) * 10_000n + BigInt(Math.floor(Math.random() * 9999)),
+      title: `Purge dependency ${suffix}`,
+      normalizedTitle: `purge dependency ${suffix}`,
+      url: `https://fr.wikipedia.org/wiki/Purge_${suffix}`,
+      extract: "Article de test avec une description suffisamment longue pour vérifier la suppression administrative complète d'une définition de carte et de ses dépendances.",
+      articleLength: 5_000,
+    },
+  });
+  const definition = await prisma.cardDefinition.create({
+    data: {
+      wikipediaArticleId: article.id,
+      rarity: "COMMON",
+      rarityScore: .2,
+      rarityVersion: "purge-test",
+      rarityFactors: {},
+      attack: 900,
+      defense: 1100,
+      power: 1000,
+      statsVersion: "purge-test",
+      baseValue: 100n,
+      marketValue: 100n,
+    },
+  });
+  const first = await prisma.cardInstance.create({ data: { cardDefinitionId: definition.id, ownerId: owner.user.id } });
+  const second = await prisma.cardInstance.create({ data: { cardDefinitionId: definition.id, ownerId: owner.user.id } });
+  const deck = await prisma.deck.create({ data: { userId: owner.user.id, name: `Purge ${suffix}` } });
+  await prisma.deckCard.create({ data: { deckId: deck.id, cardInstanceId: first.id, slot: 0 } });
+  await prisma.auction.create({
+    data: {
+      sellerId: owner.user.id,
+      cardInstanceId: second.id,
+      startingPrice: 100n,
+      currentPrice: 100n,
+      minimumIncrement: 10n,
+      endsAt: new Date(Date.now() + 60_000),
+    },
+  });
+  const opening = await prisma.packOpening.create({
+    data: { userId: owner.user.id, idempotencyKey: randomUUID(), seed: 123, bestRarity: "COMMON" },
+  });
+  await prisma.packOpeningCard.create({
+    data: { packOpeningId: opening.id, cardDefinitionId: definition.id, cardInstanceId: first.id, position: 0, rarity: "COMMON" },
+  });
+
+  try {
+    const result = await purgeCardDefinitions([definition.id]);
+    assert.equal(result.definitions, 1);
+    assert.equal(await prisma.cardDefinition.count({ where: { id: definition.id } }), 0);
+    assert.equal(await prisma.cardInstance.count({ where: { cardDefinitionId: definition.id } }), 0);
+    assert.equal(await prisma.deckCard.count({ where: { deckId: deck.id } }), 0);
+    assert.equal(await prisma.auction.count({ where: { cardInstanceId: second.id } }), 0);
+    assert.equal(await prisma.packOpeningCard.count({ where: { packOpeningId: opening.id } }), 0);
+    assert.equal(await prisma.wikipediaArticle.count({ where: { id: article.id } }), 1);
+  } finally {
+    await prisma.packOpening.deleteMany({ where: { id: opening.id } });
+    await prisma.deck.deleteMany({ where: { id: deck.id } });
+    await prisma.cardInstance.deleteMany({ where: { cardDefinitionId: definition.id } });
+    await prisma.cardDefinition.deleteMany({ where: { id: definition.id } });
+    await prisma.wikipediaArticle.deleteMany({ where: { id: article.id } });
+    await cleanupUsers([owner.user.id]);
+  }
+});
+
+test("dangerous card purge endpoint requires the exact confirmation phrase", async () => {
+  const admin = await register(app, "adminpurge");
+  await prisma.user.update({ where: { id: admin.user.id }, data: { role: "ADMIN" } });
+  try {
+    const response = await app.inject({
+      method: "DELETE",
+      url: "/admin/cards/purge",
+      headers: { cookie: admin.cookie },
+      payload: { confirm: "NON", reason: "Test de protection de la purge globale" },
+    });
+    assert.equal(response.statusCode, 400, response.body);
+  } finally {
+    await cleanupUsers([admin.user.id]);
   }
 });
 
