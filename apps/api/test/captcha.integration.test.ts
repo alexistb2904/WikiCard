@@ -26,10 +26,11 @@ test("password registration requires a valid single-use local captcha", async ()
 	assert.match(captcha.svg, /<svg/i);
 	assert.ok(captcha.debugAnswer);
 
+	const wrongAnswer = captcha.debugAnswer.toLocaleLowerCase("fr-FR") === "xxxxx" ? "YYYYY" : "XXXXX";
 	const wrong = await app.inject({
 		method: "POST",
 		url: "/auth/register",
-		payload: { ...base, captchaId: captcha.id, captchaAnswer: "XXXXX" },
+		payload: { ...base, captchaId: captcha.id, captchaAnswer: wrongAnswer },
 	});
 	assert.equal(wrong.statusCode, 400, wrong.body);
 	assert.match(wrong.body, /captcha/i);
