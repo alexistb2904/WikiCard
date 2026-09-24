@@ -20,10 +20,20 @@ export async function getRuntimeGameConfig(): Promise<RuntimeGameConfig> {
 			? (overrides.packRulesByRole as Partial<Record<PackGrade, PackGradeRule>>)
 			: {};
 	const packRulesByRole = Object.fromEntries(
-		(Object.keys(DEFAULT_GAME_CONFIG.packRulesByRole) as PackGrade[]).map((role) => [
-			role,
-			{ ...DEFAULT_GAME_CONFIG.packRulesByRole[role], ...(customPackRules[role] ?? {}) },
-		])
+		(Object.keys(DEFAULT_GAME_CONFIG.packRulesByRole) as PackGrade[]).map((role) => {
+			const fallback = DEFAULT_GAME_CONFIG.packRulesByRole[role];
+			const candidate = customPackRules[role];
+			const maxPacks = Number(candidate?.maxPacks);
+			const packEveryMinutes = Number(candidate?.packEveryMinutes);
+			return [
+				role,
+				{
+					maxPacks: Number.isFinite(maxPacks) && maxPacks > 0 ? Math.min(1000, Math.max(1, Math.floor(maxPacks))) : fallback.maxPacks,
+					packEveryMinutes:
+						Number.isFinite(packEveryMinutes) && packEveryMinutes > 0 ? Math.min(10080, Math.max(0.05, packEveryMinutes)) : fallback.packEveryMinutes,
+				},
+			];
+		})
 	) as Record<PackGrade, PackGradeRule>;
 
 	const config: RuntimeGameConfig = {
