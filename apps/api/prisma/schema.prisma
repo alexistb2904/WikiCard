@@ -118,6 +118,7 @@ model User {
   wallet               Wallet?
   sessions             Session[]
   passwordResetTokens  PasswordResetToken[]
+  passkeys             Passkey[]
   cards                CardInstance[]
   packOpenings         PackOpening[]
   decks                Deck[]
@@ -147,6 +148,7 @@ model Session {
   refreshTokenHash String   @unique
   expiresAt        DateTime
   refreshExpiresAt DateTime
+  rememberMe       Boolean  @default(false)
   revokedAt        DateTime?
   createdAt        DateTime @default(now())
   lastSeenAt       DateTime @default(now())
@@ -157,6 +159,19 @@ model Session {
   @@index([userId, revokedAt])
   @@index([expiresAt])
   @@index([refreshExpiresAt])
+}
+
+model Passkey {
+  id         String   @id
+  userId     String   @db.Uuid
+  publicKey  Bytes
+  counter    Int      @default(0)
+  transports String[]
+  createdAt  DateTime @default(now())
+  lastUsedAt DateTime?
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }
 
 model PasswordResetToken {

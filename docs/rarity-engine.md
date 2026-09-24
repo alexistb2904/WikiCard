@@ -1,43 +1,43 @@
-# Rarity Engine France-first — v3
+# Rareté WikiCard — v4
 
-Le moteur de rareté est une heuristique de gameplay, pas un jugement moral ni un classement objectif des personnes et sujets Wikipédia.
+La rareté classe les cartes du catalogue ; les probabilités d'un pack règlent la fréquence à laquelle chaque classe sort. Ces deux répartitions sont volontairement différentes.
 
-## Intention
+## Classement des cartes
 
-Une carte premium doit représenter un sujet durablement reconnaissable, culturellement marquant ou historiquement important. Les vues comptent fortement, surtout les vues durables sur Wikipédia FR, mais elles ne peuvent plus suffire à produire une carte Légendaire ou Mythique.
+Le score va de 0 à 1. Les vues moyennes quotidiennes sur un an comptent pour 85 % du signal de popularité ; les vues récentes, limitées pour amortir les pics, comptent pour 15 %. Plus les vues durables augmentent à signaux égaux, plus le score augmente. Le score hors vues combine références (24 %), profondeur de l'article (18 %), qualité (20 %), portée linguistique ou liens entrants (12 %), culture (10 %), histoire (8 %), intérêt français (5 %) et spécificité (3 %). La popularité ajoute jusqu'à 34 % de la marge restante du score.
 
-Le moteur combine :
+Les seuils ont été étalonnés sur les 2,58 millions d'articles français importés le 24 septembre 2026. Ils visent cette répartition approximative :
 
-- popularité 365 jours, avec 90 jours comme signal secondaire ;
-- stabilité des vues afin de réduire l'effet d'un buzz ponctuel ;
-- intérêt France/francophone ;
-- importance culturelle et historique ;
-- backlinks, langues et sitelinks Wikidata ;
-- profondeur encyclopédique : longueur, références et qualité ;
-- spécificité du sujet ;
-- portée communautaire ;
-- confiance dans les données disponibles.
+| Rareté | Part du catalogue | Score minimum |
+| --- | ---: | ---: |
+| BASIC | 45 % | 0 |
+| COMMON | 29 % | 0,2065 |
+| ULTRA_COMMON | 15 % | 0,2762 |
+| RARE | 7 % | 0,3387 |
+| ULTRA_RARE | 3 % | 0,4155 |
+| LEGENDARY | 0,9 % | 0,5099 |
+| MYTHIC | 0,1 % | 0,6226 |
 
-## Premium tiers
+Les seuils sont fixes jusqu'à un nouvel étalonnage. Ils évitent qu'un import incomplet concentre toutes les cartes dans un seul niveau. Une mise à jour massive des vues peut déplacer la distribution : mesurer les sept effectifs après une telle mise à jour et réétalonner les seuils si nécessaire.
 
-Les seuils de score restent progressifs, mais les deux niveaux supérieurs ont maintenant des conditions supplémentaires.
+## Vues manquantes
 
-Une carte **Légendaire** doit disposer de plusieurs signaux indépendants : statut iconique suffisamment élevé, couverture de données correcte, spécificité minimale et au moins une preuve forte de popularité durable, importance culturelle ou importance historique.
+Les trois dumps `pages-articles`, `page_props` et `categorylinks` ne contiennent pas les consultations. Au moment de l'étalonnage, seules 1 162 pages avaient des vues en base. Une carte sans vues est donc classée à partir des signaux encyclopédiques disponibles, sans que zéro soit interprété comme une impopularité mesurée. Son classement peut changer quand les vues sont ajoutées.
 
-Une carte **Mythique** demande encore plus : statut iconique très élevé, forte confiance dans les données, popularité durable et signal culturel/historique/France élevé.
+L'exporteur `tools/frwiki-exporter` accepte les dumps mensuels `pageview_complete` avec `--pageviews`. Ils sont la source à utiliser pour compléter les vues du catalogue ; les vues ne peuvent pas être déduites des trois dumps déjà importés. Le champ de diagnostic `pageviewsAvailable` permet de distinguer une estimation d'une carte mesurée.
 
-Cela empêche une page momentanément virale ou très consultée mais générique d'obtenir automatiquement une rareté premium.
+Après avoir régénéré le NDJSON avec `--pageviews`, relancer `pnpm --filter @wikicard/api wikipedia:import -- /chemin/accessible/depuis/le/conteneur/frwiki.wikicard.ndjson.gz`. L'import complète les vues des articles déjà présents, conserve les mesures issues d'une hydratation live et ne remplace jamais des vues connues par des zéros. Le compteur `updatedViews` indique les pages modifiées ; leurs cartes sont marquées pour recalcul. Exécuter ensuite `rarity:regrade` ci-dessous. Sans dump de vues supplémentaire, ce réimport ne peut pas apporter de mesures.
 
-## Imports dump
+## Chances d'ouverture
 
-Le programme `tools/frwiki-exporter` calcule les signaux disponibles offline. Avec les trois dumps de base, il dispose du texte, des catégories, de l'image principale, du QID Wikidata et des signaux de qualité/culture, mais pas des backlinks, de l'âge historique ni de la portée Wikidata complète. Des dumps `pageview_complete` mensuels peuvent être ajoutés en option pour préremplir les moyennes 90/365 jours sans appeler l'API article par article.
+Les probabilités par carte tirée sont 42 % BASIC, 30 % COMMON, 17 % ULTRA_COMMON, 8 % RARE, 2,5 % ULTRA_RARE, 0,45 % LEGENDARY et 0,05 % MYTHIC. Un pack contient cinq cartes distinctes lorsque le catalogue le permet. La chance approximative d'obtenir au moins un légendaire dans un pack est de 2,2 % ; celle d'obtenir au moins un mythique est de 0,25 %. Le système de compensation garantit au moins ULTRA_RARE après 20 packs sans carte de ce niveau ou mieux. Les taux peuvent toujours être modifiés dans l'administration.
 
-Les cartes créées à l'import portent donc `rarity-fr-v3-cult:dump`. Elles sont jouables immédiatement mais restent plafonnées sous Légendaire/Mythique tant qu'une hydratation live n'a pas confirmé suffisamment de signaux indépendants, même lorsque les pageviews bulk sont présents.
+## Recalcul du catalogue
 
-Le worker WikiCard hydrate ensuite en priorité les cartes ayant le meilleur score offline. L'hydratation récupère les signaux live, recalcule la rareté avec `rarity-fr-v3-cult` et remplace le classement provisoire.
+Après une modification du moteur ou un apport de vues, relancer :
 
-Les ajouts/recalculs manuels depuis l'administration utilisent exactement le même moteur live.
+```bash
+docker compose run --rm api pnpm --filter @wikicard/api rarity:regrade -- --batch=5000
+```
 
-## À propos de « l'appréciation »
-
-Wikipédia ne fournit pas un score fiable permettant d'affirmer qu'une personnalité est « aimée » ou « détestée ». WikiCard n'invente donc pas de sentiment. L'affinité française est approximée par l'intérêt durable observé sur Wikipédia FR et par les signaux culturels/français du sujet. Une personnalité connue et durablement suivie en France peut ainsi obtenir une forte valeur, sans prétendre mesurer l'opinion publique.
+Le script traite des lots de 5 000 cartes, ignore celles déjà à la version courante et peut être relancé après une interruption. Les raretés, statistiques et valeurs définies manuellement restent prioritaires ; un prix de marché différent de l'ancienne valeur de base est conservé. Le moteur emploie la même formule pour les imports, les hydratations live et le recalcul massif.

@@ -7,83 +7,115 @@ import { requireUser } from "../services/auth.service.js";
 const rarity = z.enum(["BASIC", "COMMON", "ULTRA_COMMON", "RARE", "ULTRA_RARE", "LEGENDARY", "MYTHIC"]);
 
 export async function cardRoutes(app: FastifyInstance) {
-  app.get("/collection/instances", async (request) => {
-    const user = await requireUser(request);
-    const query = z.object({ page: z.coerce.number().int().min(1).default(1), limit: z.coerce.number().int().min(1).max(100).default(40), usable: z.enum(["true"]).optional() }).parse(request.query);
-    const where = { ownerId: user.id, ...(query.usable === "true" ? { status: "AVAILABLE" as const } : {}) };
-    const [items, total] = await Promise.all([
-      prisma.cardInstance.findMany({ where, orderBy: [{ mintedAt: "desc" }, { id: "asc" }], skip: (query.page - 1) * query.limit, take: query.limit, select: { id: true, serialNumber: true, status: true, definition: { select: { id: true, rarity: true, article: { select: { title: true } } } } } }),
-      prisma.cardInstance.count({ where }),
-    ]);
-    return jsonSafe({ items, total, pages: Math.ceil(total / query.limit) });
-  });
-  app.get("/cards", async (request) => {
-    const user = await requireUser(request);
-    const query = z.object({
-      q: z.string().max(120).optional(), rarity: rarity.optional(), owned: z.enum(["true", "false"]).optional(),
-      category: z.string().max(100).optional(), minAttack: z.coerce.number().int().min(0).max(10000).optional(),
-      minDefense: z.coerce.number().int().min(0).max(10000).optional(), sort: z.enum(["rarity", "attack", "defense", "value", "name"]).default("rarity"),
-      page: z.coerce.number().int().min(1).default(1), limit: z.coerce.number().int().min(1).max(100).default(40),
-    }).parse(request.query);
-    const ownership = query.owned === "true" ? { some: { ownerId: user.id } } : query.owned === "false" ? { none: { ownerId: user.id } } : undefined;
-    const orderBy: Record<string, "asc" | "desc"> = query.sort === "name" ? { article: "asc" } : query.sort === "attack" ? { attack: "desc" } : query.sort === "defense" ? { defense: "desc" } : query.sort === "value" ? { marketValue: "desc" } : { rarityScore: "desc" };
-    const where: any = {
-      active: true,
-      ...(query.rarity ? { rarity: query.rarity } : {}),
-      ...(query.minAttack !== undefined ? { attack: { gte: query.minAttack } } : {}),
-      ...(query.minDefense !== undefined ? { defense: { gte: query.minDefense } } : {}),
-      ...(ownership ? { instances: ownership } : {}),
-      article: {
-        ...(query.q ? { title: { contains: query.q, mode: "insensitive" } } : {}),
-        ...(query.category ? { categories: { array_contains: [query.category] } } : {}),
-      },
-    };
-    const [items, total] = await Promise.all([
-      prisma.cardDefinition.findMany({
-        where, skip: (query.page - 1) * query.limit, take: query.limit,
-        orderBy: query.sort === "name" ? [{ article: { title: "asc" } }, { id: "asc" }] : [orderBy as any, { id: "asc" }],
-        select: {
-          id: true, rarity: true,
-          ...(user.role === "ADMIN" ? { rarityScore: true, rarityFactors: true } : {}),
-          attack: true, defense: true, power: true, baseValue: true, marketValue: true, imageOverrideUrl: true,
-          article: { select: { id: true, title: true, description: true, imageUrl: true, url: true, tags: true, avgDailyViews90d: true, avgDailyViews365d: true } },
-          _count: { select: { instances: { where: { ownerId: user.id } } } },
-        },
-      }),
-      prisma.cardDefinition.count({ where }),
-    ]);
-    return jsonSafe({ items, total, page: query.page, pages: Math.ceil(total / query.limit) });
-  });
+	app.get("/collection/instances", async (request) => {
+		const user = await requireUser(request);
+		const query = z
+			.object({ page: z.coerce.number().int().min(1).default(1), limit: z.coerce.number().int().min(1).max(100).default(40), usable: z.enum(["true"]).optional() })
+			.parse(request.query);
+		const where = { ownerId: user.id, ...(query.usable === "true" ? { status: "AVAILABLE" as const } : {}) };
+		const [items, total] = await Promise.all([
+			prisma.cardInstance.findMany({
+				where,
+				orderBy: [{ mintedAt: "desc" }, { id: "asc" }],
+				skip: (query.page - 1) * query.limit,
+				take: query.limit,
+				select: { id: true, serialNumber: true, status: true, definition: { select: { id: true, rarity: true, article: { select: { title: true } } } } },
+			}),
+			prisma.cardInstance.count({ where }),
+		]);
+		return jsonSafe({ items, total, pages: Math.ceil(total / query.limit) });
+	});
+	app.get("/cards", async (request) => {
+		const user = await requireUser(request);
+		const query = z
+			.object({
+				q: z.string().max(120).optional(),
+				rarity: rarity.optional(),
+				owned: z.enum(["true", "false"]).optional(),
+				category: z.string().max(100).optional(),
+				minAttack: z.coerce.number().int().min(0).max(10000).optional(),
+				minDefense: z.coerce.number().int().min(0).max(10000).optional(),
+				sort: z.enum(["rarity", "attack", "defense", "value", "name"]).default("rarity"),
+				page: z.coerce.number().int().min(1).default(1),
+				limit: z.coerce.number().int().min(1).max(100).default(40),
+			})
+			.parse(request.query);
+		const ownership = query.owned === "true" ? { some: { ownerId: user.id } } : query.owned === "false" ? { none: { ownerId: user.id } } : undefined;
+		const orderBy: Record<string, "asc" | "desc"> =
+			query.sort === "name"
+				? { article: "asc" }
+				: query.sort === "attack"
+					? { attack: "desc" }
+					: query.sort === "defense"
+						? { defense: "desc" }
+						: query.sort === "value"
+							? { marketValue: "desc" }
+							: { rarityScore: "desc" };
+		const where: any = {
+			active: true,
+			...(query.rarity ? { rarity: query.rarity } : {}),
+			...(query.minAttack !== undefined ? { attack: { gte: query.minAttack } } : {}),
+			...(query.minDefense !== undefined ? { defense: { gte: query.minDefense } } : {}),
+			...(ownership ? { instances: ownership } : {}),
+			article: {
+				...(query.q ? { title: { contains: query.q, mode: "insensitive" } } : {}),
+				...(query.category ? { categories: { array_contains: [query.category] } } : {}),
+			},
+		};
+		const [items, total] = await Promise.all([
+			prisma.cardDefinition.findMany({
+				where,
+				skip: (query.page - 1) * query.limit,
+				take: query.limit,
+				orderBy: query.sort === "name" ? [{ article: { title: "asc" } }, { id: "asc" }] : [orderBy as any, { id: "asc" }],
+				select: {
+					id: true,
+					rarity: true,
+					...(user.role === "ADMIN" ? { rarityScore: true, rarityFactors: true } : {}),
+					attack: true,
+					defense: true,
+					power: true,
+					baseValue: true,
+					marketValue: true,
+					imageOverrideUrl: true,
+					article: { select: { id: true, title: true, description: true, imageUrl: true, url: true, tags: true, avgDailyViews90d: true, avgDailyViews365d: true } },
+					_count: { select: { instances: { where: { ownerId: user.id } } } },
+				},
+			}),
+			prisma.cardDefinition.count({ where }),
+		]);
+		return jsonSafe({ items, total, page: query.page, pages: Math.ceil(total / query.limit) });
+	});
 
-  app.get("/cards/:id", async (request) => {
-    const user = await requireUser(request);
-    const { id } = z.object({ id: z.string().uuid() }).parse(request.params);
-    const card = await prisma.cardDefinition.findUniqueOrThrow({
-      where: { id },
-      select: {
-        id: true,
-        rarity: true,
-        ...(user.role === "ADMIN" ? { rarityScore: true, rarityFactors: true } : {}),
-        attack: true,
-        defense: true,
-        power: true,
-        baseValue: true,
-        marketValue: true,
-        imageOverrideUrl: true,
-        article: true,
-        instances: { where: { ownerId: user.id }, select: { id: true, serialNumber: true, status: true, favorite: true, mintedAt: true } },
-      },
-    });
-    return jsonSafe(card);
-  });
+	app.get("/cards/:id", async (request) => {
+		const user = await requireUser(request);
+		const { id } = z.object({ id: z.string().uuid() }).parse(request.params);
+		const card = await prisma.cardDefinition.findUniqueOrThrow({
+			where: { id },
+			select: {
+				id: true,
+				rarity: true,
+				...(user.role === "ADMIN" ? { rarityScore: true, rarityFactors: true } : {}),
+				attack: true,
+				defense: true,
+				power: true,
+				baseValue: true,
+				marketValue: true,
+				imageOverrideUrl: true,
+				article: true,
+				instances: { where: { ownerId: user.id }, select: { id: true, serialNumber: true, status: true, favorite: true, mintedAt: true } },
+			},
+		});
+		return jsonSafe(card);
+	});
 
-  app.patch("/collection/:instanceId", async (request) => {
-    const user = await requireUser(request);
-    const { instanceId } = z.object({ instanceId: z.string().uuid() }).parse(request.params);
-    const body = z.object({ favorite: z.boolean().optional() }).parse(request.body);
-    const instance = await prisma.cardInstance.findUniqueOrThrow({ where: { id: instanceId } });
-    if (instance.ownerId !== user.id) throw Object.assign(new Error("Card does not belong to you"), { statusCode: 403 });
-    const data = body.favorite === undefined ? {} : { favorite: body.favorite };
-    return prisma.cardInstance.update({ where: { id: instanceId }, data });
-  });
+	app.patch("/collection/:instanceId", async (request) => {
+		const user = await requireUser(request);
+		const { instanceId } = z.object({ instanceId: z.string().uuid() }).parse(request.params);
+		const body = z.object({ favorite: z.boolean().optional() }).parse(request.body);
+		const instance = await prisma.cardInstance.findUniqueOrThrow({ where: { id: instanceId } });
+		if (instance.ownerId !== user.id) throw Object.assign(new Error("Card does not belong to you"), { statusCode: 403 });
+		const data = body.favorite === undefined ? {} : { favorite: body.favorite };
+		return prisma.cardInstance.update({ where: { id: instanceId }, data });
+	});
 }

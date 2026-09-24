@@ -5,12 +5,12 @@ import test from "node:test";
 const cssUrl = new URL("../src/casino.css", import.meta.url);
 
 test("global visual language keeps the playful casino contract", async () => {
-  const css = await readFile(cssUrl, "utf8");
-  assert.match(css, /--play-radius-lg:\s*26px/);
-  assert.match(css, /--play-gold:\s*#f3bd63/i);
-  assert.match(css, /@media\s*\(prefers-reduced-motion:\s*reduce\)/);
-  assert.doesNotMatch(css, /\b(?:purple|pink)\b/i);
-  assert.doesNotMatch(css, /repeating-linear-gradient/i);
-  const finalBody = css.slice(css.lastIndexOf("Playhouse Casino"));
-  assert.doesNotMatch(finalBody, /background-size:\s*\d+px\s+\d+px/i);
+	const css = await readFile(cssUrl, "utf8");
+	assert.match(css, /--play-radius-lg:\s*26px/);
+	assert.match(css, /--play-gold:\s*#f3bd63/i);
+	assert.match(css, /@media\s*\(prefers-reduced-motion:\s*reduce\)/);
+	assert.doesNotMatch(css, /\b(?:purple|pink)\b/i);
+	assert.doesNotMatch(css, /repeating-linear-gradient/i);
+	const finalBody = css.slice(css.lastIndexOf("Playhouse Casino"));
+	assert.doesNotMatch(finalBody, /background-size:\s*\d+px\s+\d+px/i);
 });

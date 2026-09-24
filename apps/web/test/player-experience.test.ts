@@ -12,123 +12,121 @@ const packOpeningUrl = new URL("../src/components/PackOpening.tsx", import.meta.
 const authLandingUrl = new URL("../src/auth-landing.css", import.meta.url);
 
 test("arcade layer is the final global visual layer", async () => {
-  const main = await readFile(mainUrl, "utf8");
-  const casino = main.indexOf('import "./casino.css";');
-  const admin = main.indexOf('import "./admin-cards.css";');
-  const arcade = main.indexOf('import "./arcade.css";');
-  assert.ok(casino >= 0);
-  assert.ok(admin > casino);
-  assert.ok(arcade > admin);
+	const main = await readFile(mainUrl, "utf8");
+	const casino = main.indexOf('import "./casino.css";');
+	const admin = main.indexOf('import "./admin-cards.css";');
+	const arcade = main.indexOf('import "./arcade.css";');
+	assert.ok(casino >= 0);
+	assert.ok(admin > casino);
+	assert.ok(arcade > admin);
 });
 
 test("player HUD uses a dedicated brand mark and navigation sounds", async () => {
-  const shell = await readFile(shellUrl, "utf8");
-  assert.match(shell, /BrandMark/);
-  assert.match(shell, /playTone\("nav"\)/);
-  assert.match(shell, /ENCYCLOPEDIA TCG/);
+	const shell = await readFile(shellUrl, "utf8");
+	assert.match(shell, /BrandMark/);
+	assert.match(shell, /playTone\("nav"\)/);
+	assert.match(shell, /ENCYCLOPEDIA TCG/);
 });
 
 test("library detail is player-facing while rarity diagnostics stay admin-only", async () => {
-  const source = await readFile(collectionUrl, "utf8");
-  assert.match(source, /me\?\.role === "ADMIN"/);
-  assert.match(source, /card-player-stats/);
-  assert.match(source, /Provenance & droits/);
-  assert.match(source, /description/i);
-  assert.match(source, /rarity-admin-debug/);
-  assert.match(source, /isAdmin &&/);
+	const source = await readFile(collectionUrl, "utf8");
+	assert.match(source, /me\?\.role === "ADMIN"/);
+	assert.match(source, /card-player-stats/);
+	assert.match(source, /Provenance & droits/);
+	assert.match(source, /description/i);
+	assert.match(source, /rarity-admin-debug/);
+	assert.match(source, /isAdmin &&/);
 });
 
 test("shared game controls have tactile sound feedback", async () => {
-  const audio = await readFile(audioUrl, "utf8");
-  const ui = await readFile(uiUrl, "utf8");
-  assert.match(audio, /"tap"/);
-  assert.match(audio, /"nav"/);
-  assert.match(audio, /"drawer"/);
-  assert.match(ui, /playTone\("tap"\)/);
+	const audio = await readFile(audioUrl, "utf8");
+	const ui = await readFile(uiUrl, "utf8");
+	assert.match(audio, /"tap"/);
+	assert.match(audio, /"nav"/);
+	assert.match(audio, /"drawer"/);
+	assert.match(ui, /playTone\("tap"\)/);
 });
 
 test("arcade layer removes dashboard-grid language and uses rounded game surfaces", async () => {
-  const css = await readFile(arcadeUrl, "utf8");
-  assert.doesNotMatch(css, /\b(?:purple|pink)\b/i);
-  assert.doesNotMatch(css, /repeating-linear-gradient/i);
-  assert.doesNotMatch(css, /background-size:\s*\d+px\s+\d+px/i);
-  assert.match(css, /--arcade-radius-xl:\s*30px/i);
-  assert.match(css, /\.atlas-topbar\s*\{[\s\S]*?background:\s*transparent/i);
-  assert.match(css, /\.atlas-route-strip\s*\{[\s\S]*?border-radius:\s*22px/i);
-  assert.match(css, /\.wc-panel\s*\{[\s\S]*?border-radius:\s*var\(--arcade-radius-lg\)/i);
-  assert.match(css, /\.battle-page\s+\.battle-layout\s*>\s*\.wc-panel\s*\{[\s\S]*?min-height:\s*0/i);
+	const css = await readFile(arcadeUrl, "utf8");
+	assert.doesNotMatch(css, /\b(?:purple|pink)\b/i);
+	assert.doesNotMatch(css, /repeating-linear-gradient/i);
+	assert.doesNotMatch(css, /background-size:\s*\d+px\s+\d+px/i);
+	assert.match(css, /--arcade-radius-xl:\s*30px/i);
+	assert.match(css, /\.atlas-topbar\s*\{[\s\S]*?background:\s*transparent/i);
+	assert.match(css, /\.atlas-route-strip\s*\{[\s\S]*?border-radius:\s*22px/i);
+	assert.match(css, /\.wc-panel\s*\{[\s\S]*?border-radius:\s*var\(--arcade-radius-lg\)/i);
+	assert.match(css, /\.battle-page\s+\.battle-layout\s*>\s*\.wc-panel\s*\{[\s\S]*?min-height:\s*0/i);
 });
 
 test("arcade layer preserves reduced motion support", async () => {
-  const css = await readFile(arcadeUrl, "utf8");
-  const reduced = css.match(/@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{([\s\S]*)\}\s*$/)?.[1] ?? "";
-  assert.match(reduced, /animation:\s*none\s*!important/);
-  assert.match(reduced, /transition:\s*none\s*!important/);
+	const css = await readFile(arcadeUrl, "utf8");
+	const reduced = css.match(/@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{([\s\S]*)\}\s*$/)?.[1] ?? "";
+	assert.match(reduced, /animation:\s*none\s*!important/);
+	assert.match(reduced, /transition:\s*none\s*!important/);
 });
 
-
 test("card detail modal is portaled above the HUD and uses a compact dossier layout", async () => {
-  const ui = await readFile(uiUrl, "utf8");
-  const collection = await readFile(collectionUrl, "utf8");
-  const css = await readFile(arcadeUrl, "utf8");
-  assert.match(ui, /createPortal/);
-  assert.match(ui, /wc-modal-body/);
-  assert.match(collection, /className="card-detail-modal"/);
-  assert.match(collection, /hideTitle/);
-  assert.match(css, /\.wc-modal-backdrop\s*\{[\s\S]*?z-index:\s*300/i);
-  assert.match(css, /\.card-detail-modal\s*\{[\s\S]*?max-height:\s*calc\(100dvh\s*-\s*40px\)/i);
-  assert.match(css, /\.player-card-copy\s*\{[\s\S]*?grid-template-columns:\s*repeat\(2,minmax\(0,1fr\)\)/i);
+	const ui = await readFile(uiUrl, "utf8");
+	const collection = await readFile(collectionUrl, "utf8");
+	const css = await readFile(arcadeUrl, "utf8");
+	assert.match(ui, /createPortal/);
+	assert.match(ui, /wc-modal-body/);
+	assert.match(collection, /className="card-detail-modal"/);
+	assert.match(collection, /hideTitle/);
+	assert.match(css, /\.wc-modal-backdrop\s*\{[\s\S]*?z-index:\s*300/i);
+	assert.match(css, /\.card-detail-modal\s*\{[\s\S]*?max-height:\s*calc\(100dvh\s*-\s*40px\)/i);
+	assert.match(css, /\.player-card-copy\s*\{[\s\S]*?grid-template-columns:\s*repeat\(2,minmax\(0,1fr\)\)/i);
 });
 
 test("image-less cards use the arcade fallback instead of legacy colored artwork", async () => {
-  const css = await readFile(arcadeUrl, "utf8");
-  assert.match(css, /\.card-art-fallback\s*\{[\s\S]*?background:\s*#1b2a25/i);
-  assert.match(css, /\.card-art-fallback\s+svg\s*\{[\s\S]*?color:\s*var\(--arcade-gold\)/i);
+	const css = await readFile(arcadeUrl, "utf8");
+	assert.match(css, /\.card-art-fallback\s*\{[\s\S]*?background:\s*#1b2a25/i);
+	assert.match(css, /\.card-art-fallback\s+svg\s*\{[\s\S]*?color:\s*var\(--arcade-gold\)/i);
 });
 
 test("pack opening owns the viewport and the login stays in the dark arcade theme", async () => {
-  const opening = await readFile(packOpeningUrl, "utf8");
-  const arcade = await readFile(arcadeUrl, "utf8");
-  const auth = await readFile(authLandingUrl, "utf8");
+	const opening = await readFile(packOpeningUrl, "utf8");
+	const arcade = await readFile(arcadeUrl, "utf8");
+	const auth = await readFile(authLandingUrl, "utf8");
 
-  assert.match(opening, /createPortal/);
-  assert.match(opening, /return createPortal\(stage, document\.body\)/);
-  assert.match(arcade, /\.pack-stage\s*\{[\s\S]*?z-index:\s*360/i);
-  assert.match(arcade, /\.pack-stage\s*\{[\s\S]*?width:\s*100vw/i);
-  assert.match(arcade, /\.pack-stage \.opening-stage-lines\s*\{[\s\S]*?display:\s*none/i);
-  assert.match(auth, /Dark arcade login \/ landing/);
-  assert.match(auth, /\.landing-page\s*\{[\s\S]*?background:\s*var\(--arcade-bg\)/i);
-  assert.match(auth, /\.landing-page \.landing-auth-form\s*\{[\s\S]*?background:\s*#182c27/i);
-  assert.match(auth, /\.landing-hero::before\s*\{[\s\S]*?display:\s*none/i);
+	assert.match(opening, /createPortal/);
+	assert.match(opening, /return createPortal\(stage, document\.body\)/);
+	assert.match(arcade, /\.pack-stage\s*\{[\s\S]*?z-index:\s*360/i);
+	assert.match(arcade, /\.pack-stage\s*\{[\s\S]*?width:\s*100vw/i);
+	assert.match(arcade, /\.pack-stage \.opening-stage-lines\s*\{[\s\S]*?display:\s*none/i);
+	assert.match(auth, /Dark arcade login \/ landing/);
+	assert.match(auth, /\.landing-page\s*\{[\s\S]*?background:\s*var\(--arcade-bg\)/i);
+	assert.match(auth, /\.landing-page \.landing-auth-form\s*\{[\s\S]*?background:\s*#182c27/i);
+	assert.match(auth, /\.landing-hero::before\s*\{[\s\S]*?display:\s*none/i);
 });
 
 test("audio engine uses real audio files for music and sound effects", async () => {
-  const audio = await readFile(audioUrl, "utf8");
-  const shell = await readFile(shellUrl, "utf8");
-  const opening = await readFile(packOpeningUrl, "utf8");
-  const main = await readFile(mainUrl, "utf8");
-  assert.match(audio, /fast_background\.mp3/);
-  assert.match(audio, /paper_ripped_-_1\.mp3/);
-  assert.match(audio, /contact1\.wav/);
-  assert.match(audio, /coin_drop_0\.mp3/);
-  assert.match(audio, /new Audio\(/);
-  assert.doesNotMatch(audio, /createOscillator/);
-  assert.doesNotMatch(audio, /createBuffer/);
-  assert.match(audio, /musicEnabled/);
-  assert.match(audio, /sfxEnabled/);
-  assert.match(audio, /setSoundEnabled/);
-  assert.match(shell, /AudioSettingsPopover/);
-  assert.match(opening, /playTone\("packTear"\)/);
-  assert.match(opening, /playCardReveal/);
-  assert.match(main, /AudioDirector/);
+	const audio = await readFile(audioUrl, "utf8");
+	const shell = await readFile(shellUrl, "utf8");
+	const opening = await readFile(packOpeningUrl, "utf8");
+	const main = await readFile(mainUrl, "utf8");
+	assert.match(audio, /fast_background\.mp3/);
+	assert.match(audio, /paper_ripped_-_1\.mp3/);
+	assert.match(audio, /contact1\.wav/);
+	assert.match(audio, /coin_drop_0\.mp3/);
+	assert.match(audio, /new Audio\(/);
+	assert.doesNotMatch(audio, /createOscillator/);
+	assert.doesNotMatch(audio, /createBuffer/);
+	assert.match(audio, /musicEnabled/);
+	assert.match(audio, /sfxEnabled/);
+	assert.match(audio, /setSoundEnabled/);
+	assert.match(shell, /AudioSettingsPopover/);
+	assert.match(opening, /playTone\("packTear"\)/);
+	assert.match(opening, /playCardReveal/);
+	assert.match(main, /AudioDirector/);
 });
 
-
 test("pack reveal keeps wrapper clear of the card and long titles keep sane word wrapping", async () => {
-  const css = await readFile(arcadeUrl, "utf8");
-  assert.match(css, /Pack reveal composition repair/);
-  assert.match(css, /\.opening-physical-pack\s*\{[\s\S]*?--open-pack-x:\s*-56vw/i);
-  assert.match(css, /\.opening-reveal-shell\s*\{[\s\S]*?grid-template-columns:\s*minmax\(300px, 360px\) minmax\(420px, 520px\)/i);
-  assert.match(css, /\.reveal-copy h2\s*\{[\s\S]*?overflow-wrap:\s*break-word/i);
-  assert.match(css, /\.reveal-copy h2\s*\{[\s\S]*?word-break:\s*normal/i);
+	const css = await readFile(arcadeUrl, "utf8");
+	assert.match(css, /Pack reveal composition repair/);
+	assert.match(css, /\.opening-physical-pack\s*\{[\s\S]*?--open-pack-x:\s*-56vw/i);
+	assert.match(css, /\.opening-reveal-shell\s*\{[\s\S]*?grid-template-columns:\s*minmax\(300px, 360px\) minmax\(420px, 520px\)/i);
+	assert.match(css, /\.reveal-copy h2\s*\{[\s\S]*?overflow-wrap:\s*break-word/i);
+	assert.match(css, /\.reveal-copy h2\s*\{[\s\S]*?word-break:\s*normal/i);
 });

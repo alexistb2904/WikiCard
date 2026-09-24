@@ -1,0 +1,48 @@
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import test from "node:test";
+import { buildApp } from "../src/app.js";
+import { prisma } from "../src/lib/prisma.js";
+
+function cookies(response: { headers: Record<string, unknown> }): string {
+  const header = response.headers["set-cookie"];
+  return (Array.isArray(header) ? header : header ? [header] : []).map((item) => String(item).split(";", 1)[0]).join("; ");
+}
+
+const app = await buildApp({ enableRealtime: false });
+test.after(async () => { await app.close(); });
+
+test("session cookie expires with browser unless remember me is selected", async () => {
+  for (const rememberMe of [false, true]) {
+    const suffix = randomUUID().slice(0, 8);
+    const email = `session-${suffix}@example.com`;
+    const registered = await app.inject({ method: "POST", url: "/auth/register", payload: { email, username: `session_${suffix}`, password: "correct-horse-battery-staple", rememberMe } });
+    assert.equal(registered.statusCode, 201, registered.body);
+    const userId = registered.json().id as string;
+    try {
+      const cookieRows = registered.headers["set-cookie"] as string[];
+      const refreshCookie = cookieRows.find((row) => row.startsWith("wikicard_refresh="));
+      assert.ok(refreshCookie);
+      assert.equal(/Max-Age=/i.test(refreshCookie), rememberMe);
+      const oldCookie = cookies(registered);
+      const firstSession = await prisma.session.findFirstOrThrow({ where: { userId, revokedAt: null } });
+      assert.equal(firstSession.rememberMe, rememberMe);
+      await prisma.session.update({ where: { id: firstSession.id }, data: { expiresAt: new Date(Date.now() - 1000) } });
+      assert.equal((await app.inject({ method: "GET", url: "/me", headers: { cookie: oldCookie } })).statusCode, 401);
+      const refreshed = await app.inject({ method: "POST", url: "/auth/refresh", headers: { cookie: oldCookie } });
+      assert.equal(refreshed.statusCode, 200, refreshed.body);
+      const renewedCookie = cookies(refreshed);
+      assert.equal((await app.inject({ method: "GET", url: "/me", headers: { cookie: renewedCookie } })).statusCode, 200);
+      assert.equal((await app.inject({ method: "POST", url: "/auth/refresh", headers: { cookie: oldCookie } })).statusCode, 401);
+      const refreshedSession = await prisma.session.findFirstOrThrow({ where: { userId, revokedAt: null } });
+      assert.equal(refreshedSession.rememberMe, rememberMe);
+      assert.equal(refreshedSession.refreshExpiresAt.getTime(), firstSession.refreshExpiresAt.getTime());
+      const logout = await app.inject({ method: "POST", url: "/auth/logout", headers: { cookie: renewedCookie } });
+      assert.equal(logout.statusCode, 200, logout.body);
+      assert.equal((await app.inject({ method: "POST", url: "/auth/refresh", headers: { cookie: renewedCookie } })).statusCode, 401);
+    } finally {
+      await prisma.walletTransaction.deleteMany({ where: { wallet: { userId } } });
+      await prisma.user.delete({ where: { id: userId } });
+    }
+  }
+});

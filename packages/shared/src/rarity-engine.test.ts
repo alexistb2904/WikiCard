@@ -1,69 +1,71 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { calculateRarity } from "../dist/rarity-engine.js";
+import { calculateRarity, rarityFromScore } from "../dist/rarity-engine.js";
 import type { ArticleSignals } from "../dist/types.js";
 
-const low: ArticleSignals = {
-  avgDailyViews90d: 35, avgDailyViews365d: 28, viewsStdDev90d: 20,
-  articleLength: 2_000, languageCount: 2, incomingLinks: 8, referenceCount: 2,
-  categoryCount: 3, ageDays: 300, wikidataSitelinks: 2, franceRelevance: 0.1,
-  culturalSignal: 0.05, historicalSignal: 0.05, internetSignal: 0.05,
-  uniquenessSignal: 0.15, qualitySignal: 0.1,
+const ordinary: ArticleSignals = {
+	avgDailyViews90d: 0,
+	avgDailyViews365d: 0,
+	viewsStdDev90d: 0,
+	articleLength: 4_000,
+	languageCount: 0,
+	incomingLinks: 0,
+	referenceCount: 2,
+	categoryCount: 4,
+	ageDays: 0,
+	wikidataSitelinks: 0,
+	franceRelevance: 0,
+	culturalSignal: 0,
+	historicalSignal: 0,
+	internetSignal: 0,
+	uniquenessSignal: 0.2,
+	qualitySignal: 0.08,
 };
 
-const iconic: ArticleSignals = {
-  avgDailyViews90d: 85_000, avgDailyViews365d: 65_000, viewsStdDev90d: 12_000,
-  articleLength: 95_000, languageCount: 220, incomingLinks: 12_000, referenceCount: 260,
-  categoryCount: 30, ageDays: 8_000, wikidataSitelinks: 290, franceRelevance: 0.95,
-  culturalSignal: 0.98, historicalSignal: 0.9, internetSignal: 0.7,
-  uniquenessSignal: 0.9, qualitySignal: 0.92,
-};
-
-test("rarity engine is deterministic and multi-factor", () => {
-  const a = calculateRarity(iconic);
-  const b = calculateRarity(iconic);
-  assert.deepEqual(a, b);
-  assert.ok(a.rarityScore > calculateRarity(low).rarityScore);
-  assert.ok(a.factors.wikipediaQuality > 0.5);
+test("rarity is deterministic and ordinary articles remain accessible", () => {
+	const result = calculateRarity(ordinary);
+	assert.deepEqual(result, calculateRarity(ordinary));
+	assert.ok(["BASIC", "COMMON", "ULTRA_COMMON"].includes(result.rarity));
 });
 
-test("a short-lived view spike cannot outweigh lasting encyclopedic interest", () => {
-  const established = { ...iconic, avgDailyViews90d: 4_000, avgDailyViews365d: 5_000, viewsStdDev90d: 500 };
-  const trending = { ...low, avgDailyViews90d: 80_000, avgDailyViews365d: 5_000, viewsStdDev90d: 75_000 };
-  assert.ok(calculateRarity(established).rarityScore > calculateRarity(trending).rarityScore);
+test("more sustained views never lower the score and can promote a card", () => {
+	const quiet = calculateRarity(ordinary);
+	const followed = calculateRarity({ ...ordinary, avgDailyViews365d: 1_000, avgDailyViews90d: 1_000 });
+	const famous = calculateRarity({ ...ordinary, avgDailyViews365d: 20_000, avgDailyViews90d: 20_000 });
+	assert.ok(quiet.rarityScore < followed.rarityScore);
+	assert.ok(followed.rarityScore < famous.rarityScore);
 });
 
-test("semantic keywords alone cannot make an obscure article legendary", () => {
-  const buzzwords = { ...low, franceRelevance: 1, culturalSignal: 1, historicalSignal: 1, internetSignal: 1, uniquenessSignal: 1 };
-  const buzzResult = calculateRarity(buzzwords);
-  assert.ok(buzzResult.rarityScore < 0.67);
-  assert.ok(!["LEGENDARY", "MYTHIC"].includes(buzzResult.rarity));
-  const iconicResult = calculateRarity(iconic);
-  assert.ok(iconicResult.rarityScore >= 0.78);
-  assert.equal(iconicResult.rarity, "MYTHIC");
+test("a short view spike counts less than durable interest", () => {
+	const stable = calculateRarity({ ...ordinary, avgDailyViews365d: 2_000, avgDailyViews90d: 2_000 });
+	const spike = calculateRarity({ ...ordinary, avgDailyViews365d: 100, avgDailyViews90d: 20_000, viewsStdDev90d: 20_000 });
+	assert.ok(stable.rarityScore > spike.rarityScore);
 });
 
+test("strong offline evidence can populate premium tiers while views are missing", () => {
+	const substantial = calculateRarity({
+		...ordinary,
+		articleLength: 180_000,
+		referenceCount: 350,
+		qualitySignal: 0.9,
+		culturalSignal: 0.8,
+		historicalSignal: 0.7,
+		franceRelevance: 0.8,
+		uniquenessSignal: 0.9,
+		languageCount: 100,
+		wikidataSitelinks: 150,
+	});
+	assert.ok(["LEGENDARY", "MYTHIC"].includes(substantial.rarity));
+	assert.equal(substantial.factors.pageviewsAvailable, 0);
+});
 
-test("raw popularity alone does not create a legendary collectible", () => {
-  const viralGeneric: ArticleSignals = {
-    ...low,
-    avgDailyViews90d: 120_000,
-    avgDailyViews365d: 90_000,
-    viewsStdDev90d: 70_000,
-    incomingLinks: 200,
-    languageCount: 8,
-    wikidataSitelinks: 10,
-    ageDays: 1_000,
-    referenceCount: 5,
-    articleLength: 5_000,
-    qualitySignal: 0.2,
-    franceRelevance: 0.1,
-    culturalSignal: 0.1,
-    historicalSignal: 0.05,
-    internetSignal: 0.8,
-    uniquenessSignal: 0.05,
-  };
-  const result = calculateRarity(viralGeneric);
-  assert.ok(!["LEGENDARY", "MYTHIC"].includes(result.rarity));
-  assert.ok(result.factors.commonnessPenalty > 0.1);
+test("a very long but unreferenced article cannot become mythic alone", () => {
+	const long = calculateRarity({ ...ordinary, articleLength: 400_000 });
+	assert.notEqual(long.rarity, "MYTHIC");
+});
+
+test("all seven tiers are reachable from calibrated score boundaries", () => {
+	assert.deepEqual([0, 0.22, 0.3, 0.37, 0.45, 0.55, 0.7].map(rarityFromScore), ["BASIC", "COMMON", "ULTRA_COMMON", "RARE", "ULTRA_RARE", "LEGENDARY", "MYTHIC"]);
+	assert.equal(rarityFromScore(0.2), "BASIC");
+	assert.equal(rarityFromScore(0.62), "LEGENDARY");
 });

@@ -11,15 +11,13 @@ import re
 import sqlite3
 import time
 import xml.etree.ElementTree as ET
+import mwparserfromhell
 from collections.abc import Iterator
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import quote
 
-try:
-    import mwparserfromhell
-except ImportError as exc:
-    raise SystemExit("Dépendance manquante : pip install -r requirements.txt") from exc
+
 
 SCHEMA_VERSION = 1
 MIN_ARTICLE_BYTES = 500

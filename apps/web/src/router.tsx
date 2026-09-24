@@ -9,6 +9,7 @@ const CollectionPage = lazy(() => import("./pages/CollectionPage").then((module)
 const LibraryPage = lazy(() => import("./pages/CollectionPage").then((module) => ({ default: module.LibraryPage })));
 const MarketPage = lazy(() => import("./pages/MarketPage").then((module) => ({ default: module.MarketPage })));
 const QuestsPage = lazy(() => import("./pages/QuestsPage").then((module) => ({ default: module.QuestsPage })));
+const ProfilePage = lazy(() => import("./pages/ProfilePage").then((module) => ({ default: module.ProfilePage })));
 const BattlePage = lazy(() => import("./pages/BattlePage").then((module) => ({ default: module.BattlePage })));
 const BattleDetailPage = lazy(() => import("./pages/BattleDetailPage").then((module) => ({ default: module.BattleDetailPage })));
 const GuildsPage = lazy(() => import("./pages/GuildsPage").then((module) => ({ default: module.GuildsPage })));
@@ -16,45 +17,87 @@ const LeaderboardPage = lazy(() => import("./pages/LeaderboardPage").then((modul
 const AdminPage = lazy(() => import("./pages/AdminPage").then((module) => ({ default: module.AdminPage })));
 const LegalPage = lazy(() => import("./pages/LegalPage").then((module) => ({ default: module.LegalPage })));
 
-export interface RouterContext { queryClient: QueryClient }
-const rootRoute = createRootRouteWithContext<RouterContext>()({ component: () => <Suspense fallback={<div className="route-loading" role="status">Chargement de la page…</div>}><Outlet /></Suspense> });
+export interface RouterContext {
+	queryClient: QueryClient;
+}
+const rootRoute = createRootRouteWithContext<RouterContext>()({
+	component: () => (
+		<Suspense
+			fallback={
+				<div className="route-loading" role="status">
+					Chargement de la page…
+				</div>
+			}>
+			<Outlet />
+		</Suspense>
+	),
+});
 const loginRoute = createRoute({ getParentRoute: () => rootRoute, path: "/login", component: LoginPage });
-const privacyRoute = createRoute({ getParentRoute: () => rootRoute, path: "/privacy", component: () => <LegalPage kind="privacy"/> });
-const dataRightsRoute = createRoute({ getParentRoute: () => rootRoute, path: "/data-rights", component: () => <LegalPage kind="data-rights"/> });
-const cookiesRoute = createRoute({ getParentRoute: () => rootRoute, path: "/cookies", component: () => <LegalPage kind="cookies"/> });
-const termsRoute = createRoute({ getParentRoute: () => rootRoute, path: "/terms", component: () => <LegalPage kind="terms"/> });
-const legalRoute = createRoute({ getParentRoute: () => rootRoute, path: "/legal", component: () => <LegalPage kind="legal"/> });
+const privacyRoute = createRoute({ getParentRoute: () => rootRoute, path: "/privacy", component: () => <LegalPage kind="privacy" /> });
+const dataRightsRoute = createRoute({ getParentRoute: () => rootRoute, path: "/data-rights", component: () => <LegalPage kind="data-rights" /> });
+const cookiesRoute = createRoute({ getParentRoute: () => rootRoute, path: "/cookies", component: () => <LegalPage kind="cookies" /> });
+const termsRoute = createRoute({ getParentRoute: () => rootRoute, path: "/terms", component: () => <LegalPage kind="terms" /> });
+const legalRoute = createRoute({ getParentRoute: () => rootRoute, path: "/legal", component: () => <LegalPage kind="legal" /> });
 const authenticated = createRoute({
-  getParentRoute: () => rootRoute,
-  id: "_authenticated",
-  beforeLoad: async ({ context }) => {
-    try { await context.queryClient.ensureQueryData({ queryKey: ["me"], queryFn: () => api("/me"), staleTime: 30_000 }); }
-    catch (error) { if (error instanceof ApiError && error.status === 401) throw redirect({ to: "/login" }); throw error; }
-  },
-  component: AppShell,
+	getParentRoute: () => rootRoute,
+	id: "_authenticated",
+	beforeLoad: async ({ context }) => {
+		try {
+			await context.queryClient.fetchQuery({ queryKey: ["me"], queryFn: () => api("/me"), staleTime: 30_000 });
+		} catch (error) {
+			if (error instanceof ApiError && error.status === 401) throw redirect({ to: "/login" });
+			throw error;
+		}
+	},
+	component: AppShell,
 });
 const homeRoute = createRoute({ getParentRoute: () => authenticated, path: "/", component: HomePage });
 const collectionRoute = createRoute({ getParentRoute: () => authenticated, path: "/collection", component: CollectionPage });
 const libraryRoute = createRoute({ getParentRoute: () => authenticated, path: "/library", component: LibraryPage });
 const marketRoute = createRoute({ getParentRoute: () => authenticated, path: "/market", component: MarketPage });
 const questsRoute = createRoute({ getParentRoute: () => authenticated, path: "/quests", component: QuestsPage });
+const profileRoute = createRoute({ getParentRoute: () => authenticated, path: "/profile", component: ProfilePage });
 const battleRoute = createRoute({ getParentRoute: () => authenticated, path: "/battle", component: BattlePage });
 const battleDetailRoute = createRoute({ getParentRoute: () => authenticated, path: "/battle/$id", component: BattleDetailPage });
 const guildsRoute = createRoute({ getParentRoute: () => authenticated, path: "/guilds", component: GuildsPage });
 const leaderboardRoute = createRoute({ getParentRoute: () => authenticated, path: "/leaderboard", component: LeaderboardPage });
 const adminRoute = createRoute({
-  getParentRoute: () => authenticated,
-  path: "/admin",
-  beforeLoad: async ({ context }) => {
-    const me = await context.queryClient.ensureQueryData({
-      queryKey: ["me"],
-      queryFn: () => api<{ role: string }>("/me"),
-      staleTime: 30_000,
-    });
-    if (me.role !== "ADMIN") throw redirect({ to: "/" });
-  },
-  component: AdminPage,
+	getParentRoute: () => authenticated,
+	path: "/admin",
+	beforeLoad: async ({ context }) => {
+		const me = await context.queryClient.fetchQuery({
+			queryKey: ["me"],
+			queryFn: () => api<{ role: string }>("/me"),
+			staleTime: 30_000,
+		});
+		if (me.role !== "ADMIN") throw redirect({ to: "/" });
+	},
+	component: AdminPage,
 });
-const routeTree = rootRoute.addChildren([loginRoute, privacyRoute, dataRightsRoute, cookiesRoute, termsRoute, legalRoute, authenticated.addChildren([homeRoute, collectionRoute, libraryRoute, marketRoute, questsRoute, battleRoute, battleDetailRoute, guildsRoute, leaderboardRoute, adminRoute])]);
+const routeTree = rootRoute.addChildren([
+	loginRoute,
+	privacyRoute,
+	dataRightsRoute,
+	cookiesRoute,
+	termsRoute,
+	legalRoute,
+	authenticated.addChildren([
+		homeRoute,
+		collectionRoute,
+		libraryRoute,
+		marketRoute,
+		questsRoute,
+		profileRoute,
+		battleRoute,
+		battleDetailRoute,
+		guildsRoute,
+		leaderboardRoute,
+		adminRoute,
+	]),
+]);
 export const router = createRouter({ routeTree, context: { queryClient: undefined as unknown as QueryClient }, defaultPreload: "intent" });
-declare module "@tanstack/react-router" { interface Register { router: typeof router } }
+declare module "@tanstack/react-router" {
+	interface Register {
+		router: typeof router;
+	}
+}

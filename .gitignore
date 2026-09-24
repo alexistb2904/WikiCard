@@ -12,3 +12,8 @@ apps/api/prisma/dev.db
 .playwright-cli/
 apps/api/generated/
 *.tsbuildinfo
+.venv/
+
+apps/api/frwiki-latest.wikicard.ndjson.gz
+.wikicard-frwiki-cache/metadata.sqlite3
+pnpm-lock.yaml

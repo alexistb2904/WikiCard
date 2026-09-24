@@ -1,0 +1,89 @@
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import test from "node:test";
+import { buildApp } from "../src/app.js";
+import { prisma } from "../src/lib/prisma.js";
+import { recordGameEvent } from "../src/services/quest.service.js";
+
+const password = "correct-horse-battery-staple";
+const app = await buildApp({ enableRealtime: false });
+test.after(async () => {
+	await app.close();
+});
+
+test("profile settings require credentials and procedural quest pays credits once", async () => {
+	const suffix = randomUUID().slice(0, 8);
+	const email = `profile-${suffix}@example.com`;
+	const registered = await app.inject({ method: "POST", url: "/auth/register", payload: { email, username: `profile_${suffix}`, password } });
+	assert.equal(registered.statusCode, 201, registered.body);
+	const cookie = String(registered.headers["set-cookie"]).split(";", 1)[0];
+	const userId = registered.json().id as string;
+	try {
+		const rename = await app.inject({ method: "PATCH", url: "/me/username", headers: { cookie }, payload: { username: `renamed_${suffix}` } });
+		assert.equal(rename.statusCode, 200, rename.body);
+		assert.equal((await app.inject({ method: "GET", url: "/me", headers: { cookie } })).json().username, `renamed_${suffix}`);
+
+		const denied = await app.inject({
+			method: "PATCH",
+			url: "/me/password",
+			headers: { cookie },
+			payload: { currentPassword: "wrong", newPassword: "new-correct-horse-battery" },
+		});
+		assert.equal(denied.statusCode, 403);
+		const changed = await app.inject({
+			method: "PATCH",
+			url: "/me/password",
+			headers: { cookie },
+			payload: { currentPassword: password, newPassword: "new-correct-horse-battery" },
+		});
+		assert.equal(changed.statusCode, 200, changed.body);
+
+		const passkeyDenied = await app.inject({ method: "POST", url: "/me/passkeys/options", headers: { cookie }, payload: { password } });
+		assert.equal(passkeyDenied.statusCode, 403);
+		const passkeyOptions = await app.inject({ method: "POST", url: "/me/passkeys/options", headers: { cookie }, payload: { password: "new-correct-horse-battery" } });
+		assert.equal(passkeyOptions.statusCode, 200, passkeyOptions.body);
+		assert.ok(passkeyOptions.json().options.challenge);
+		const malformedPasskey = await app.inject({
+			method: "POST",
+			url: "/me/passkeys/verify",
+			headers: { cookie },
+			payload: { flowId: passkeyOptions.json().flowId, response: { id: "invalid", response: {} } },
+		});
+		assert.equal(malformedPasskey.statusCode, 400);
+		assert.equal(
+			(
+				await app.inject({
+					method: "POST",
+					url: "/me/passkeys/verify",
+					headers: { cookie },
+					payload: { flowId: passkeyOptions.json().flowId, response: { id: "invalid", response: {} } },
+				})
+			).statusCode,
+			400
+		);
+
+		const quests = await app.inject({ method: "GET", url: "/quests", headers: { cookie } });
+		assert.equal(quests.statusCode, 200, quests.body);
+		assert.equal(quests.json().length, 5);
+		const quest = quests.json()[0] as { id: string; eventType: string; target: number; creditReward: string; metadata: { rarity?: string } };
+		const key = `profile-quest:${randomUUID()}`;
+		const event = { userId, eventType: quest.eventType, amount: quest.target, idempotencyKey: key, metadata: quest.metadata };
+		await recordGameEvent(event);
+		await recordGameEvent(event);
+		const refreshed = await app.inject({ method: "GET", url: "/quests", headers: { cookie } });
+		const progress = refreshed.json().find((item: { id: string }) => item.id === quest.id).progress[0];
+		assert.equal(progress.status, "COMPLETED");
+		assert.equal(progress.progress, quest.target);
+		const claimed = await app.inject({ method: "POST", url: `/quests/${progress.id}/claim`, headers: { cookie } });
+		assert.equal(claimed.statusCode, 200, claimed.body);
+		assert.equal((await app.inject({ method: "POST", url: `/quests/${progress.id}/claim`, headers: { cookie } })).statusCode, 409);
+		assert.equal((await prisma.wallet.findUniqueOrThrow({ where: { userId } })).balance, 1000n + BigInt(quest.creditReward));
+
+		assert.equal((await app.inject({ method: "DELETE", url: "/me", headers: { cookie }, payload: { password } })).statusCode, 403);
+		assert.equal((await app.inject({ method: "DELETE", url: "/me", headers: { cookie }, payload: { password: "new-correct-horse-battery" } })).statusCode, 200);
+		assert.equal((await prisma.user.findUniqueOrThrow({ where: { id: userId } })).status, "DELETED");
+	} finally {
+		await prisma.walletTransaction.deleteMany({ where: { wallet: { userId } } });
+		await prisma.user.delete({ where: { id: userId } });
+	}
+});

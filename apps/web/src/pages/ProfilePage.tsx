@@ -1,0 +1,215 @@
+import { useState, type FormEvent } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useNavigate } from "@tanstack/react-router";
+import { browserSupportsWebAuthn, startRegistration } from "@simplewebauthn/browser";
+import type { PublicKeyCredentialCreationOptionsJSON } from "@simplewebauthn/browser";
+import { KeyRound, ShieldCheck, Trash2, UserRound } from "lucide-react";
+import { api } from "../lib/api";
+import "./profile.css";
+
+type Me = { username: string; email: string; createdAt: string };
+type Passkey = { id: string; createdAt: string; lastUsedAt: string | null };
+
+export function ProfilePage() {
+	const qc = useQueryClient();
+	const navigate = useNavigate();
+	const { data: me } = useQuery({ queryKey: ["me"], queryFn: () => api<Me>("/me") });
+	const { data: passkeys } = useQuery({ queryKey: ["passkeys"], queryFn: () => api<Passkey[]>("/me/passkeys") });
+	const [message, setMessage] = useState("");
+	const [error, setError] = useState("");
+	const [busy, setBusy] = useState(false);
+	const [confirmDelete, setConfirmDelete] = useState(false);
+
+	async function run(action: () => Promise<void>) {
+		setBusy(true);
+		setError("");
+		setMessage("");
+		try {
+			await action();
+		} catch (cause) {
+			setError(cause instanceof Error ? cause.message : "Une erreur est survenue.");
+		} finally {
+			setBusy(false);
+		}
+	}
+
+	function changeName(event: FormEvent<HTMLFormElement>) {
+		event.preventDefault();
+		const form = event.currentTarget;
+		const username = String(new FormData(form).get("username") ?? "").trim();
+		void run(async () => {
+			await api("/me/username", { method: "PATCH", body: JSON.stringify({ username }) });
+			await qc.invalidateQueries({ queryKey: ["me"] });
+			setMessage("Votre pseudo a été modifié.");
+		});
+	}
+
+	function changePassword(event: FormEvent<HTMLFormElement>) {
+		event.preventDefault();
+		const form = event.currentTarget;
+		const values = new FormData(form);
+		const currentPassword = String(values.get("currentPassword") ?? "");
+		const newPassword = String(values.get("newPassword") ?? "");
+		if (newPassword !== values.get("confirmPassword")) {
+			setError("Les nouveaux mots de passe ne correspondent pas.");
+			return;
+		}
+		void run(async () => {
+			await api("/me/password", { method: "PATCH", body: JSON.stringify({ currentPassword, newPassword }) });
+			form.reset();
+			setMessage("Votre mot de passe a été modifié.");
+		});
+	}
+
+	function addPasskey(event: FormEvent<HTMLFormElement>) {
+		event.preventDefault();
+		const form = event.currentTarget;
+		const password = String(new FormData(form).get("password") ?? "");
+		void run(async () => {
+			const { flowId, options } = await api<{ flowId: string; options: PublicKeyCredentialCreationOptionsJSON }>("/me/passkeys/options", {
+				method: "POST",
+				body: JSON.stringify({ password }),
+			});
+			const response = await startRegistration({ optionsJSON: options });
+			await api("/me/passkeys/verify", { method: "POST", body: JSON.stringify({ flowId, response }) });
+			form.reset();
+			await qc.invalidateQueries({ queryKey: ["passkeys"] });
+			setMessage("Passkey ajoutée. Vous pouvez maintenant l’utiliser pour vous connecter.");
+		});
+	}
+
+	function deleteAccount(event: FormEvent<HTMLFormElement>) {
+		event.preventDefault();
+		const password = String(new FormData(event.currentTarget).get("password") ?? "");
+		void run(async () => {
+			await api("/me", { method: "DELETE", body: JSON.stringify({ password }) });
+			qc.clear();
+			await navigate({ to: "/login" });
+		});
+	}
+
+	return (
+		<div className="page profile-page">
+			<header className="page-header">
+				<div>
+					<span className="eyebrow">MON COMPTE</span>
+					<h1>Profil</h1>
+					<p>Gérez votre identité et la sécurité de votre compte.</p>
+				</div>
+				<UserRound aria-hidden="true" />
+			</header>
+			{error && (
+				<p className="profile-feedback error" role="alert">
+					{error}
+				</p>
+			)}
+			{message && (
+				<p className="profile-feedback" role="status">
+					{message}
+				</p>
+			)}
+			<div className="profile-grid">
+				<section className="wc-panel profile-section">
+					<h2>Identité</h2>
+					<p>Compte associé à {me?.email ?? "…"}</p>
+					<form onSubmit={changeName}>
+						<label>
+							Pseudo
+							<input
+								name="username"
+								key={me?.username}
+								defaultValue={me?.username}
+								minLength={3}
+								maxLength={24}
+								pattern="[\p{L}\p{N}_-]+"
+								required
+								autoComplete="username"
+							/>
+						</label>
+						<button className="wc-button" disabled={busy}>
+							Enregistrer le pseudo
+						</button>
+					</form>
+				</section>
+				<section className="wc-panel profile-section">
+					<h2>Mot de passe</h2>
+					<p>Choisissez au moins 10 caractères.</p>
+					<form onSubmit={changePassword}>
+						<label>
+							Mot de passe actuel
+							<input name="currentPassword" type="password" autoComplete="current-password" required />
+						</label>
+						<label>
+							Nouveau mot de passe
+							<input name="newPassword" type="password" autoComplete="new-password" minLength={10} required />
+						</label>
+						<label>
+							Confirmer le mot de passe
+							<input name="confirmPassword" type="password" autoComplete="new-password" minLength={10} required />
+						</label>
+						<button className="wc-button" disabled={busy}>
+							Changer le mot de passe
+						</button>
+					</form>
+				</section>
+				<section className="wc-panel profile-section">
+					<h2>
+						<KeyRound size={22} /> Passkeys
+					</h2>
+					<p>Connectez-vous avec votre appareil, sans saisir votre mot de passe à chaque fois.</p>
+					{passkeys?.length ? (
+						<ul className="profile-passkeys">
+							{passkeys.map((key, index) => (
+								<li key={key.id}>
+									<ShieldCheck size={18} /> Passkey {index + 1}
+									<small>Ajoutée le {new Date(key.createdAt).toLocaleDateString("fr-FR")}</small>
+								</li>
+							))}
+						</ul>
+					) : (
+						<p>Aucune passkey enregistrée.</p>
+					)}
+					{browserSupportsWebAuthn() ? (
+						<form onSubmit={addPasskey}>
+							<label>
+								Confirmer avec votre mot de passe
+								<input name="password" type="password" autoComplete="current-password" required />
+							</label>
+							<button className="wc-button" disabled={busy}>
+								Ajouter une passkey
+							</button>
+						</form>
+					) : (
+						<p>Ce navigateur ne prend pas en charge les passkeys.</p>
+					)}
+				</section>
+				<section className="wc-panel profile-section profile-danger">
+					<h2>
+						<Trash2 size={22} /> Supprimer le compte
+					</h2>
+					<p>Cette action désactive votre compte et retire vos informations d’identification. Elle est définitive.</p>
+					{confirmDelete ? (
+						<form onSubmit={deleteAccount}>
+							<label>
+								Confirmer avec votre mot de passe
+								<input name="password" type="password" autoComplete="current-password" required />
+							</label>
+							<div className="profile-danger-actions">
+								<button type="button" onClick={() => setConfirmDelete(false)} disabled={busy}>
+									Annuler
+								</button>
+								<button className="wc-button" disabled={busy}>
+									Supprimer définitivement
+								</button>
+							</div>
+						</form>
+					) : (
+						<button type="button" className="profile-delete-trigger" onClick={() => setConfirmDelete(true)}>
+							Supprimer mon compte
+						</button>
+					)}
+				</section>
+			</div>
+		</div>
+	);
+}

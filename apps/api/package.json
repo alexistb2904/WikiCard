@@ -15,7 +15,8 @@
     "prisma:deploy": "prisma migrate deploy",
     "prisma:seed": "tsx prisma/seed.ts",
     "prisma:push": "prisma db push",
-    "wikipedia:import": "tsx src/scripts/import-wikipedia-dump.ts"
+    "wikipedia:import": "tsx src/scripts/import-wikipedia-dump.ts",
+    "rarity:regrade": "tsx src/scripts/regrade-all-cards.ts"
   },
   "dependencies": {
     "@fastify/cookie": "^11.0.2",
@@ -24,6 +25,7 @@
     "@fastify/rate-limit": "^10.3.0",
     "@prisma/adapter-pg": "^7.10.0",
     "@prisma/client": "^7.10.0",
+    "@simplewebauthn/server": "^13.3.3",
     "@socket.io/redis-adapter": "^8.3.0",
     "@wikicard/shared": "workspace:*",
     "argon2": "^0.44.0",

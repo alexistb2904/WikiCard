@@ -7,42 +7,79 @@ import { requireUser } from "../services/auth.service.js";
 import { getRuntimeGameConfig } from "../services/config.service.js";
 import { createAuction, placeBid } from "../services/market.service.js";
 
-
 export async function marketRoutes(app: FastifyInstance) {
-  app.get("/market", async (request) => {
-    await requireUser(request);
-    const query = z.object({ q: z.string().max(120).optional(), rarity: z.string().optional(), page: z.coerce.number().int().min(1).default(1), limit: z.coerce.number().int().min(1).max(60).default(24) }).parse(request.query);
-    const where: any = {
-      status: "ACTIVE", endsAt: { gt: new Date() },
-      ...(query.rarity ? { cardInstance: { definition: { rarity: query.rarity } } } : {}),
-      ...(query.q ? { cardInstance: { definition: { article: { title: { contains: query.q, mode: "insensitive" } } } } } : {}),
-    };
-    const [items, total] = await Promise.all([
-      prisma.auction.findMany({ where, orderBy: { endsAt: "asc" }, skip: (query.page - 1) * query.limit, take: query.limit, include: { seller: { select: { username: true, avatarUrl: true } }, cardInstance: { include: { definition: { include: { article: true } } } }, _count: { select: { bids: true } } } }),
-      prisma.auction.count({ where }),
-    ]);
-    return jsonSafe({ items, total, page: query.page, pages: Math.ceil(total / query.limit) });
-  });
+	app.get("/market", async (request) => {
+		await requireUser(request);
+		const query = z
+			.object({
+				q: z.string().max(120).optional(),
+				rarity: z.string().optional(),
+				page: z.coerce.number().int().min(1).default(1),
+				limit: z.coerce.number().int().min(1).max(60).default(24),
+			})
+			.parse(request.query);
+		const where: any = {
+			status: "ACTIVE",
+			endsAt: { gt: new Date() },
+			...(query.rarity ? { cardInstance: { definition: { rarity: query.rarity } } } : {}),
+			...(query.q ? { cardInstance: { definition: { article: { title: { contains: query.q, mode: "insensitive" } } } } } : {}),
+		};
+		const [items, total] = await Promise.all([
+			prisma.auction.findMany({
+				where,
+				orderBy: { endsAt: "asc" },
+				skip: (query.page - 1) * query.limit,
+				take: query.limit,
+				include: {
+					seller: { select: { username: true, avatarUrl: true } },
+					cardInstance: { include: { definition: { include: { article: true } } } },
+					_count: { select: { bids: true } },
+				},
+			}),
+			prisma.auction.count({ where }),
+		]);
+		return jsonSafe({ items, total, page: query.page, pages: Math.ceil(total / query.limit) });
+	});
 
-  app.post("/market/auctions", async (request) => {
-    const user = await requireUser(request);
-    const input = z.object({ cardInstanceId: z.string().uuid(), startingPrice: z.coerce.bigint().positive(), durationMinutes: z.coerce.number().int().min(5).max(10080).default(1440) }).parse(request.body);
-    const auction = await createAuction({ sellerId: user.id, ...input });
-    const delay = Math.max(0, auction.endsAt.getTime() - Date.now());
-    await getAuctionQueue().add("settle", { auctionId: auction.id }, { jobId: jobKey("settle", `${auction.id}:${auction.endsAt.getTime()}`), delay, removeOnComplete: 1000, removeOnFail: 5000 });
-    return jsonSafe(auction);
-  });
+	app.post("/market/auctions", async (request) => {
+		const user = await requireUser(request);
+		const input = z
+			.object({ cardInstanceId: z.string().uuid(), startingPrice: z.coerce.bigint().positive(), durationMinutes: z.coerce.number().int().min(5).max(10080).default(1440) })
+			.parse(request.body);
+		const auction = await createAuction({ sellerId: user.id, ...input });
+		const delay = Math.max(0, auction.endsAt.getTime() - Date.now());
+		await getAuctionQueue().add(
+			"settle",
+			{ auctionId: auction.id },
+			{ jobId: jobKey("settle", `${auction.id}:${auction.endsAt.getTime()}`), delay, removeOnComplete: 1000, removeOnFail: 5000 }
+		);
+		return jsonSafe(auction);
+	});
 
-  app.post("/market/auctions/:id/bids", { config: { rateLimit: { max: 60, timeWindow: "1 minute" } } }, async (request) => {
-    const user = await requireUser(request);
-    const { id } = z.object({ id: z.string().uuid() }).parse(request.params);
-    const { amount } = z.object({ amount: z.coerce.bigint().positive() }).parse(request.body);
-    const rawKey = request.headers["idempotency-key"];
-    const idempotencyKey = z.string().uuid().parse(Array.isArray(rawKey) ? rawKey[0] : rawKey);
-    const config = await getRuntimeGameConfig();
-    const bid = await placeBid({ auctionId: id, bidderId: user.id, amount, idempotencyKey, antiSnipeWindowSeconds: config.auctionAntiSnipeWindowSeconds, antiSnipeExtensionSeconds: config.auctionAntiSnipeExtensionSeconds });
-    const auction = await prisma.auction.findUniqueOrThrow({ where: { id } });
-    await getAuctionQueue().add("settle", { auctionId: id }, { jobId: jobKey("settle", `${id}:${auction.endsAt.getTime()}`), delay: Math.max(0, auction.endsAt.getTime() - Date.now()), removeOnComplete: 1000, removeOnFail: 5000 });
-    return jsonSafe(bid);
-  });
+	app.post("/market/auctions/:id/bids", { config: { rateLimit: { max: 60, timeWindow: "1 minute" } } }, async (request) => {
+		const user = await requireUser(request);
+		const { id } = z.object({ id: z.string().uuid() }).parse(request.params);
+		const { amount } = z.object({ amount: z.coerce.bigint().positive() }).parse(request.body);
+		const rawKey = request.headers["idempotency-key"];
+		const idempotencyKey = z
+			.string()
+			.uuid()
+			.parse(Array.isArray(rawKey) ? rawKey[0] : rawKey);
+		const config = await getRuntimeGameConfig();
+		const bid = await placeBid({
+			auctionId: id,
+			bidderId: user.id,
+			amount,
+			idempotencyKey,
+			antiSnipeWindowSeconds: config.auctionAntiSnipeWindowSeconds,
+			antiSnipeExtensionSeconds: config.auctionAntiSnipeExtensionSeconds,
+		});
+		const auction = await prisma.auction.findUniqueOrThrow({ where: { id } });
+		await getAuctionQueue().add(
+			"settle",
+			{ auctionId: id },
+			{ jobId: jobKey("settle", `${id}:${auction.endsAt.getTime()}`), delay: Math.max(0, auction.endsAt.getTime() - Date.now()), removeOnComplete: 1000, removeOnFail: 5000 }
+		);
+		return jsonSafe(bid);
+	});
 }

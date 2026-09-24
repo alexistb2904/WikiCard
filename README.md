@@ -123,6 +123,39 @@ k6 run -e BASE_URL=http://localhost:3001 loadtest/k6.js
 
 Déployer les services `postgres`, `redis`, `migrate`, `api`, `worker` et `web` décrits par `docker-compose.yml`. Exposer uniquement `web` publiquement si vous utilisez le reverse proxy fourni. Pour plusieurs instances API, Socket.IO utilise l'adapter Redis et aucun état critique n'est conservé dans le processus Node.
 
+### Production avec PostgreSQL externe
+
+Utiliser `docker-compose.external-db.yml` : il démarre Redis, les migrations, l'API, le worker et le web, sans service PostgreSQL. Fournir `DATABASE_URL` (adresse de la base existante, accessible depuis les conteneurs) et `WEB_ORIGIN` (origine HTTPS publique) comme variables de déploiement. `localhost` dans `DATABASE_URL` désignerait le conteneur, pas le serveur PostgreSQL externe. Le web doit être routé vers le port 80 du service `web` ; l'API reste accessible au web sur le réseau Compose.
+
+Sur une base vide, appliquer d'abord le schéma :
+
+```bash
+docker compose -f docker-compose.external-db.yml up --build migrate
+```
+
+Pour transférer le catalogue déjà calculé, restaurer l'archive `pg_dump -Fc` depuis un poste qui peut joindre la base externe, avec le client PostgreSQL 17. Ne pas passer directement à `pg_restore` une URL Prisma contenant `?schema=public` ; utiliser les paramètres de connexion PostgreSQL et saisir le mot de passe à l'invite :
+
+```bash
+pg_restore --host=<db-host> --port=5432 --username=<db-user> --dbname=<db-name> --password \
+  --data-only --no-owner --no-acl --exit-on-error --single-transaction \
+  --table=WikipediaArticle --table=CardDefinition wikicard-catalogue.dump
+```
+
+Vérifier que `WikipediaArticle` et `CardDefinition` sont vides avant cette restauration. L'archive peut aussi contenir `RarityConfig`, mais la migration initialise déjà ses sept lignes : la commande ci-dessus évite donc les doublons. Vérifier ensuite les effectifs et les raretés :
+
+```sql
+SELECT count(*) FROM "WikipediaArticle";
+SELECT rarity, count(*) FROM "CardDefinition" GROUP BY rarity ORDER BY rarity;
+```
+
+Enfin démarrer l'application :
+
+```bash
+docker compose -f docker-compose.external-db.yml up -d --build redis api worker web
+```
+
+Si le catalogue de production contient déjà des cartes ou des collections de joueurs, restaurer l'archive directement échouera sur les clés uniques ; préparer une fusion par `pageId` afin de préserver les identifiants existants.
+
 ## Assets et licences
 
 Les sons MVP sont synthétisés via Web Audio ; aucun son propriétaire n'est embarqué. Les images viennent des métadonnées de Wikipédia/Wikimedia et restent sous leurs licences respectives. Détails dans [THIRD_PARTY_ASSETS.md](THIRD_PARTY_ASSETS.md).

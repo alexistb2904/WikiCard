@@ -1,135 +1,188 @@
 import { randomBytes, randomUUID } from "node:crypto";
-import { DEFAULT_GAME_CONFIG, RARITY_RANK, RARITIES, SeededRandom, applyPity, drawRarity, type Rarity } from "@wikicard/shared";
+import { RARITY_RANK, RARITIES, SeededRandom, drawRarity, type Rarity } from "@wikicard/shared";
 import type { Prisma } from "../../generated/prisma/client.js";
 import { prisma } from "../lib/prisma.js";
 import { getRuntimeGameConfig } from "./config.service.js";
 import { recordGameEvent, synchronizeCollectionQuests } from "./quest.service.js";
 
 function bestRarity(rarities: Rarity[]): Rarity {
-  return rarities.reduce((best, current) => (RARITY_RANK[current] > RARITY_RANK[best] ? current : best), "BASIC" as Rarity);
+	return rarities.reduce((best, current) => (RARITY_RANK[current] > RARITY_RANK[best] ? current : best), "BASIC" as Rarity);
 }
 
 export function playableCardWhere(): Prisma.CardDefinitionWhereInput {
-  return {
-    active: true,
-    article: { description: { not: null }, extract: { not: null }, articleLength: { gte: 500 } },
-    NOT: [{ article: { extract: "" } }, { article: { description: "" } }],
-  };
+	return {
+		active: true,
+		article: { description: { not: null }, extract: { not: null }, articleLength: { gte: 500 } },
+		NOT: [{ article: { extract: "" } }, { article: { description: "" } }],
+	};
 }
 
 export function computePackState(packCount: number, lastPackGenerationAt: Date, now: Date, max: number, perMinute: number) {
-  if (packCount >= max) return { packCount: max, lastPackGenerationAt: now, nextPackAt: null as Date | null };
-  const intervalMs = 60_000 / perMinute;
-  const elapsed = Math.max(0, now.getTime() - lastPackGenerationAt.getTime());
-  const generated = Math.floor(elapsed / intervalMs);
-  const nextCount = Math.min(max, packCount + generated);
-  const consumedMs = generated * intervalMs;
-  const nextTimestamp = nextCount >= max ? now : new Date(lastPackGenerationAt.getTime() + consumedMs);
-  return {
-    packCount: nextCount,
-    lastPackGenerationAt: nextTimestamp,
-    nextPackAt: nextCount >= max ? null : new Date(nextTimestamp.getTime() + intervalMs),
-  };
+	if (packCount >= max) return { packCount: max, lastPackGenerationAt: now, nextPackAt: null as Date | null };
+	const intervalMs = 60_000 / perMinute;
+	const elapsed = Math.max(0, now.getTime() - lastPackGenerationAt.getTime());
+	const generated = Math.floor(elapsed / intervalMs);
+	const nextCount = Math.min(max, packCount + generated);
+	const consumedMs = generated * intervalMs;
+	const nextTimestamp = nextCount >= max ? now : new Date(lastPackGenerationAt.getTime() + consumedMs);
+	return {
+		packCount: nextCount,
+		lastPackGenerationAt: nextTimestamp,
+		nextPackAt: nextCount >= max ? null : new Date(nextTimestamp.getTime() + intervalMs),
+	};
 }
 
-async function chooseCard(tx: Prisma.TransactionClient, rarity: Rarity, rng: SeededRandom, selected: Array<{ id: string; rarity: Rarity }>, available: Partial<Record<Rarity, number>>) {
-  const target = rng.next();
-  const preferred = RARITIES.slice().sort((a, b) => Math.abs(RARITY_RANK[a] - RARITY_RANK[rarity]) - Math.abs(RARITY_RANK[b] - RARITY_RANK[rarity]));
-  const excludedIds = selected.map((item) => item.id);
-  // Exhaust distinct definitions before allowing a duplicate in the same pack.
-  for (const allowDuplicate of [false, true]) {
-    for (const candidateRarity of preferred) {
-      const used = selected.filter((item) => item.rarity === candidateRarity).length;
-      if ((available[candidateRarity] ?? 0) <= (allowDuplicate ? 0 : used)) continue;
-      const where: Prisma.CardDefinitionWhereInput = { ...playableCardWhere(), rarity: candidateRarity, ...(!allowDuplicate && excludedIds.length ? { id: { notIn: excludedIds } } : {}) };
-      const card = await tx.cardDefinition.findFirst({ where: { ...where, selectionKey: { gte: target } }, orderBy: { selectionKey: "asc" } })
-        ?? await tx.cardDefinition.findFirst({ where, orderBy: { selectionKey: "asc" } });
-      if (card) return card;
-    }
-  }
-  throw Object.assign(new Error("No active cards are available yet. Run the Wikipedia hydration worker."), { statusCode: 503 });
+type ChosenCard = { id: string; rarity: Rarity };
+
+function playableArticle(article: { description: string | null; extract: string | null; articleLength: number }): boolean {
+	return article.articleLength >= 500 && !!article.description && !!article.extract;
+}
+
+async function chooseCard(rarity: Rarity, rng: SeededRandom, selected: ChosenCard[]): Promise<ChosenCard> {
+	const target = rng.next();
+	const preferred = RARITIES.slice().sort((a, b) => Math.abs(RARITY_RANK[a] - RARITY_RANK[rarity]) - Math.abs(RARITY_RANK[b] - RARITY_RANK[rarity]));
+	const excludedIds = selected.map((item) => item.id);
+	// Fetch from the rarity/selectionKey index first. Applying the article
+	// predicate before LIMIT made PostgreSQL scan and join a multi-million-row
+	// catalogue for every card, often after the transaction had already begun.
+	for (const allowDuplicate of [false, true]) {
+		for (const candidateRarity of preferred) {
+			const baseWhere: Prisma.CardDefinitionWhereInput = {
+				rarity: candidateRarity,
+				active: true,
+				...(!allowDuplicate && excludedIds.length ? { id: { notIn: excludedIds } } : {}),
+			};
+			for (const selectionKey of [{ gte: target }, { lt: target }]) {
+				const indexed = await prisma.cardDefinition.findMany({
+					where: { ...baseWhere, selectionKey },
+					orderBy: { selectionKey: "asc" },
+					take: 24,
+					select: { id: true, rarity: true, article: { select: { description: true, extract: true, articleLength: true } } },
+				});
+				const match = indexed.find((card) => playableArticle(card.article));
+				if (match) return { id: match.id, rarity: match.rarity };
+				if (indexed.length === 24) {
+					const fallback = await prisma.cardDefinition.findFirst({
+						where: { ...playableCardWhere(), ...baseWhere, selectionKey },
+						orderBy: { selectionKey: "asc" },
+						select: { id: true, rarity: true },
+					});
+					if (fallback) return fallback;
+				}
+			}
+		}
+	}
+	throw Object.assign(new Error("No active cards are available yet. Run the Wikipedia hydration worker."), { statusCode: 503 });
 }
 
 export async function getPackBalance(userId: string) {
-  const config = await getRuntimeGameConfig();
-  const now = new Date();
-  return prisma.$transaction(async (tx) => {
-    await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId}::uuid FOR UPDATE`;
-    const user = await tx.user.findUniqueOrThrow({ where: { id: userId }, select: { packCount: true, lastPackGenerationAt: true } });
-    const state = computePackState(user.packCount, user.lastPackGenerationAt, now, config.packMax, config.packsPerMinute);
-    if (state.packCount !== user.packCount || state.lastPackGenerationAt.getTime() !== user.lastPackGenerationAt.getTime()) {
-      await tx.user.update({ where: { id: userId }, data: { packCount: state.packCount, lastPackGenerationAt: state.lastPackGenerationAt } });
-    }
-    return { count: state.packCount, max: config.packMax, nextPackAt: state.nextPackAt };
-  });
+	const config = await getRuntimeGameConfig();
+	const now = new Date();
+	return prisma.$transaction(async (tx) => {
+		await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId}::uuid FOR UPDATE`;
+		const user = await tx.user.findUniqueOrThrow({ where: { id: userId }, select: { packCount: true, lastPackGenerationAt: true } });
+		const state = computePackState(user.packCount, user.lastPackGenerationAt, now, config.packMax, config.packsPerMinute);
+		if (state.packCount !== user.packCount || state.lastPackGenerationAt.getTime() !== user.lastPackGenerationAt.getTime()) {
+			await tx.user.update({ where: { id: userId }, data: { packCount: state.packCount, lastPackGenerationAt: state.lastPackGenerationAt } });
+		}
+		return { count: state.packCount, max: config.packMax, nextPackAt: state.nextPackAt };
+	});
 }
 
 export async function openPack(userId: string, idempotencyKey: string) {
-  const config = await getRuntimeGameConfig();
-  const now = new Date();
-  const existing = await prisma.packOpening.findUnique({
-    where: { idempotencyKey },
-    include: { cards: { orderBy: { position: "asc" }, include: { definition: { include: { article: true } } } } },
-  });
-  if (existing) return existing;
+	const config = await getRuntimeGameConfig();
+	const now = new Date();
+	const existing = await prisma.packOpening.findUnique({
+		where: { idempotencyKey },
+		include: { cards: { orderBy: { position: "asc" }, include: { definition: { include: { article: true } } } } },
+	});
+	if (existing) {
+		if (existing.userId !== userId) throw Object.assign(new Error("Idempotency key already used"), { statusCode: 409 });
+		return existing;
+	}
 
-  const seed = randomBytes(4).readUInt32BE(0) & 0x7fffffff;
-  const rng = new SeededRandom(seed);
+	const seed = randomBytes(4).readUInt32BE(0) & 0x7fffffff;
+	const rng = new SeededRandom(seed);
 
-  const result = await prisma.$transaction(async (tx) => {
-    const replay = await tx.packOpening.findUnique({ where: { idempotencyKey }, include: { cards: { orderBy: { position: "asc" }, include: { definition: { include: { article: true } } } } } });
-    if (replay) return replay;
+	const rarities = Array.from({ length: config.cardsPerPack }, () => drawRarity(config.dropRates, rng));
+	const selected: ChosenCard[] = [];
+	for (const rarity of rarities) selected.push(await chooseCard(rarity, rng, selected));
+	const pityCard = await chooseCard(config.pityMinimumRarity, rng, selected.slice(1));
 
-    await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId}::uuid FOR UPDATE`;
-    const user = await tx.user.findUniqueOrThrow({ where: { id: userId }, select: { packCount: true, lastPackGenerationAt: true, pityCounter: true } });
-    const state = computePackState(user.packCount, user.lastPackGenerationAt, now, config.packMax, config.packsPerMinute);
-    if (state.packCount < 1) throw Object.assign(new Error("No pack available yet"), { statusCode: 409 });
+	const openingResult = await prisma.$transaction(async (tx) => {
+		await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId}::uuid FOR UPDATE`;
+		const replay = await tx.packOpening.findUnique({ where: { idempotencyKey }, select: { id: true, userId: true } });
+		if (replay) {
+			if (replay.userId !== userId) throw Object.assign(new Error("Idempotency key already used"), { statusCode: 409 });
+			return { id: replay.id, created: false };
+		}
+		const user = await tx.user.findUniqueOrThrow({ where: { id: userId }, select: { packCount: true, lastPackGenerationAt: true, pityCounter: true } });
+		const state = computePackState(user.packCount, user.lastPackGenerationAt, now, config.packMax, config.packsPerMinute);
+		if (state.packCount < 1) throw Object.assign(new Error("No pack available yet"), { statusCode: 409 });
 
-    const rarities = Array.from({ length: config.cardsPerPack }, () => drawRarity(config.dropRates, rng));
-    const highest = bestRarity(rarities);
-    if (user.pityCounter >= config.pityThreshold && RARITY_RANK[highest] < RARITY_RANK[config.pityMinimumRarity]) {
-      rarities[0] = applyPity(rarities[0] ?? "BASIC", user.pityCounter, config.pityThreshold, config.pityMinimumRarity);
-    }
-    const availability = Object.fromEntries((await tx.cardDefinition.groupBy({ by: ["rarity"], where: playableCardWhere(), _count: { _all: true } })).map((row) => [row.rarity, row._count._all])) as Partial<Record<Rarity, number>>;
-    const selected = [] as Array<{ definition: Awaited<ReturnType<typeof chooseCard>>; rarity: Rarity; instanceId: string }>;
-    for (const rarity of rarities) selected.push({ definition: await chooseCard(tx, rarity, rng, selected.map((item) => ({ id: item.definition.id, rarity: item.definition.rarity as Rarity })), availability), rarity, instanceId: randomUUID() });
-    const actualBest = bestRarity(selected.map((item) => item.definition.rarity as Rarity));
-    const isHigh = RARITY_RANK[actualBest] >= RARITY_RANK.ULTRA_RARE;
+		const picked = selected.slice();
+		const highest = bestRarity(picked.map((item) => item.rarity));
+		if (user.pityCounter >= config.pityThreshold && RARITY_RANK[highest] < RARITY_RANK[config.pityMinimumRarity]) {
+			picked[0] = pityCard;
+		}
+		const valid = await tx.cardDefinition.findMany({
+			where: { ...playableCardWhere(), id: { in: picked.map((item) => item.id) } },
+			select: { id: true },
+		});
+		if (valid.length !== new Set(picked.map((item) => item.id)).size) {
+			throw Object.assign(new Error("Card pool changed. Retry the pack opening."), { statusCode: 503 });
+		}
+		const actualBest = bestRarity(picked.map((item) => item.rarity));
+		const isHigh = RARITY_RANK[actualBest] >= RARITY_RANK.ULTRA_RARE;
+		const instanceIds = picked.map(() => randomUUID());
 
-    const opening = await tx.packOpening.create({
-      data: {
-        userId, idempotencyKey, seed, bestRarity: actualBest,
-        cards: {
-          create: selected.map((item, position) => ({
-            cardDefinitionId: item.definition.id,
-            cardInstanceId: item.instanceId,
-            position,
-            rarity: item.definition.rarity,
-          })),
-        },
-      },
-    });
-    await tx.cardInstance.createMany({
-      data: selected.map((item) => ({ id: item.instanceId, cardDefinitionId: item.definition.id, ownerId: userId })),
-    });
-    await tx.user.update({
-      where: { id: userId },
-      data: {
-        packCount: state.packCount - 1,
-        lastPackGenerationAt: state.lastPackGenerationAt,
-        pityCounter: isHigh ? 0 : user.pityCounter + 1,
-      },
-    });
+		const opening = await tx.packOpening.create({
+			data: {
+				userId,
+				idempotencyKey,
+				seed,
+				bestRarity: actualBest,
+				cards: {
+					create: picked.map((item, position) => ({
+						cardDefinitionId: item.id,
+						cardInstanceId: instanceIds[position]!,
+						position,
+						rarity: item.rarity,
+					})),
+				},
+			},
+		});
+		await tx.cardInstance.createMany({
+			data: picked.map((item, position) => ({ id: instanceIds[position]!, cardDefinitionId: item.id, ownerId: userId })),
+		});
+		await tx.user.update({
+			where: { id: userId },
+			data: {
+				packCount: state.packCount - 1,
+				lastPackGenerationAt: state.lastPackGenerationAt,
+				pityCounter: isHigh ? 0 : user.pityCounter + 1,
+			},
+		});
 
-    return tx.packOpening.findUniqueOrThrow({
-      where: { id: opening.id },
-      include: { cards: { orderBy: { position: "asc" }, include: { definition: { include: { article: true } } } } },
-    });
-  });
-  await recordGameEvent({ userId, eventType: "OPEN_PACK", idempotencyKey: `pack-open:${result.id}` });
-  await Promise.all(result.cards.map((card) => recordGameEvent({
-    userId, eventType: "OBTAIN_CARD", idempotencyKey: `card-obtained:${card.cardInstanceId}`, metadata: { rarity: card.rarity },
-  })));
-  await synchronizeCollectionQuests(userId);
-  return result;
+		return { id: opening.id, created: true };
+	});
+	const result = await prisma.packOpening.findUniqueOrThrow({
+		where: { id: openingResult.id },
+		include: { cards: { orderBy: { position: "asc" }, include: { definition: { include: { article: true } } } } },
+	});
+	if (openingResult.created) {
+		await recordGameEvent({ userId, eventType: "OPEN_PACK", idempotencyKey: `pack-open:${result.id}` });
+		await Promise.all(
+			result.cards.map((card) =>
+				recordGameEvent({
+					userId,
+					eventType: "OBTAIN_CARD",
+					idempotencyKey: `card-obtained:${card.cardInstanceId}`,
+					metadata: { rarity: card.rarity },
+				})
+			)
+		);
+		await synchronizeCollectionQuests(userId);
+	}
+	return result;
 }
