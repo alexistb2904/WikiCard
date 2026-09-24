@@ -69,9 +69,9 @@ function upsertMeta(attribute: "name" | "property", key: string, content: string
 	if (!element) {
 		element = document.createElement("meta");
 		element.setAttribute(attribute, key);
-		element.dataset.wikicardSeo = "true";
 		document.head.appendChild(element);
 	}
+	element.dataset.wikicardSeo = "true";
 	element.content = content;
 }
 
@@ -193,12 +193,10 @@ export function SeoManager() {
 			removeSeoLink("canonical");
 			document.head.querySelector("#wikicard-structured-data")?.remove();
 			for (const selector of [
-				'meta[property="og:url"]',
-				'meta[property="og:image"]',
-				'meta[name="twitter:image"]',
+				'meta[property^="og:"]',
+				'meta[name^="twitter:"]',
 			]) {
-				const element = document.head.querySelector<HTMLElement>(selector);
-				if (element?.dataset.wikicardSeo === "true") element.remove();
+				document.head.querySelectorAll(selector).forEach((element) => element.remove());
 			}
 		}
 	}, [pathname]);
