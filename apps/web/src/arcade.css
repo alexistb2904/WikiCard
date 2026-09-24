@@ -1544,7 +1544,7 @@ body::after {
 }
 
 .card-detail-intro h3 {
-  max-width: 16ch;
+  max-width: 22ch;
   margin: 5px 0 8px;
   font-size: clamp(31px,3vw,46px);
   line-height: .96;
