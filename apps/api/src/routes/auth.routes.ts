@@ -45,7 +45,6 @@ const passkeyResponse = <T>() =>
 
 async function verifyHuman(input: { captchaId?: string; captchaAnswer?: string; website?: string }, purpose: CaptchaPurpose): Promise<void> {
 	if (input.website) throw Object.assign(new Error("Requête invalide"), { statusCode: 400 });
-	if (env.NODE_ENV === "test") return;
 	if (!input.captchaId || !input.captchaAnswer) throw Object.assign(new Error("Veuillez compléter la vérification anti-bot."), { statusCode: 400 });
 	await verifyCaptchaChallenge({ id: input.captchaId, answer: input.captchaAnswer, purpose });
 }
@@ -163,7 +162,7 @@ export async function authRoutes(app: FastifyInstance) {
 	app.post("/auth/register", { config: { rateLimit: { max: 5, timeWindow: "10 minutes" } } }, async (request, reply) => {
 		const input = credentials.parse(request.body);
 		await verifyHuman(input, "register");
-		if (env.NODE_ENV !== "test" && !input.ageConfirmed) throw Object.assign(new Error("Vous devez confirmer avoir au moins 18 ans."), { statusCode: 400 });
+		if (!input.ageConfirmed) throw Object.assign(new Error("Vous devez confirmer avoir au moins 18 ans."), { statusCode: 400 });
 		const id = randomUUID();
 		const passwordHash = await hashPassword(input.password);
 		const user = await prisma.user.create({
