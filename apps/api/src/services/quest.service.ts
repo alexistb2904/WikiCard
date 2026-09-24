@@ -20,6 +20,42 @@ function questMatches(metadata: Prisma.JsonValue | null, eventMetadata: Prisma.I
   return true;
 }
 
+function starterDefinitionIds(metadata: Prisma.JsonValue | null): string[] {
+  if (!metadata || typeof metadata !== "object" || Array.isArray(metadata)) return [];
+  const value = (metadata as Record<string, unknown>).definitionIds;
+  return Array.isArray(value) && value.every((id) => typeof id === "string") ? [...new Set(value)] : [];
+}
+
+async function setCollectionProgress(tx: Prisma.TransactionClient, userId: string, quest: { id: string; cadence: "DAILY" | "WEEKLY" | "ACHIEVEMENT"; target: number; title: string }, progress: number) {
+  const key = periodKey(quest.cadence);
+  const current = await tx.questProgress.upsert({
+    where: { userId_questId_periodKey: { userId, questId: quest.id, periodKey: key } },
+    create: { userId, questId: quest.id, periodKey: key, progress: Math.min(quest.target, progress) },
+    update: { progress: Math.min(quest.target, progress) },
+  });
+  if (current.status === "ACTIVE" && progress >= quest.target) {
+    await tx.questProgress.update({ where: { id: current.id }, data: { progress: quest.target, status: "COMPLETED" } });
+    await tx.notification.create({ data: { userId, type: "QUEST_COMPLETE", title: "Quête terminée", body: quest.title, metadata: { questId: quest.id } } });
+    return quest.id;
+  }
+  return null;
+}
+
+export async function synchronizeCollectionQuests(userId: string): Promise<string[]> {
+  return prisma.$transaction(async (tx) => {
+    const quests = await tx.quest.findMany({ where: { active: true, eventType: "COMPLETE_BASIC_STARTER_SET" } });
+    const completed: string[] = [];
+    for (const quest of quests) {
+      const definitionIds = starterDefinitionIds(quest.metadata);
+      if (!definitionIds.length) continue;
+      const owned = await tx.cardInstance.findMany({ where: { ownerId: userId, cardDefinitionId: { in: definitionIds } }, distinct: ["cardDefinitionId"], select: { cardDefinitionId: true } });
+      const completedQuestId = await setCollectionProgress(tx, userId, quest, owned.length);
+      if (completedQuestId) completed.push(completedQuestId);
+    }
+    return completed;
+  });
+}
+
 export async function recordGameEvent(input: { userId: string; eventType: string; amount?: number; idempotencyKey: string; metadata?: Prisma.InputJsonValue }) {
   return prisma.$transaction(async (tx) => {
     const exists = await tx.gameEvent.findUnique({ where: { idempotencyKey: input.idempotencyKey } });

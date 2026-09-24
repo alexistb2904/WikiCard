@@ -1,7 +1,7 @@
 import { Link, Outlet, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "framer-motion";
-import { BookOpen, Boxes, Coins, Crown, Home, LogOut, Menu, ShieldCheck, Swords, Trophy, Users, Volume2, VolumeX, X } from "lucide-react";
+import { ArrowRight, BookOpen, Boxes, Coins, Crown, Home, LogOut, Menu, ShieldCheck, Swords, Trophy, Users, Volume2, VolumeX, X } from "lucide-react";
 import { useState } from "react";
 import { api } from "../lib/api";
 import { useAudioStore } from "../stores/audio";
@@ -51,11 +51,11 @@ export function AppShell() {
       </Link>
 
       <nav className="atlas-route-strip" aria-label="Navigation principale">
-        {primaryRoutes.map(([to, label, Icon]) => <Link key={to} to={to} activeProps={{ className: "active" }}>
+        {primaryRoutes.map(([to, label, Icon]) => <Link key={to} to={to} activeProps={{ className: "active" }} aria-label={label} title={label}>
           <Icon size={16}/>
           <span>{label}</span>
         </Link>)}
-        <button type="button" className={atlasOpen ? "atlas-more active" : "atlas-more"} onClick={() => setAtlasOpen(true)}>
+        <button type="button" className={atlasOpen ? "atlas-more active" : "atlas-more"} onClick={() => setAtlasOpen(true)} aria-label="Explorer" title="Explorer">
           <Menu size={17}/>
           <span>Explorer</span>
         </button>
@@ -67,6 +67,7 @@ export function AppShell() {
           <div><b>{me?.username ?? "Joueur"}</b><small>NIV. {me?.level ?? 1}</small></div>
           {me?.role === "VIP" && <Crown size={14}/>}
         </div>
+        {me?.wallet && <Link to="/market" className="atlas-wallet" aria-label={`${me.wallet.balance} crédits disponibles, ouvrir le marché`}><Coins size={14}/><strong>{me.wallet.balance}</strong><span>C</span></Link>}
         <div className="atlas-actions">
           {me?.role === "ADMIN" && <Link to="/admin" className="atlas-admin-link" activeProps={{ className: "atlas-admin-link active" }} aria-label="Administration"><ShieldCheck size={17}/></Link>}
           <button type="button" onClick={() => setAudioOpen((value) => !value)} aria-label="Réglages audio">{audio.muted ? <VolumeX size={17}/> : <Volume2 size={17}/>}</button>
@@ -98,6 +99,7 @@ export function AppShell() {
           <button type="button" onClick={() => setAtlasOpen(false)} aria-label="Fermer"><X size={20}/></button>
         </div>
         <nav className="atlas-map-grid">{routeLinks}{me?.role === "ADMIN" && <Link to="/admin" activeProps={{ className: "active" }} onClick={() => setAtlasOpen(false)}><span className="atlas-route-icon"><ShieldCheck size={18}/></span><span className="atlas-route-label">Administration</span></Link>}</nav>
+        {me?.wallet && <Link to="/market" className="atlas-wallet atlas-wallet-menu" onClick={() => setAtlasOpen(false)}><Coins size={16}/><span>Mes crédits</span><strong>{me.wallet.balance} C</strong><ArrowRight size={15}/></Link>}
         <div className="atlas-map-footer">
           <div className="atlas-player"><span>{me?.username?.slice(0, 1).toUpperCase() ?? "?"}</span><div><b>{me?.username ?? "Joueur"}</b><small>Niveau {me?.level ?? 1}</small></div></div>
           <div className="atlas-map-actions"><button type="button" onClick={audio.toggleMute}>{audio.muted ? <VolumeX size={18}/> : <Volume2 size={18}/>} Audio</button><button type="button" onClick={logout}><LogOut size={18}/> Quitter</button></div>

@@ -396,7 +396,6 @@ export async function adminRoutes(app: FastifyInstance) {
     return jsonSafe(await prisma.auction.findMany({ orderBy: { createdAt: "desc" }, take: 100, include: { seller: { select: { username: true } }, winner: { select: { username: true } }, cardInstance: { include: { definition: { include: { article: { select: { title: true } } } } } }, _count: { select: { bids: true } } } }));
   });
 
-  app.get("/admin/quests", async (request) => { await requireAdmin(request); return jsonSafe(await prisma.quest.findMany({ orderBy: [{ cadence: "asc" }, { createdAt: "desc" }], include: { _count: { select: { progress: true } } } })); });
   app.get("/admin/guilds", async (request) => { await requireAdmin(request); return jsonSafe(await prisma.guild.findMany({ orderBy: { createdAt: "desc" }, take: 100, include: { owner: { select: { username: true } }, _count: { select: { members: true } } } })); });
   app.get("/admin/guilds/:id/members", async (request) => {
     await requireAdmin(request);
@@ -438,16 +437,6 @@ export async function adminRoutes(app: FastifyInstance) {
       await tx.auditLog.create({ data: { actorUserId: admin.id, action: "GUILD_OWNER_TRANSFER", targetType: "Guild", targetId: id, reason: body.reason, before: { ownerId: guild.ownerId }, after: { ownerId: nextOwner.userId } } });
       return jsonSafe(after);
     });
-  });
-  app.patch("/admin/quests/:id", async (request) => {
-    const admin = await requireAdmin(request);
-    const { id } = z.object({ id: z.string().uuid() }).parse(request.params);
-    const body = z.object({ title: z.string().trim().min(3).max(120).optional(), description: z.string().trim().min(3).max(500).optional(), target: z.number().int().min(1).max(10000).optional(), creditReward: z.coerce.bigint().min(0n).optional(), xpReward: z.number().int().min(0).max(100000).optional(), packReward: z.number().int().min(0).max(100).optional(), active: z.boolean().optional(), reason: z.string().trim().min(5).max(500) }).parse(request.body);
-    const before = await prisma.quest.findUniqueOrThrow({ where: { id } });
-    const data = Object.fromEntries(Object.entries(body).filter(([key, value]) => key !== "reason" && value !== undefined)) as Prisma.QuestUpdateInput;
-    const after = await prisma.quest.update({ where: { id }, data });
-    await prisma.auditLog.create({ data: { actorUserId: admin.id, action: "QUEST_UPDATE", targetType: "Quest", targetId: id, reason: body.reason, before: JSON.parse(JSON.stringify(before, (_k, v) => typeof v === "bigint" ? v.toString() : v)), after: JSON.parse(JSON.stringify(after, (_k, v) => typeof v === "bigint" ? v.toString() : v)) } });
-    return jsonSafe(after);
   });
   app.patch("/admin/guilds/:id", async (request) => {
     const admin = await requireAdmin(request);

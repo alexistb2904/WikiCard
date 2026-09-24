@@ -55,10 +55,14 @@ interface CatalogPage {
   pageid: number;
   title: string;
   extract: string;
-  imageUrl: string;
+  imageUrl: string | null;
   articleLength: number;
   url: string;
   description: string | null;
+}
+
+export class WikipediaScanCancelledError extends Error {
+  constructor() { super("Wikipedia scan cancelled"); }
 }
 
 function ymd(date: Date): string {
@@ -85,10 +89,31 @@ function keywordScore(text: string, terms: string[]): number {
   return Math.min(1, hits / Math.max(1, Math.min(4, terms.length)));
 }
 
-async function fetchJson<T>(input: URL | string): Promise<T> {
+export function shortWikipediaDescription(extract: string): string {
+  const normalized = extract.replace(/\s+/g, " ").trim();
+  const sentences = normalized.match(/.*?[.!?](?=\s|$)|.+$/g) ?? [];
+  let description = "";
+  for (const sentence of sentences) {
+    description = `${description} ${sentence.trim()}`.trim();
+    if (description.length >= 60) break;
+  }
+  return description.slice(0, 260).trim();
+}
+
+async function fetchJson<T>(input: URL | string, shouldContinue?: () => Promise<boolean>): Promise<T> {
   const url = withMaxLag(input);
   let lastError: Error | null = null;
+  const checkCancelled = async () => {
+    if (shouldContinue && !(await shouldContinue())) throw new WikipediaScanCancelledError();
+  };
+  const retryPause = async (ms: number) => {
+    for (let remaining = ms; remaining > 0; remaining -= 1000) {
+      await checkCancelled();
+      await sleep(Math.min(1000, remaining));
+    }
+  };
   for (let attempt = 0; attempt < MAX_REQUEST_ATTEMPTS; attempt += 1) {
+    await checkCancelled();
     await acquireRequestSlot();
     let released = false;
     const release = () => {
@@ -97,10 +122,12 @@ async function fetchJson<T>(input: URL | string): Promise<T> {
       releaseRequestSlot();
     };
     try {
+      await checkCancelled();
       const response = await fetch(url, {
         headers: { "user-agent": env.WIKIMEDIA_USER_AGENT, accept: "application/json" },
         signal: AbortSignal.timeout(20_000),
       });
+      await checkCancelled();
       const retryableStatus = response.status === 429 || response.status === 503 || response.status === 502 || response.status === 504;
       if (!response.ok) {
         const error = new Error(`Wikimedia request failed (${response.status}) for ${String(url)}`);
@@ -109,7 +136,7 @@ async function fetchJson<T>(input: URL | string): Promise<T> {
         const retry = retryAfterMs(response.headers.get("retry-after"));
         release();
         const fallback = Math.min(60_000, 5_000 * 2 ** attempt) + Math.floor(Math.random() * 400);
-        await sleep(retry ?? fallback);
+        await retryPause(retry ?? fallback);
         continue;
       }
       const payload = await response.json() as T & { error?: { code?: string; info?: string } };
@@ -119,7 +146,7 @@ async function fetchJson<T>(input: URL | string): Promise<T> {
         lastError = error;
         const retry = retryAfterMs(response.headers.get("retry-after"));
         release();
-        await sleep(retry ?? Math.min(60_000, 5_000 * 2 ** attempt));
+        await retryPause(retry ?? Math.min(60_000, 5_000 * 2 ** attempt));
         continue;
       }
       return payload;
@@ -129,7 +156,7 @@ async function fetchJson<T>(input: URL | string): Promise<T> {
       if (!transient || attempt >= MAX_REQUEST_ATTEMPTS - 1) throw normalized;
       lastError = normalized;
       release();
-      await sleep(Math.min(60_000, 5_000 * 2 ** attempt) + Math.floor(Math.random() * 400));
+      await retryPause(Math.min(60_000, 5_000 * 2 ** attempt) + Math.floor(Math.random() * 400));
       continue;
     } finally {
       release();
@@ -148,12 +175,16 @@ export class WikipediaService {
     return payload.query?.search ?? [];
   }
 
-  async catalogPage(continueFrom?: string): Promise<{
+  async catalogPage(continueFrom?: string, shouldContinue?: () => Promise<boolean>): Promise<{
     pages: CatalogPage[];
     rejected: number;
     rejectionReasons: Partial<Record<WikipediaRejectionReason, number>>;
     next?: string;
   }> {
+    const checkCancelled = async () => {
+      if (shouldContinue && !(await shouldContinue())) throw new WikipediaScanCancelledError();
+    };
+    await checkCancelled();
     const listParams: Record<string, string> = {
       action: "query",
       format: "json",
@@ -171,19 +202,19 @@ export class WikipediaService {
     const listPayload = await fetchJson<{
       query?: { allpages?: Array<{ pageid: number; ns: number; title: string }> };
       continue?: { apcontinue?: string };
-    }>(listUrl);
+    }>(listUrl, shouldContinue);
     const listed = listPayload.query?.allpages ?? [];
     const rejectionReasons: Partial<Record<WikipediaRejectionReason, number>> = {};
     const reject = (reason: WikipediaRejectionReason, count = 1) => {
       rejectionReasons[reason] = (rejectionReasons[reason] ?? 0) + count;
     };
 
-    // First ask only for cheap metadata and images. MediaWiki does not expose a
-    // "has image" filter in list=allpages, so pages without a usable image are
-    // eliminated here before TextExtracts is requested.
+    // Fetch cheap metadata first. Image availability never decides whether
+    // an article can enter the catalogue; its prose does.
     const preflightCandidates: any[] = [];
     let classified = 0;
     for (let offset = 0; offset < listed.length; offset += 50) {
+      await checkCancelled();
       const batch = listed.slice(offset, offset + 50);
       if (!batch.length) continue;
       const preflightUrl = new URL(MEDIAWIKI_API);
@@ -199,7 +230,7 @@ export class WikipediaService {
         ppprop: "disambiguation|wikibase_item",
         utf8: "1",
       }).toString();
-      const payload = await fetchJson<{ query?: { pages?: Record<string, any> } }>(preflightUrl);
+      const payload = await fetchJson<{ query?: { pages?: Record<string, any> } }>(preflightUrl, shouldContinue);
       const pages = Object.values(payload.query?.pages ?? {});
       classified += pages.length;
       for (const page of pages) {
@@ -213,10 +244,10 @@ export class WikipediaService {
     }
     if (classified < listed.length) reject("missing-page", listed.length - classified);
 
-    // TextExtracts supports smaller multi-page batches, so fetch prose only for
-    // pages that already passed namespace/length/disambiguation/image checks.
+    // Fetch prose for every article that passed namespace/length/disambiguation checks.
     const enriched: any[] = [];
     for (let offset = 0; offset < preflightCandidates.length; offset += 20) {
+      await checkCancelled();
       const batch = preflightCandidates.slice(offset, offset + 20);
       if (!batch.length) continue;
       const extractUrl = new URL(MEDIAWIKI_API);
@@ -231,12 +262,13 @@ export class WikipediaService {
         exlimit: "max",
         utf8: "1",
       }).toString();
-      const payload = await fetchJson<{ query?: { pages?: Record<string, any> } }>(extractUrl);
+      const payload = await fetchJson<{ query?: { pages?: Record<string, any> } }>(extractUrl, shouldContinue);
       const extracts = new Map(Object.values(payload.query?.pages ?? {}).map((page: any) => [Number(page.pageid), page]));
       for (const page of batch) enriched.push({ ...page, ...(extracts.get(Number(page.pageid)) ?? {}) });
     }
 
     const pages: CatalogPage[] = [];
+    await checkCancelled();
     for (const page of enriched) {
       const eligibility = evaluateWikipediaEligibility(page);
       if (!eligibility.eligible) {
@@ -249,10 +281,10 @@ export class WikipediaService {
         pageid: Number(page.pageid),
         title,
         extract,
-        imageUrl: eligibility.imageUrl ?? "",
+        imageUrl: eligibility.imageUrl ?? null,
         articleLength: Number(page.length ?? 0),
         url: page.fullurl ?? `https://fr.wikipedia.org/wiki/${encodeURIComponent(title.replaceAll(" ", "_"))}`,
-        description: extract.split(". ")[0]?.slice(0, 260) ?? null,
+        description: shortWikipediaDescription(extract),
       });
     }
 
@@ -360,20 +392,18 @@ export class WikipediaService {
       const reason = eligibility.reason ?? "missing-page";
       const existing = await prisma.wikipediaArticle.findUnique({
         where: { pageId: BigInt(preflightPage.pageid) },
-        select: { id: true, card: { select: { imageOverrideUrl: true } } },
+        select: { id: true },
       });
       if (existing) {
         const extract = String(preflightPage.extract ?? "").replace(/\s+/g, " ").trim() || null;
-        const imageUrl = preflightPage.thumbnail?.source ?? preflightPage.original?.source ?? null;
-        const imageOnlyRejection = reason === "missing-image" || reason === "placeholder-image";
-        const hasPlayableOverride = Boolean(existing.card?.imageOverrideUrl);
+        const imageUrl = evaluateWikipediaPreflight(preflightPage).imageUrl ?? null;
         await prisma.$transaction(async (tx) => {
           await tx.wikipediaArticle.update({
             where: { id: existing.id },
             data: {
               title: canonicalTitle,
               normalizedTitle: canonicalTitle.toLocaleLowerCase("fr-FR"),
-              description: extract?.split(". ")[0]?.slice(0, 260) ?? null,
+              description: extract ? shortWikipediaDescription(extract) : null,
               extract,
               imageUrl,
               articleLength: Number(preflightPage.length ?? 0),
@@ -382,19 +412,17 @@ export class WikipediaService {
               statsUpdatedAt: new Date(),
             },
           });
-          if (!imageOnlyRejection || !hasPlayableOverride) {
-            await tx.cardDefinition.updateMany({
-              where: { wikipediaArticleId: existing.id },
-              data: { active: false },
-            });
-          }
+          await tx.cardDefinition.updateMany({
+            where: { wikipediaArticleId: existing.id },
+            data: { active: false },
+          });
         });
       }
       return { status: "skipped" as const, reason, title: canonicalTitle };
     }
 
     const eligibleExtract = eligibility.extract ?? "";
-    const eligibleImageUrl = eligibility.imageUrl ?? "";
+    const eligibleImageUrl = eligibility.imageUrl ?? null;
     const enrichment = await this.enrichmentDetails(canonicalTitle);
     const page = { ...preflightPage, ...enrichment, pageprops: { ...(preflightPage.pageprops ?? {}), ...(enrichment.pageprops ?? {}) } };
     const wikitext = String(page.revisions?.[0]?.slots?.main?.["*"] ?? page.revisions?.[0]?.slots?.main?.content ?? "");
@@ -455,7 +483,7 @@ export class WikipediaService {
       where: { pageId: BigInt(preflightPage.pageid) },
       create: {
         pageId: BigInt(preflightPage.pageid), title: canonicalTitle, normalizedTitle: canonicalTitle.toLocaleLowerCase("fr-FR"),
-        description: eligibleExtract.split(". ")[0]?.slice(0, 260) ?? null,
+        description: shortWikipediaDescription(eligibleExtract),
         extract: eligibleExtract, url: page.fullurl ?? `https://fr.wikipedia.org/wiki/${encodeURIComponent(canonicalTitle.replaceAll(" ", "_"))}`,
         imageUrl: eligibleImageUrl, wikidataId: page.pageprops?.wikibase_item ?? null,
         articleLength: signals.articleLength, categories, tags: categories.slice(0, 12), avgDailyViews90d: signals.avgDailyViews90d,
@@ -466,7 +494,7 @@ export class WikipediaService {
       },
       update: {
         title: canonicalTitle, normalizedTitle: canonicalTitle.toLocaleLowerCase("fr-FR"),
-        description: eligibleExtract.split(". ")[0]?.slice(0, 260) ?? null,
+        description: shortWikipediaDescription(eligibleExtract),
         extract: eligibleExtract, url: page.fullurl, imageUrl: eligibleImageUrl,
         wikidataId: page.pageprops?.wikibase_item ?? null, articleLength: signals.articleLength, categories, tags: categories.slice(0, 12),
         avgDailyViews90d: signals.avgDailyViews90d, avgDailyViews365d: signals.avgDailyViews365d, viewsStdDev90d: signals.viewsStdDev90d,

@@ -1,4 +1,5 @@
 import { prisma } from "../lib/prisma.js";
+import { recordGameEvent } from "./quest.service.js";
 
 function requirePositiveCredits(value: bigint, label: string) {
   if (value <= 0n) throw Object.assign(new Error(`${label} must be positive`), { statusCode: 400 });
@@ -7,7 +8,7 @@ function requirePositiveCredits(value: bigint, label: string) {
 export async function createAuction(input: { sellerId: string; cardInstanceId: string; startingPrice: bigint; durationMinutes: number }) {
   requirePositiveCredits(input.startingPrice, "Starting price");
   const duration = Math.max(5, Math.min(10_080, input.durationMinutes));
-  return prisma.$transaction(async (tx) => {
+  const auction = await prisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT id FROM "CardInstance" WHERE id = ${input.cardInstanceId}::uuid FOR UPDATE`;
     const card = await tx.cardInstance.findUniqueOrThrow({ where: { id: input.cardInstanceId } });
     if (card.ownerId !== input.sellerId) throw Object.assign(new Error("You do not own this card"), { statusCode: 403 });
@@ -25,6 +26,8 @@ export async function createAuction(input: { sellerId: string; cardInstanceId: s
     await tx.cardInstance.update({ where: { id: card.id }, data: { status: "IN_AUCTION" } });
     return auction;
   });
+  await recordGameEvent({ userId: input.sellerId, eventType: "LIST_CARD", idempotencyKey: `auction-list:${auction.id}` });
+  return auction;
 }
 
 export async function placeBid(input: { auctionId: string; bidderId: string; amount: bigint; idempotencyKey: string; antiSnipeWindowSeconds: number; antiSnipeExtensionSeconds: number }) {
@@ -92,7 +95,7 @@ export async function placeBid(input: { auctionId: string; bidderId: string; amo
 }
 
 export async function settleAuction(auctionId: string) {
-  return prisma.$transaction(async (tx) => {
+  const auction = await prisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT id FROM "Auction" WHERE id = ${auctionId}::uuid FOR UPDATE`;
     const auction = await tx.auction.findUniqueOrThrow({ where: { id: auctionId }, include: { cardInstance: true } });
     if (auction.status === "SETTLED") return auction;
@@ -126,6 +129,13 @@ export async function settleAuction(auctionId: string) {
     });
     return auction;
   });
+  if (auction.status === "SETTLED" && auction.winnerId) {
+    await Promise.all([
+      recordGameEvent({ userId: auction.sellerId, eventType: "SELL_CARD", idempotencyKey: `auction-sale:${auction.id}` }),
+      recordGameEvent({ userId: auction.winnerId, eventType: "BUY_CARD", idempotencyKey: `auction-buy:${auction.id}` }),
+    ]);
+  }
+  return auction;
 }
 
 export async function cancelAuction(auctionId: string) {

@@ -8,7 +8,7 @@ WikiCard transforme les articles de **Wikipédia francophone** en cartes à coll
 
 - Auth sécurisée : Argon2id, sessions opaques en cookies HttpOnly, rotation refresh, reset, suppression de compte.
 - Import **fr.wikipedia.org** : recherche, catalogue `allpages` namespace 0, résumés, images, catégories, backlinks, pageviews Wikimedia, ancienneté, références, langues et métadonnées Wikidata.
-- `RarityEngine` France-first, multi-facteurs, déterministe et versionné ; overrides admin.
+- `RarityEngine` France-first, multi-facteurs, déterministe et versionné ; recalcul des cartes existantes et overrides admin préservés.
 - `CardStatsEngine` ATK/DEF/Power 0–10 000, déterministe et versionné.
 - Packs : 5 cartes, distribution configurable, rareté tirée avant la carte, pity, régénération paresseuse 2/min jusqu'à 20, idempotence serveur.
 - Cartes premium animées et pack opening avec reveal différencié Rare/Légendaire/Mythique, Web Audio procédural et `prefers-reduced-motion`.
@@ -91,14 +91,16 @@ En production, utilisez une origine HTTPS, un `WIKIMEDIA_USER_AGENT` identifiant
 
 ## Wikipédia FR à grande échelle
 
-WikiCard ne scrape pas les pages HTML. Le worker parcourt `list=allpages&apnamespace=0&apfilterredir=nonredirects`, ce qui permet de couvrir progressivement les millions d'articles du Wikipédia français. Les enregistrements sont catalogués par lots, puis l'hydratation coûteuse est effectuée en queue et mise à jour périodiquement. L'affichage d'une carte ne déclenche jamais une requête Wikimedia.
+WikiCard ne scrape pas les pages HTML. Le worker parcourt `list=allpages&apnamespace=0&apfilterredir=nonredirects`, ce qui permet de couvrir progressivement les millions d'articles du Wikipédia français. Les articles ayant une introduction exploitable sont catalogués par lots même sans image ; les pages sans description, trop courtes ou d'homonymie sont écartées. Les cartes sans image utilisent une illustration de remplacement. L'hydratation coûteuse est effectuée en queue et mise à jour périodiquement. L'affichage d'une carte ne déclenche jamais une requête Wikimedia.
 
 L'admin peut lancer :
 
 - synchronisation d'une page ;
-- reprise du catalogue complet ;
+- reprise du catalogue complet et arrêt du scan en cours depuis l'administration ;
 - recalcul d'une carte ;
 - rafraîchissement des cartes devenues anciennes.
+
+Le worker reclasse progressivement les cartes déjà hydratées avec la version actuelle du moteur de rareté, à partir des signaux enregistrés, sans nouveaux appels Wikimedia. Les overrides de rareté et de statistiques restent prioritaires.
 
 ## Tests et qualité
 

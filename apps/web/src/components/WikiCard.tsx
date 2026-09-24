@@ -35,7 +35,7 @@ export function WikiCard({ card, compact = false, onClick }: { card: CardDefinit
     onPointerLeave={reset}
     {...(onClick ? { onClick } : {})}
     {...(reduceMotion ? {} : { whileTap: { scale: .985 } })}
-    aria-label={`${card.article.title}, ${rarityLabels[card.rarity]}`}
+    aria-label={`${card.article.title}, ${rarityLabels[card.rarity]}. ${card.article.description ?? ""}`.trim()}
   >
     <span className="card-holo" aria-hidden="true" />
     <span className="card-grain" aria-hidden="true" />
@@ -47,7 +47,7 @@ export function WikiCard({ card, compact = false, onClick }: { card: CardDefinit
       </div>
       <div className="card-copy">
         <h3>{card.article.title}</h3>
-        {!compact && <p>{card.article.description || "Article Wikipédia français"}</p>}
+        <p>{card.article.description || "Article Wikipédia français"}</p>
         <div className="card-stats">
           <span><Swords size={15} /><b>{card.attack}</b><small>ATK</small></span>
           <span><Shield size={15} /><b>{card.defense}</b><small>DEF</small></span>

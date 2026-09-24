@@ -227,7 +227,7 @@ export function PackOpening({ opening, onClose, onContinue, canContinue, continu
         : { x: reduceMotion ? 0 : "var(--open-pack-x)", y: reduceMotion ? 0 : 38, rotate: -7, scale: .61, opacity: flow.gathering ? .2 : 1 }}
       transition={reduceMotion ? { duration: 0 } : { type: "spring", stiffness: 330, damping: 31, mass: .72 }}
     >
-      <PackVisual cards={flow.phase === "sealed" ? cards.length : remaining} action={packAction} compact={flow.phase === "revealing"} torn={flow.phase === "revealing"} layoutId="active-pack"/>
+      <PackVisual cards={flow.phase === "sealed" ? cards.length : remaining} action={packAction} compact={flow.phase === "revealing"} torn={flow.phase === "revealing"} {...(flow.phase === "sealed" ? { layoutId: "active-pack" } : {})}/>
     </motion.button>}
 
     {tearFlash && !reduceMotion && <motion.div className="tear-flare" aria-hidden="true" initial={{ opacity: 0, scaleX: .4 }} animate={{ opacity: [0, 1, 0], scaleX: [.4, 1, 1.25] }} transition={{ duration: .25 }} onAnimationComplete={() => setTearFlash(false)}><span/></motion.div>}

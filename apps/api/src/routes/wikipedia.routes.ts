@@ -8,8 +8,10 @@ import { requireAdmin, requireUser } from "../services/auth.service.js";
 import { wikipediaService } from "../services/wikipedia.service.js";
 import {
   claimWikipediaScan,
+  cancelWikipediaScan,
   finishWikipediaScan,
   getActiveWikipediaScan,
+  getWikipediaScan,
   listWikipediaScans,
 } from "../services/wikipedia-scan.service.js";
 
@@ -143,5 +145,22 @@ export async function wikipediaRoutes(app: FastifyInstance) {
       await finishWikipediaScan(scanId, "failed", { lastError: error instanceof Error ? error.message : String(error) });
       throw error;
     }
+  });
+
+  app.post("/admin/wikipedia/catalog-sync/:scanId/stop", async (request) => {
+    await requireAdmin(request);
+    const { scanId } = z.object({ scanId: z.uuid() }).parse(request.params);
+    const scan = await getWikipediaScan(scanId);
+    if (!scan) throw Object.assign(new Error("Scan introuvable"), { statusCode: 404 });
+    if (scan.status === "cancelled") return { stopped: true, scan };
+    const active = await getActiveWikipediaScan();
+    if (active?.scanId !== scanId) throw Object.assign(new Error("Ce scan n'est plus actif"), { statusCode: 409 });
+    const stopped = await cancelWikipediaScan(scanId);
+    const queue = getWikipediaQueue();
+    const queued = await queue.getJobs(["waiting", "delayed"], 0, 500);
+    await Promise.allSettled(queued
+      .filter((job) => job.name === "catalog-page" && job.data?.scanId === scanId)
+      .map((job) => job.remove()));
+    return { stopped: true, scan: stopped };
   });
 }

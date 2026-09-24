@@ -1,20 +1,20 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  Activity, BookOpen, Coins, Database, Eye, Gavel, Gauge, Gift, Lock, LogOut, PackagePlus,
+  BookOpen, Coins, Database, Eye, Gavel, Gauge, Gift, Lock, LogOut, PackagePlus,
   RefreshCw, Search, Settings, ShieldAlert, Swords, Trash2, Unlock, UserCog, Users, Workflow, X,
 } from "lucide-react";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { api, idempotencyKey } from "../lib/api";
 import { Button, Modal, Panel } from "../components/ui";
 
-type Section = "dashboard" | "users" | "cards" | "wikipedia" | "guilds" | "quests" | "rarities" | "settings" | "economy" | "auctions" | "battles" | "jobs" | "audit";
+type Section = "dashboard" | "users" | "cards" | "wikipedia" | "guilds" | "rarities" | "settings" | "economy" | "auctions" | "battles" | "jobs" | "audit";
 const sections: Array<[Section, string, typeof Gauge]> = [
   ["dashboard", "Vue d’ensemble", Gauge], ["users", "Joueurs", Users], ["cards", "Cartes", BookOpen], ["wikipedia", "Wikipédia", Search],
-  ["guilds", "Guildes", Users], ["quests", "Quêtes", Activity], ["rarities", "Probabilités", Gauge], ["settings", "Réglages", Settings],
+  ["guilds", "Guildes", Users], ["rarities", "Probabilités", Gauge], ["settings", "Réglages", Settings],
   ["economy", "Économie", Coins], ["auctions", "Enchères", Gavel], ["battles", "Combats", Swords], ["jobs", "Tâches", Workflow], ["audit", "Journal", ShieldAlert],
 ];
 const rarityNames: Record<string, string> = { BASIC: "Basique", COMMON: "Commune", ULTRA_COMMON: "Ultra commune", RARE: "Rare", ULTRA_RARE: "Ultra rare", LEGENDARY: "Légendaire", MYTHIC: "Mythique" };
-const endpoint: Record<Section, string> = { dashboard: "/admin/dashboard", users: "/admin/users", cards: "/admin/cards", wikipedia: "/admin/wikipedia/status", guilds: "/admin/guilds", quests: "/admin/quests", rarities: "/admin/settings", settings: "/admin/settings", economy: "/admin/economy", auctions: "/admin/auctions", battles: "/admin/battles", jobs: "/admin/jobs", audit: "/admin/audit-logs" };
+const endpoint: Record<Section, string> = { dashboard: "/admin/dashboard", users: "/admin/users", cards: "/admin/cards", wikipedia: "/admin/wikipedia/status", guilds: "/admin/guilds", rarities: "/admin/settings", settings: "/admin/settings", economy: "/admin/economy", auctions: "/admin/auctions", battles: "/admin/battles", jobs: "/admin/jobs", audit: "/admin/audit-logs" };
 type Field = { name: string; label: string; value?: string; type?: string; options?: string[]; required?: boolean; placeholder?: string };
 type Action = { title: string; path: string; method: "POST" | "PATCH" | "PUT" | "DELETE"; fields: Field[]; payload(form: FormData): Record<string, unknown>; danger?: boolean; description?: string };
 const reason: Field = { name: "reason", label: "Motif (conservé dans le journal)", required: true };
@@ -52,6 +52,13 @@ export function AdminPage() {
       setAction(null);
       setNotice("Modification enregistrée et journalisée.");
       await qc.invalidateQueries({ queryKey: ["admin"] });
+    },
+  });
+  const stopScan = useMutation({
+    mutationFn: (scanId: string) => api(`/admin/wikipedia/catalog-sync/${encodeURIComponent(scanId)}/stop`, { method: "POST" }),
+    onSuccess: async () => {
+      setNotice("Scan Wikipédia arrêté.");
+      await qc.invalidateQueries({ queryKey: ["admin", "wikipedia"] });
     },
   });
 
@@ -149,14 +156,13 @@ export function AdminPage() {
             {selectedCardId && <CardInspector data={cardDetail.data} loading={cardDetail.isPending} error={cardDetail.error} onClose={() => setSelectedCardId(null)} open={open} onSelectUser={(id) => { setSelectedUserId(id); setSection("users"); }}/>}
           </div>}
 
-          {section === "wikipedia" && <><Panel className="admin-feature"><BookOpen/><div><h3>Alimenter le catalogue</h3><p>Scan durable de Wikipédia FR : préfiltre longueur/image, validation finale puis hydratation limitée pour respecter Wikimedia.</p></div><Button onClick={() => open({ title: data.scan ? "Un scan est déjà actif" : "Lancer un scan Wikipédia", path: "/admin/wikipedia/catalog-sync", method: "POST", fields: [], payload: () => ({}) })}>{data.scan ? "SCAN EN COURS" : "LANCER LE SCAN"}</Button></Panel><WikipediaOperations data={data} onRetry={(job) => open({ title: `Relancer ${job.name}`, path: `/admin/jobs/wikipedia/${encodeURIComponent(job.id)}/retry`, method: "POST", fields: [reason], payload: (form) => ({ reason: form.get("reason") }) })}/><WikipediaSearch onHydrate={(title) => open({ title: `Créer « ${title} »`, path: "/admin/wikipedia/hydrate", method: "POST", fields: [], payload: () => ({ title }) })}/></>}
+          {section === "wikipedia" && <><Panel className="admin-feature"><BookOpen/><div><h3>Alimenter le catalogue</h3><p>Scan durable de Wikipédia FR : articles décrits, images facultatives, validation finale puis hydratation limitée pour respecter Wikimedia.</p></div>{data.scan ? <button type="button" className="admin-stop-scan" disabled={stopScan.isPending} onClick={() => stopScan.mutate(data.scan.scanId)}>{stopScan.isPending ? "ARRÊT…" : "ARRÊTER LE SCAN"}</button> : <Button onClick={() => open({ title: "Lancer un scan Wikipédia", path: "/admin/wikipedia/catalog-sync", method: "POST", fields: [], payload: () => ({}) })}>LANCER LE SCAN</Button>}</Panel>{stopScan.isError && <p className="form-error">{stopScan.error.message}</p>}<WikipediaOperations data={data} onRetry={(job) => open({ title: `Relancer ${job.name}`, path: `/admin/jobs/wikipedia/${encodeURIComponent(job.id)}/retry`, method: "POST", fields: [reason], payload: (form) => ({ reason: form.get("reason") }) })}/><WikipediaSearch onHydrate={(title) => open({ title: `Créer « ${title} »`, path: "/admin/wikipedia/hydrate", method: "POST", fields: [], payload: () => ({ title }) })}/></>}
 
           {section === "guilds" && <>
             <SimpleRows rows={rows} render={(g) => <><div className="admin-item-main"><b>[{g.tag}] {g.name}</b><small>Chef : @{g.owner.username} · {g._count?.members ?? 0} membres</small></div><span className="admin-tag">{g.active ? "Active" : "Désactivée"}</span><button onClick={() => setSelectedGuildId(g.id)}>Membres</button><button onClick={() => open({ title: `Gérer ${g.name}`, path: `/admin/guilds/${g.id}`, method: "PATCH", fields: [{ name: "name", label: "Nom", value: g.name, required: true }, { name: "description", label: "Description", value: g.description ?? "" }, { name: "active", label: "Statut", value: String(g.active), options: ["true", "false"] }, reason], payload: (form) => ({ name: form.get("name"), description: form.get("description"), active: form.get("active") === "true", reason: form.get("reason") }) })}>Gérer</button></>}/>
             {selectedGuildId && <Panel className="admin-members"><h3>Membres de {rows.find((g) => g.id === selectedGuildId)?.name}</h3>{members.isPending && <p>Chargement…</p>}{members.isError && <p className="form-error">{members.error.message}</p>}{members.data?.map((member) => <div className="admin-member" key={member.id}><div><b>@{member.user.username}</b><small>Niveau {member.user.level} · {member.role}</small></div>{member.role !== "OWNER" && <><button onClick={() => open({ title: `Rôle de @${member.user.username}`, path: `/admin/guilds/${selectedGuildId}/members/${member.id}`, method: "PATCH", fields: [{ name: "role", label: "Rôle", value: member.role, options: ["MEMBER", "OFFICER"] }, reason], payload: (form) => ({ role: form.get("role"), reason: form.get("reason") }) })}>Rôle</button><button onClick={() => open({ title: `Nommer @${member.user.username} chef`, path: `/admin/guilds/${selectedGuildId}/transfer`, method: "POST", fields: [reason], payload: (form) => ({ memberId: member.id, reason: form.get("reason") }) })}>Nommer chef</button><button onClick={() => open({ title: `Retirer @${member.user.username}`, path: `/admin/guilds/${selectedGuildId}/members/${member.id}`, method: "DELETE", fields: [reason], payload: (form) => ({ reason: form.get("reason") }) })}>Retirer</button></>}</div>)}</Panel>}
           </>}
 
-          {section === "quests" && <SimpleRows rows={rows} render={(q) => <><div className="admin-item-main"><b>{q.title}</b><small>{q.cadence} · objectif {q.target} · {q._count?.progress ?? 0} progressions</small></div><span className="admin-tag">{q.active ? "Active" : "Suspendue"}</span><button onClick={() => open({ title: `Modifier ${q.title}`, path: `/admin/quests/${q.id}`, method: "PATCH", fields: [{ name: "title", label: "Titre", value: q.title, required: true }, { name: "description", label: "Description", value: q.description, required: true }, { name: "target", label: "Objectif", type: "number", value: String(q.target), required: true }, { name: "creditReward", label: "Crédits", type: "number", value: String(q.creditReward), required: true }, { name: "xpReward", label: "XP", type: "number", value: String(q.xpReward), required: true }, { name: "packReward", label: "Packs", type: "number", value: String(q.packReward), required: true }, { name: "active", label: "Statut", value: String(q.active), options: ["true", "false"] }, reason], payload: (form) => ({ title: form.get("title"), description: form.get("description"), target: Number(form.get("target")), creditReward: String(form.get("creditReward")), xpReward: Number(form.get("xpReward")), packReward: Number(form.get("packReward")), active: form.get("active") === "true", reason: form.get("reason") }) })}>Modifier</button></>}/>}
           {section === "rarities" && <Panel><h3>Probabilités de tirage</h3><p className="muted">La somme doit être égale à 100 %. La sélection retombe sur la rareté disponible la plus proche lorsqu’un pool est vide.</p><form className="admin-rate-form" onSubmit={(event) => { event.preventDefault(); const form = new FormData(event.currentTarget); mutation.mutate({ path: "/admin/rarities", method: "PUT", payload: { rates: Object.fromEntries(data.rarities.map((row: any) => [row.rarity, Number(form.get(row.rarity))])), reason: form.get("reason") } }); }}><div className="admin-rate-grid">{data.rarities?.map((row: any) => <label key={row.rarity}>{rarityNames[row.rarity]}<input name={row.rarity} type="number" min="0" max="100" step="0.01" defaultValue={row.dropRate} required/><span>% · {data.catalogAvailability?.[row.rarity] ?? 0} cartes actives</span></label>)}</div><label className="admin-field">Motif<input name="reason" minLength={5} required/></label>{mutation.isError && <p className="form-error">{mutation.error.message}</p>}<Button disabled={mutation.isPending}>Enregistrer</Button></form></Panel>}
           {section === "settings" && <SimpleRows rows={data.game ?? []} render={(item) => <><div className="admin-item-main"><b>{item.key}</b><small>{JSON.stringify(item.value)} · version {item.version}</small></div><button onClick={() => open({ title: `Modifier ${item.key}`, path: `/admin/settings/${encodeURIComponent(item.key)}`, method: "PUT", fields: [{ name: "value", label: "Valeur JSON", value: JSON.stringify(item.value), required: true }, reason], payload: (form) => ({ value: JSON.parse(String(form.get("value"))), reason: form.get("reason") }) })}>Modifier</button></>}/>}
           {section === "economy" && <Kpis values={[["Masse monétaire", data.mass?._sum?.balance], ["Créés 24 h", data.created24h], ["Dépensés 24 h", data.spentOrHeld24h], ["Ventes 24 h", data.sales24h?._count?.id]]}/>}
@@ -314,7 +320,7 @@ function WikipediaOperations({ data, onRetry }: { data: any; onRetry(job: { id: 
 
     <Panel className={`wiki-scan-monitor ${scan ? `is-${scan.status}` : ""}`}>
       <div className="wiki-scan-head">
-        <div><span className="eyebrow">SCAN CATALOGUE / PERSISTANT</span><h3>{scan ? scan.status === "completed" ? "Dernier scan terminé" : scan.status === "failed" ? "Dernier scan en erreur" : "Scan en cours" : "Aucun scan enregistré"}</h3></div>
+        <div><span className="eyebrow">SCAN CATALOGUE / PERSISTANT</span><h3>{scan ? scan.status === "completed" ? "Dernier scan terminé" : scan.status === "failed" ? "Dernier scan en erreur" : scan.status === "cancelled" ? "Dernier scan arrêté" : "Scan en cours" : "Aucun scan enregistré"}</h3></div>
         {scan && <span className={`admin-tag status-${scan.status === "completed" ? "active" : scan.status === "failed" ? "banned" : "suspended"}`}>{String(scan.status).toUpperCase()}</span>}
       </div>
       {scan ? <>
@@ -353,8 +359,6 @@ function wikipediaReason(reason: string) {
     disambiguation: "homonymie",
     "empty-extract": "intro insuffisante",
     "article-too-short": "article trop court",
-    "missing-image": "sans image",
-    "placeholder-image": "image générique",
   } as Record<string, string>)[reason] ?? reason;
 }
 

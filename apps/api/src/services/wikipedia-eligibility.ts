@@ -2,9 +2,7 @@ export type WikipediaRejectionReason =
   | "missing-page"
   | "disambiguation"
   | "empty-extract"
-  | "article-too-short"
-  | "missing-image"
-  | "placeholder-image";
+  | "article-too-short";
 
 export interface WikipediaCandidate {
   pageid?: number;
@@ -59,16 +57,23 @@ export function evaluateWikipediaPreflight(page: WikipediaCandidate): WikipediaE
   if (page.length !== undefined && (!Number.isFinite(page.length) || Number(page.length) < 500)) {
     return { eligible: false, reason: "article-too-short" };
   }
-  const imageCandidates = [page.thumbnail?.source, page.original?.source]
+  const imageUrl = pickArticleImage(page);
+  return { eligible: true, ...(imageUrl ? { imageUrl } : {}) };
+}
+
+function pickArticleImage(page: WikipediaCandidate): string | undefined {
+  const image = [page.thumbnail?.source, page.original?.source]
     .map(usableImageUrl)
-    .filter((image): image is URL => image !== null);
-  if (!imageCandidates.length) return { eligible: false, reason: "missing-image" };
-  const image = imageCandidates.find((candidate) => {
-    const imageKey = decodeURIComponent(candidate.pathname).toLocaleLowerCase("en-US");
-    return !WIKIPEDIA_PLACEHOLDER_IMAGE_TOKENS.some((token) => imageKey.includes(token));
-  });
-  if (!image) return { eligible: false, reason: "placeholder-image" };
-  return { eligible: true, imageUrl: image.toString() };
+    .filter((candidate): candidate is URL => candidate !== null)
+    .find((candidate) => {
+      try {
+        const imageKey = decodeURIComponent(candidate.pathname).toLocaleLowerCase("en-US");
+        return !WIKIPEDIA_PLACEHOLDER_IMAGE_TOKENS.some((token) => imageKey.includes(token));
+      } catch {
+        return false;
+      }
+    });
+  return image?.toString();
 }
 
 export function evaluateWikipediaEligibility(page: WikipediaCandidate): WikipediaEligibility {
@@ -88,16 +93,6 @@ export function evaluateWikipediaEligibility(page: WikipediaCandidate): Wikipedi
     return { eligible: false, reason: "article-too-short" };
   }
 
-  const imageCandidates = [page.thumbnail?.source, page.original?.source]
-    .map(usableImageUrl)
-    .filter((image): image is URL => image !== null);
-  if (!imageCandidates.length) return { eligible: false, reason: "missing-image" };
-
-  const image = imageCandidates.find((candidate) => {
-    const imageKey = decodeURIComponent(candidate.pathname).toLocaleLowerCase("en-US");
-    return !WIKIPEDIA_PLACEHOLDER_IMAGE_TOKENS.some((token) => imageKey.includes(token));
-  });
-  if (!image) return { eligible: false, reason: "placeholder-image" };
-
-  return { eligible: true, imageUrl: image.toString(), extract };
+  const imageUrl = pickArticleImage(page);
+  return { eligible: true, ...(imageUrl ? { imageUrl } : {}), extract };
 }

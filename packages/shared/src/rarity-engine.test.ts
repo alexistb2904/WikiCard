@@ -26,3 +26,15 @@ test("rarity engine is deterministic and multi-factor", () => {
   assert.ok(a.rarityScore > calculateRarity(low).rarityScore);
   assert.ok(a.factors.wikipediaQuality > 0.5);
 });
+
+test("a short-lived view spike cannot outweigh lasting encyclopedic interest", () => {
+  const established = { ...iconic, avgDailyViews90d: 4_000, avgDailyViews365d: 5_000, viewsStdDev90d: 500 };
+  const trending = { ...low, avgDailyViews90d: 80_000, avgDailyViews365d: 5_000, viewsStdDev90d: 75_000 };
+  assert.ok(calculateRarity(established).rarityScore > calculateRarity(trending).rarityScore);
+});
+
+test("semantic keywords alone cannot make an obscure article legendary", () => {
+  const buzzwords = { ...low, franceRelevance: 1, culturalSignal: 1, historicalSignal: 1, internetSignal: 1, uniquenessSignal: 1 };
+  assert.ok(calculateRarity(buzzwords).rarityScore < 0.42);
+  assert.ok(calculateRarity(iconic).rarityScore >= 0.78);
+});

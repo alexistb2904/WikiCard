@@ -5,7 +5,7 @@ const ACTIVE_KEY = "wikicard:wikipedia:scan:active";
 const HISTORY_KEY = "wikicard:wikipedia:scan:history";
 const TTL_SECONDS = 7 * 24 * 60 * 60;
 
-export type WikipediaScanStatus = "running" | "retrying" | "completed" | "failed";
+export type WikipediaScanStatus = "running" | "retrying" | "completed" | "failed" | "cancelled";
 
 export interface WikipediaScanSnapshot {
   scanId: string;
@@ -65,18 +65,36 @@ export async function saveWikipediaScan(scan: WikipediaScanSnapshot): Promise<vo
 }
 
 export async function updateWikipediaScan(scanId: string, patch: Partial<WikipediaScanSnapshot>): Promise<WikipediaScanSnapshot | null> {
-  const current = await getWikipediaScan(scanId);
-  if (!current) return null;
-  const next: WikipediaScanSnapshot = { ...current, ...patch, scanId, updatedAt: Date.now() };
-  await saveWikipediaScan(next);
-  return next;
+  const now = Date.now();
+  const raw = await redis.eval(`
+    local raw = redis.call('GET', KEYS[1])
+    if not raw then return nil end
+    local scan = cjson.decode(raw)
+    if scan.status == 'completed' or scan.status == 'failed' or scan.status == 'cancelled' then return raw end
+    local patch = cjson.decode(ARGV[1])
+    for field, value in pairs(patch) do
+      if value == cjson.null then scan[field] = nil else scan[field] = value end
+    end
+    scan.scanId = ARGV[2]
+    scan.updatedAt = tonumber(ARGV[3])
+    if scan.status == 'completed' or scan.status == 'failed' or scan.status == 'cancelled' then
+      scan.finishedAt = tonumber(ARGV[3])
+      if redis.call('GET', KEYS[2]) == ARGV[2] then redis.call('DEL', KEYS[2]) end
+    end
+    local next = cjson.encode(scan)
+    redis.call('SET', KEYS[1], next, 'EX', tonumber(ARGV[4]))
+    redis.call('ZADD', KEYS[3], tonumber(ARGV[3]), ARGV[2])
+    return next
+  `, 3, key(scanId), ACTIVE_KEY, HISTORY_KEY, JSON.stringify(patch, (_field, value) => value === undefined ? null : value), scanId, String(now), String(TTL_SECONDS));
+  return typeof raw === "string" ? JSON.parse(raw) as WikipediaScanSnapshot : null;
 }
 
 export async function finishWikipediaScan(scanId: string, status: "completed" | "failed", patch: Partial<WikipediaScanSnapshot> = {}): Promise<WikipediaScanSnapshot | null> {
-  const next = await updateWikipediaScan(scanId, { ...patch, status, finishedAt: Date.now() });
-  const active = await redis.get(ACTIVE_KEY);
-  if (active === scanId) await redis.del(ACTIVE_KEY);
-  return next;
+  return updateWikipediaScan(scanId, { ...patch, status });
+}
+
+export async function cancelWikipediaScan(scanId: string): Promise<WikipediaScanSnapshot | null> {
+  return updateWikipediaScan(scanId, { status: "cancelled" });
 }
 
 export async function getWikipediaScan(scanId: string): Promise<WikipediaScanSnapshot | null> {
@@ -93,7 +111,7 @@ export async function getActiveWikipediaScan(): Promise<WikipediaScanSnapshot | 
   const scanId = await redis.get(ACTIVE_KEY);
   if (!scanId) return null;
   const scan = await getWikipediaScan(scanId);
-  if (!scan || scan.status === "completed" || scan.status === "failed") {
+  if (!scan || scan.status === "completed" || scan.status === "failed" || scan.status === "cancelled") {
     await redis.del(ACTIVE_KEY);
     return null;
   }

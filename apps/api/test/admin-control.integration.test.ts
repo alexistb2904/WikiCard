@@ -31,6 +31,17 @@ async function cleanupUsers(ids: string[]) {
 const app = await buildApp();
 test.after(async () => { await app.close(); });
 
+test("quest administration endpoints are not registered", async () => {
+  const admin = await register(app, "adminquests");
+  await prisma.user.update({ where: { id: admin.user.id }, data: { role: "ADMIN" } });
+  try {
+    assert.equal((await app.inject({ method: "GET", url: "/admin/quests", headers: { cookie: admin.cookie } })).statusCode, 404);
+    assert.equal((await app.inject({ method: "PATCH", url: `/admin/quests/${randomUUID()}`, headers: { cookie: admin.cookie } })).statusCode, 404);
+  } finally {
+    await cleanupUsers([admin.user.id]);
+  }
+});
+
 test("admin can inspect and operate a player account", async () => {
   const admin = await register(app, "admin");
   const target = await register(app, "target");

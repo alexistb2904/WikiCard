@@ -1,12 +1,14 @@
 import { Queue, Worker } from "bullmq";
+import { RARITY_ENGINE_VERSION } from "@wikicard/shared";
 import { bullConnection, redis } from "../lib/redis.js";
 import { jobKey } from "../lib/queues.js";
 import { prisma } from "../lib/prisma.js";
 import { jsonSafe } from "../lib/json.js";
-import { wikipediaService } from "../services/wikipedia.service.js";
+import { wikipediaService, WikipediaScanCancelledError } from "../services/wikipedia.service.js";
 import { evaluateWikipediaEligibility, type WikipediaRejectionReason } from "../services/wikipedia-eligibility.js";
-import { finishWikipediaScan, updateWikipediaScan } from "../services/wikipedia-scan.service.js";
+import { finishWikipediaScan, getWikipediaScan, updateWikipediaScan } from "../services/wikipedia-scan.service.js";
 import { settleAuction } from "../services/market.service.js";
+import { RARITY_REGRADE_BATCH_SIZE, regradeStoredCardsBatch } from "../services/rarity-regrade.service.js";
 
 const wikipediaQueue = new Queue("wikipedia", { connection: bullConnection });
 const maintenanceQueue = new Queue("maintenance", { connection: bullConnection });
@@ -43,6 +45,8 @@ const wikipediaWorker = new Worker("wikipedia", async (job) => {
       rejected: Math.max(0, Number(job.data.stats?.rejected ?? 0)),
       rejectionReasons: (job.data.stats?.rejectionReasons ?? {}) as Partial<Record<WikipediaRejectionReason, number>>,
     };
+    const cancelled = async () => (await getWikipediaScan(scanId))?.status === "cancelled";
+    if (await cancelled()) return { scanId, status: "cancelled" };
 
     await updateWikipediaScan(scanId, {
       status: job.attemptsMade > 0 ? "retrying" : "running",
@@ -57,13 +61,15 @@ const wikipediaWorker = new Worker("wikipedia", async (job) => {
 
     let page;
     try {
-      page = await wikipediaService.catalogPage(cursor);
+      page = await wikipediaService.catalogPage(cursor, async () => !(await cancelled()));
     } catch (error) {
+      if (error instanceof WikipediaScanCancelledError || await cancelled()) return { scanId, status: "cancelled" };
       const message = error instanceof Error ? error.message : String(error);
       await updateWikipediaScan(scanId, { status: "retrying", pageNumber, ...(cursor ? { cursor } : {}), lastError: message });
       await job.updateProgress({ phase: "retrying", scanId, pageNumber, cursor: cursor ?? null, error: message, ...previous });
       throw error;
     }
+    if (await cancelled()) return { scanId, status: "cancelled" };
 
     // Defence in depth: even though catalogPage already filters candidates,
     // validate the exact rows again immediately before persistence.
@@ -73,11 +79,12 @@ const wikipediaWorker = new Worker("wikipedia", async (job) => {
       title: item.title,
       extract: item.extract,
       length: item.articleLength,
-      thumbnail: { source: item.imageUrl },
+      ...(item.imageUrl ? { thumbnail: { source: item.imageUrl } } : {}),
       pageprops: {},
     }).eligible);
     const rejectedAtPersistence = page.pages.length - safePages.length;
     if (safePages.length) {
+      if (await cancelled()) return { scanId, status: "cancelled" };
       await prisma.wikipediaArticle.createMany({
         data: safePages.map((item) => ({
           pageId: BigInt(item.pageid),
@@ -116,6 +123,7 @@ const wikipediaWorker = new Worker("wikipedia", async (job) => {
     });
     await job.updateProgress({ phase: hasNext ? "continuing" : "completed", scanId, pageNumber, cursor: page.next ?? null, ...totals });
 
+    if (await cancelled()) return { scanId, status: "cancelled" };
     if (page.next) {
       await wikipediaQueue.add("catalog-page", {
         cursor: page.next,
@@ -171,6 +179,14 @@ const wikipediaWorker = new Worker("wikipedia", async (job) => {
     return { queued: articles.length, deferred: false, queueDepth: waiting + active + delayed };
   }
 
+  if (job.name === "regrade-rarity") {
+    const completionKey = `wikicard:wikipedia:rarity-regrade:${RARITY_ENGINE_VERSION}:complete`;
+    if (await redis.get(completionKey)) return { inspected: 0, updated: 0, alreadyComplete: true };
+    const result = await regradeStoredCardsBatch();
+    if (result.inspected < RARITY_REGRADE_BATCH_SIZE) await redis.set(completionKey, "1", "EX", 24 * 60 * 60);
+    return result;
+  }
+
   throw new Error(`Unknown Wikipedia job ${job.name}`);
 }, {
   connection: bullConnection,
@@ -223,6 +239,7 @@ new Worker("maintenance", async (job) => {
 }, { connection: bullConnection, concurrency: 2 });
 
 await wikipediaQueue.upsertJobScheduler("hydrate-stale", { every: 5 * 60_000 }, { name: "hydrate-stale", data: {} });
+await wikipediaQueue.upsertJobScheduler("regrade-rarity-v2", { every: 60_000 }, { name: "regrade-rarity", data: {} });
 await auctionQueue.upsertJobScheduler("settle-overdue", { every: 60_000 }, { name: "settle-overdue", data: {} });
 await maintenanceQueue.upsertJobScheduler("guild-power", { every: 15 * 60_000 }, { name: "guild-power", data: {} });
 

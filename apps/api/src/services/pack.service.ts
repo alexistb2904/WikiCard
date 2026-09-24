@@ -3,8 +3,7 @@ import { DEFAULT_GAME_CONFIG, RARITY_RANK, RARITIES, SeededRandom, applyPity, dr
 import type { Prisma } from "../../generated/prisma/client.js";
 import { prisma } from "../lib/prisma.js";
 import { getRuntimeGameConfig } from "./config.service.js";
-import { recordGameEvent } from "./quest.service.js";
-import { WIKIPEDIA_PLACEHOLDER_IMAGE_TOKENS } from "./wikipedia-eligibility.js";
+import { recordGameEvent, synchronizeCollectionQuests } from "./quest.service.js";
 
 function bestRarity(rarities: Rarity[]): Rarity {
   return rarities.reduce((best, current) => (RARITY_RANK[current] > RARITY_RANK[best] ? current : best), "BASIC" as Rarity);
@@ -13,20 +12,8 @@ function bestRarity(rarities: Rarity[]): Rarity {
 export function playableCardWhere(): Prisma.CardDefinitionWhereInput {
   return {
     active: true,
-    article: { extract: { not: null }, articleLength: { gte: 500 } },
-    NOT: { article: { extract: "" } },
-    OR: [
-      { imageOverrideUrl: { not: null } },
-      {
-        imageOverrideUrl: null,
-        article: {
-          imageUrl: { not: null },
-          NOT: WIKIPEDIA_PLACEHOLDER_IMAGE_TOKENS.map((token) => ({
-            imageUrl: { contains: token, mode: "insensitive" },
-          })),
-        },
-      },
-    ],
+    article: { description: { not: null }, extract: { not: null }, articleLength: { gte: 500 } },
+    NOT: [{ article: { extract: "" } }, { article: { description: "" } }],
   };
 }
 
@@ -143,5 +130,6 @@ export async function openPack(userId: string, idempotencyKey: string) {
   await Promise.all(result.cards.map((card) => recordGameEvent({
     userId, eventType: "OBTAIN_CARD", idempotencyKey: `card-obtained:${card.cardInstanceId}`, metadata: { rarity: card.rarity },
   })));
+  await synchronizeCollectionQuests(userId);
   return result;
 }
