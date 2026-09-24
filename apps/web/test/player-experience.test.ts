@@ -128,6 +128,6 @@ test("pack reveal keeps wrapper clear of the card and long titles keep sane word
   assert.match(css, /Pack reveal composition repair/);
   assert.match(css, /\.opening-physical-pack\s*\{[\s\S]*?--open-pack-x:\s*-56vw/i);
   assert.match(css, /\.opening-reveal-shell\s*\{[\s\S]*?grid-template-columns:\s*minmax\(300px, 360px\) minmax\(420px, 520px\)/i);
-  assert.match(css, /\.reveal-copy h2\s*\{[\s\S]*?overflow-wrap:\s*normal/i);
+  assert.match(css, /\.reveal-copy h2\s*\{[\s\S]*?overflow-wrap:\s*break-word/i);
   assert.match(css, /\.reveal-copy h2\s*\{[\s\S]*?word-break:\s*normal/i);
 });
