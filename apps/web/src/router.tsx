@@ -2,11 +2,11 @@ import { QueryClient } from "@tanstack/react-query";
 import { createRootRouteWithContext, createRoute, createRouter, Outlet, redirect } from "@tanstack/react-router";
 import { lazy, Suspense } from "react";
 import { api, ApiError } from "./lib/api";
-import { AppShell } from "./components/AppShell";
 import { SeoManager } from "./components/SeoManager";
 import { LoginPage } from "./pages/LoginPage";
-import { HomePage } from "./pages/HomePage";
 
+const AppShell = lazy(() => import("./components/AppShell").then((module) => ({ default: module.AppShell })));
+const HomePage = lazy(() => import("./pages/HomePage").then((module) => ({ default: module.HomePage })));
 const CollectionPage = lazy(() => import("./pages/CollectionPage").then((module) => ({ default: module.CollectionPage })));
 const LibraryPage = lazy(() => import("./pages/CollectionPage").then((module) => ({ default: module.LibraryPage })));
 const MarketPage = lazy(() => import("./pages/MarketPage").then((module) => ({ default: module.MarketPage })));
