@@ -603,6 +603,21 @@ const content: Record<
 				),
 			},
 			{
+				title: "Captcha local anti-bot",
+				body: (
+					<>
+						<p>
+							Les formulaires de connexion et d’inscription par mot de passe utilisent une vérification visuelle générée directement par l’API WikiCard au moyen
+							d’une bibliothèque locale. Aucun appel à Google reCAPTCHA, hCaptcha, Turnstile ou autre fournisseur de captcha tiers n’est effectué.
+						</p>
+						<p>
+							Le défi est conservé temporairement côté serveur dans Redis, à usage unique, puis supprimé lors de sa vérification ou automatiquement après expiration.
+							Ce mécanisme ne nécessite pas de cookie publicitaire ni d’identifiant de suivi intersite.
+						</p>
+					</>
+				),
+			},
+			{
 				title: "Préférences audio locales",
 				body: (
 					<>
