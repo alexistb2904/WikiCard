@@ -3,7 +3,7 @@ import { browserSupportsWebAuthn, startAuthentication } from "@simplewebauthn/br
 import type { PublicKeyCredentialRequestOptionsJSON } from "@simplewebauthn/browser";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ArrowRight, BookOpen, Layers3, Sparkles, Swords } from "lucide-react";
+import { ArrowRight, BookOpen, KeyRound, Layers3, Sparkles, Swords } from "lucide-react";
 import { api } from "../lib/api";
 import { BrandMark } from "../components/BrandMark";
 import { SiteFooter } from "../components/SiteFooter";
@@ -14,6 +14,7 @@ export function LoginPage() {
 	const [mode, setMode] = useState<AuthMode>("login");
 	const [error, setError] = useState("");
 	const [rememberMe, setRememberMe] = useState(false);
+	const [passkeyPending, setPasskeyPending] = useState(false);
 	const navigate = useNavigate();
 	const queryClient = useQueryClient();
 	const mutation = useMutation({
@@ -30,14 +31,27 @@ export function LoginPage() {
 
 	async function loginWithPasskey() {
 		setError("");
+		if (!window.isSecureContext) {
+			setError("Les passkeys nécessitent une connexion HTTPS sécurisée.");
+			return;
+		}
+		setPasskeyPending(true);
 		try {
 			const { flowId, options } = await api<{ flowId: string; options: PublicKeyCredentialRequestOptionsJSON }>("/auth/passkey/options", { method: "POST" });
 			const response = await startAuthentication({ optionsJSON: options });
 			await api("/auth/passkey/verify", { method: "POST", body: JSON.stringify({ flowId, response, rememberMe }) });
 			await queryClient.invalidateQueries({ queryKey: ["me"] });
-			await navigate({ to: "/" });
+			await navigate({ to: "/play", replace: true });
 		} catch (cause) {
-			setError(cause instanceof Error ? cause.message : "Connexion par passkey impossible");
+			if (cause instanceof DOMException && cause.name === "NotAllowedError") {
+				setError("Aucune passkey n’a été sélectionnée, ou la demande a été annulée.");
+			} else if (cause instanceof DOMException && cause.name === "SecurityError") {
+				setError("Cette passkey n’est pas valide pour ce domaine. Utilisez cards.alexistb.com.");
+			} else {
+				setError(cause instanceof Error ? cause.message : "Connexion par passkey impossible");
+			}
+		} finally {
+			setPasskeyPending(false);
 		}
 	}
 
@@ -200,8 +214,13 @@ export function LoginPage() {
 							<ArrowRight size={19} />
 						</button>
 						{mode === "login" && browserSupportsWebAuthn() && (
-							<button className="landing-auth-submit" type="button" onClick={() => void loginWithPasskey()}>
-								Se connecter avec une passkey
+							<button
+								className="landing-passkey-button"
+								type="button"
+								onClick={() => void loginWithPasskey()}
+								disabled={mutation.isPending || passkeyPending}>
+								<KeyRound size={17} />
+								{passkeyPending ? "Vérification de la passkey…" : "Se connecter avec une passkey"}
 							</button>
 						)}
 						<p className="landing-auth-note">
