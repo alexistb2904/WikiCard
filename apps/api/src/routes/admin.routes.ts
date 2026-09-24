@@ -282,9 +282,12 @@ export async function adminRoutes(app: FastifyInstance) {
   app.delete("/admin/cards/purge", async (request) => {
     const admin = await requireAdmin(request);
     const body = z.object({
-      confirm: z.literal("SUPPRIMER TOUTES LES CARTES"),
+      confirm: z.string().trim().min(1).max(255),
       reason: z.string().trim().min(5).max(500),
     }).parse(request.body);
+    if (body.confirm !== "SUPPRIMER TOUTES LES CARTES") {
+      throw Object.assign(new Error("Type SUPPRIMER TOUTES LES CARTES to confirm the catalogue purge"), { statusCode: 400 });
+    }
     const before = await prisma.cardDefinition.count();
     const result = await purgeCardDefinitions();
     await prisma.auditLog.create({
