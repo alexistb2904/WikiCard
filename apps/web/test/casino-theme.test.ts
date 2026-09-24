@@ -53,3 +53,11 @@ test("House Noir V2 reduced motion disables route and specular animations", asyn
   assert.match(reduced, /\.wc-button::after/);
   assert.match(reduced, /animation:\s*none\s*!important/);
 });
+
+
+test("House Noir V2 dealer rail does not clip navigation popovers", async () => {
+  const css = await readFile(themeUrl, "utf8");
+  const topbar = css.match(/\.atlas-topbar\s*\{([\s\S]*?)\}/)?.[1] ?? "";
+  assert.doesNotMatch(topbar, /clip-path\s*:/i, "topbar clipping would cut off the audio popover");
+  assert.doesNotMatch(topbar, /overflow\s*:\s*hidden/i);
+});
