@@ -12,7 +12,8 @@ export async function packRoutes(app: FastifyInstance) {
 		return {
 			...balance,
 			serverNow: new Date(),
-			packsPerMinute: config.packsPerMinute,
+			packsPerMinute: 1 / balance.packEveryMinutes,
+			packEveryMinutes: balance.packEveryMinutes,
 			cardsPerPack: config.cardsPerPack,
 			dropRates: config.dropRates,
 			pityThreshold: config.pityThreshold,
