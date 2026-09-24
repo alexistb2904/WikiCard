@@ -291,6 +291,27 @@ const content: Record<
 				),
 			},
 			{
+				title: "Connexion avec Google ou Discord",
+				body: (
+					<>
+						<p>
+							WikiCard peut proposer, lorsqu’ils sont configurés par l’éditeur, des boutons de connexion ou de création de compte via Google et Discord. Ces options
+							sont désactivées lorsqu’aucun identifiant OAuth n’est configuré sur le serveur.
+						</p>
+						<p>
+							Lorsque vous choisissez l’un de ces services, vous êtes redirigé vers le fournisseur concerné. WikiCard reçoit ensuite les informations strictement
+							nécessaires à l’authentification et à la création ou liaison du compte : identifiant du compte chez le fournisseur, adresse e-mail vérifiée, nom ou
+							pseudonyme public et, lorsqu’il est disponible, avatar.
+						</p>
+						<p>
+							WikiCard ne conserve pas les mots de passe Google ou Discord et ne stocke pas les jetons d’accès OAuth après la récupération du profil nécessaire à la
+							connexion. Le lien entre le compte WikiCard et le fournisseur est conservé jusqu’à la suppression du compte ou à une éventuelle fonction future de
+							dissociation.
+						</p>
+					</>
+				),
+			},
+			{
 				title: "Protection anti-bot & captcha",
 				body: (
 					<>
@@ -695,6 +716,21 @@ const content: Record<
 						<p>
 							L’utilisateur doit fournir des informations exactes, conserver ses moyens d’authentification confidentiels et signaler rapidement toute utilisation
 							non autorisée de son compte.
+						</p>
+					</>
+				),
+			},
+			{
+				title: "Méthodes de connexion externes",
+				body: (
+					<>
+						<p>
+							WikiCard peut permettre l’inscription ou la connexion via Google ou Discord lorsque ces intégrations sont configurées. L’utilisateur reste également
+							soumis aux conditions du fournisseur qu’il choisit d’utiliser.
+						</p>
+						<p>
+							Une adresse e-mail vérifiée peut être utilisée pour rattacher de manière sécurisée une connexion externe à un compte WikiCard existant portant la même
+							adresse. Un compte créé via un fournisseur externe reste un compte WikiCard soumis aux présentes conditions et aux règles de la communauté.
 						</p>
 					</>
 				),
