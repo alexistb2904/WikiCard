@@ -48,3 +48,9 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
+      - name: Validate Nginx production config
+        run: |
+          docker run --rm \
+            -e PUBLIC_SITE_URL=http://localhost:5173 \
+            -v "$PWD/infra/nginx/default.conf:/etc/nginx/templates/default.conf.template:ro" \
+            nginx:1.29-alpine nginx -t
