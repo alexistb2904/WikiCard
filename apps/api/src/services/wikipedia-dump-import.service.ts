@@ -25,7 +25,7 @@ const articleSchema = z.object({
   wikidataId: z.string().max(32).nullable(),
   articleType: z.string().min(1).max(64).nullable().optional(),
   articleLength: z.number().int().nonnegative(),
-  categories: z.array(z.string().max(500)).max(300),
+  categories: z.array(z.string().max(500)).max(1000),
   tags: z.array(z.string().max(500)).max(32),
   referenceCount: z.number().int().nonnegative(),
   franceRelevance: z.number().min(0).max(1),
