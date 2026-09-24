@@ -39,7 +39,7 @@ export function QuestsPage() {
 				qc.invalidateQueries({ queryKey: ["quests"] }),
 				qc.invalidateQueries({ queryKey: ["me"] }),
 				qc.invalidateQueries({ queryKey: ["home"] }),
-				qc.invalidateQueries({ queryKey: ["pack-balance"] }),
+				qc.invalidateQueries({ queryKey: ["packs"] }),
 			]);
 		},
 	});
