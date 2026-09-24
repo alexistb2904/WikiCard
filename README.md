@@ -121,7 +121,7 @@ k6 run -e BASE_URL=http://localhost:3001 loadtest/k6.js
 
 ## Déploiement Coolify
 
-Le frontend expose **`GET /healthz`** sur le port 80. Ce check traverse Nginx puis `GET /ready` sur l’API, qui vérifie PostgreSQL et Redis : un statut HTTP 200 signifie donc que l’ensemble de la chaîne nécessaire au site est prêt. Les images Docker `web` et `api` contiennent également un `HEALTHCHECK`, et les deux fichiers Compose déclarent explicitement leurs checks.
+Le frontend expose **`GET /healthz`** sur le port 80 pour le healthcheck Docker/Coolify. Ce endpoint vérifie uniquement que Nginx répond : il reste volontairement indépendant de PostgreSQL/Redis afin que Traefik ne retire pas tout le site du routage si l’API connaît une panne temporaire. Un second endpoint **`GET /readyz`** traverse Nginx puis `GET /ready` sur l’API et vérifie PostgreSQL + Redis pour le diagnostic et le monitoring. Les images Docker `web` et `api` contiennent également un `HEALTHCHECK`, et les deux fichiers Compose déclarent explicitement leurs checks.
 
 Dans Coolify, si un chemin de health check doit être renseigné manuellement pour le service public, utiliser :
 
