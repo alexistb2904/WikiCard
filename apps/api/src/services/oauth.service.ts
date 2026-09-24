@@ -223,6 +223,7 @@ export async function resolveOAuthUser(identity: OAuthIdentity, intent: OAuthInt
 			email: identity.email,
 			username,
 			passwordHash,
+			passwordEnabled: false,
 			avatarUrl: identity.avatarUrl,
 			emailVerifiedAt: new Date(),
 			oauthAccounts: {
