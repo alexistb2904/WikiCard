@@ -1,5 +1,10 @@
 export class ApiError extends Error {
-  constructor(public status: number, message: string) { super(message); }
+  status: number;
+
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
 }
 
 export function createApiClient(baseUrl: string, fetcher: typeof fetch, onSessionExpired: () => void) {
