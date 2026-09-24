@@ -50,8 +50,6 @@ Combats tour par tour, guildes, classements, quêtes et progression multijoueur.
 </tr>
 </table>
 
-> WikiCard ne cherche pas à reproduire Wikipédia sous une autre interface : les données encyclopédiques servent de matière première à un véritable système de jeu, avec ses propres moteurs, son économie et ses règles.
-
 ## Fonctionnement
 
 ```text
