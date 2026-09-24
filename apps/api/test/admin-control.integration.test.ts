@@ -120,6 +120,27 @@ test("admin can grant and remove a card instance from a player inventory", async
   });
 
   try {
+    const playerCatalogue = await app.inject({
+      method: "GET",
+      url: `/cards?q=${encodeURIComponent(article.title)}`,
+      headers: { cookie: target.cookie },
+    });
+    assert.equal(playerCatalogue.statusCode, 200, playerCatalogue.body);
+    const playerCard = playerCatalogue.json().items.find((item: any) => item.id === definition.id);
+    assert.ok(playerCard);
+    assert.equal("rarityScore" in playerCard, false);
+    assert.equal("rarityFactors" in playerCard, false);
+
+    const adminCatalogue = await app.inject({
+      method: "GET",
+      url: `/cards?q=${encodeURIComponent(article.title)}`,
+      headers: { cookie: admin.cookie },
+    });
+    assert.equal(adminCatalogue.statusCode, 200, adminCatalogue.body);
+    const adminCard = adminCatalogue.json().items.find((item: any) => item.id === definition.id);
+    assert.equal(adminCard.rarityScore, .5);
+    assert.deepEqual(adminCard.rarityFactors, {});
+
     const grant = await app.inject({
       method: "POST",
       url: `/admin/cards/${definition.id}/grant`,
