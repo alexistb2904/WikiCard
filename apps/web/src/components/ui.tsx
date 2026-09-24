@@ -39,6 +39,8 @@ export function Modal({ open, onClose, title, children, className = "", hideTitl
   hideTitle?: boolean;
 }>) {
   const closeRef = useRef<HTMLButtonElement>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   useEffect(() => {
     if (!open || typeof document === "undefined") return;
@@ -48,7 +50,7 @@ export function Modal({ open, onClose, title, children, className = "", hideTitl
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
       event.preventDefault();
-      onClose();
+      onCloseRef.current();
     };
     window.addEventListener("keydown", onKeyDown);
     return () => {
@@ -56,7 +58,7 @@ export function Modal({ open, onClose, title, children, className = "", hideTitl
       window.removeEventListener("keydown", onKeyDown);
       document.body.style.overflow = previousOverflow;
     };
-  }, [open, onClose]);
+  }, [open]);
 
   if (typeof document === "undefined") return null;
 
