@@ -1,108 +1,315 @@
+<div align="center">
+
+<img src="./apps/web/public/brand-logo.png" alt="WikiCard" width="260" />
+
 # WikiCard
 
-WikiCard transforme les articles de **Wikipédia francophone** en cartes à collectionner et à jouer. L'application combine collection, packs, quêtes, marché aux enchères, decks, duels multijoueurs, guildes et administration d'économie dans une interface pensée comme un jeu plutôt qu'un dashboard CRUD.
+### L'encyclopédie devient un jeu de cartes.
 
-> Le concept général s'inspire du fait de transformer Wikipédia en cartes, mais WikiCard possède son propre design, ses propres moteurs de rareté/stats/combat et son architecture.
+**Ouvre des packs issus de Wikipédia, collectionne des cartes, construis tes decks, rejoins une guilde et affronte d'autres joueurs.**
 
-## MVP implémenté
+<p>
+  <img src="https://img.shields.io/badge/Encyclopedia-TCG-F3C969?style=for-the-badge" alt="Encyclopedia TCG" />
+  <img src="https://img.shields.io/badge/Wikip%C3%A9dia-FR-1F5C4A?style=for-the-badge&logo=wikipedia&logoColor=white" alt="Wikipédia FR" />
+  <img src="https://img.shields.io/badge/Multiplayer-Realtime-D76B4E?style=for-the-badge" alt="Multiplayer realtime" />
+</p>
 
-- Auth sécurisée : Argon2id, sessions opaques en cookies HttpOnly, rotation refresh, reset, suppression de compte.
-- Import **fr.wikipedia.org** : recherche, catalogue `allpages` namespace 0, résumés, images, catégories, backlinks, pageviews Wikimedia, ancienneté, références, langues et métadonnées Wikidata.
-- `RarityEngine` France-first, multi-facteurs, déterministe et versionné ; recalcul des cartes existantes et overrides admin préservés.
-- `CardStatsEngine` ATK/DEF/Power 0–10 000, déterministe et versionné.
-- Packs : 5 cartes, distribution configurable, rareté tirée avant la carte, pity, régénération paresseuse 2/min jusqu'à 20, idempotence serveur.
-- Cartes premium animées et pack opening avec reveal différencié Rare/Légendaire/Mythique, Web Audio procédural et `prefers-reduced-motion`.
-- Collection filtrable, exemplaires individuels, favoris et statuts d'instance.
-- Wallet/ledger transactionnel ; aucune modification de crédits sans `WalletTransaction`.
-- Enchères avec réservations de fonds, restitution automatique, anti-sniping et settlement BullMQ.
-- Quêtes événementielles idempotentes.
-- Decks de 5 instances réelles, validation serveur.
-- Duels déterministes/versionnés avec choix simultané, seed, historique des tours et Socket.IO/Redis.
-- Guildes, invitations et puissance recalculée avec formule équilibrée.
-- Leaderboards et notifications.
-- Administration : dashboard, utilisateurs, crédits, cartes, Wikipédia, économie, enchères, quêtes, guildes, combats, jobs, audit logs et configuration.
-- Docker/Coolify, PostgreSQL, Redis, worker BullMQ, healthchecks, CI et scénario k6.
+<p>
+  <a href="#-démarrage-rapide"><strong>Démarrer en local</strong></a>
+  ·
+  <a href="#-architecture"><strong>Architecture</strong></a>
+  ·
+  <a href="./docs/"><strong>Documentation</strong></a>
+</p>
 
-## Architecture
+</div>
+
+---
+
+## ✨ Le concept
+
+WikiCard transforme les articles de **Wikipédia francophone** en cartes à collectionner et à jouer.
+
+Chaque carte est construite à partir de signaux encyclopédiques réels — popularité, ancienneté, références, langues, liens, catégories et métadonnées — puis passe dans les moteurs de **rareté** et de **statistiques** de WikiCard.
+
+<table>
+<tr>
+<td width="33%" align="center">
+
+### 📚 Explorer
+
+Des millions d'articles Wikipédia FR peuvent alimenter progressivement le catalogue.
+
+</td>
+<td width="33%" align="center">
+
+### 🃏 Collectionner
+
+Ouvre des packs, complète ta collection, crée des decks et échange via les enchères.
+
+</td>
+<td width="33%" align="center">
+
+### ⚔️ Jouer
+
+Combats tour par tour, guildes, classements, quêtes et progression multijoueur.
+
+</td>
+</tr>
+</table>
+
+> WikiCard ne cherche pas à reproduire Wikipédia sous une autre interface : les données encyclopédiques servent de matière première à un véritable système de jeu, avec ses propres moteurs, son économie et ses règles.
+
+## 🎮 Boucle de jeu
 
 ```text
-apps/
-  api/        Fastify + Prisma + Socket.IO + BullMQ
-  web/        React + Vite + TanStack Router/Query
-packages/
-  shared/     moteurs déterministes et types partagés
-infra/
-  nginx/      reverse proxy SPA/API/WebSocket
-loadtest/     scénarios k6
+Explorer Wikipédia
+       ↓
+Ouvrir des packs
+       ↓
+Collectionner des cartes
+       ↓
+Construire un deck de 5 cartes
+       ↓
+Combattre / progresser / compléter des quêtes
+       ↓
+Gagner des crédits et améliorer sa collection
+       ↓
+Enchères · Guildes · Classements
 ```
 
-PostgreSQL est la source durable. Redis ne contient que du cache, de la coordination éphémère, les choix de combat en attente et les queues. L'API reste stateless et peut être répliquée derrière un load balancer.
+## 🧩 Fonctionnalités
 
-Voir [docs/architecture.md](docs/architecture.md), [docs/rarity-engine.md](docs/rarity-engine.md), [docs/game-economy.md](docs/game-economy.md), [docs/battle-engine.md](docs/battle-engine.md) et [docs/security.md](docs/security.md).
+| Joueur | Système |
+| --- | --- |
+| 🎴 Packs de 5 cartes avec rareté, pity et animations d'ouverture | 🧠 `RarityEngine` déterministe et versionné |
+| 📚 Collection filtrable, favoris et exemplaires individuels | 📊 `CardStatsEngine` pour ATK / DEF / Power |
+| 🧱 Decks de 5 cartes réelles | 🔐 Validation serveur et opérations idempotentes |
+| ⚔️ Combats multijoueurs au tour par tour | 🌐 Socket.IO + Redis pour le temps réel |
+| 🏰 Guildes, invitations, membres, decks et statistiques | ⚙️ Recalcul de puissance et règles serveur |
+| 💰 Wallet, crédits et marché aux enchères | 📒 Ledger transactionnel et réservations de fonds |
+| 🎯 Quêtes et progression | 🧵 Jobs asynchrones BullMQ |
+| 🏆 Leaderboards et notifications | 🛠️ Administration complète et audit logs |
+| 🔊 Sound design contextuel et interface animée | ♿ Respect de `prefers-reduced-motion` |
+| 📱 PWA installable | 🔎 SEO, sitemap, robots et routes publiques indexables |
 
-## Prérequis
+## 🛠️ Stack technique
 
-- Node.js 22+
-- pnpm 10.17+
-- PostgreSQL 17+
-- Redis 8+
-- Docker Compose (optionnel)
+<div align="center">
 
-## Démarrage local
+<img src="https://img.shields.io/badge/React-19-20232A?style=flat-square&logo=react&logoColor=61DAFB" alt="React 19" />
+<img src="https://img.shields.io/badge/Vite-8-646CFF?style=flat-square&logo=vite&logoColor=white" alt="Vite 8" />
+<img src="https://img.shields.io/badge/TanStack-Router%20%2B%20Query-FF4154?style=flat-square" alt="TanStack Router + Query" />
+<img src="https://img.shields.io/badge/Fastify-5-000000?style=flat-square&logo=fastify&logoColor=white" alt="Fastify 5" />
+<img src="https://img.shields.io/badge/Prisma-7-2D3748?style=flat-square&logo=prisma&logoColor=white" alt="Prisma 7" />
+<img src="https://img.shields.io/badge/PostgreSQL-17-4169E1?style=flat-square&logo=postgresql&logoColor=white" alt="PostgreSQL 17" />
+<img src="https://img.shields.io/badge/Redis-8-DC382D?style=flat-square&logo=redis&logoColor=white" alt="Redis 8" />
+<img src="https://img.shields.io/badge/Socket.IO-4-010101?style=flat-square&logo=socketdotio&logoColor=white" alt="Socket.IO 4" />
+<img src="https://img.shields.io/badge/BullMQ-6-EA580C?style=flat-square" alt="BullMQ 6" />
+<img src="https://img.shields.io/badge/Docker-ready-2496ED?style=flat-square&logo=docker&logoColor=white" alt="Docker ready" />
+<img src="https://img.shields.io/badge/TypeScript-5-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript 5" />
+
+</div>
+
+## 🏗️ Architecture
+
+```text
+WikiCard
+├── apps/
+│   ├── web/        React · Vite · TanStack · Framer Motion
+│   └── api/        Fastify · Prisma · Socket.IO · BullMQ
+│
+├── packages/
+│   └── shared/     Types + moteurs déterministes
+│
+├── infra/
+│   └── nginx/      SPA · API · WebSocket · healthcheck
+│
+├── loadtest/       Scénarios k6
+└── docs/           Architecture et documentation métier
+```
+
+**PostgreSQL** est la source durable de vérité. **Redis** ne conserve que du cache, de la coordination éphémère, les choix de combat en attente et les queues. L'API reste stateless et peut être répliquée derrière un load balancer.
+
+### Documentation technique
+
+- [Architecture](./docs/architecture.md)
+- [Moteur de rareté](./docs/rarity-engine.md)
+- [Économie du jeu](./docs/game-economy.md)
+- [Moteur de combat](./docs/battle-engine.md)
+- [Sécurité](./docs/security.md)
+- [Sound design](./docs/audio-design.md)
+
+## 🚀 Démarrage rapide
+
+### Prérequis
+
+- **Node.js 22+**
+- **pnpm 10.17+**
+- **PostgreSQL 17+**
+- **Redis 8+**
+- Docker Compose si tu veux lancer toute la stack conteneurisée
+
+### Installation
 
 ```bash
+git clone https://github.com/alexistb2904/WikiCard.git
+cd WikiCard
+
 cp .env.example .env
 pnpm install
+
 pnpm db:generate
 pnpm db:migrate
 pnpm db:seed
+
 pnpm dev
 ```
 
-Le frontend écoute par défaut sur `http://localhost:5173`, l'API sur `http://localhost:3001`.
+Le frontend écoute par défaut sur **http://localhost:5173** et l'API sur **http://localhost:3001**.
 
-Le seed hydrate de vraies pages Wikipédia FR. `WIKICARD_SEED_CARD_COUNT=120` par défaut ; réduire cette valeur pour un seed rapide ou l'augmenter jusqu'à la liste de démonstration incluse.
+Le seed crée le compte administrateur local `admin@wikicard.local`. Son mot de passe doit être défini via `SEED_ADMIN_PASSWORD` dans l'environnement avant d'exécuter le seed.
 
-Comptes de démonstration créés par le seed :
+### Commandes utiles
 
-- `admin@wikicard.local` / `WikiCard-Admin-2026!`
-- `alice@wikicard.local` / `WikiCard-Demo-2026!`
-- `bob@wikicard.local` / `WikiCard-Demo-2026!`
+```bash
+pnpm dev
+pnpm build
+pnpm lint
+pnpm typecheck
+pnpm test
+```
 
-Changez ces secrets hors environnement local.
-
-## Docker
+## 🐳 Docker
 
 ```bash
 cp .env.example .env
+
 docker compose build
 docker compose up -d postgres redis migrate api worker web
-# seed optionnel
+
+# Seed optionnel
 docker compose run --rm api pnpm --filter @wikicard/api prisma:seed
 ```
 
-Le service `migrate` exécute `prisma migrate deploy` avant l'API. Le worker est indépendant afin de scaler l'import Wikipédia et les jobs économiques séparément.
+Le service `migrate` applique les migrations avant le démarrage de l'API. Le worker est séparé de l'API afin de pouvoir scaler indépendamment les imports Wikipédia et les jobs économiques.
 
-## Variables importantes
+<details>
+<summary><strong>🔎 Healthchecks, SEO et déploiement Coolify</strong></summary>
 
-`DATABASE_URL`, `REDIS_URL`, `WEB_ORIGIN`, `VITE_API_URL`, `WIKIMEDIA_USER_AGENT`, TTL de session/refresh et noms de cookies sont documentés dans `.env.example`.
+### Healthchecks
 
-En production, utilisez une origine HTTPS, un `WIKIMEDIA_USER_AGENT` identifiant clairement l'application et des secrets/credentials fournis par le gestionnaire de secrets de la plateforme. `WEB_ORIGIN` est aussi injecté au build du frontend comme `VITE_SITE_URL` afin de produire des URL canoniques stables dans les métadonnées SEO.
+Le service web expose :
 
-## Wikipédia FR à grande échelle
+```text
+GET /healthz
+```
 
-WikiCard ne scrape pas les pages HTML. Le worker parcourt `list=allpages&apnamespace=0&apfilterredir=nonredirects`, ce qui permet de couvrir progressivement les millions d'articles du Wikipédia français. Les articles ayant une introduction exploitable sont catalogués par lots même sans image ; les pages sans description, trop courtes ou d'homonymie sont écartées. Les cartes sans image utilisent une illustration de remplacement. L'hydratation coûteuse est effectuée en queue et mise à jour périodiquement. L'affichage d'une carte ne déclenche jamais une requête Wikimedia.
+Ce check traverse Nginx puis interroge `GET /ready` sur l'API. L'API vérifie à son tour **PostgreSQL** et **Redis**.
 
-L'admin peut lancer :
+Pour le service public dans Coolify, utiliser :
 
-- synchronisation d'une page ;
-- reprise du catalogue complet et arrêt du scan en cours depuis l'administration ;
-- recalcul d'une carte ;
-- rafraîchissement des cartes devenues anciennes.
+```text
+/healthz
+```
 
-Le worker reclasse progressivement les cartes déjà hydratées avec la version actuelle du moteur de rareté, à partir des signaux enregistrés, sans nouveaux appels Wikimedia. Les overrides de rareté et de statistiques restent prioritaires.
+Les images `web` et `api` disposent également d'un `HEALTHCHECK` Docker.
 
-## Tests et qualité
+### SEO
+
+La partie publique fournit notamment :
+
+- `/robots.txt`
+- `/sitemap.xml`
+- URL canoniques
+- vrais statuts HTTP 404 pour les routes inconnues
+- `noindex` sur les zones authentifiées
+- métadonnées adaptées au partage et à l'indexation
+
+La landing page publique est `/`. Le jeu authentifié commence à `/play`.
+
+### Topologie de production
+
+Déployer :
+
+```text
+postgres
+redis
+migrate
+api
+worker
+web
+```
+
+Si le reverse proxy fourni est utilisé, seul `web` doit être exposé publiquement.
+
+</details>
+
+<details>
+<summary><strong>🌍 Pipeline Wikipédia FR</strong></summary>
+
+WikiCard ne scrape pas les pages HTML de Wikipédia.
+
+Le pipeline s'appuie sur les APIs Wikimedia et, pour les imports massifs, sur les dumps Wikipédia FR. Les articles disposant d'un contenu encyclopédique exploitable peuvent être catalogués même sans image ; une illustration de remplacement est alors utilisée côté jeu.
+
+L'hydratation lourde est effectuée en queue et l'affichage d'une carte ne déclenche pas une nouvelle requête Wikimedia.
+
+L'administration permet notamment de :
+
+- synchroniser une page précise ;
+- lancer ou arrêter un scan du catalogue ;
+- recalculer une carte ;
+- rafraîchir les données devenues anciennes ;
+- recalculer progressivement rareté et statistiques.
+
+### Import bulk
+
+Après génération du fichier avec `tools/frwiki-exporter` :
+
+```bash
+pnpm --filter @wikicard/api prisma:deploy
+pnpm --filter @wikicard/api prisma:generate
+pnpm --filter @wikicard/api wikipedia:import -- /data/frwiki-latest.wikicard.ndjson.gz
+```
+
+Ajouter `--no-cards` pour importer uniquement le catalogue d'articles.
+
+</details>
+
+<details>
+<summary><strong>🗄️ Production avec PostgreSQL externe</strong></summary>
+
+Utiliser `docker-compose.external-db.yml`.
+
+Il démarre Redis, les migrations, l'API, le worker et le web sans lancer de PostgreSQL local.
+
+Variables principales :
+
+```text
+DATABASE_URL
+REDIS_URL
+WEB_ORIGIN
+WIKIMEDIA_USER_AGENT
+SESSION_COOKIE_NAME
+REFRESH_COOKIE_NAME
+SESSION_TTL_SECONDS
+REFRESH_TTL_SECONDS
+```
+
+Sur une base vide :
+
+```bash
+docker compose -f docker-compose.external-db.yml up --build migrate
+docker compose -f docker-compose.external-db.yml up -d --build redis api worker web
+```
+
+Pour transférer un catalogue existant, restaurer les tables nécessaires avec un client PostgreSQL compatible avec la version de la base et vérifier les collisions d'identifiants avant toute restauration sur une production déjà utilisée.
+
+</details>
+
+## 🧪 Tests & qualité
+
+Les tests couvrent notamment les moteurs purs de rareté, statistiques, packs/pity et combat, ainsi que des scénarios d'intégration autour de l'authentification, des sessions, du wallet et de l'ouverture de packs.
 
 ```bash
 pnpm lint
@@ -111,78 +318,44 @@ pnpm test
 pnpm build
 ```
 
-Les tests couvrent les moteurs purs (rareté, stats, packs/pity, combat) et un test d'intégration vérifie inscription, wallet, ouverture et idempotence d'un pack. GitHub Actions lance aussi la migration sur PostgreSQL et Redis réels avant les checks.
-
 Load test :
 
 ```bash
 k6 run -e BASE_URL=http://localhost:3001 loadtest/k6.js
 ```
 
-## Déploiement Coolify
+## 🔐 Sécurité
 
-Le frontend expose **`GET /healthz`** sur le port 80. Ce check traverse Nginx puis `GET /ready` sur l’API, qui vérifie PostgreSQL et Redis : un statut HTTP 200 signifie donc que l’ensemble de la chaîne nécessaire au site est prêt. Les images Docker `web` et `api` contiennent également un `HEALTHCHECK`, et les deux fichiers Compose déclarent explicitement leurs checks.
+WikiCard utilise notamment :
 
-Dans Coolify, si un chemin de health check doit être renseigné manuellement pour le service public, utiliser :
+- Argon2id pour les mots de passe ;
+- sessions opaques via cookies HttpOnly ;
+- rotation des refresh tokens ;
+- validation serveur des actions critiques ;
+- ledger pour les mouvements de crédits ;
+- rate limiting et headers de sécurité ;
+- audit logs pour les opérations d'administration.
 
-```text
-/healthz
-```
+Les secrets de production ne doivent jamais être stockés dans le repository. Utiliser le gestionnaire de secrets de la plateforme de déploiement.
 
-Le frontend sert également `/robots.txt` et `/sitemap.xml`, pose des signaux canoniques, renvoie de vrais HTTP 404 pour les routes inconnues et place les zones authentifiées en `noindex`. La page publique indexable est `/`; le jeu authentifié commence à `/play`.
+## 📦 Assets & licences
 
-Déployer les services `postgres`, `redis`, `migrate`, `api`, `worker` et `web` décrits par `docker-compose.yml`. Exposer uniquement `web` publiquement si vous utilisez le reverse proxy fourni. Pour plusieurs instances API, Socket.IO utilise l'adapter Redis et aucun état critique n'est conservé dans le processus Node.
+Les images issues de Wikipédia / Wikimedia restent soumises aux licences de leurs sources respectives.
 
-### Production avec PostgreSQL externe
+Les crédits et licences des ressources tierces embarquées dans WikiCard sont détaillés dans [THIRD_PARTY_ASSETS.md](./THIRD_PARTY_ASSETS.md).
 
-Utiliser `docker-compose.external-db.yml` : il démarre Redis, les migrations, l'API, le worker et le web, sans service PostgreSQL. Fournir `DATABASE_URL` (adresse de la base existante, accessible depuis les conteneurs) et `WEB_ORIGIN` (origine HTTPS publique) comme variables de déploiement. `localhost` dans `DATABASE_URL` désignerait le conteneur, pas le serveur PostgreSQL externe. Le web doit être routé vers le port 80 du service `web` ; l'API reste accessible au web sur le réseau Compose.
+## 📄 Licence
 
-Sur une base vide, appliquer d'abord le schéma :
+Aucune licence open-source n'est accordée implicitement tant qu'un fichier `LICENSE` n'est pas ajouté au repository.
 
-```bash
-docker compose -f docker-compose.external-db.yml up --build migrate
-```
+---
 
-Pour transférer le catalogue déjà calculé, restaurer l'archive `pg_dump -Fc` depuis un poste qui peut joindre la base externe, avec le client PostgreSQL 17. Ne pas passer directement à `pg_restore` une URL Prisma contenant `?schema=public` ; utiliser les paramètres de connexion PostgreSQL et saisir le mot de passe à l'invite :
+<div align="center">
 
-```bash
-pg_restore --host=<db-host> --port=5432 --username=<db-user> --dbname=<db-name> --password \
-  --data-only --no-owner --no-acl --exit-on-error --single-transaction \
-  --table=WikipediaArticle --table=CardDefinition wikicard-catalogue.dump
-```
+<img src="./apps/web/public/brand-icon.png" alt="WikiCard icon" width="72" />
 
-Vérifier que `WikipediaArticle` et `CardDefinition` sont vides avant cette restauration. L'archive peut aussi contenir `RarityConfig`, mais la migration initialise déjà ses sept lignes : la commande ci-dessus évite donc les doublons. Vérifier ensuite les effectifs et les raretés :
+**WikiCard — Encyclopedia TCG**
 
-```sql
-SELECT count(*) FROM "WikipediaArticle";
-SELECT rarity, count(*) FROM "CardDefinition" GROUP BY rarity ORDER BY rarity;
-```
+Construit avec React, Fastify, PostgreSQL, Redis et beaucoup trop d'articles Wikipédia.
 
-Enfin démarrer l'application :
-
-```bash
-docker compose -f docker-compose.external-db.yml up -d --build redis api worker web
-```
-
-Si le catalogue de production contient déjà des cartes ou des collections de joueurs, restaurer l'archive directement échouera sur les clés uniques ; préparer une fusion par `pageId` afin de préserver les identifiants existants.
-
-## Assets et licences
-
-Les sons MVP sont synthétisés via Web Audio ; aucun son propriétaire n'est embarqué. Les images viennent des métadonnées de Wikipédia/Wikimedia et restent sous leurs licences respectives. Détails dans [THIRD_PARTY_ASSETS.md](THIRD_PARTY_ASSETS.md).
-
-## Licence
-
-Aucune licence open-source n'est implicitement accordée tant qu'un fichier `LICENSE` n'est pas ajouté par le propriétaire du repository.
-
-
-## Import bulk Wikipédia FR
-
-Après génération du fichier par `tools/frwiki-exporter` :
-
-```bash
-pnpm --filter @wikicard/api prisma:deploy
-pnpm --filter @wikicard/api prisma:generate
-pnpm --filter @wikicard/api wikipedia:import -- /data/frwiki-latest.wikicard.ndjson.gz
-```
-
-Ajouter `--no-cards` pour importer uniquement le catalogue d'articles. Le moteur live de recherche/hydratation reste disponible dans l'administration pour ajouter une page précise ou recalculer une carte.
+</div>
