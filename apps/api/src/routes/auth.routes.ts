@@ -165,11 +165,15 @@ export async function authRoutes(app: FastifyInstance) {
 
 	app.patch("/me/password", { config: { rateLimit: { max: 5, timeWindow: "10 minutes" } } }, async (request) => {
 		const auth = await requireUser(request);
-		const { currentPassword, newPassword } = z.object({ currentPassword: z.string().min(1), newPassword: credentials.shape.password }).parse(request.body);
-		const user = await prisma.user.findUniqueOrThrow({ where: { id: auth.id }, select: { passwordHash: true } });
-		if (!(await verifyPassword(user.passwordHash, currentPassword))) throw Object.assign(new Error("Mot de passe actuel incorrect"), { statusCode: 403 });
+		const { currentPassword, newPassword } = z
+			.object({ currentPassword: z.string().optional().default(""), newPassword: credentials.shape.password })
+			.parse(request.body);
+		const user = await prisma.user.findUniqueOrThrow({ where: { id: auth.id }, select: { passwordHash: true, passwordEnabled: true } });
+		if (user.passwordEnabled && !(await verifyPassword(user.passwordHash, currentPassword))) {
+			throw Object.assign(new Error("Mot de passe actuel incorrect"), { statusCode: 403 });
+		}
 		await prisma.$transaction([
-			prisma.user.update({ where: { id: auth.id }, data: { passwordHash: await hashPassword(newPassword) } }),
+			prisma.user.update({ where: { id: auth.id }, data: { passwordHash: await hashPassword(newPassword), passwordEnabled: true } }),
 			prisma.session.updateMany({
 				where: { userId: auth.id, revokedAt: null, accessTokenHash: { not: hashToken(request.cookies[env.SESSION_COOKIE_NAME] ?? "") } },
 				data: { revokedAt: new Date() },
@@ -185,9 +189,11 @@ export async function authRoutes(app: FastifyInstance) {
 
 	app.post("/me/passkeys/options", { config: { rateLimit: { max: 5, timeWindow: "10 minutes" } } }, async (request) => {
 		const auth = await requireUser(request);
-		const { password } = z.object({ password: z.string().min(1) }).parse(request.body);
+		const { password } = z.object({ password: z.string().optional().default("") }).parse(request.body);
 		const user = await prisma.user.findUniqueOrThrow({ where: { id: auth.id } });
-		if (!(await verifyPassword(user.passwordHash, password))) throw Object.assign(new Error("Mot de passe incorrect"), { statusCode: 403 });
+		if (user.passwordEnabled && !(await verifyPassword(user.passwordHash, password))) {
+			throw Object.assign(new Error("Mot de passe incorrect"), { statusCode: 403 });
+		}
 		const existing = await prisma.passkey.findMany({ where: { userId: auth.id }, select: { id: true, transports: true } });
 		const options = await generateRegistrationOptions({
 			rpName: "WikiCard",
@@ -307,7 +313,7 @@ export async function authRoutes(app: FastifyInstance) {
 		await verifyHuman(input, "login");
 		const normalized = input.identifier.toLocaleLowerCase("fr-FR");
 		const user = await prisma.user.findFirst({ where: { OR: [{ email: normalized }, { username: input.identifier }] } });
-		if (!user || !(await verifyPassword(user.passwordHash, input.password)) || user.status !== "ACTIVE") {
+		if (!user || !user.passwordEnabled || !(await verifyPassword(user.passwordHash, input.password)) || user.status !== "ACTIVE") {
 			throw Object.assign(new Error("Invalid credentials"), { statusCode: 401 });
 		}
 		await createSession(user.id, request, reply, { rememberMe: input.rememberMe });
@@ -342,7 +348,7 @@ export async function authRoutes(app: FastifyInstance) {
 		if (!token || token.usedAt || token.expiresAt <= new Date()) throw Object.assign(new Error("Reset token is invalid or expired"), { statusCode: 400 });
 		const passwordHash = await hashPassword(input.password);
 		await prisma.$transaction([
-			prisma.user.update({ where: { id: token.userId }, data: { passwordHash } }),
+			prisma.user.update({ where: { id: token.userId }, data: { passwordHash, passwordEnabled: true } }),
 			prisma.passwordResetToken.update({ where: { id: token.id }, data: { usedAt: new Date() } }),
 			prisma.session.updateMany({ where: { userId: token.userId, revokedAt: null }, data: { revokedAt: new Date() } }),
 		]);
@@ -358,6 +364,7 @@ export async function authRoutes(app: FastifyInstance) {
 				username: true,
 				email: true,
 				avatarUrl: true,
+				passwordEnabled: true,
 				role: true,
 				level: true,
 				xp: true,
@@ -372,9 +379,11 @@ export async function authRoutes(app: FastifyInstance) {
 
 	app.delete("/me", async (request, reply) => {
 		const auth = await requireUser(request);
-		const { password } = z.object({ password: z.string().min(1) }).parse(request.body);
-		const current = await prisma.user.findUniqueOrThrow({ where: { id: auth.id }, select: { passwordHash: true } });
-		if (!(await verifyPassword(current.passwordHash, password))) throw Object.assign(new Error("Mot de passe incorrect"), { statusCode: 403 });
+		const { password } = z.object({ password: z.string().optional().default("") }).parse(request.body);
+		const current = await prisma.user.findUniqueOrThrow({ where: { id: auth.id }, select: { passwordHash: true, passwordEnabled: true } });
+		if (current.passwordEnabled && !(await verifyPassword(current.passwordHash, password))) {
+			throw Object.assign(new Error("Mot de passe incorrect"), { statusCode: 403 });
+		}
 		await prisma.$transaction(async (tx) => {
 			await tx.user.update({
 				where: { id: auth.id },
@@ -386,6 +395,7 @@ export async function authRoutes(app: FastifyInstance) {
 					avatarUrl: null,
 					emailVerifiedAt: null,
 					passwordHash: await hashPassword(secureToken(48)),
+					passwordEnabled: false,
 				},
 			});
 			await tx.guild.updateMany({ where: { ownerId: auth.id, active: true }, data: { active: false } });
