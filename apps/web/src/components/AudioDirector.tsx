@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { syncAudioEngine, unlockAudio } from "../stores/audio";
+import { unlockAudio } from "../stores/audio";
 
 export function AudioDirector() {
 	useEffect(() => {
@@ -12,19 +12,16 @@ export function AudioDirector() {
 			window.removeEventListener("keydown", unlock);
 			window.removeEventListener("touchstart", unlock);
 		};
-		const visibility = () => syncAudioEngine();
 
 		window.addEventListener("pointerdown", unlock, { passive: true });
 		window.addEventListener("keydown", unlock);
 		window.addEventListener("touchstart", unlock, { passive: true });
-		document.addEventListener("visibilitychange", visibility);
 
 		return () => {
 			armed = false;
 			window.removeEventListener("pointerdown", unlock);
 			window.removeEventListener("keydown", unlock);
 			window.removeEventListener("touchstart", unlock);
-			document.removeEventListener("visibilitychange", visibility);
 		};
 	}, []);
 

@@ -1387,7 +1387,7 @@ select option:disabled {
 	}
 
 	.card-player-stats {
-		grid-template-columns: repeat(2, minmax(0, 1fr));
+		grid-template-columns: 1fr;
 	}
 }
 
@@ -2373,4 +2373,60 @@ select option:disabled {
 		line-height: 0.94;
 		text-align: center;
 	}
+}
+
+/* Explorer profile card */
+.atlas-profile-card {
+	min-height: 78px;
+	margin-top: 14px;
+	padding: 12px 14px;
+	display: grid;
+	grid-template-columns: 48px minmax(0, 1fr) auto;
+	align-items: center;
+	gap: 12px;
+	border: 1px solid #3a524a;
+	border-radius: 18px;
+	background: linear-gradient(135deg, #1d342e, #152723);
+	box-shadow: 0 5px 0 #091512;
+	transition: translate 0.16s ease, border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
+}
+.atlas-profile-card:hover {
+	translate: 0 -2px;
+	border-color: #5d7b6f;
+	background: #223b34;
+	box-shadow: 0 7px 0 #091512;
+}
+.atlas-profile-card.active { border-color: var(--arcade-gold); }
+.atlas-profile-card-avatar {
+	width: 48px;
+	height: 48px;
+	display: grid;
+	place-items: center;
+	overflow: hidden;
+	border: 1px solid #4c665d;
+	border-radius: 16px;
+	background: #25413a;
+	color: var(--arcade-gold);
+	font-weight: 900;
+}
+.atlas-profile-card-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.atlas-profile-card-copy { min-width: 0; display: grid; gap: 2px; }
+.atlas-profile-card-copy small {
+	color: #7ed8ae;
+	font: 700 7px "IBM Plex Mono", monospace;
+	letter-spacing: 0.12em;
+}
+.atlas-profile-card-copy strong {
+	overflow: hidden;
+	color: var(--arcade-cream);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 15px;
+}
+.atlas-profile-card-copy > span { color: #879991; font-size: 9px; }
+.atlas-profile-card > svg { color: var(--arcade-gold); }
+.atlas-map-footer .atlas-map-actions { margin-left: auto; }
+@media (max-width: 560px) {
+	.atlas-profile-card { grid-template-columns: 42px minmax(0, 1fr) auto; padding: 10px 11px; }
+	.atlas-profile-card-avatar { width: 42px; height: 42px; border-radius: 14px; }
 }

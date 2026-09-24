@@ -22,7 +22,7 @@ export type SoundCue =
 export const SOUND_CUE_META: Array<{ id: SoundCue; label: string; description: string }> = [
 	{ id: "tap", label: "Boutons", description: "clic tactile et validation légère" },
 	{ id: "nav", label: "Navigation", description: "changement de page et onglets" },
-	{ id: "drawer", label: "Menus", description: "papier léger à l'ouverture des panneaux" },
+	{ id: "drawer", label: "Menus", description: "ouverture des panneaux secondaires" },
 	{ id: "packTear", label: "Paquet", description: "vraie déchirure papier/film" },
 	{ id: "cardSlide", label: "Carte qui glisse", description: "frottement de papier/carton" },
 	{ id: "cardFlip", label: "Carte retournée", description: "contact sec d'une vraie carte" },
@@ -41,16 +41,12 @@ const DEFAULT_SOUND_ENABLED = Object.fromEntries(SOUND_CUE_META.map(({ id }) => 
 
 interface AudioState {
 	master: number;
-	music: number;
 	sfx: number;
 	muted: boolean;
-	musicEnabled: boolean;
 	sfxEnabled: boolean;
 	sounds: Record<SoundCue, boolean>;
 	setMaster(value: number): void;
-	setMusic(value: number): void;
 	setSfx(value: number): void;
-	setMusicEnabled(value: boolean): void;
 	setSfxEnabled(value: boolean): void;
 	setSoundEnabled(kind: SoundCue, value: boolean): void;
 	toggleMute(): void;
@@ -59,10 +55,8 @@ interface AudioState {
 
 const defaults = {
 	master: 0.72,
-	music: 0.36,
 	sfx: 0.82,
 	muted: false,
-	musicEnabled: true,
 	sfxEnabled: true,
 };
 
@@ -72,9 +66,7 @@ export const useAudioStore = create<AudioState>()(
 			...defaults,
 			sounds: { ...DEFAULT_SOUND_ENABLED },
 			setMaster: (master) => set({ master }),
-			setMusic: (music) => set({ music }),
 			setSfx: (sfx) => set({ sfx }),
-			setMusicEnabled: (musicEnabled) => set({ musicEnabled }),
 			setSfxEnabled: (sfxEnabled) => set({ sfxEnabled }),
 			setSoundEnabled: (kind, value) => set((state) => ({ sounds: { ...state.sounds, [kind]: value } })),
 			toggleMute: () => set((state) => ({ muted: !state.muted })),
@@ -82,12 +74,15 @@ export const useAudioStore = create<AudioState>()(
 		}),
 		{
 			name: "wikicard-audio",
-			version: 4,
+			version: 5,
 			merge: (persisted, current) => {
 				const saved = (persisted ?? {}) as Partial<AudioState>;
 				return {
 					...current,
-					...saved,
+					master: typeof saved.master === "number" ? saved.master : current.master,
+					sfx: typeof saved.sfx === "number" ? saved.sfx : current.sfx,
+					muted: typeof saved.muted === "boolean" ? saved.muted : current.muted,
+					sfxEnabled: typeof saved.sfxEnabled === "boolean" ? saved.sfxEnabled : current.sfxEnabled,
 					sounds: { ...DEFAULT_SOUND_ENABLED, ...(saved.sounds ?? {}) },
 				};
 			},
@@ -96,8 +91,6 @@ export const useAudioStore = create<AudioState>()(
 );
 
 const OGA = "https://opengameart.org/sites/default/files";
-
-export const MUSIC_FILE = `${OGA}/fast_background.mp3`;
 
 const SOUND_FILES: Record<SoundCue, string> = {
 	tap: `${OGA}/click.wav`,
@@ -135,8 +128,6 @@ const CUE_MIX: Record<SoundCue, { volume: number; rate: number }> = {
 	error: { volume: 0.48, rate: 0.82 },
 };
 
-let musicElement: HTMLAudioElement | null = null;
-let unlocked = false;
 const templates = new Map<string, HTMLAudioElement>();
 
 function clamp(value: number, min = 0, max = 1) {
@@ -216,40 +207,11 @@ export function playCardReveal(rarity: Rarity, firstInPack = false) {
 	);
 }
 
-function ensureMusic() {
-	if (musicElement || !canUseAudio()) return musicElement;
-	musicElement = new Audio(MUSIC_FILE);
-	musicElement.preload = "auto";
-	musicElement.loop = true;
-	return musicElement;
-}
-
 function preloadAssets() {
 	if (!canUseAudio()) return;
-	templateFor(MUSIC_FILE)?.load();
 	for (const src of new Set(Object.values(SOUND_FILES))) templateFor(src)?.load();
 }
 
-export function syncAudioEngine() {
-	const music = ensureMusic();
-	if (!music) return;
-	const state = useAudioStore.getState();
-	music.volume = clamp(state.master * state.music * 0.58);
-
-	const shouldPlay = unlocked && !document.hidden && !state.muted && state.musicEnabled && state.master > 0 && state.music > 0;
-
-	if (shouldPlay) {
-		if (music.paused) void music.play().catch(() => {});
-	} else if (!music.paused) {
-		music.pause();
-	}
-}
-
 export async function unlockAudio() {
-	if (!canUseAudio()) return;
-	unlocked = true;
 	preloadAssets();
-	syncAudioEngine();
 }
-
-useAudioStore.subscribe(() => syncAudioEngine());

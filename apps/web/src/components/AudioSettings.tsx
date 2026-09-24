@@ -1,4 +1,4 @@
-import { Music, RotateCcw, SlidersHorizontal, Sparkles } from "lucide-react";
+import { RotateCcw, SlidersHorizontal, Sparkles } from "lucide-react";
 import { SOUND_CUE_META, useAudioStore } from "../stores/audio";
 
 function pct(value: number) {
@@ -13,7 +13,7 @@ export function AudioSettingsPopover() {
 			<div className="audio-settings-head">
 				<div>
 					<span>
-						<SlidersHorizontal size={14} /> MIX AUDIO
+						<SlidersHorizontal size={14} /> EFFETS AUDIO
 					</span>
 					<strong>Son WikiCard</strong>
 				</div>
@@ -41,23 +41,12 @@ export function AudioSettingsPopover() {
 			<div className="audio-bus-grid">
 				<button
 					type="button"
-					className={audio.musicEnabled ? "audio-bus-toggle active" : "audio-bus-toggle"}
-					aria-pressed={audio.musicEnabled}
-					onClick={() => audio.setMusicEnabled(!audio.musicEnabled)}>
-					<Music size={17} />
-					<span>
-						<b>Musique</b>
-						<small>{audio.musicEnabled ? "Activée" : "Coupée"}</small>
-					</span>
-				</button>
-				<button
-					type="button"
 					className={audio.sfxEnabled ? "audio-bus-toggle active" : "audio-bus-toggle"}
 					aria-pressed={audio.sfxEnabled}
 					onClick={() => audio.setSfxEnabled(!audio.sfxEnabled)}>
 					<Sparkles size={17} />
 					<span>
-						<b>Effets</b>
+						<b>Effets sonores</b>
 						<small>{audio.sfxEnabled ? "Activés" : "Coupés"}</small>
 					</span>
 				</button>
@@ -66,22 +55,7 @@ export function AudioSettingsPopover() {
 			<div className="audio-mix-sliders">
 				<label className="audio-volume-row">
 					<span>
-						<b>Musique</b>
-						<small>{pct(audio.music)}%</small>
-					</span>
-					<input
-						aria-label="Volume musique"
-						type="range"
-						min="0"
-						max="1"
-						step="0.02"
-						value={audio.music}
-						onChange={(event) => audio.setMusic(Number(event.target.value))}
-					/>
-				</label>
-				<label className="audio-volume-row">
-					<span>
-						<b>Effets sonores</b>
+						<b>Volume des effets</b>
 						<small>{pct(audio.sfx)}%</small>
 					</span>
 					<input
@@ -118,7 +92,7 @@ export function AudioSettingsPopover() {
 			</details>
 
 			<button type="button" className={audio.muted ? "audio-master-toggle muted" : "audio-master-toggle"} onClick={audio.toggleMute}>
-				{audio.muted ? "Réactiver tout le son" : "Couper tout le son"}
+				{audio.muted ? "Réactiver les effets sonores" : "Couper tous les effets"}
 			</button>
 		</div>
 	);

@@ -1149,3 +1149,24 @@
 .landing-page .site-footer nav a:hover {
 	color: var(--arcade-mint);
 }
+
+/* Official WikiCard wordmark supplied with the refreshed branding. */
+.landing-brand .wikicard-logo-mark.is-wordmark {
+	width: 108px;
+	height: 92px;
+	flex: 0 0 108px;
+	margin-block: -6px;
+}
+.landing-brand .wikicard-logo-mark.is-wordmark img {
+	width: 100%;
+	height: 100%;
+	object-fit: contain;
+}
+@media (max-width: 760px) {
+	.landing-brand .wikicard-logo-mark.is-wordmark {
+		width: 86px;
+		height: 74px;
+		flex-basis: 86px;
+		margin-block: -4px;
+	}
+}

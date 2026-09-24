@@ -11,6 +11,7 @@ import { AudioSettingsPopover } from "./AudioSettings";
 
 interface Me {
 	username: string;
+	avatarUrl?: string | null;
 	role: "USER" | "VIP" | "ADMIN";
 	level: number;
 	xp: number;
@@ -30,6 +31,7 @@ const nav = [
 ] as const;
 
 const primaryRoutes = nav.filter(([to]) => ["/", "/collection", "/market", "/battle"].includes(to));
+const explorerRoutes = nav.filter(([to]) => to !== "/profile");
 
 export function AppShell() {
 	const [atlasOpen, setAtlasOpen] = useState(false);
@@ -45,15 +47,23 @@ export function AppShell() {
 		await navigate({ to: "/login" });
 	}
 
-	const routeLinks = nav.map(([to, label, Icon]) => (
-		<Link
-			key={to}
-			to={to}
-			activeProps={{ className: "active" }}
-			onClick={() => {
-				playTone("nav");
-				setAtlasOpen(false);
-			}}>
+	function openAtlas() {
+		playTone("cardSlide");
+		setAtlasOpen(true);
+	}
+
+	function closeAtlas() {
+		playTone("tap");
+		setAtlasOpen(false);
+	}
+
+	function chooseAtlasPage() {
+		playTone("cardFlip");
+		setAtlasOpen(false);
+	}
+
+	const routeLinks = explorerRoutes.map(([to, label, Icon]) => (
+		<Link key={to} to={to} activeProps={{ className: "active" }} onClick={chooseAtlasPage}>
 			<span className="atlas-route-icon">
 				<Icon size={18} />
 			</span>
@@ -79,15 +89,7 @@ export function AppShell() {
 							<span>{label}</span>
 						</Link>
 					))}
-					<button
-						type="button"
-						className={atlasOpen ? "atlas-more active" : "atlas-more"}
-						onClick={() => {
-							playTone("drawer");
-							setAtlasOpen(true);
-						}}
-						aria-label="Explorer"
-						title="Explorer">
+					<button type="button" className={atlasOpen ? "atlas-more active" : "atlas-more"} onClick={openAtlas} aria-label="Explorer" title="Explorer">
 						<Menu size={17} />
 						<span>Explorer</span>
 					</button>
@@ -123,22 +125,10 @@ export function AppShell() {
 								<ShieldCheck size={17} />
 							</Link>
 						)}
-						<button
-							type="button"
-							onClick={() => {
-								playTone("tap");
-								setAudioOpen((value) => !value);
-							}}
-							aria-label="Réglages audio">
+						<button type="button" onClick={() => { playTone("tap"); setAudioOpen((value) => !value); }} aria-label="Réglages audio">
 							{audio.muted ? <VolumeX size={17} /> : <Volume2 size={17} />}
 						</button>
-						<button
-							type="button"
-							onClick={() => {
-								playTone("tap");
-								void logout();
-							}}
-							aria-label="Déconnexion">
+						<button type="button" onClick={() => { playTone("tap"); void logout(); }} aria-label="Déconnexion">
 							<LogOut size={17} />
 						</button>
 					</div>
@@ -159,13 +149,7 @@ export function AppShell() {
 						<span>{label}</span>
 					</Link>
 				))}
-				<button
-					type="button"
-					className={atlasOpen ? "active" : ""}
-					onClick={() => {
-						playTone("drawer");
-						setAtlasOpen(true);
-					}}>
+				<button type="button" className={atlasOpen ? "active" : ""} onClick={openAtlas}>
 					<Menu size={20} />
 					<span>Menu</span>
 				</button>
@@ -173,32 +157,35 @@ export function AppShell() {
 
 			<AnimatePresence>
 				{atlasOpen && (
-					<motion.div className="atlas-overlay" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setAtlasOpen(false)}>
+					<motion.div
+						className="atlas-overlay"
+						initial={{ opacity: 0 }}
+						animate={{ opacity: 1 }}
+						exit={{ opacity: 0 }}
+						transition={{ duration: 0.17 }}
+						onClick={closeAtlas}>
 						<motion.section
 							className="atlas-map"
-							initial={{ opacity: 0, y: -10, scale: 0.985 }}
-							animate={{ opacity: 1, y: 0, scale: 1 }}
-							exit={{ opacity: 0, y: -8, scale: 0.99 }}
+							initial={{ opacity: 0, y: 34, scale: 0.92, rotateX: -10 }}
+							animate={{ opacity: 1, y: 0, scale: 1, rotateX: 0 }}
+							exit={{ opacity: 0, y: -22, scale: 0.94, rotateX: 8 }}
+							transition={{ type: "spring", stiffness: 370, damping: 30, mass: 0.72 }}
+							style={{ transformPerspective: 1200, transformOrigin: "50% 0%" }}
 							onClick={(event) => event.stopPropagation()}>
 							<div className="atlas-map-head">
 								<div>
 									<span className="atlas-map-kicker">NAVIGATION</span>
 									<h2>Explorer WikiCard</h2>
 								</div>
-								<button
-									type="button"
-									onClick={() => {
-										playTone("drawer");
-										setAtlasOpen(false);
-									}}
-									aria-label="Fermer">
+								<button type="button" onClick={closeAtlas} aria-label="Fermer">
 									<X size={20} />
 								</button>
 							</div>
+
 							<nav className="atlas-map-grid">
 								{routeLinks}
 								{me?.role === "ADMIN" && (
-									<Link to="/admin" activeProps={{ className: "active" }} onClick={() => setAtlasOpen(false)}>
+									<Link to="/admin" activeProps={{ className: "active" }} onClick={chooseAtlasPage}>
 										<span className="atlas-route-icon">
 											<ShieldCheck size={18} />
 										</span>
@@ -206,29 +193,31 @@ export function AppShell() {
 									</Link>
 								)}
 							</nav>
+
+							<Link to="/profile" className="atlas-profile-card" activeProps={{ className: "atlas-profile-card active" }} onClick={chooseAtlasPage}>
+								<span className="atlas-profile-card-avatar">
+									{me?.avatarUrl ? <img src={me.avatarUrl} alt="" /> : (me?.username?.slice(0, 1).toUpperCase() ?? "?")}
+								</span>
+								<span className="atlas-profile-card-copy">
+									<small>PROFIL JOUEUR</small>
+									<strong>{me?.username ?? "Joueur"}</strong>
+									<span>Niveau {me?.level ?? 1} · {me?.xp ?? 0} XP{me?.role === "ADMIN" ? " · Admin" : me?.role === "VIP" ? " · VIP" : ""}</span>
+								</span>
+								<ArrowRight size={17} />
+							</Link>
+
 							{me?.wallet && (
-								<Link to="/market" className="atlas-wallet atlas-wallet-menu" onClick={() => setAtlasOpen(false)}>
+								<Link to="/market" className="atlas-wallet atlas-wallet-menu" onClick={chooseAtlasPage}>
 									<Coins size={16} />
 									<span>Mes crédits</span>
 									<strong>{me.wallet.balance} C</strong>
 									<ArrowRight size={15} />
 								</Link>
 							)}
+
 							<div className="atlas-map-footer">
-								<div className="atlas-player">
-									<span>{me?.username?.slice(0, 1).toUpperCase() ?? "?"}</span>
-									<div>
-										<b>{me?.username ?? "Joueur"}</b>
-										<small>Niveau {me?.level ?? 1}</small>
-									</div>
-								</div>
 								<div className="atlas-map-actions">
-									<button
-										type="button"
-										onClick={() => {
-											setAtlasOpen(false);
-											setAudioOpen(true);
-										}}>
+									<button type="button" onClick={() => { playTone("tap"); setAtlasOpen(false); setAudioOpen(true); }}>
 										<Volume2 size={18} /> Réglages audio
 									</button>
 									<button type="button" onClick={logout}>

@@ -59,11 +59,7 @@ export function LoginPage() {
 		<div className="landing-page" id="top">
 			<header className="landing-header">
 				<a className="landing-brand" href="#top" aria-label="WikiCard, retour en haut de page">
-					<BrandMark />
-					<span>
-						<strong>WikiCard</strong>
-						<small>LE SAVOIR À COLLECTIONNER</small>
-					</span>
+					<BrandMark wordmark />
 				</a>
 				<nav aria-label="Navigation de la page">
 					<a href="#concept">Le concept</a>
