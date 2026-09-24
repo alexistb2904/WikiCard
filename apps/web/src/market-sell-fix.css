@@ -1,0 +1,732 @@
+/* Final market sell modal layer.
+   This intentionally loads after the older theme experiments. */
+
+.sell-card-modal {
+	width: min(1280px, calc(100vw - 28px));
+	max-height: min(900px, calc(100dvh - 28px));
+	border-color: #3d574e;
+	background: #0d1d19;
+}
+
+.sell-card-modal .wc-modal-head {
+	min-height: 64px;
+	padding: 14px 18px;
+	border-bottom: 1px solid #31483f;
+	background: #10221e;
+}
+
+.sell-card-modal .wc-modal-head > strong {
+	font-size: 16px;
+	letter-spacing: -0.02em;
+}
+
+.sell-card-modal .wc-modal-body {
+	min-height: 0;
+	overflow: hidden;
+	padding: 0;
+}
+
+.sell-card-flow {
+	height: min(760px, calc(100dvh - 94px));
+	min-height: 560px;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 350px;
+	gap: 0;
+	align-items: stretch;
+}
+
+.sell-card-step {
+	min-width: 0;
+	min-height: 0;
+	display: grid;
+	grid-template-rows: auto minmax(0, 1fr);
+	gap: 16px;
+	padding: 20px;
+	border-right: 1px solid #2c443b;
+	background:
+		radial-gradient(circle at 12% 0%, rgba(245, 184, 78, 0.045), transparent 28%),
+		#10211d;
+}
+
+.sell-step-heading {
+	min-width: 0;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 14px;
+}
+
+.sell-step-heading > div {
+	min-width: 0;
+	display: flex;
+	align-items: center;
+	gap: 11px;
+}
+
+.sell-step-heading > div > span {
+	width: 30px;
+	height: 30px;
+	flex: 0 0 30px;
+	display: grid;
+	place-items: center;
+	border-radius: 10px;
+	background: var(--arcade-gold);
+	color: #17221e;
+	box-shadow: 0 3px 0 #916629;
+	font: 900 11px "IBM Plex Mono", monospace;
+}
+
+.sell-step-heading b,
+.sell-step-heading small {
+	display: block;
+}
+
+.sell-step-heading b {
+	color: var(--arcade-cream);
+	font-size: 13px;
+}
+
+.sell-step-heading small {
+	max-width: 58ch;
+	margin-top: 3px;
+	color: #7f9189;
+	font-size: 8px;
+	line-height: 1.45;
+}
+
+.sell-step-heading > strong {
+	flex: 0 0 auto;
+	padding: 6px 8px;
+	border: 1px solid #30483f;
+	border-radius: 999px;
+	background: #142a24;
+	color: #8fa198;
+	font: 700 8px "IBM Plex Mono", monospace;
+}
+
+.sell-card-catalog {
+	min-height: 0;
+	overflow: auto;
+	overscroll-behavior: contain;
+	scrollbar-gutter: stable;
+	padding: 1px 8px 2px 1px;
+}
+
+.sell-card-catalog::-webkit-scrollbar {
+	width: 9px;
+}
+
+.sell-card-catalog::-webkit-scrollbar-track {
+	background: transparent;
+}
+
+.sell-card-catalog::-webkit-scrollbar-thumb {
+	border: 3px solid transparent;
+	border-radius: 999px;
+	background: #355047;
+	background-clip: padding-box;
+}
+
+.sell-loading {
+	min-height: 140px;
+	display: grid;
+	place-items: center;
+	align-content: center;
+	gap: 9px;
+	color: #82958c;
+	font-size: 9px;
+}
+
+.sell-loading svg {
+	color: var(--arcade-gold);
+}
+
+.sell-picker-grid {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 12px;
+}
+
+.sell-card-choice {
+	position: relative;
+	min-width: 0;
+	padding: 9px;
+	display: grid;
+	gap: 9px;
+	border: 1px solid #2c443b;
+	border-radius: 18px;
+	background: #132620;
+	box-shadow: 0 4px 0 #08120f;
+	transition:
+		transform 0.16s ease,
+		border-color 0.16s ease,
+		background 0.16s ease,
+		box-shadow 0.16s ease;
+}
+
+.sell-card-choice:hover {
+	transform: translateY(-2px);
+	border-color: #49655a;
+	background: #172d26;
+}
+
+.sell-card-choice.selected {
+	border-color: #79c2a5;
+	background: #193329;
+	box-shadow:
+		0 4px 0 #08120f,
+		0 0 0 2px rgba(121, 194, 165, 0.12);
+}
+
+.sell-card-visual {
+	position: relative;
+	min-width: 0;
+}
+
+.sell-card-choice > .sell-card-visual > .wiki-card {
+	width: 100%;
+	pointer-events: auto;
+}
+
+.sell-selected-badge {
+	position: absolute;
+	z-index: 5;
+	top: 8px;
+	right: 8px;
+	width: 28px;
+	height: 28px;
+	display: grid;
+	place-items: center;
+	border: 1px solid #b5ead3;
+	border-radius: 50%;
+	background: #74c7a3;
+	color: #0c2219;
+	box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+	pointer-events: none;
+}
+
+.sell-choice-meta {
+	min-width: 0;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	align-items: center;
+	gap: 8px;
+}
+
+.sell-choice-meta > div {
+	min-width: 0;
+}
+
+.sell-choice-meta > div > b,
+.sell-choice-meta > div > span {
+	display: block;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.sell-choice-meta > div > b {
+	color: #e8e1cc;
+	font-size: 9px;
+}
+
+.sell-choice-meta > div > span {
+	margin-top: 3px;
+	color: #7e9289;
+	font-size: 7px;
+}
+
+.sell-choice-meta > button {
+	min-height: 30px;
+	padding: 0 9px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 4px;
+	border: 1px solid #3a5149;
+	border-radius: 10px;
+	background: #1a312a;
+	color: #9eb0a8;
+	font-size: 8px;
+	font-weight: 800;
+	cursor: pointer;
+	transition:
+		background 0.14s ease,
+		color 0.14s ease,
+		border-color 0.14s ease;
+}
+
+.sell-choice-meta > button:hover {
+	border-color: #638576;
+	background: #213c33;
+	color: var(--arcade-cream);
+}
+
+.sell-choice-meta > button.active {
+	border-color: #78bfa2;
+	background: #28513f;
+	color: #aee8cd;
+}
+
+.sell-empty {
+	min-height: 260px;
+	display: grid;
+	place-items: center;
+	align-content: center;
+	gap: 8px;
+	text-align: center;
+	color: #81928b;
+}
+
+.sell-empty svg {
+	color: var(--arcade-gold);
+}
+
+.sell-empty b {
+	color: var(--arcade-cream);
+}
+
+.sell-empty span {
+	max-width: 40ch;
+	font-size: 9px;
+	line-height: 1.5;
+}
+
+.sell-pagination {
+	position: sticky;
+	bottom: 0;
+	z-index: 6;
+	margin-top: 14px;
+	padding: 10px 2px 3px;
+	display: grid;
+	grid-template-columns: auto 1fr auto;
+	align-items: center;
+	gap: 10px;
+	background: linear-gradient(180deg, rgba(16, 33, 29, 0), #10211d 32%);
+}
+
+.sell-pagination > span {
+	justify-self: center;
+	color: #73877e;
+	font: 700 8px "IBM Plex Mono", monospace;
+}
+
+.sell-pagination > span strong {
+	color: #c9d6d0;
+}
+
+.sell-pagination > button {
+	min-height: 34px;
+	padding: 0 12px;
+	border: 1px solid #354c44;
+	border-radius: 11px;
+	background: #172a25;
+	color: #a4b1ac;
+	font-size: 8px;
+	font-weight: 800;
+	cursor: pointer;
+}
+
+.sell-pagination > button:hover:not(:disabled) {
+	background: #213a33;
+	color: var(--arcade-cream);
+}
+
+.sell-pagination > button:disabled {
+	opacity: 0.35;
+	cursor: default;
+}
+
+.sell-card-config {
+	position: relative;
+	top: auto;
+	min-width: 0;
+	min-height: 0;
+	align-self: stretch;
+	padding: 20px;
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+	overflow: auto;
+	border: 0;
+	border-radius: 0;
+	background:
+		linear-gradient(180deg, rgba(245, 184, 78, 0.04), transparent 24%),
+		#0f211d;
+}
+
+.sell-card-config:not(.ready) {
+	opacity: 1;
+}
+
+.sell-selection-summary {
+	min-height: 82px;
+	padding: 10px;
+	display: grid;
+	grid-template-columns: 58px minmax(0, 1fr) auto;
+	align-items: center;
+	gap: 11px;
+	border: 1px solid #3a5149;
+	border-radius: 15px;
+	background: #142b24;
+}
+
+.sell-selection-summary.empty {
+	border-style: dashed;
+	background: #11231e;
+}
+
+.sell-selection-art {
+	width: 58px;
+	height: 58px;
+	overflow: hidden;
+	display: grid;
+	place-items: center;
+	border: 1px solid #3a5149;
+	border-radius: 12px;
+	background: #1b312b;
+	color: var(--arcade-gold);
+}
+
+.sell-selection-art img {
+	width: 100%;
+	height: 100%;
+	display: block;
+	object-fit: cover;
+}
+
+.sell-selection-summary > div:nth-child(2) {
+	min-width: 0;
+}
+
+.sell-selection-summary small,
+.sell-selection-summary strong,
+.sell-selection-summary span {
+	display: block;
+}
+
+.sell-selection-summary small {
+	color: var(--arcade-gold);
+	font: 700 7px "IBM Plex Mono", monospace;
+	letter-spacing: 0.05em;
+}
+
+.sell-selection-summary strong {
+	margin-top: 3px;
+	overflow: hidden;
+	color: var(--arcade-cream);
+	font-size: 11px;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.sell-selection-summary > div:nth-child(2) > span {
+	margin-top: 3px;
+	color: #7d9188;
+	font-size: 8px;
+}
+
+.sell-selection-check {
+	width: 28px;
+	height: 28px;
+	display: grid !important;
+	place-items: center;
+	border-radius: 50%;
+	background: #28523f;
+	color: #9fe1c1;
+}
+
+.sell-field-group {
+	display: grid;
+	gap: 7px;
+}
+
+.sell-field-group > label,
+.sell-field-heading > label {
+	color: #b7c4be;
+	font-size: 9px;
+	font-weight: 800;
+}
+
+.sell-field-heading {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+}
+
+.sell-field-heading > span {
+	color: #70857b;
+	font: 700 7px "IBM Plex Mono", monospace;
+}
+
+.sell-field-note {
+	color: #71847b;
+	font-size: 7px;
+	line-height: 1.45;
+}
+
+.sell-quantity {
+	padding: 6px;
+	display: grid;
+	grid-template-columns: 42px minmax(0, 1fr) 42px;
+	align-items: center;
+	gap: 7px;
+	border: 1px solid #30483f;
+	border-radius: 14px;
+	background: #0c1d19;
+}
+
+.sell-quantity > button {
+	width: 42px;
+	height: 38px;
+	display: grid;
+	place-items: center;
+	border: 1px solid #3b534a;
+	border-radius: 10px;
+	background: #1a312a;
+	color: #d4ddd8;
+	cursor: pointer;
+}
+
+.sell-quantity > button:hover:not(:disabled) {
+	border-color: #6c8f80;
+	background: #234239;
+}
+
+.sell-quantity > button:disabled {
+	opacity: 0.3;
+	cursor: default;
+}
+
+.sell-quantity > strong {
+	text-align: center;
+	color: var(--arcade-cream);
+	font: 800 23px/1 "Bricolage Grotesque", sans-serif;
+}
+
+.sell-field-group .input-with-icon {
+	position: relative;
+}
+
+.sell-field-group .input-with-icon > svg {
+	position: absolute;
+	z-index: 2;
+	left: 12px;
+	top: 50%;
+	translate: 0 -50%;
+	color: var(--arcade-gold);
+	pointer-events: none;
+}
+
+.sell-field-group input[type="number"] {
+	width: 100%;
+	height: 44px;
+	padding: 0 12px 0 37px;
+	border: 1px solid #375047;
+	border-radius: 12px;
+	background: #0c1d19;
+	color: var(--arcade-cream);
+	outline: none;
+}
+
+.sell-field-group input[type="number"]:focus {
+	border-color: #b48a45;
+	box-shadow: 0 0 0 3px rgba(245, 184, 78, 0.09);
+}
+
+.sell-field-group input[type="number"]::placeholder {
+	color: #566b62;
+}
+
+.sell-field-group input:disabled {
+	opacity: 0.45;
+}
+
+.sell-duration-options {
+	display: grid;
+	grid-template-columns: repeat(4, 1fr);
+	gap: 6px;
+}
+
+.sell-duration-options > button {
+	min-height: 38px;
+	border: 1px solid #334c43;
+	border-radius: 10px;
+	background: #142923;
+	color: #899c93;
+	font-size: 8px;
+	font-weight: 800;
+	cursor: pointer;
+}
+
+.sell-duration-options > button:hover:not(:disabled) {
+	border-color: #58786a;
+	color: #c9d4cf;
+}
+
+.sell-duration-options > button.active {
+	border-color: #d7aa58;
+	background: #322b1d;
+	color: #f3c66d;
+	box-shadow: inset 0 0 0 1px rgba(245, 184, 78, 0.1);
+}
+
+.sell-duration-options > button:disabled {
+	opacity: 0.35;
+	cursor: default;
+}
+
+.sell-total {
+	padding: 12px 13px;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 14px;
+	border: 1px solid #3a4f47;
+	border-radius: 14px;
+	background: #172a25;
+}
+
+.sell-total > div {
+	min-width: 0;
+}
+
+.sell-total span,
+.sell-total small {
+	display: block;
+}
+
+.sell-total span {
+	color: #aab9b2;
+	font-size: 8px;
+	font-weight: 800;
+}
+
+.sell-total small {
+	margin-top: 3px;
+	color: #6f837a;
+	font-size: 7px;
+	line-height: 1.35;
+}
+
+.sell-total > strong {
+	flex: 0 0 auto;
+	color: var(--arcade-gold);
+	font: 800 18px/1 "Bricolage Grotesque", sans-serif;
+}
+
+.sell-card-config .form-error {
+	margin: 0;
+}
+
+.sell-submit {
+	width: 100%;
+	min-height: 50px;
+	margin-top: auto;
+}
+
+@media (max-width: 1080px) {
+	.sell-card-flow {
+		grid-template-columns: minmax(0, 1fr) 320px;
+	}
+
+	.sell-picker-grid {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
+@media (max-width: 860px) {
+	.sell-card-modal {
+		width: min(760px, calc(100vw - 16px));
+		max-height: calc(100dvh - 16px);
+	}
+
+	.sell-card-modal .wc-modal-body {
+		overflow: auto;
+	}
+
+	.sell-card-flow {
+		height: auto;
+		min-height: 0;
+		grid-template-columns: 1fr;
+	}
+
+	.sell-card-step {
+		display: grid;
+		grid-template-rows: auto auto;
+		padding: 16px;
+		border-right: 0;
+		border-bottom: 1px solid #2c443b;
+	}
+
+	.sell-card-catalog {
+		overflow: visible;
+		padding-right: 0;
+	}
+
+	.sell-card-config {
+		overflow: visible;
+		padding: 16px;
+	}
+
+	.sell-submit {
+		margin-top: 0;
+	}
+}
+
+@media (max-width: 560px) {
+	.sell-card-modal {
+		width: 100%;
+		max-height: calc(100dvh - 8px);
+		border-radius: 22px 22px 0 0;
+	}
+
+	.sell-card-modal .wc-modal-head {
+		min-height: 58px;
+	}
+
+	.sell-step-heading {
+		align-items: flex-start;
+	}
+
+	.sell-step-heading > strong {
+		display: none;
+	}
+
+	.sell-picker-grid {
+		grid-template-columns: 1fr;
+		gap: 10px;
+	}
+
+	.sell-card-choice {
+		grid-template-columns: minmax(0, 145px) minmax(0, 1fr);
+		align-items: center;
+	}
+
+	.sell-choice-meta {
+		grid-template-columns: 1fr;
+		align-content: center;
+	}
+
+	.sell-choice-meta > button {
+		width: 100%;
+	}
+
+	.sell-duration-options {
+		grid-template-columns: repeat(2, 1fr);
+	}
+
+	.sell-selection-summary {
+		grid-template-columns: 52px minmax(0, 1fr);
+	}
+
+	.sell-selection-art {
+		width: 52px;
+		height: 52px;
+	}
+
+	.sell-selection-check {
+		display: none !important;
+	}
+}
