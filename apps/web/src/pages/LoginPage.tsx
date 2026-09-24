@@ -31,9 +31,9 @@ export function LoginPage() {
 		staleTime: 5 * 60_000,
 		retry: 1,
 	});
-	const loadCaptcha = useCallback(async (purpose: AuthMode) => {
+	const loadCaptcha = useCallback(async (purpose: AuthMode, options: { preserveError?: boolean } = {}) => {
 		setCaptchaLoading(true);
-		setCaptchaError("");
+		if (!options.preserveError) setCaptchaError("");
 		try {
 			const challenge = await api<CaptchaChallenge>(`/auth/captcha?purpose=${purpose}`);
 			setCaptcha(challenge);
@@ -103,7 +103,7 @@ export function LoginPage() {
 			} else {
 				setError(message);
 			}
-			void loadCaptcha(mode);
+			void loadCaptcha(mode, { preserveError: /captcha|anti-bot|validation trop rapide/i.test(message) });
 		},
 	});
 
