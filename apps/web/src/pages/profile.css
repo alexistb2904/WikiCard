@@ -100,3 +100,15 @@
 		padding: 20px;
 	}
 }
+
+
+.profile-auth-note {
+	margin: 0;
+	padding: 10px 11px;
+	border: 1px solid rgba(126, 216, 174, 0.18);
+	border-radius: 10px;
+	background: rgba(126, 216, 174, 0.06);
+	color: #91a69c;
+	font-size: 10px;
+	line-height: 1.5;
+}

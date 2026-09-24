@@ -5,6 +5,7 @@ import test from "node:test";
 const marketUrl = new URL("../src/pages/MarketPage.tsx", import.meta.url);
 const marketCssUrl = new URL("../src/market-grid-fix.css", import.meta.url);
 const loginUrl = new URL("../src/pages/LoginPage.tsx", import.meta.url);
+const authCssUrl = new URL("../src/auth-landing.css", import.meta.url);
 const legalUrl = new URL("../src/pages/LegalPage.tsx", import.meta.url);
 const routerUrl = new URL("../src/router.tsx", import.meta.url);
 const footerUrl = new URL("../src/components/SiteFooter.tsx", import.meta.url);
@@ -39,6 +40,21 @@ test("password authentication includes local captcha, honeypot and adult confirm
 	assert.match(login, /community-rules/);
 });
 
+
+test("auth UI exposes optional Google and Discord account flows and a compact captcha", async () => {
+	const [login, css] = await Promise.all([readFile(loginUrl, "utf8"), readFile(authCssUrl, "utf8")]);
+	assert.match(login, /\/auth\/providers/);
+	assert.match(login, /Créer avec Google/);
+	assert.match(login, /Créer avec Discord/);
+	assert.match(login, /Non configuré/);
+	assert.match(login, /continueWithOAuth/);
+	assert.match(login, /landing-captcha-challenge/);
+	assert.match(login, /placeholder="Code"/);
+	assert.match(css, /\.landing-oauth-button/);
+	assert.match(css, /\.landing-captcha-challenge/);
+	assert.match(css, /background:\s*#0f211d|#0f211d/);
+});
+
 test("legal pages include community rules and stronger fair-play terms", async () => {
 	const [legal, router, footer] = await Promise.all([
 		readFile(legalUrl, "utf8"),
@@ -50,6 +66,7 @@ test("legal pages include community rules and stronger fair-play terms", async (
 	assert.match(legal, /Marché, combats & jeu équitable/);
 	assert.match(legal, /Protection anti-bot & captcha/);
 	assert.match(legal, /Captcha local anti-bot/);
+	assert.match(legal, /Connexion avec Google ou Discord/);
 	assert.match(router, /path: "\/community-rules"/);
 	assert.match(footer, /to="\/community-rules"/);
 });

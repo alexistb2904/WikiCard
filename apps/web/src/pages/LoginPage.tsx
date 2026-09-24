@@ -1,15 +1,17 @@
 import { useCallback, useEffect, useState } from "react";
 import { browserSupportsWebAuthn, startAuthentication } from "@simplewebauthn/browser";
 import type { PublicKeyCredentialRequestOptionsJSON } from "@simplewebauthn/browser";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ArrowRight, BookOpen, KeyRound, Layers3, RefreshCw, ShieldCheck, Sparkles, Swords } from "lucide-react";
-import { api } from "../lib/api";
+import { ArrowRight, BookOpen, Gamepad2, KeyRound, Layers3, RefreshCw, ShieldCheck, Sparkles, Swords } from "lucide-react";
+import { API_URL, api } from "../lib/api";
 import { BrandMark } from "../components/BrandMark";
 import { SiteFooter } from "../components/SiteFooter";
 
 type AuthMode = "login" | "register";
 type CaptchaChallenge = { id: string; svg: string; expiresInSeconds: number };
+type OAuthProvider = "google" | "discord";
+type OAuthProviders = Record<OAuthProvider, { enabled: boolean }>;
 
 export function LoginPage() {
 	const [mode, setMode] = useState<AuthMode>("login");
@@ -23,9 +25,15 @@ export function LoginPage() {
 	const [ageConfirmed, setAgeConfirmed] = useState(false);
 	const navigate = useNavigate();
 	const queryClient = useQueryClient();
-	const loadCaptcha = useCallback(async (purpose: AuthMode) => {
+	const providers = useQuery({
+		queryKey: ["auth-providers"],
+		queryFn: () => api<OAuthProviders>("/auth/providers"),
+		staleTime: 5 * 60_000,
+		retry: 1,
+	});
+	const loadCaptcha = useCallback(async (purpose: AuthMode, options: { preserveError?: boolean } = {}) => {
 		setCaptchaLoading(true);
-		setCaptchaError("");
+		if (!options.preserveError) setCaptchaError("");
 		try {
 			const challenge = await api<CaptchaChallenge>(`/auth/captcha?purpose=${purpose}`);
 			setCaptcha(challenge);
@@ -41,6 +49,27 @@ export function LoginPage() {
 	useEffect(() => {
 		void loadCaptcha(mode);
 	}, [loadCaptcha, mode]);
+
+	useEffect(() => {
+		const params = new URLSearchParams(window.location.search);
+		const code = params.get("oauth_error");
+		if (!code) return;
+		const provider = params.get("provider");
+		const label = provider === "discord" ? "Discord" : provider === "google" ? "Google" : "Le fournisseur";
+		const messages: Record<string, string> = {
+			provider_disabled: `${label} n’est pas encore configuré sur WikiCard.`,
+			oauth_cancelled: `Connexion ${label} annulée.`,
+			oauth_invalid_state: "La demande de connexion a expiré. Réessayez.",
+			oauth_email_unverified: `Votre adresse e-mail ${label} doit être vérifiée avant de continuer.`,
+			oauth_not_registered: `Aucun compte WikiCard n’est associé à ce compte ${label}. Passez par l’onglet Inscription.`,
+			oauth_age_required: "Confirmez avoir au moins 18 ans avant de créer un compte.",
+			oauth_account_unavailable: "Ce compte WikiCard n’est pas disponible.",
+			oauth_provider_already_linked: `Un autre compte ${label} est déjà lié à ce compte WikiCard.`,
+			oauth_failed: `La connexion avec ${label} a échoué. Réessayez.`,
+		};
+		setError(messages[code] ?? "La connexion externe a échoué.");
+		window.history.replaceState({}, "", window.location.pathname + window.location.hash);
+	}, []);
 
 	const mutation = useMutation({
 		mutationFn: async (form: FormData) => {
@@ -67,8 +96,14 @@ export function LoginPage() {
 			await navigate({ to: "/play" });
 		},
 		onError: (err) => {
-			setError(err instanceof Error ? err.message : "Connexion impossible");
-			void loadCaptcha(mode);
+			const message = err instanceof Error ? err.message : "Connexion impossible";
+			if (/captcha|anti-bot|validation trop rapide/i.test(message)) {
+				setCaptchaError(message);
+				setError("");
+			} else {
+				setError(message);
+			}
+			void loadCaptcha(mode, { preserveError: /captcha|anti-bot|validation trop rapide/i.test(message) });
 		},
 	});
 
@@ -96,6 +131,21 @@ export function LoginPage() {
 		} finally {
 			setPasskeyPending(false);
 		}
+	}
+
+	function continueWithOAuth(provider: OAuthProvider) {
+		if (!providers.data?.[provider].enabled) return;
+		if (mode === "register" && !ageConfirmed) {
+			setError("Confirmez avoir au moins 18 ans avant de créer un compte.");
+			return;
+		}
+		setError("");
+		const params = new URLSearchParams({
+			intent: mode,
+			rememberMe: rememberMe ? "1" : "0",
+			ageConfirmed: mode === "register" && ageConfirmed ? "1" : "0",
+		});
+		window.location.assign(`${API_URL}/auth/oauth/${provider}/start?${params.toString()}`);
 	}
 
 	function changeMode(nextMode: AuthMode) {
@@ -211,6 +261,38 @@ export function LoginPage() {
 								Inscription
 							</button>
 						</div>
+						{mode === "register" && (
+							<label className="landing-age-confirm">
+								<input type="checkbox" checked={ageConfirmed} onChange={(event) => setAgeConfirmed(event.target.checked)} required />
+								<span>
+									Je confirme avoir au moins 18 ans.
+									<small>Les cartes peuvent porter sur des sujets encyclopédiques sensibles.</small>
+								</span>
+							</label>
+						)}
+						<div className="landing-oauth" aria-label={mode === "login" ? "Connexion avec un service externe" : "Création de compte avec un service externe"}>
+							<button
+								type="button"
+								className="landing-oauth-button google"
+								onClick={() => continueWithOAuth("google")}
+								disabled={!providers.data?.google.enabled || (mode === "register" && !ageConfirmed)}
+								title={providers.data?.google.enabled ? undefined : "Google n’est pas configuré sur ce serveur"}>
+								<span className="oauth-brand-google" aria-hidden="true">G</span>
+								<span>{mode === "login" ? "Continuer avec Google" : "Créer avec Google"}</span>
+								{!providers.data?.google.enabled && <small>Non configuré</small>}
+							</button>
+							<button
+								type="button"
+								className="landing-oauth-button discord"
+								onClick={() => continueWithOAuth("discord")}
+								disabled={!providers.data?.discord.enabled || (mode === "register" && !ageConfirmed)}
+								title={providers.data?.discord.enabled ? undefined : "Discord n’est pas configuré sur ce serveur"}>
+								<span className="oauth-brand-discord" aria-hidden="true"><Gamepad2 size={17} /></span>
+								<span>{mode === "login" ? "Continuer avec Discord" : "Créer avec Discord"}</span>
+								{!providers.data?.discord.enabled && <small>Non configuré</small>}
+							</button>
+						</div>
+						<div className="landing-auth-divider"><span>ou avec {mode === "login" ? "vos identifiants" : "votre e-mail"}</span></div>
 						<div className="landing-auth-fields">
 							{mode === "register" && (
 								<label>
@@ -243,38 +325,40 @@ export function LoginPage() {
 							</label>
 						</div>
 						<input className="auth-honeypot" name="website" type="text" tabIndex={-1} autoComplete="off" aria-hidden="true" />
-						<div className="landing-captcha" aria-label="Vérification anti-bot">
-							<div className="landing-captcha-head">
-								<span><ShieldCheck size={15} /> Vérification humaine</span>
+						<div className={`landing-captcha ${captchaError ? "has-error" : ""}`} aria-label="Vérification anti-bot">
+							<div className="landing-captcha-intro">
+								<span className="landing-captcha-shield"><ShieldCheck size={15} /></span>
+								<p>
+									<strong>Vérification anti-bot</strong>
+									<small>Recopiez les 5 caractères affichés. Insensible à la casse.</small>
+								</p>
 								<button type="button" onClick={() => void loadCaptcha(mode)} disabled={captchaLoading || mutation.isPending} aria-label="Générer un nouveau captcha" title="Nouveau captcha">
 									<RefreshCw size={14} className={captchaLoading ? "spin" : ""} />
 								</button>
 							</div>
-							<div className="landing-captcha-row">
+							<div className="landing-captcha-challenge">
 								<div className="landing-captcha-image" aria-label="Code visuel à recopier">
 									{captcha ? <span dangerouslySetInnerHTML={{ __html: captcha.svg }} /> : <span className="captcha-placeholder">{captchaLoading ? "Chargement…" : "Indisponible"}</span>}
 								</div>
-								<label>
-									Code
-									<input
-										value={captchaAnswer}
-										onChange={(event) => setCaptchaAnswer(event.target.value)}
-										autoComplete="off"
-										maxLength={20}
-										required
-										disabled={!captcha || captchaLoading}
-										placeholder="Recopiez les 5 caractères"
-									/>
-								</label>
+								<input
+									className="landing-captcha-input"
+									value={captchaAnswer}
+									onChange={(event) => {
+										setCaptchaAnswer(event.target.value);
+										if (captchaError) setCaptchaError("");
+									}}
+									autoComplete="off"
+									autoCapitalize="characters"
+									spellCheck={false}
+									maxLength={5}
+									required
+									disabled={!captcha || captchaLoading}
+									aria-label="Code du captcha"
+									placeholder="Code"
+								/>
 							</div>
-							{captchaError && <small className="landing-captcha-error">{captchaError}</small>}
+							{captchaError && <small className="landing-captcha-error" role="alert">{captchaError}</small>}
 						</div>
-						{mode === "register" && (
-							<label className="landing-age-confirm">
-								<input type="checkbox" checked={ageConfirmed} onChange={(event) => setAgeConfirmed(event.target.checked)} required />
-								<span>Je confirme avoir au moins 18 ans. Les cartes peuvent porter sur des sujets encyclopédiques sensibles.</span>
-							</label>
-						)}
 						<label className="landing-remember">
 							<input type="checkbox" checked={rememberMe} onChange={(event) => setRememberMe(event.target.checked)} />
 							<span>
@@ -304,7 +388,7 @@ export function LoginPage() {
 								"Votre collection vous attend. Reprenez là où vous en étiez."
 							) : (
 								<>
-									En créant un compte, vous acceptez les <Link to="/terms">conditions d’utilisation</Link>, les <Link to="/community-rules">règles de la communauté</Link> et reconnaissez avoir lu la <Link to="/privacy">politique de confidentialité</Link>.
+									Quelle que soit la méthode choisie, créer un compte signifie accepter les <Link to="/terms">conditions d’utilisation</Link>, les <Link to="/community-rules">règles de la communauté</Link> et reconnaître avoir lu la <Link to="/privacy">politique de confidentialité</Link>.
 								</>
 							)}
 						</p>
