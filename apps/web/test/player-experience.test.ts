@@ -63,3 +63,23 @@ test("arcade layer preserves reduced motion support", async () => {
   assert.match(reduced, /animation:\s*none\s*!important/);
   assert.match(reduced, /transition:\s*none\s*!important/);
 });
+
+
+test("card detail modal is portaled above the HUD and uses a compact dossier layout", async () => {
+  const ui = await readFile(uiUrl, "utf8");
+  const collection = await readFile(collectionUrl, "utf8");
+  const css = await readFile(arcadeUrl, "utf8");
+  assert.match(ui, /createPortal/);
+  assert.match(ui, /wc-modal-body/);
+  assert.match(collection, /className="card-detail-modal"/);
+  assert.match(collection, /hideTitle/);
+  assert.match(css, /\.wc-modal-backdrop\s*\{[\s\S]*?z-index:\s*300/i);
+  assert.match(css, /\.card-detail-modal\s*\{[\s\S]*?max-height:\s*calc\(100dvh\s*-\s*40px\)/i);
+  assert.match(css, /\.player-card-copy\s*\{[\s\S]*?grid-template-columns:\s*repeat\(2,minmax\(0,1fr\)\)/i);
+});
+
+test("image-less cards use the arcade fallback instead of legacy colored artwork", async () => {
+  const css = await readFile(arcadeUrl, "utf8");
+  assert.match(css, /\.card-art-fallback\s*\{[\s\S]*?background:\s*#1b2a25/i);
+  assert.match(css, /\.card-art-fallback\s+svg\s*\{[\s\S]*?color:\s*var\(--arcade-gold\)/i);
+});
