@@ -48,6 +48,13 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
+      - name: Validate Compose deployment files
+        env:
+          WEB_ORIGIN: http://localhost:5173
+          DATABASE_URL: postgresql://wikicard:wikicard@postgres:5432/wikicard?schema=public
+        run: |
+          docker compose -f docker-compose.yml config >/dev/null
+          docker compose -f docker-compose.external-db.yml config >/dev/null
       - name: Validate Nginx production config
         run: |
           docker run --rm \
