@@ -119,6 +119,7 @@ model User {
   sessions             Session[]
   passwordResetTokens  PasswordResetToken[]
   passkeys             Passkey[]
+  oauthAccounts        OAuthAccount[]
   cards                CardInstance[]
   packOpenings         PackOpening[]
   decks                Deck[]
@@ -172,6 +173,21 @@ model Passkey {
   user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+}
+
+model OAuthAccount {
+  id                String   @id @default(uuid()) @db.Uuid
+  userId            String   @db.Uuid
+  provider          String
+  providerAccountId String
+  email             String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@unique([userId, provider])
+  @@index([email])
 }
 
 model PasswordResetToken {
