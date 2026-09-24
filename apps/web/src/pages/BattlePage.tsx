@@ -4,6 +4,7 @@ import { Plus, Swords, UserRoundSearch, Zap } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { api } from "../lib/api";
 import { Button, Modal, Panel } from "../components/ui";
+import { playTone } from "../stores/audio";
 
 interface Deck { id: string; name: string; active: boolean; cards: unknown[] }
 interface AvailableCard { id: string; definition: { article: { title: string }; rarity: string } }
@@ -20,15 +21,15 @@ export function BattlePage() {
   const battles = useQuery({ queryKey: ["battles"], queryFn: () => api<Battle[]>("/battles"), refetchInterval: 10_000 });
   const cards = useQuery({ queryKey: ["deck-available-cards"], queryFn: () => api<{ items: AvailableCard[]; total: number }>("/collection/instances?usable=true&limit=100"), enabled: buildOpen });
   useEffect(() => { if (!deck && decks.data?.length) setDeck(decks.data.find((item) => item.active)?.id ?? decks.data[0]?.id ?? ""); }, [decks.data, deck]);
-  const challenge = useMutation({ mutationFn: () => api("/battles", { method: "POST", body: JSON.stringify({ opponentUsername: opponent.trim(), deckId: deck }) }), onSuccess: async () => { setOpponent(""); await qc.invalidateQueries({ queryKey: ["battles"] }); } });
-  const activate = useMutation({ mutationFn: (id: string) => api(`/decks/${id}/active`, { method: "PATCH", body: "{}" }), onSuccess: async (_, id) => { setDeck(id); await qc.invalidateQueries({ queryKey: ["decks"] }); } });
+  const challenge = useMutation({ mutationFn: () => api("/battles", { method: "POST", body: JSON.stringify({ opponentUsername: opponent.trim(), deckId: deck }) }), onSuccess: async () => { playTone("battle"); setOpponent(""); await qc.invalidateQueries({ queryKey: ["battles"] }); } });
+  const activate = useMutation({ mutationFn: (id: string) => api(`/decks/${id}/active`, { method: "PATCH", body: "{}" }), onSuccess: async (_, id) => { playTone("success"); setDeck(id); await qc.invalidateQueries({ queryKey: ["decks"] }); } });
   const deleteDeck = useMutation({ mutationFn: (id: string) => api(`/decks/${id}`, { method: "DELETE" }), onSuccess: async (_, id) => { if (deck === id) setDeck(""); setRemove(null); await Promise.all([qc.invalidateQueries({ queryKey: ["decks"] }), qc.invalidateQueries({ queryKey: ["deck-available-cards"] })]); } });
   const compose = useMutation({ mutationFn: async (name: string) => {
     const created = await api<{ id: string }>("/decks", { method: "POST", body: JSON.stringify({ name }) });
     await api(`/decks/${created.id}/cards`, { method: "PUT", body: JSON.stringify({ cardInstanceIds: selected }) });
     await api(`/decks/${created.id}/active`, { method: "PATCH", body: JSON.stringify({}) });
     return created;
-  }, onSuccess: async (created) => { setDeck(created.id); setBuildOpen(false); setSelected([]); await qc.invalidateQueries({ queryKey: ["decks"] }); await qc.invalidateQueries({ queryKey: ["deck-available-cards"] }); } });
+  }, onSuccess: async (created) => { playTone("success"); setDeck(created.id); setBuildOpen(false); setSelected([]); await qc.invalidateQueries({ queryKey: ["decks"] }); await qc.invalidateQueries({ queryKey: ["deck-available-cards"] }); } });
   function toggle(id: string) { setSelected((current) => current.includes(id) ? current.filter((item) => item !== id) : current.length < 5 ? [...current, id] : current); }
   return <div className="page battle-page">
     <header className="page-header"><div><span className="eyebrow">ARÈNE WIKICARD</span><h1>Combat</h1><p>Choisissez cinq cartes, préparez votre deck et défiez un autre joueur.</p></div><Button onClick={() => { setSelected([]); setBuildOpen(true); }}><Plus size={17}/>Composer un deck</Button></header>

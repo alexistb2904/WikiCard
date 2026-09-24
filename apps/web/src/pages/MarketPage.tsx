@@ -5,6 +5,7 @@ import { api, idempotencyKey } from "../lib/api";
 import type { CardDefinition } from "../lib/types";
 import { WikiCard } from "../components/WikiCard";
 import { Badge, Button, Modal, Panel } from "../components/ui";
+import { playTone } from "../stores/audio";
 
 interface Auction { id: string; currentPrice: string; minimumIncrement: string; endsAt: string; seller: { username: string }; cardInstance: { definition: CardDefinition }; _count: { bids: number } }
 interface AvailableCard { id: string; serialNumber: string; definition: { article: { title: string }; rarity: string } }
@@ -19,8 +20,8 @@ export function MarketPage() {
   const me = useQuery({ queryKey: ["me"], queryFn: () => api<{ username: string }>("/me"), staleTime: 60_000 });
   const query = useQuery({ queryKey: ["market", page], queryFn: () => api<{ items: Auction[]; pages: number; total: number }>(`/market?page=${page}&limit=24`), refetchInterval: 15_000 });
   const cards = useQuery({ queryKey: ["sellable-cards", cardPage], queryFn: () => api<{ items: AvailableCard[]; pages: number; total: number }>(`/collection/instances?usable=true&page=${cardPage}&limit=50`), enabled: sellOpen });
-  const create = useMutation({ mutationFn: (form: FormData) => api("/market/auctions", { method: "POST", body: JSON.stringify({ cardInstanceId: form.get("card"), startingPrice: String(form.get("price")), durationMinutes: Number(form.get("duration")) }) }), onSuccess: async () => { setSellOpen(false); await qc.invalidateQueries({ queryKey: ["market"] }); await qc.invalidateQueries({ queryKey: ["sellable-cards"] }); } });
-  const bid = useMutation({ mutationFn: (amount: string) => api(`/market/auctions/${selected?.id}/bids`, { method: "POST", headers: { "idempotency-key": idempotencyKey() }, body: JSON.stringify({ amount }) }), onSuccess: async () => { setSelected(null); await qc.invalidateQueries({ queryKey: ["market"] }); await qc.invalidateQueries({ queryKey: ["me"] }); } });
+  const create = useMutation({ mutationFn: (form: FormData) => api("/market/auctions", { method: "POST", body: JSON.stringify({ cardInstanceId: form.get("card"), startingPrice: String(form.get("price")), durationMinutes: Number(form.get("duration")) }) }), onSuccess: async () => { playTone("success"); setSellOpen(false); await qc.invalidateQueries({ queryKey: ["market"] }); await qc.invalidateQueries({ queryKey: ["sellable-cards"] }); } });
+  const bid = useMutation({ mutationFn: (amount: string) => api(`/market/auctions/${selected?.id}/bids`, { method: "POST", headers: { "idempotency-key": idempotencyKey() }, body: JSON.stringify({ amount }) }), onSuccess: async () => { playTone("coin"); setSelected(null); await qc.invalidateQueries({ queryKey: ["market"] }); await qc.invalidateQueries({ queryKey: ["me"] }); } });
   const minimum = selected ? BigInt(selected.currentPrice) + BigInt(selected._count.bids ? selected.minimumIncrement : 0) : 0n;
   return <div className="page market-page">
     <header className="page-header"><div><span className="eyebrow">HÔTEL DES VENTES</span><h1>Marché</h1><p>Proposez vos cartes et enchérissez. Les crédits des offres sont réservés, puis restitués si vous êtes surenchéri.</p></div><Button onClick={() => { setCardPage(1); setSellOpen(true); }}><Plus size={17}/>Vendre une carte</Button></header>
