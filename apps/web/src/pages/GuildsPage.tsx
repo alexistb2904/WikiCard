@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Crown, Eye, Mail, Plus, Shield, Swords, Users, X } from "lucide-react";
+import { Crown, Eye, Mail, Plus, Shield, Swords, Users } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { api } from "../lib/api";
 import type { CardDefinition } from "../lib/types";
