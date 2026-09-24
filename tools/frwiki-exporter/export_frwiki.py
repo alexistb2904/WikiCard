@@ -625,7 +625,12 @@ def main() -> int:
             db,
             args.pages,
             args.output,
-            {"pagesArticles": args.pages, "pageProps": args.page_props, "categorylinks": args.categorylinks},
+            {
+                "pagesArticles": args.pages,
+                "pageProps": args.page_props,
+                "categorylinks": args.categorylinks,
+                **{f"pageviews{index + 1}": path for index, path in enumerate(args.pageviews)},
+            },
             args.progress_every,
         )
     finally:
