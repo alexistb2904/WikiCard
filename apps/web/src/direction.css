@@ -1986,8 +1986,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 @keyframes play-bob {
-  0%, 100% { transform: translateY(0) rotate(-1deg); }
-  50% { transform: translateY(-7px) rotate(1deg); }
+  0%, 100% { translate: 0 0; rotate: -1deg; }
+  50% { translate: 0 -7px; rotate: 1deg; }
 }
 @keyframes play-pulse {
   0%, 100% { box-shadow: 0 7px 0 #9e7132, 0 16px 34px rgba(243,189,99,.12); }
@@ -2321,11 +2321,15 @@ textarea:focus {
 .home-pack-countdown { color: var(--play-gold); }
 .home-pack-button {
   border-radius: 28px;
+  transform: none;
+  rotate: -2deg;
   animation: play-bob 3.8s ease-in-out infinite;
 }
 .home-pack-button:hover:not(:disabled) {
   animation-play-state: paused;
-  transform: rotate(2deg) translateY(-11px) scale(1.025);
+  translate: 0 -11px;
+  rotate: 2deg;
+  scale: 1.025;
 }
 .home-open-button:not(:disabled) { animation: play-pulse 2.3s ease-in-out infinite; }
 
