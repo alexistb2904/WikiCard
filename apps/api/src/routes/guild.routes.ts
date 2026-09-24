@@ -3,6 +3,7 @@ import { z } from "zod";
 import { prisma } from "../lib/prisma.js";
 import { jsonSafe } from "../lib/json.js";
 import { requireUser } from "../services/auth.service.js";
+import { createNotification } from "../services/notification.service.js";
 
 export async function guildRoutes(app: FastifyInstance) {
 	app.get("/guilds/me", async (request) => {
@@ -162,8 +163,12 @@ export async function guildRoutes(app: FastifyInstance) {
 		});
 		if (existingInvite) return existingInvite;
 		const invite = await prisma.guildInvitation.create({ data: { guildId: id, inviterId: user.id, inviteeId: invitee.id, expiresAt: new Date(Date.now() + 7 * 86_400_000) } });
-		await prisma.notification.create({
-			data: { userId: invitee.id, type: "GUILD_INVITE", title: "Invitation de guilde", body: "Une guilde souhaite vous recruter.", metadata: { invitationId: invite.id, guildId: id } },
+		await createNotification({
+			userId: invitee.id,
+			type: "GUILD_INVITE",
+			title: "Invitation de guilde",
+			body: "Une guilde souhaite vous recruter.",
+			metadata: { invitationId: invite.id, guildId: id },
 		});
 		return invite;
 	});
