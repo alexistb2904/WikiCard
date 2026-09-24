@@ -555,6 +555,14 @@ export class WikipediaService {
     const rarity = calculateRarity(signals);
     const stats = calculateCardStats(signals, rarity.rarity);
     const baseValue = BigInt(Math.max(25, Math.round(50 + rarity.rarityScore * 12_000 + stats.power * 0.65)));
+    const liveRawMetadata = {
+      source: "wikimedia-live",
+      articleLicense: "CC BY-SA 4.0",
+      imageMetadata,
+      headingCount,
+      pageviewsDays: views365.length,
+      eligibility: { eligible: true },
+    } as unknown as Prisma.InputJsonValue;
     const article = await prisma.wikipediaArticle.upsert({
       where: { pageId: BigInt(preflightPage.pageid) },
       create: {
@@ -566,7 +574,7 @@ export class WikipediaService {
         avgDailyViews365d: signals.avgDailyViews365d, viewsStdDev90d: signals.viewsStdDev90d, incomingLinks,
         referenceCount, languageCount: signals.languageCount, wikidataSitelinks, ageDays, franceRelevance,
         culturalSignal, historicalSignal, internetSignal, uniquenessSignal, qualitySignal,
-        rawMetadata: { source: "wikimedia-live", articleLicense: "CC BY-SA 4.0", imageMetadata, headingCount, pageviewsDays: views365.length, eligibility: { eligible: true } }, hydratedAt: new Date(), statsUpdatedAt: new Date(),
+        rawMetadata: liveRawMetadata, hydratedAt: new Date(), statsUpdatedAt: new Date(),
       },
       update: {
         title: canonicalTitle, normalizedTitle: canonicalTitle.toLocaleLowerCase("fr-FR"),
@@ -576,7 +584,7 @@ export class WikipediaService {
         avgDailyViews90d: signals.avgDailyViews90d, avgDailyViews365d: signals.avgDailyViews365d, viewsStdDev90d: signals.viewsStdDev90d,
         incomingLinks, referenceCount, languageCount: signals.languageCount, wikidataSitelinks, ageDays, franceRelevance,
         culturalSignal, historicalSignal, internetSignal, uniquenessSignal, qualitySignal,
-        rawMetadata: { source: "wikimedia-live", articleLicense: "CC BY-SA 4.0", imageMetadata, headingCount, pageviewsDays: views365.length, eligibility: { eligible: true } }, hydratedAt: new Date(), statsUpdatedAt: new Date(),
+        rawMetadata: liveRawMetadata, hydratedAt: new Date(), statsUpdatedAt: new Date(),
       },
     });
 
