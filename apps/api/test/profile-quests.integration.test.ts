@@ -4,6 +4,7 @@ import test from "node:test";
 import { buildApp } from "../src/app.js";
 import { prisma } from "../src/lib/prisma.js";
 import { recordGameEvent } from "../src/services/quest.service.js";
+import { captchaProof } from "./auth-test-helpers.js";
 
 const password = "correct-horse-battery-staple";
 const app = await buildApp({ enableRealtime: false });
@@ -14,7 +15,8 @@ test.after(async () => {
 test("profile settings require credentials and procedural quest pays credits once", async () => {
 	const suffix = randomUUID().slice(0, 8);
 	const email = `profile-${suffix}@example.com`;
-	const registered = await app.inject({ method: "POST", url: "/auth/register", payload: { email, username: `profile_${suffix}`, password } });
+	const proof = await captchaProof(app, "register");
+	const registered = await app.inject({ method: "POST", url: "/auth/register", payload: { email, username: `profile_${suffix}`, password, ageConfirmed: true, ...proof } });
 	assert.equal(registered.statusCode, 201, registered.body);
 	const cookie = String(registered.headers["set-cookie"]).split(";", 1)[0];
 	const userId = registered.json().id as string;
