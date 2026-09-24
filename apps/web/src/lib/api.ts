@@ -5,7 +5,7 @@ export { ApiError } from "./auth-session";
 const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:3001";
 
 export const api = createApiClient(API_URL, fetch, () => {
-  if (window.location.pathname !== "/login") window.location.replace("/login");
+  if (!["/", "/login"].includes(window.location.pathname)) window.location.replace("/");
 });
 
 export function idempotencyKey(): string { return crypto.randomUUID(); }
