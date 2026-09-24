@@ -8,6 +8,8 @@ const collectionUrl = new URL("../src/pages/CollectionPage.tsx", import.meta.url
 const audioUrl = new URL("../src/stores/audio.ts", import.meta.url);
 const uiUrl = new URL("../src/components/ui.tsx", import.meta.url);
 const arcadeUrl = new URL("../src/arcade.css", import.meta.url);
+const packOpeningUrl = new URL("../src/components/PackOpening.tsx", import.meta.url);
+const authLandingUrl = new URL("../src/auth-landing.css", import.meta.url);
 
 test("arcade layer is the final global visual layer", async () => {
   const main = await readFile(mainUrl, "utf8");
@@ -82,4 +84,20 @@ test("image-less cards use the arcade fallback instead of legacy colored artwork
   const css = await readFile(arcadeUrl, "utf8");
   assert.match(css, /\.card-art-fallback\s*\{[\s\S]*?background:\s*#1b2a25/i);
   assert.match(css, /\.card-art-fallback\s+svg\s*\{[\s\S]*?color:\s*var\(--arcade-gold\)/i);
+});
+
+test("pack opening owns the viewport and the login stays in the dark arcade theme", async () => {
+  const opening = await readFile(packOpeningUrl, "utf8");
+  const arcade = await readFile(arcadeUrl, "utf8");
+  const auth = await readFile(authLandingUrl, "utf8");
+
+  assert.match(opening, /createPortal/);
+  assert.match(opening, /return createPortal\(stage, document\.body\)/);
+  assert.match(arcade, /\.pack-stage\s*\{[\s\S]*?z-index:\s*360/i);
+  assert.match(arcade, /\.pack-stage\s*\{[\s\S]*?width:\s*100vw/i);
+  assert.match(arcade, /\.pack-stage \.opening-stage-lines\s*\{[\s\S]*?display:\s*none/i);
+  assert.match(auth, /Dark arcade login \/ landing/);
+  assert.match(auth, /\.landing-page\s*\{[\s\S]*?background:\s*var\(--arcade-bg\)/i);
+  assert.match(auth, /\.landing-page \.landing-auth-form\s*\{[\s\S]*?background:\s*#182c27/i);
+  assert.match(auth, /\.landing-hero::before\s*\{[\s\S]*?display:\s*none/i);
 });

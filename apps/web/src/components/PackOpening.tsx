@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { createPortal } from "react-dom";
 import { LayoutGroup, motion, useReducedMotion } from "framer-motion";
 import { ArrowRight, PackageOpen, X } from "lucide-react";
 import {
@@ -196,7 +197,7 @@ export function PackOpening({ opening, onClose, onContinue, canContinue, continu
   const packAction = flow.phase === "sealed" ? "DÉCHIRER" : flow.gathering ? "ASSEMBLAGE" : remaining > 0 ? "SUIVANTE" : "VIDE";
   const sharedLastId = cards.length ? `pack-final-${opening.id}-${cards[cards.length - 1]!.id}` : undefined;
 
-  return <LayoutGroup id={`opening-${opening.id}`}><motion.div
+  const stage = <LayoutGroup id={`opening-${opening.id}`}><motion.div
     ref={stageRef}
     tabIndex={-1}
     className={`pack-stage rarity-${rarity.toLowerCase().replaceAll("_", "-")} reveal-${reveal}`}
@@ -296,4 +297,6 @@ export function PackOpening({ opening, onClose, onContinue, canContinue, continu
       {continueError && <span className="form-error" role="alert">{continueError}</span>}
     </motion.div>}
   </motion.div></LayoutGroup>;
+
+  return createPortal(stage, document.body);
 }

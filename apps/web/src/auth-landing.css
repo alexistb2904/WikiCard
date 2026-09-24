@@ -202,3 +202,266 @@
 @media (prefers-reduced-motion: reduce) {
   .landing-page *, .landing-page *::before, .landing-page *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
 }
+
+/* --------------------------------------------------------------------------
+   Dark arcade login / landing
+   Keep authentication inside the same dark green casino-TCG world as the app.
+   -------------------------------------------------------------------------- */
+.landing-page {
+  --landing-ink: var(--arcade-cream);
+  --landing-cream: var(--arcade-bg);
+  --landing-muted: var(--arcade-muted);
+  color: var(--arcade-cream);
+  background: var(--arcade-bg);
+}
+
+.landing-brand {
+  color: var(--arcade-cream);
+}
+
+.landing-brand small {
+  color: #82958e;
+}
+
+.landing-header nav a {
+  color: #9aaba4;
+}
+
+.landing-header nav a:hover {
+  color: var(--arcade-mint);
+}
+
+.landing-header-cta {
+  border-color: #3b554c;
+  background: #162824;
+  color: var(--arcade-cream);
+  box-shadow: 0 4px 0 #07100f;
+}
+
+.landing-header-cta:hover {
+  background: #213a33;
+  color: var(--arcade-cream);
+}
+
+.landing-hero {
+  border-color: #3a534b;
+  background: #10231f;
+  color: var(--arcade-cream);
+  box-shadow: 0 10px 0 #07100f, 0 30px 70px rgba(0,0,0,.28);
+}
+
+.landing-hero::before {
+  display: none;
+}
+
+.landing-kicker,
+.landing-section-index {
+  color: #7ed8ae;
+}
+
+.landing-kicker > span {
+  background: var(--arcade-mint);
+  box-shadow: 0 0 0 5px rgba(101,213,165,.11);
+}
+
+.landing-hero h1 em {
+  color: var(--arcade-gold);
+}
+
+.landing-hero-copy > p {
+  color: #aebeb7;
+}
+
+.landing-hero-points span {
+  color: #d7ded8;
+}
+
+.landing-hero-points svg {
+  color: var(--arcade-gold);
+}
+
+.landing-show-card-back {
+  border-color: #4a7b69;
+  background: #1d4a3b;
+}
+
+.landing-page .landing-auth-form {
+  border-color: #405c53;
+  background: #182c27;
+  color: var(--arcade-cream);
+  box-shadow: 0 8px 0 #081210, 0 24px 54px rgba(0,0,0,.34);
+}
+
+.landing-auth-topline {
+  color: #7fd7ae;
+}
+
+.landing-auth-spark {
+  background: #223d35;
+  color: var(--arcade-gold);
+}
+
+.landing-page .landing-auth-heading h2 {
+  color: var(--arcade-cream);
+}
+
+.landing-auth-heading p {
+  color: #9aaba4;
+}
+
+.landing-auth-switch {
+  border-color: #354c45;
+  background: #10211e;
+}
+
+.landing-auth-switch button {
+  color: #8ea19a;
+}
+
+.landing-auth-switch button.active {
+  background: #25443b;
+  color: #fff2d7;
+  box-shadow: 0 3px 0 #091512;
+}
+
+.landing-page .landing-auth-form label {
+  color: #c8d3ce;
+}
+
+.landing-page .landing-auth-form input {
+  border-color: #3b554c;
+  background: #0e1f1c;
+  color: var(--arcade-cream);
+}
+
+.landing-page .landing-auth-form input::placeholder {
+  color: #6f837b;
+}
+
+.landing-page .landing-auth-form input:focus {
+  border-color: var(--arcade-mint);
+  box-shadow: 0 0 0 3px rgba(101,213,165,.12);
+}
+
+.landing-page .landing-auth-form .form-error {
+  border-color: #774238;
+  background: #3a211d;
+  color: #ffc1ad;
+}
+
+.landing-auth-submit {
+  border-color: #f7ca72;
+  background: var(--arcade-gold);
+  color: #17211d;
+  box-shadow: 0 5px 0 #8e6323;
+}
+
+.landing-auth-submit:hover:not(:disabled) {
+  background: #ffd27d;
+  box-shadow: 0 7px 0 #8e6323;
+}
+
+.landing-auth-note {
+  color: #899b94;
+}
+
+.landing-auth-note a {
+  color: #8de0b8;
+}
+
+.landing-features {
+  color: var(--arcade-cream);
+}
+
+.landing-section-heading h2,
+.landing-how h2 {
+  color: var(--arcade-cream);
+}
+
+.landing-section-heading h2 em,
+.landing-how h2 em {
+  color: var(--arcade-mint);
+}
+
+.landing-section-heading > p,
+.landing-feature-grid p,
+.landing-how-copy > p,
+.landing-how-list small {
+  color: #96a8a1;
+}
+
+.landing-feature-grid article {
+  border-color: #344b44;
+  background: #152824;
+  box-shadow: 0 6px 0 #081210;
+}
+
+.landing-feature-grid article:nth-child(2) {
+  background: #19302a;
+}
+
+.landing-feature-grid article:nth-child(3) {
+  background: #202f28;
+}
+
+.landing-feature-grid article::after {
+  border-color: #2e433c;
+}
+
+.landing-feature-icon {
+  background: #244139;
+  color: var(--arcade-gold);
+}
+
+.landing-feature-number {
+  color: #6f837b;
+}
+
+.landing-how {
+  border: 1px solid #354e46;
+  background: #132621;
+  box-shadow: 0 7px 0 #07100f;
+}
+
+.landing-how-copy button {
+  border-color: #f6ca74;
+  background: var(--arcade-gold);
+  color: #17211d;
+  box-shadow: 0 4px 0 #8e6323;
+}
+
+.landing-how-copy button:hover {
+  background: #ffd27d;
+}
+
+.landing-how-list > div,
+.landing-how-list > div:first-child {
+  border-color: #385047;
+}
+
+.landing-how-list > div > span {
+  color: var(--arcade-gold);
+}
+
+.landing-how-list strong {
+  color: var(--arcade-cream);
+}
+
+.landing-page > .site-footer {
+  border-color: #2f443d;
+  color: #83968e;
+}
+
+.landing-page .site-footer-brand b {
+  color: var(--arcade-cream);
+}
+
+.landing-page .site-footer-brand small,
+.landing-page .site-footer nav a,
+.landing-page .site-footer > small {
+  color: #7f938a;
+}
+
+.landing-page .site-footer nav a:hover {
+  color: var(--arcade-mint);
+}
