@@ -35,6 +35,9 @@ test("Wikipedia dump import is streaming-compatible and idempotent", async () =>
     categories: ["Personnalité française", "Culture française"],
     tags: ["Personnalité française", "Culture française"],
     referenceCount: 24,
+    avgDailyViews90d: 12_345.5,
+    avgDailyViews365d: 9_876.25,
+    viewsStdDev90d: 1_234.75,
     franceRelevance: 0.75,
     culturalSignal: 0.75,
     historicalSignal: 0.1,
@@ -64,9 +67,13 @@ test("Wikipedia dump import is streaming-compatible and idempotent", async () =>
       include: { card: true },
     });
     assert.equal(stored.articleType, "PERSON");
+    assert.equal(stored.avgDailyViews90d, 12_345.5);
+    assert.equal(stored.avgDailyViews365d, 9_876.25);
+    assert.equal(stored.viewsStdDev90d, 1_234.75);
     assert.equal(stored.hydratedAt, null);
     assert.equal(stored.card?.active, true);
     assert.match(stored.card?.rarityVersion ?? "", /:dump$/);
+    assert.ok(Number((stored.card?.rarityFactors as any)?.longTermPopularity ?? 0) > 0);
     assert.ok(!["LEGENDARY", "MYTHIC"].includes(stored.card?.rarity ?? ""));
 
     const second = await importWikipediaDump(file, { batchSize: 100, createCards: true });
