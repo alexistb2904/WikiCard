@@ -7,6 +7,7 @@ import { useState, type FormEvent, type ReactNode } from "react";
 import { api, idempotencyKey } from "../lib/api";
 import { Button, Modal, Panel } from "../components/ui";
 import { WikiCard } from "../components/WikiCard";
+import { BrandMark } from "../components/BrandMark";
 
 type Section = "dashboard" | "users" | "cards" | "wikipedia" | "guilds" | "rarities" | "settings" | "economy" | "auctions" | "battles" | "jobs" | "audit" | "danger";
 const sections: Array<[Section, string, typeof Gauge]> = [
@@ -111,7 +112,7 @@ export function AdminPage() {
 
     <div className="admin-layout">
       <nav className="admin-nav" aria-label="Sections d’administration">
-        <div className="admin-nav-title"><span>W</span><div><b>CONTROL</b><small>WIKICARD OPS</small></div></div>
+        <div className="admin-nav-title"><BrandMark compact/><div><b>CONTROL</b><small>WIKICARD OPS</small></div></div>
         {sections.map(([key, title, Icon]) => <button key={key} className={section === key ? "active" : ""} onClick={() => {
           setSection(key); setPage(1); setSearch(""); setNotice(""); setSelectedUserId(null); setSelectedCardId(null);
         }}><Icon size={17}/>{title}</button>)}
