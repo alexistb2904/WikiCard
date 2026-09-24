@@ -47,6 +47,19 @@ TYPE_RULES: list[tuple[str, tuple[str, ...]]] = [
     ("WORK", ("roman français", "roman de ", "bande dessinée", "manga", "œuvre littéraire", "livre paru")),
 ]
 
+INFOBOX_TYPE_RULES: list[tuple[str, tuple[str, ...]]] = [
+    ("PERSON", ("biographie", "personnalité", "acteur", "actrice", "artiste", "chanteur", "chanteuse", "rappeur", "footballeur", "sportif", "joueur", "politique", "écrivain")),
+    ("VIDEO_GAME", ("jeu vidéo", "personnage de jeu vidéo")),
+    ("FILM_TV", ("film", "série télévisée", "émission de télévision", "télévision")),
+    ("MUSIC", ("album", "chanson", "musique", "groupe musical")),
+    ("SPORT", ("club sportif", "équipe de football", "compétition sportive")),
+    ("ORGANIZATION", ("entreprise", "organisation", "association", "université", "parti politique")),
+    ("PLACE", ("commune", "ville", "pays", "localité", "montagne", "cours d'eau", "île", "géographie")),
+    ("NATURE", ("taxobox", "espèce", "plante", "animal")),
+    ("WORK", ("livre", "roman", "bande dessinée", "manga", "œuvre")),
+    ("EVENT", ("événement", "festival", "élection")),
+]
+
 FRANCE_TERMS = (
     "france", "français", "française", "paris", "césar", "molière", "académie française",
     "équipe de france", "ligue 1", "tour de france", "victoires de la musique",
@@ -431,7 +444,23 @@ def extract_plain_lead(wikitext: str) -> tuple[str | None, str | None, int, int]
     return (description.strip() or None), (extract or None), reference_count, heading_count
 
 
-def classify_type(title: str, description: str, categories: list[str]) -> str:
+def infobox_type_hint(wikitext: str) -> str | None:
+    lead = wikitext[:16000]
+    names = re.findall(r"\{\{\s*Infobox\s+([^|}\n]+)", lead, flags=re.I)
+    if re.search(r"\{\{\s*Taxobox\b", lead, flags=re.I):
+        names.append("taxobox")
+    for raw_name in names[:8]:
+        name = re.sub(r"\s+", " ", raw_name).strip().casefold()
+        for type_name, terms in INFOBOX_TYPE_RULES:
+            if any(term in name for term in terms):
+                return type_name
+    return None
+
+
+def classify_type(title: str, description: str, categories: list[str], wikitext: str = "") -> str:
+    infobox_hint = infobox_type_hint(wikitext)
+    if infobox_hint:
+        return infobox_hint
     source = f"{title} {description} {' '.join(categories)}".casefold()
     best = ("OTHER", 0)
     for type_name, terms in TYPE_RULES:
@@ -560,7 +589,7 @@ def export_articles(db: sqlite3.Connection, pages_path: Path, output_path: Path,
                 "url": wiki_url(title),
                 "imageUrl": image_redirect_url(image_filename),
                 "wikidataId": wikidata_id or None,
-                "articleType": classify_type(title, description, categories),
+                "articleType": classify_type(title, description, categories, text),
                 "articleLength": article_length,
                 "categories": categories,
                 "tags": categories[:12],
