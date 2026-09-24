@@ -414,6 +414,38 @@ export class WikipediaService {
     return Object.keys(payload.entities?.[wikidataId]?.sitelinks ?? {}).length;
   }
 
+  private async imageMetadata(filename?: string): Promise<Record<string, unknown> | null> {
+    if (!filename) return null;
+    const url = new URL(MEDIAWIKI_API);
+    url.search = new URLSearchParams({
+      action: "query",
+      format: "json",
+      prop: "imageinfo",
+      titles: `File:${filename}`,
+      iiprop: "url|extmetadata",
+      iiextmetadatafilter: "LicenseShortName|LicenseUrl|Artist|Credit|Copyrighted",
+      utf8: "1",
+    }).toString();
+    const payload = await fetchJson<{ query?: { pages?: Record<string, any> } }>(url);
+    const page = Object.values(payload.query?.pages ?? {})[0] as any;
+    const info = page?.imageinfo?.[0];
+    if (!info) return null;
+    const meta = info.extmetadata ?? {};
+    const plain = (value: unknown) => typeof value === "string"
+      ? value.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim()
+      : null;
+    return {
+      fileName: filename,
+      url: info.url ?? null,
+      descriptionUrl: info.descriptionurl ?? null,
+      license: plain(meta.LicenseShortName?.value),
+      licenseUrl: meta.LicenseUrl?.value ?? null,
+      artist: plain(meta.Artist?.value),
+      credit: plain(meta.Credit?.value),
+      copyrighted: meta.Copyrighted?.value === "True" ? true : meta.Copyrighted?.value === "False" ? false : null,
+    };
+  }
+
   async hydrate(title: string) {
     const preflightPage = await this.preflightDetails(title);
     const canonicalTitle = String(preflightPage.title);
@@ -460,11 +492,13 @@ export class WikipediaService {
     const categoryText = categories.join(" ");
     const text = `${canonicalTitle} ${eligibleExtract} ${categoryText}`;
 
-    const [views365, incomingLinks, wikidataSitelinks, firstRevisionAt] = await Promise.all([
+    const imageFileName = typeof preflightPage.pageimage === "string" ? preflightPage.pageimage : undefined;
+    const [views365, incomingLinks, wikidataSitelinks, firstRevisionAt, imageMetadata] = await Promise.all([
       this.pageviews(canonicalTitle, 365).catch(() => []),
       this.countBacklinks(canonicalTitle).catch(() => 0),
       this.wikidataSitelinks(page.pageprops?.wikibase_item).catch(() => 0),
       this.firstRevisionTimestamp(canonicalTitle).catch(() => new Date()),
+      this.imageMetadata(imageFileName).catch(() => null),
     ]);
     const views90 = views365.slice(-90);
     const ageDays = Math.max(0, Math.floor((Date.now() - firstRevisionAt.getTime()) / 86_400_000));
@@ -532,7 +566,7 @@ export class WikipediaService {
         avgDailyViews365d: signals.avgDailyViews365d, viewsStdDev90d: signals.viewsStdDev90d, incomingLinks,
         referenceCount, languageCount: signals.languageCount, wikidataSitelinks, ageDays, franceRelevance,
         culturalSignal, historicalSignal, internetSignal, uniquenessSignal, qualitySignal,
-        rawMetadata: { headingCount, pageviewsDays: views365.length, eligibility: { eligible: true } }, hydratedAt: new Date(), statsUpdatedAt: new Date(),
+        rawMetadata: { source: "wikimedia-live", articleLicense: "CC BY-SA 4.0", imageMetadata, headingCount, pageviewsDays: views365.length, eligibility: { eligible: true } }, hydratedAt: new Date(), statsUpdatedAt: new Date(),
       },
       update: {
         title: canonicalTitle, normalizedTitle: canonicalTitle.toLocaleLowerCase("fr-FR"),
@@ -542,7 +576,7 @@ export class WikipediaService {
         avgDailyViews90d: signals.avgDailyViews90d, avgDailyViews365d: signals.avgDailyViews365d, viewsStdDev90d: signals.viewsStdDev90d,
         incomingLinks, referenceCount, languageCount: signals.languageCount, wikidataSitelinks, ageDays, franceRelevance,
         culturalSignal, historicalSignal, internetSignal, uniquenessSignal, qualitySignal,
-        rawMetadata: { headingCount, pageviewsDays: views365.length, eligibility: { eligible: true } }, hydratedAt: new Date(), statsUpdatedAt: new Date(),
+        rawMetadata: { source: "wikimedia-live", articleLicense: "CC BY-SA 4.0", imageMetadata, headingCount, pageviewsDays: views365.length, eligibility: { eligible: true } }, hydratedAt: new Date(), statsUpdatedAt: new Date(),
       },
     });
 
