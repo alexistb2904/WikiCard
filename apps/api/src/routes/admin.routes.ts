@@ -295,7 +295,7 @@ export async function adminRoutes(app: FastifyInstance) {
         targetId: "all",
         reason: body.reason,
         before: { definitions: before },
-        after: result,
+        after: { definitions: result.definitions, instances: result.instances, deckCards: result.deckCards, auctions: result.auctions, packCards: result.packCards },
         metadata: { wikipediaArticlesPreserved: true },
       },
     });
@@ -412,7 +412,7 @@ export async function adminRoutes(app: FastifyInstance) {
           instances: definition._count.instances,
           packCards: definition._count.packCards,
         },
-        after: result,
+        after: { definitions: result.definitions, instances: result.instances, deckCards: result.deckCards, auctions: result.auctions, packCards: result.packCards },
         metadata: { wikipediaArticleId: definition.article.id, wikipediaArticlePreserved: true },
       },
     });
