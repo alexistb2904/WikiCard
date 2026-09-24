@@ -1,0 +1,73 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import test from "node:test";
+
+const indexUrl = new URL("../index.html", import.meta.url);
+const routerUrl = new URL("../src/router.tsx", import.meta.url);
+const seoUrl = new URL("../src/components/SeoManager.tsx", import.meta.url);
+const landingUrl = new URL("../src/pages/LoginPage.tsx", import.meta.url);
+const nginxUrl = new URL("../../../infra/nginx/default.conf", import.meta.url);
+const webDockerUrl = new URL("../Dockerfile", import.meta.url);
+const apiDockerUrl = new URL("../../api/Dockerfile", import.meta.url);
+const composeUrl = new URL("../../../docker-compose.yml", import.meta.url);
+
+test("base HTML exposes descriptive search and social metadata", async () => {
+	const html = await readFile(indexUrl, "utf8");
+	assert.match(html, /<html lang="fr-FR">/);
+	assert.match(html, /Jeu de cartes à collectionner inspiré de Wikipédia/);
+	assert.match(html, /name="description"/);
+	assert.match(html, /name="robots" content="index, follow, max-image-preview:large/);
+	assert.match(html, /property="og:title"/);
+	assert.match(html, /name="twitter:card"/);
+	assert.match(html, /manifest\.webmanifest/);
+});
+
+test("public landing is the root while private game routes live outside the indexable home", async () => {
+	const router = await readFile(routerUrl, "utf8");
+	assert.match(router, /path: "\/", component: LoginPage/);
+	assert.match(router, /path: "\/play", component: HomePage/);
+	assert.match(router, /SeoManager/);
+	assert.match(router, /path: "\/login"[\s\S]*?redirect\(\{ to: "\/" \}\)/);
+});
+
+test("route SEO manager sets canonical, crawl directives and structured data", async () => {
+	const seo = await readFile(seoUrl, "utf8");
+	assert.match(seo, /link\[rel="\$\{rel\}"\]/);
+	assert.match(seo, /"@type": "WebSite"/);
+	assert.match(seo, /"@type": "VideoGame"/);
+	assert.match(seo, /noindex, nofollow, noarchive/);
+	assert.match(seo, /max-image-preview:large/);
+	assert.match(seo, /VITE_SITE_URL/);
+});
+
+test("landing contains useful semantic content instead of metadata-only SEO", async () => {
+	const landing = await readFile(landingUrl, "utf8");
+	assert.match(landing, /<h1 id="landing-title">/);
+	assert.match(landing, /wikicard-explained-title/);
+	assert.match(landing, /Des cartes inspirées de Wikipédia/);
+	assert.match(landing, /Un TCG jouable dans le navigateur/);
+	assert.match(landing, /projet indépendant/);
+});
+
+test("nginx publishes a full-stack healthcheck and crawler controls", async () => {
+	const nginx = await readFile(nginxUrl, "utf8");
+	assert.match(nginx, /location = \/healthz[\s\S]*?proxy_pass http:\/\/api:3001\/ready/);
+	assert.match(nginx, /location = \/robots\.txt/);
+	assert.match(nginx, /location = \/sitemap\.xml/);
+	assert.match(nginx, /X-Robots-Tag \$wikicard_robots/);
+	assert.match(nginx, /wikicard_canonical_link/);
+	assert.match(nginx, /error_page 404 \/404\.html/);
+	assert.match(nginx, /max-age=31536000, immutable/);
+});
+
+test("containers and compose expose healthchecks usable by Coolify", async () => {
+	const [webDocker, apiDocker, compose] = await Promise.all([
+		readFile(webDockerUrl, "utf8"),
+		readFile(apiDockerUrl, "utf8"),
+		readFile(composeUrl, "utf8"),
+	]);
+	assert.match(webDocker, /HEALTHCHECK[\s\S]*?\/healthz/);
+	assert.match(apiDocker, /HEALTHCHECK[\s\S]*?\/ready/);
+	assert.match(compose, /web:[\s\S]*?healthcheck:[\s\S]*?\/healthz/);
+	assert.match(compose, /VITE_SITE_URL/);
+});
