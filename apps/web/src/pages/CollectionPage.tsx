@@ -157,7 +157,7 @@ export function CollectionPage({ library = false }: { library?: boolean }) {
             </div>
           </section>
 
-          {isAdmin && <details className="rarity-admin-debug">
+          {isAdmin && selected.rarityScore !== undefined && selected.rarityFactors && <details className="rarity-admin-debug">
             <summary><ShieldCheck size={15}/><span>Diagnostic rareté — admin</span><strong>{Math.round(selected.rarityScore * 100)}/100</strong></summary>
             <div className="rarity-debug-body">
               <p>Ces signaux servent au moteur interne de rareté et ne sont pas affichés aux joueurs.</p>
