@@ -115,7 +115,7 @@ export function CollectionPage({ library = false }: { library?: boolean }) {
       <button disabled={page >= (query.data?.pages ?? 0)} onClick={() => { setPage(page + 1); window.scrollTo({ top: 0, behavior: "smooth" }); }}>Suivant<ChevronRight size={16}/></button>
     </nav>}
 
-    <Modal open={Boolean(selected)} onClose={() => setSelected(null)} {...(selected ? { title: selected.article.title } : {})}>
+    <Modal open={Boolean(selected)} onClose={() => setSelected(null)} className="card-detail-modal" hideTitle {...(selected ? { title: selected.article.title } : {})}>
       {selected && <div className="card-detail player-card-detail">
         <div className="card-detail-art">
           <WikiCard card={selected}/>
