@@ -7,6 +7,9 @@ Programme autonome pour transformer les trois dumps officiels Wikipédia FR en u
 - `frwiki-latest-pages-articles.xml.bz2`
 - `frwiki-latest-page_props.sql.gz`
 - `frwiki-latest-categorylinks.sql.gz`
+- optionnel : un ou plusieurs `pageviews-YYYYMM-user.bz2` de Wikimedia Pageview Complete
+
+Les trois premiers fichiers suffisent pour générer/importer le catalogue. Les pageviews sont optionnels mais recommandés pour donner immédiatement un signal de popularité aux cartes avant leur hydratation live.
 
 L'exporteur ne décompresse jamais le XML sur disque. `page_props` et `categorylinks` sont indexés dans un cache SQLite réutilisable.
 
@@ -26,6 +29,7 @@ python export_frwiki.py \
   --pages /data/frwiki-latest-pages-articles.xml.bz2 \
   --page-props /data/frwiki-latest-page_props.sql.gz \
   --categorylinks /data/frwiki-latest-categorylinks.sql.gz \
+  --pageviews /data/pageviews-202608-user.bz2 \
   --output /data/frwiki-latest.wikicard.ndjson.gz
 ```
 
@@ -54,3 +58,25 @@ pnpm --filter @wikicard/api wikipedia:import -- /data/frwiki-latest.wikicard.ndj
 ```
 
 L'import est effectué par lots et n'a pas besoin de charger tout le fichier en mémoire.
+
+
+## Pageviews bulk (optionnel)
+
+Les trois dumps Wikipédia ne contiennent pas le nombre de consultations. Pour éviter des millions d'appels à l'API, l'exporteur sait agréger directement les dumps mensuels Wikimedia `pageview_complete`.
+
+On peut répéter l'option afin d'améliorer la stabilité du classement :
+
+```bash
+python export_frwiki.py \
+  --pages /data/frwiki-latest-pages-articles.xml.bz2 \
+  --page-props /data/frwiki-latest-page_props.sql.gz \
+  --categorylinks /data/frwiki-latest-categorylinks.sql.gz \
+  --pageviews /data/pageviews-202606-user.bz2 \
+  --pageviews /data/pageviews-202607-user.bz2 \
+  --pageviews /data/pageviews-202608-user.bz2 \
+  --output /data/frwiki-latest.wikicard.ndjson.gz
+```
+
+Le parser ne garde que les lignes `fr.wikipedia` ayant un `page_id`, puis agrège desktop/mobile et les éventuels anciens titres sur le même ID. Avec 3 mois il calcule déjà une moyenne 90 jours utile ; jusqu'à 12 mois peuvent être fournis pour améliorer la moyenne longue durée.
+
+Sans `--pageviews`, les champs de vues valent 0 dans l'export initial et les cartes restent classées provisoirement jusqu'à l'hydratation Wikimedia live.
