@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { ArrowLeft, Cookie, FileText, Scale, ShieldCheck } from "lucide-react";
 import { SiteFooter } from "../components/SiteFooter";
 
-export type LegalKind = "privacy" | "data-rights" | "cookies" | "terms" | "legal";
+export type LegalKind = "privacy" | "data-rights" | "cookies" | "terms" | "community" | "legal";
 
 const DATA_PROTECTION_CONTACT = "contact@alexistb.com";
 
@@ -271,6 +271,40 @@ const content: Record<
 						<p>
 							Certains historiques purement fonctionnels peuvent rester rattachés à l’identifiant technique anonymisé lorsque leur suppression compromettrait
 							l’intégrité du jeu ou les historiques d’autres utilisateurs.
+						</p>
+					</>
+				),
+			},
+			{
+				title: "Mineurs & âge minimum",
+				body: (
+					<>
+						<p>
+							WikiCard est réservé aux personnes âgées d’au moins 18 ans. Cette condition est présentée lors de l’inscription en raison de la variété des contenus
+							encyclopédiques susceptibles d’apparaître sur les cartes.
+						</p>
+						<p>
+							Si WikiCard apprend qu’un compte a été créé par une personne ne remplissant pas cette condition, le compte peut être suspendu ou supprimé et les données
+							associées traitées conformément aux obligations légales applicables.
+						</p>
+					</>
+				),
+			},
+			{
+				title: "Protection anti-bot & captcha",
+				body: (
+					<>
+						<p>
+							Les formulaires d’authentification par mot de passe utilisent un captcha SVG généré directement par l’infrastructure WikiCard. Aucun service de captcha
+							publicitaire ou tiers n’est sollicité.
+						</p>
+						<p>
+							Le serveur conserve temporairement dans Redis un identifiant de défi, une empreinte cryptographique de la réponse attendue, le contexte du formulaire et
+							l’heure de génération. Le défi est à usage unique et expire après quelques minutes.
+						</p>
+						<p>
+							Ce traitement, associé aux limitations de débit et à un champ anti-spam invisible, répond à l’intérêt légitime de protéger les comptes et l’infrastructure
+							contre l’automatisation abusive, le credential stuffing et la création automatisée de comptes.
 						</p>
 					</>
 				),
@@ -569,6 +603,21 @@ const content: Record<
 				),
 			},
 			{
+				title: "Captcha local anti-bot",
+				body: (
+					<>
+						<p>
+							Les formulaires de connexion et d’inscription par mot de passe utilisent une vérification visuelle générée directement par l’API WikiCard au moyen
+							d’une bibliothèque locale. Aucun appel à Google reCAPTCHA, hCaptcha, Turnstile ou autre fournisseur de captcha tiers n’est effectué.
+						</p>
+						<p>
+							Le défi est conservé temporairement côté serveur dans Redis, à usage unique, puis supprimé lors de sa vérification ou automatiquement après expiration.
+							Ce mécanisme ne nécessite pas de cookie publicitaire ni d’identifiant de suivi intersite.
+						</p>
+					</>
+				),
+			},
+			{
 				title: "Préférences audio locales",
 				body: (
 					<>
@@ -617,122 +666,366 @@ const content: Record<
 		icon: FileText,
 		sections: [
 			{
-				title: "Objet",
+				title: "Acceptation & documents contractuels",
 				body: (
 					<>
 						<p>
-							Les présentes conditions encadrent l’accès et l’utilisation de WikiCard, un jeu en ligne permettant notamment de collectionner des cartes inspirées de
-							contenus encyclopédiques, créer des decks, participer à des combats, rejoindre des guildes et utiliser un marché virtuel.
+							Les présentes conditions encadrent l’accès et l’utilisation de WikiCard, jeu en ligne permettant notamment d’ouvrir des packs, collectionner des cartes
+							inspirées de contenus encyclopédiques, constituer des decks, participer à des combats, rejoindre des guildes et utiliser un marché virtuel.
 						</p>
-						<p>L’utilisation de WikiCard implique l’acceptation des présentes conditions.</p>
+						<p>
+							La création d’un compte ou l’utilisation du service implique l’acceptation des présentes conditions, des <Link to="/community-rules">règles de la
+							communauté</Link> et la prise de connaissance de la <Link to="/privacy">politique de confidentialité</Link>.
+						</p>
 					</>
 				),
 			},
 			{
-				title: "Compte utilisateur",
+				title: "Éligibilité, âge & compte personnel",
 				body: (
 					<>
 						<p>
-							L’utilisateur est responsable de la confidentialité de ses moyens d’authentification et des actions réalisées depuis son compte, sauf compromission ne
-							lui étant pas imputable.
+							WikiCard est réservé aux personnes âgées d’au moins 18 ans. Les cartes étant issues de sujets encyclopédiques très variés, certaines peuvent aborder des
+							thèmes historiques, politiques, médicaux, violents ou autrement sensibles.
 						</p>
-						<p>Il est interdit de tenter d’accéder au compte d’un autre utilisateur ou de contourner les mécanismes de sécurité du service.</p>
+						<p>
+							Un compte est personnel. Sauf autorisation expresse du service, une personne ne doit pas utiliser plusieurs comptes pour contourner des limites,
+							accumuler des récompenses, manipuler le marché, les combats ou les classements, ou éviter une sanction.
+						</p>
+						<p>
+							L’utilisateur doit fournir des informations exactes, conserver ses moyens d’authentification confidentiels et signaler rapidement toute utilisation
+							non autorisée de son compte.
+						</p>
 					</>
 				),
 			},
 			{
-				title: "Économie virtuelle",
+				title: "Sécurité du compte & authentification",
 				body: (
 					<>
-						<p>Les crédits, cartes, packs, statistiques, récompenses et autres éléments présents dans WikiCard sont des éléments virtuels du jeu.</p>
 						<p>
-							Ils n’ont aucune valeur monétaire garantie, ne constituent pas une monnaie électronique et ne peuvent pas être convertis ou retirés sous forme d’argent
-							réel via WikiCard.
+							Les mots de passe, passkeys, sessions et autres moyens d’authentification ne doivent pas être cédés, partagés ou utilisés pour donner accès au compte à
+							un tiers.
 						</p>
-						<p>L’existence d’un prix ou d’une valeur interne au marché WikiCard ne constitue pas une promesse de valeur réelle.</p>
+						<p>
+							Pour protéger le service, WikiCard peut appliquer des limitations de débit, captchas locaux, révocations de sessions, contrôles anti-abus et autres
+							mesures proportionnées. Certaines opérations peuvent être temporairement refusées lorsqu’un comportement automatisé ou anormal est détecté.
+						</p>
 					</>
 				),
 			},
 			{
-				title: "Fraude & automatisation",
+				title: "Utilisation acceptable",
 				body: (
 					<>
-						<p>Sont notamment interdits :</p>
+						<p>L’utilisateur s’engage à respecter les lois applicables ainsi que les règles de la communauté. Sont notamment interdits :</p>
 						<ul>
-							<li>l’exploitation volontaire d’une faille ou d’un comportement non prévu</li>
-							<li>la manipulation artificielle du marché, des classements ou des récompenses</li>
-							<li>la duplication de cartes ou de crédits</li>
-							<li>l’utilisation d’outils automatisés destinés à obtenir un avantage indu</li>
-							<li>les tentatives d’accès non autorisé</li>
-							<li>les actions destinées à perturber, surcharger ou dégrader le service.</li>
+							<li>l’accès ou la tentative d’accès à un compte, une donnée ou une zone du service sans autorisation</li>
+							<li>le contournement des limitations techniques ou de sécurité</li>
+							<li>le spam, le phishing, les liens malveillants et les tentatives d’escroquerie</li>
+							<li>le harcèlement, les menaces, l’usurpation d’identité ou la publication d’informations personnelles d’un tiers sans autorisation</li>
+							<li>les comportements visant à perturber, surcharger ou dégrader le service.</li>
 						</ul>
 					</>
 				),
 			},
 			{
-				title: "Modération & sanctions",
+				title: "Bots, automatisation & exploitation de failles",
 				body: (
-					<p>
-						En cas de violation des présentes conditions, de fraude, d’abus ou de risque pour le service ou les autres joueurs, WikiCard peut prendre des mesures
-						proportionnées telles que la révocation de sessions, la suspension ou le bannissement d’un compte, la correction d’une opération manifestement frauduleuse
-						ou la suppression d’un contenu illicite.
-					</p>
+					<>
+						<p>
+							L’utilisation de bots, scripts, macros, navigateurs automatisés ou autres outils destinés à jouer, ouvrir des packs, enchérir, commercer, combattre ou
+							agir à la place d’un utilisateur est interdite lorsqu’elle procure un avantage, contourne une limite ou perturbe le fonctionnement normal du service.
+						</p>
+						<p>
+							Il est également interdit d’exploiter volontairement un bug, une erreur de calcul, une faiblesse de sécurité ou un comportement non prévu pour obtenir
+							des cartes, crédits, récompenses, classements ou tout autre avantage. Les vulnérabilités doivent être signalées plutôt qu’exploitées.
+						</p>
+					</>
 				),
 			},
 			{
-				title: "Contenu encyclopédique",
+				title: "Marché, combats & jeu équitable",
 				body: (
 					<>
-						<p>Les textes, informations, métadonnées et images associés aux cartes peuvent provenir notamment de Wikipédia, Wikidata et Wikimedia Commons.</p>
-						<p>Ces contenus restent soumis à leurs licences, crédits et règles d’attribution respectifs.</p>
+						<p>
+							Les utilisateurs doivent agir de bonne foi dans le marché, les guildes, les combats et les classements. Sont notamment interdits la collusion, le
+							"boosting", les enchères artificielles entre comptes liés, les transferts organisés pour contourner les règles, les faux échanges et toute manipulation
+							destinée à fausser un prix, un classement, une récompense ou un résultat.
+						</p>
+						<p>
+							WikiCard peut annuler ou corriger une opération manifestement frauduleuse, dupliquée ou issue d’une anomalie technique lorsque cela est nécessaire pour
+							rétablir l’intégrité du jeu.
+						</p>
+					</>
+				),
+			},
+			{
+				title: "Économie & objets virtuels",
+				body: (
+					<>
+						<p>
+							Les crédits, cartes, packs, récompenses, statistiques et autres éléments présents dans WikiCard sont des éléments virtuels internes au jeu. Ils ne
+							constituent ni une monnaie électronique, ni un instrument financier, ni une promesse de valeur.
+						</p>
+						<p>
+							Ils ne sont pas convertibles ou remboursables en argent réel via WikiCard et ne doivent pas être vendus contre de l’argent réel en dehors d’un canal
+							officiel qui serait expressément prévu à cet effet.
+						</p>
+						<p>
+							La version actuelle du service ne propose pas d’achat d’objets virtuels contre de l’argent réel. Si cette situation évolue, les conditions et informations
+							requises seront mises à jour avant la mise en service concernée.
+						</p>
+					</>
+				),
+			},
+			{
+				title: "Contenus encyclopédiques & licences",
+				body: (
+					<>
+						<p>
+							Les textes, informations, métadonnées et images associés aux cartes peuvent provenir notamment de Wikipédia, Wikidata et Wikimedia Commons et restent
+							soumis à leurs licences, crédits, conditions d’attribution et éventuelles restrictions propres.
+						</p>
+						<p>
+							La présence d’un sujet, d’un personnage, d’un symbole ou d’un événement sensible dans une carte a une finalité encyclopédique et ne signifie pas que
+							WikiCard approuve, soutient ou promeut ce sujet.
+						</p>
 						<p>WikiCard n’est ni édité, ni approuvé, ni sponsorisé par la Wikimedia Foundation.</p>
 					</>
 				),
 			},
 			{
-				title: "Disponibilité du service",
+				title: "Contenus fournis par les utilisateurs",
+				body: (
+					<>
+						<p>
+							L’utilisateur reste responsable des éléments qu’il choisit de publier dans le service, notamment son pseudo, son avatar, le nom et la description d’une
+							guilde ou tout autre contenu social qui pourrait être ajouté.
+						</p>
+						<p>
+							Il accorde à WikiCard une autorisation non exclusive, mondiale et limitée à la durée nécessaire au fonctionnement du service pour héberger, reproduire
+							et afficher ces éléments dans les fonctionnalités où ils ont été fournis. Cette autorisation n’emporte aucun transfert de propriété.
+						</p>
+					</>
+				),
+			},
+			{
+				title: "Modération, suspension & bannissement",
+				body: (
+					<>
+						<p>
+							En cas de violation des présentes conditions ou des règles de la communauté, de fraude, d’abus, de risque de sécurité ou d’atteinte aux autres joueurs,
+							WikiCard peut, selon la gravité, avertir, restreindre une fonctionnalité, révoquer des sessions, suspendre ou supprimer un compte, retirer un contenu ou
+							annuler des gains obtenus en violation des règles.
+						</p>
+						<p>
+							Une mesure peut être temporaire ou définitive. Lorsque les circonstances le permettent, elle est prise de manière proportionnée au comportement constaté,
+							à sa répétition et à son impact sur le service ou les autres utilisateurs.
+						</p>
+					</>
+				),
+			},
+			{
+				title: "Résiliation & suppression du compte",
+				body: (
+					<>
+						<p>
+							L’utilisateur peut cesser d’utiliser WikiCard à tout moment et demander la suppression de son compte depuis les fonctions prévues dans son profil ou via
+							le canal de contact indiqué dans les documents légaux.
+						</p>
+						<p>
+							La suppression entraîne la perte définitive de l’accès au compte et à la progression correspondante. Certaines données peuvent rester conservées ou
+							anonymisées lorsqu’elles sont nécessaires à la sécurité, à l’intégrité des historiques partagés, à la constatation de droits ou au respect d’une obligation
+							légale.
+						</p>
+					</>
+				),
+			},
+			{
+				title: "Disponibilité & évolution du service",
+				body: (
+					<>
+						<p>
+							WikiCard est fourni selon disponibilité. Des interruptions peuvent survenir pour maintenance, sécurité, migration, incident technique ou dépendance à un
+							service tiers.
+						</p>
+						<p>
+							Les règles de jeu, probabilités, raretés, statistiques, récompenses, limites de packs, mécaniques de combat, fonctions sociales et équilibres économiques
+							peuvent évoluer afin de maintenir l’intérêt, la sécurité et l’intégrité du jeu.
+						</p>
+					</>
+				),
+			},
+			{
+				title: "Absence de garantie & responsabilité",
+				body: (
+					<>
+						<p>
+							Dans les limites autorisées par la loi, WikiCard est fourni « en l’état » et sans garantie de disponibilité permanente, d’absence totale d’erreurs ou de
+							compatibilité avec tout équipement.
+						</p>
+						<p>
+							L’éditeur ne saurait être tenu responsable d’un dommage indirect résultant notamment d’une interruption, d’un service tiers, d’un usage contraire aux
+							présentes conditions ou d’un événement échappant raisonnablement à son contrôle. Aucune disposition ne limite une responsabilité qui ne pourrait
+							légalement être exclue ou limitée.
+						</p>
+					</>
+				),
+			},
+			{
+				title: "Modification des conditions",
 				body: (
 					<p>
-						WikiCard peut être temporairement interrompu pour des opérations de maintenance, de sécurité, de mise à jour, de migration ou en raison d’un incident
-						technique. L’éditeur ne garantit pas une disponibilité ininterrompue du service.
+						Les présentes conditions peuvent être mises à jour pour tenir compte des évolutions du service, de la sécurité ou de la réglementation. En cas de modification
+						substantielle, une information appropriée sera fournie. La date de version affichée sur cette page permet d’identifier les conditions applicables.
 					</p>
 				),
 			},
 			{
-				title: "Évolution du jeu",
+				title: "Droit applicable & contact",
+				body: (
+					<>
+						<p>
+							Le service est exploité depuis la France. Sous réserve des dispositions impératives applicables à l’utilisateur, les présentes conditions sont soumises au
+							droit français.
+						</p>
+						<p>
+							Pour une question relative aux présentes conditions, à la sécurité, à une sanction ou à un contenu, vous pouvez contacter
+							<strong> {DATA_PROTECTION_CONTACT}</strong>. Les utilisateurs conservent les recours et droits dont ils bénéficient en vertu des règles impératives
+							applicables.
+						</p>
+					</>
+				),
+			},
+		],
+	},
+
+	community: {
+		kicker: "COMMUNAUTÉ / FAIR PLAY",
+		title: "Règles de la communauté",
+		icon: ShieldCheck,
+		sections: [
+			{
+				title: "Respect des autres",
+				body: (
+					<>
+						<p>
+							WikiCard doit rester un espace ludique, sûr et équitable. Les insultes ciblées, menaces, propos dégradants, appels à la haine, à la violence ou à la
+							discrimination fondés notamment sur l’origine, la nationalité, la religion, le genre, l’orientation sexuelle, le handicap ou toute autre caractéristique
+							protégée sont interdits.
+						</p>
+						<p>
+							Des sujets, symboles ou personnages historiques sensibles peuvent apparaître dans les cartes pour des raisons encyclopédiques ; leur présence ne permet
+							pas d’utiliser le service pour harceler une personne ou promouvoir une idéologie violente ou haineuse.
+						</p>
+					</>
+				),
+			},
+			{
+				title: "Harcèlement, intimidation & données personnelles",
+				body: (
+					<ul>
+						<li>pas de menaces, intimidation ou campagne de harcèlement</li>
+						<li>pas de messages répétés non désirés ou de ciblage coordonné</li>
+						<li>pas de divulgation d’informations personnelles concernant un tiers sans son accord</li>
+						<li>pas de pression ou de chantage lié à une guilde, un duel, une enchère ou un échange.</li>
+					</ul>
+				),
+			},
+			{
+				title: "Bots, triche & exploitation",
+				body: (
+					<>
+						<p>
+							Les bots, scripts, macros ou outils automatisés destinés à jouer ou agir à votre place sont interdits lorsqu’ils procurent un avantage, contournent les
+							limites ou dégradent le service.
+						</p>
+						<p>
+							Ne profitez pas d’un bug ou d’une faille pour obtenir des cartes, crédits, récompenses, victoires ou informations auxquelles vous ne devriez pas avoir
+							accès. Signalez le problème.
+						</p>
+					</>
+				),
+			},
+			{
+				title: "Un compte par personne",
+				body: (
+					<>
+						<p>
+							La création de plusieurs comptes pour accumuler des récompenses, se transférer des objets, manipuler des enchères ou classements, contourner une sanction
+							ou fausser des combats est interdite.
+						</p>
+						<p>Il est également interdit de vendre, acheter ou louer un compte WikiCard.</p>
+					</>
+				),
+			},
+			{
+				title: "Pseudos, avatars & guildes",
+				body: (
+					<ul>
+						<li>pas d’usurpation d’identité d’un autre joueur, d’un membre de l’équipe ou d’une organisation</li>
+						<li>pas de pseudo, avatar, nom ou description de guilde haineux, menaçant, frauduleux ou manifestement trompeur</li>
+						<li>pas d’utilisation d’un espace de profil ou de guilde comme support de spam, phishing ou publicité non sollicitée.</li>
+					</ul>
+				),
+			},
+			{
+				title: "Marché & échanges honnêtes",
+				body: (
+					<>
+						<p>
+							Les arnaques, faux accords, enchères artificielles, collusions entre comptes, manipulations de prix et opérations organisées pour contourner les limites
+							de jeu sont interdites.
+						</p>
+						<p>
+							Les cartes et crédits virtuels ne doivent pas être vendus contre de l’argent réel en dehors d’un mécanisme officiel qui serait expressément proposé par
+							WikiCard.
+						</p>
+					</>
+				),
+			},
+			{
+				title: "Combats, classements & récompenses",
 				body: (
 					<p>
-						Les règles de jeu, probabilités, raretés, valeurs internes, récompenses, statistiques, équilibrages, limites de packs, mécanismes de combat et autres
-						fonctionnalités peuvent évoluer afin de maintenir l’équilibre, la sécurité ou l’intérêt du jeu.
+						Le boosting, les défaites organisées, la collusion, le partage de comptes et toute pratique destinée à fausser un classement, une quête, une récompense ou un
+						résultat de combat sont interdits.
 					</p>
 				),
 			},
 			{
-				title: "Suppression du compte",
+				title: "Spam, publicité & escroquerie",
+				body: (
+					<ul>
+						<li>pas de spam, chaînes de messages ou publicité répétitive non sollicitée</li>
+						<li>pas de liens malveillants, phishing ou tentative d’obtenir un mot de passe, une passkey ou une information confidentielle</li>
+						<li>pas de fraude se faisant passer pour un support, un administrateur ou une récompense officielle.</li>
+					</ul>
+				),
+			},
+			{
+				title: "Sécurité de la plateforme",
 				body: (
 					<p>
-						L’utilisateur peut demander la suppression de son compte au moyen de la fonctionnalité prévue à cet effet. La suppression entraîne la perte définitive de
-						l’accès au compte et de la possibilité de récupérer la progression associée sous son identité antérieure.
+						N’essayez pas d’accéder sans autorisation aux données, comptes, outils d’administration ou infrastructures de WikiCard, et ne tentez pas de contourner les
+						limites de débit, captchas, contrôles d’accès ou autres mesures de sécurité.
 					</p>
 				),
 			},
 			{
-				title: "Responsabilité",
+				title: "Signalement & application des règles",
 				body: (
-					<p>
-						WikiCard est fourni dans le cadre d’un projet logiciel et ludique. Dans les limites autorisées par la loi, l’éditeur ne saurait être tenu responsable d’un
-						préjudice résultant d’un usage contraire aux présentes conditions, d’un service tiers, d’un cas de force majeure ou d’un événement échappant raisonnablement
-						à son contrôle.
-					</p>
-				),
-			},
-			{
-				title: "Droit applicable",
-				body: (
-					<p>
-						Le service est exploité depuis la France. Sous réserve des règles impératives éventuellement applicables à l’utilisateur, les présentes conditions sont
-						soumises au droit français.
-					</p>
+					<>
+						<p>
+							Les comportements contraires à ces règles peuvent être signalés via les moyens disponibles dans le service ou à
+							<strong> {DATA_PROTECTION_CONTACT}</strong>. Ne lancez pas de campagne publique contre un utilisateur : fournissez les informations utiles au signalement.
+						</p>
+						<p>
+							En fonction de la gravité et de la répétition, WikiCard peut appliquer un avertissement, une restriction, une révocation de session, une suspension ou un
+							bannissement définitif, retirer un contenu ou annuler les gains obtenus en violation des règles.
+						</p>
+					</>
 				),
 			},
 		],
@@ -870,7 +1163,7 @@ export function LegalPage({ kind }: { kind: LegalKind }) {
 					<div>
 						<span className="eyebrow">{page.kicker}</span>
 						<h1>{page.title}</h1>
-						<p>Version du 24 septembre 2026</p>
+						<p>Version du 25 septembre 2026</p>
 					</div>
 
 					<Icon size={32} />

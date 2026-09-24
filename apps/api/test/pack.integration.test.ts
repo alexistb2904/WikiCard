@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import test from "node:test";
 import { buildApp } from "../src/app.js";
+import { captchaProof } from "./auth-test-helpers.js";
 import { prisma } from "../src/lib/prisma.js";
 import * as packService from "../src/services/pack.service.js";
 
@@ -82,10 +83,11 @@ test("register -> wallet -> open pack is idempotent", async () => {
 
 	const app = await buildApp();
 	try {
+		const proof = await captchaProof(app, "register");
 		const register = await app.inject({
 			method: "POST",
 			url: "/auth/register",
-			payload: { email: `player-${suffix}@example.com`, username: `player_${suffix}`, password: "correct-horse-battery-staple" },
+			payload: { email: `player-${suffix}@example.com`, username: `player_${suffix}`, password: "correct-horse-battery-staple", ageConfirmed: true, ...proof },
 		});
 		assert.equal(register.statusCode, 201, register.body);
 		const cookie = cookieHeader(register.headers["set-cookie"]);

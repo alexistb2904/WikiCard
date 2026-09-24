@@ -1,10 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BookOpen, Check, Clock3, Coins, Gavel, Minus, Plus, ShoppingBag } from "lucide-react";
+import { BookOpen, Check, Clock3, Coins, Flame, Gavel, Minus, Plus, Search, ShoppingBag, Sparkles, TrendingUp, UserRound } from "lucide-react";
 import { useMemo, useState, type FormEvent } from "react";
 import { api, idempotencyKey } from "../lib/api";
 import type { CardDefinition } from "../lib/types";
 import { WikiCard } from "../components/WikiCard";
-import { Badge, Button, Modal, Panel } from "../components/ui";
+import { Button, Modal, Panel } from "../components/ui";
 import { playTone } from "../stores/audio";
 
 interface Auction {
@@ -21,8 +21,11 @@ interface SellableGroup {
 	count: number;
 	instances: Array<{ id: string; serialNumber: string }>;
 }
+function remainingMs(end: string) {
+	return new Date(end).getTime() - Date.now();
+}
 function remaining(end: string) {
-	const ms = new Date(end).getTime() - Date.now();
+	const ms = remainingMs(end);
 	if (ms <= 0) return "Terminé";
 	const h = Math.floor(ms / 3_600_000);
 	const m = Math.floor((ms % 3_600_000) / 60_000);
@@ -39,6 +42,9 @@ export function MarketPage() {
 	const [durationMinutes, setDurationMinutes] = useState(1440);
 	const [page, setPage] = useState(1);
 	const [cardPage, setCardPage] = useState(1);
+	const [marketSearch, setMarketSearch] = useState("");
+	const [marketView, setMarketView] = useState<"all" | "ending" | "mine">("all");
+	const [marketSort, setMarketSort] = useState<"ending" | "priceAsc" | "priceDesc" | "bids">("ending");
 	const me = useQuery({ queryKey: ["me"], queryFn: () => api<{ username: string }>("/me"), staleTime: 60_000 });
 	const query = useQuery({
 		queryKey: ["market", page],
@@ -100,6 +106,35 @@ export function MarketPage() {
 		},
 	});
 	const minimum = selected ? BigInt(selected.currentPrice) + BigInt(selected._count.bids ? selected.minimumIncrement : 0) : 0n;
+	const visibleAuctions = useMemo(() => {
+		const needle = marketSearch.trim().toLocaleLowerCase("fr-FR");
+		const items = [...(query.data?.items ?? [])].filter((auction) => {
+			if (marketView === "ending" && remainingMs(auction.endsAt) > 60 * 60_000) return false;
+			if (marketView === "mine" && auction.seller.username !== me.data?.username) return false;
+			if (!needle) return true;
+			return (
+				auction.cardInstance.definition.article.title.toLocaleLowerCase("fr-FR").includes(needle) ||
+				auction.seller.username.toLocaleLowerCase("fr-FR").includes(needle) ||
+				auction.cardInstance.definition.rarity.toLocaleLowerCase("fr-FR").replaceAll("_", " ").includes(needle)
+			);
+		});
+		items.sort((a, b) => {
+			if (marketSort === "priceAsc") return Number(BigInt(a.currentPrice) - BigInt(b.currentPrice));
+			if (marketSort === "priceDesc") return Number(BigInt(b.currentPrice) - BigInt(a.currentPrice));
+			if (marketSort === "bids") return b._count.bids - a._count.bids;
+			return new Date(a.endsAt).getTime() - new Date(b.endsAt).getTime();
+		});
+		return items;
+	}, [marketSearch, marketSort, marketView, me.data?.username, query.data?.items]);
+	const marketBidCount = useMemo(() => (query.data?.items ?? []).reduce((sum, auction) => sum + auction._count.bids, 0), [query.data?.items]);
+	const endingSoonCount = useMemo(
+		() => (query.data?.items ?? []).filter((auction) => remainingMs(auction.endsAt) > 0 && remainingMs(auction.endsAt) <= 60 * 60_000).length,
+		[query.data?.items],
+	);
+	const hottestAuctionId = useMemo(() => {
+		const hottest = [...(query.data?.items ?? [])].sort((a, b) => b._count.bids - a._count.bids)[0];
+		return hottest && hottest._count.bids >= 2 ? hottest.id : null;
+	}, [query.data?.items]);
 
 	function chooseSellableCard(definitionId: string) {
 		setSelectedDefinitionId(definitionId);
@@ -137,39 +172,109 @@ export function MarketPage() {
 					</p>
 				</Panel>
 			)}
-			<div className="market-grid">
-				{query.data?.items.map((auction) => (
-					<Panel className="auction-card" key={auction.id}>
-						<WikiCard card={auction.cardInstance.definition} compact />
-						<div className="auction-meta">
-							<div>
-								<small>Enchère actuelle</small>
-								<strong>
-									<Coins size={16} />
-									{auction.currentPrice} C
-								</strong>
+			<section className="market-ticker" aria-label="Activité du marché">
+				<div>
+					<span className="market-ticker-icon"><Sparkles size={17} /></span>
+					<p><small>LOTS ACTIFS</small><strong>{query.data?.total ?? 0}</strong></p>
+				</div>
+				<div>
+					<span className="market-ticker-icon"><TrendingUp size={17} /></span>
+					<p><small>OFFRES SUR CETTE PAGE</small><strong>{marketBidCount}</strong></p>
+				</div>
+				<div>
+					<span className="market-ticker-icon"><Flame size={17} /></span>
+					<p><small>FIN &lt; 1 HEURE</small><strong>{endingSoonCount}</strong></p>
+				</div>
+				<div className="market-ticker-copy">
+					<small>LA SALLE DES VENTES</small>
+					<span>Chaque lot est unique. Observez, enchérissez, laissez courir.</span>
+				</div>
+			</section>
+
+			<div className="market-toolbar-rework">
+				<label className="market-search">
+					<Search size={16} />
+					<input value={marketSearch} onChange={(event) => setMarketSearch(event.target.value)} placeholder="Carte, vendeur ou rareté…" />
+				</label>
+				<div className="market-view-tabs" role="group" aria-label="Filtrer les enchères">
+					<button className={marketView === "all" ? "active" : ""} onClick={() => setMarketView("all")} type="button">Tout</button>
+					<button className={marketView === "ending" ? "active" : ""} onClick={() => setMarketView("ending")} type="button"><Clock3 size={13} /> Fin bientôt</button>
+					<button className={marketView === "mine" ? "active" : ""} onClick={() => setMarketView("mine")} type="button"><UserRound size={13} /> Mes ventes</button>
+				</div>
+				<label className="market-sort">
+					<span>Trier</span>
+					<select value={marketSort} onChange={(event) => setMarketSort(event.target.value as typeof marketSort)}>
+						<option value="ending">Fin la plus proche</option>
+						<option value="bids">Plus disputées</option>
+						<option value="priceAsc">Prix croissant</option>
+						<option value="priceDesc">Prix décroissant</option>
+					</select>
+				</label>
+			</div>
+
+			<div className="market-grid market-grid-rework">
+				{visibleAuctions.map((auction, index) => {
+					const own = auction.seller.username === me.data?.username;
+					const endingSoon = remainingMs(auction.endsAt) > 0 && remainingMs(auction.endsAt) <= 60 * 60_000;
+					const hot = auction.id === hottestAuctionId;
+					return (
+						<article className={`auction-lot ${own ? "own" : ""} ${hot ? "hot" : ""} ${endingSoon ? "ending" : ""}`} key={auction.id}>
+							<div className="auction-lot-number">
+								<span>LOT</span>
+								<strong>{String((page - 1) * 24 + index + 1).padStart(3, "0")}</strong>
 							</div>
-							<Badge>
-								<Clock3 size={13} />
-								{remaining(auction.endsAt)}
-							</Badge>
-						</div>
-						<div className="auction-bottom">
-							<span>par @{auction.seller.username}</span>
-							<span>
-								{auction._count.bids} offre{auction._count.bids > 1 ? "s" : ""}
-							</span>
-						</div>
-						<Button className="auction-bid" disabled={auction.seller.username === me.data?.username} onClick={() => setSelected(auction)}>
-							{auction.seller.username === me.data?.username ? "Votre vente" : "Enchérir"}
-						</Button>
-					</Panel>
-				))}
+							<div className="auction-lot-card">
+								<WikiCard card={auction.cardInstance.definition} compact />
+							</div>
+							<div className="auction-lot-body">
+								<div className="auction-lot-head">
+									<div>
+										<span className="auction-rarity">{auction.cardInstance.definition.rarity.replaceAll("_", " ")}</span>
+										<h2>{auction.cardInstance.definition.article.title}</h2>
+									</div>
+									<div className="auction-lot-badges">
+										{hot && <span className="hot"><Flame size={12} /> Disputée</span>}
+										{endingSoon && <span className="ending"><Clock3 size={12} /> Dernière chance</span>}
+										{own && <span className="own">Votre lot</span>}
+									</div>
+								</div>
+								<div className="auction-lot-stats">
+									<div>
+										<small>ENCHÈRE ACTUELLE</small>
+										<strong><Coins size={15} /> {auction.currentPrice} C</strong>
+									</div>
+									<div>
+										<small>OFFRES</small>
+										<strong>{auction._count.bids}</strong>
+									</div>
+									<div>
+										<small>FIN</small>
+										<strong><Clock3 size={14} /> {remaining(auction.endsAt)}</strong>
+									</div>
+								</div>
+								<div className="auction-lot-footer">
+									<span>proposé par <b>@{auction.seller.username}</b></span>
+									<Button className="auction-bid" disabled={own} onClick={() => setSelected(auction)}>
+										<Gavel size={15} />
+										{own ? "Votre vente" : auction._count.bids > 0 ? "Surenchérir" : "Ouvrir l’enchère"}
+									</Button>
+								</div>
+							</div>
+						</article>
+					);
+				})}
 			</div>
 			{query.data?.items.length === 0 && (
 				<Panel>
 					<p className="muted">Aucune enchère active. Vous pouvez ouvrir le marché avec une de vos cartes.</p>
 				</Panel>
+			)}
+			{query.data?.items.length !== 0 && visibleAuctions.length === 0 && (
+				<div className="market-no-results">
+					<Search size={22} />
+					<strong>Aucun lot ne correspond à ce filtre.</strong>
+					<button type="button" onClick={() => { setMarketSearch(""); setMarketView("all"); }}>Réinitialiser</button>
+				</div>
 			)}
 
 			{(query.data?.pages ?? 0) > 1 && (

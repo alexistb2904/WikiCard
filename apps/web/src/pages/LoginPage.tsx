@@ -1,36 +1,75 @@
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { browserSupportsWebAuthn, startAuthentication } from "@simplewebauthn/browser";
 import type { PublicKeyCredentialRequestOptionsJSON } from "@simplewebauthn/browser";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ArrowRight, BookOpen, KeyRound, Layers3, Sparkles, Swords } from "lucide-react";
+import { ArrowRight, BookOpen, KeyRound, Layers3, RefreshCw, ShieldCheck, Sparkles, Swords } from "lucide-react";
 import { api } from "../lib/api";
 import { BrandMark } from "../components/BrandMark";
 import { SiteFooter } from "../components/SiteFooter";
 
 type AuthMode = "login" | "register";
+type CaptchaChallenge = { id: string; svg: string; expiresInSeconds: number };
 
 export function LoginPage() {
 	const [mode, setMode] = useState<AuthMode>("login");
 	const [error, setError] = useState("");
 	const [rememberMe, setRememberMe] = useState(false);
 	const [passkeyPending, setPasskeyPending] = useState(false);
+	const [captcha, setCaptcha] = useState<CaptchaChallenge | null>(null);
+	const [captchaAnswer, setCaptchaAnswer] = useState("");
+	const [captchaLoading, setCaptchaLoading] = useState(false);
+	const [captchaError, setCaptchaError] = useState("");
+	const [ageConfirmed, setAgeConfirmed] = useState(false);
 	const navigate = useNavigate();
 	const queryClient = useQueryClient();
+	const loadCaptcha = useCallback(async (purpose: AuthMode) => {
+		setCaptchaLoading(true);
+		setCaptchaError("");
+		try {
+			const challenge = await api<CaptchaChallenge>(`/auth/captcha?purpose=${purpose}`);
+			setCaptcha(challenge);
+			setCaptchaAnswer("");
+		} catch (cause) {
+			setCaptcha(null);
+			setCaptchaError(cause instanceof Error ? cause.message : "Impossible de charger la vérification anti-bot.");
+		} finally {
+			setCaptchaLoading(false);
+		}
+	}, []);
+
+	useEffect(() => {
+		void loadCaptcha(mode);
+	}, [loadCaptcha, mode]);
+
 	const mutation = useMutation({
 		mutationFn: async (form: FormData) => {
+			const humanProof = { captchaId: captcha?.id, captchaAnswer, website: String(form.get("website") ?? "") };
 			if (mode === "login")
-				return api("/auth/login", { method: "POST", body: JSON.stringify({ identifier: form.get("identifier"), password: form.get("password"), rememberMe }) });
+				return api("/auth/login", {
+					method: "POST",
+					body: JSON.stringify({ identifier: form.get("identifier"), password: form.get("password"), rememberMe, ...humanProof }),
+				});
 			return api("/auth/register", {
 				method: "POST",
-				body: JSON.stringify({ username: form.get("username"), email: form.get("email"), password: form.get("password"), rememberMe }),
+				body: JSON.stringify({
+					username: form.get("username"),
+					email: form.get("email"),
+					password: form.get("password"),
+					rememberMe,
+					ageConfirmed,
+					...humanProof,
+				}),
 			});
 		},
 		onSuccess: async () => {
 			await queryClient.invalidateQueries({ queryKey: ["me"] });
 			await navigate({ to: "/play" });
 		},
-		onError: (err) => setError(err instanceof Error ? err.message : "Connexion impossible"),
+		onError: (err) => {
+			setError(err instanceof Error ? err.message : "Connexion impossible");
+			void loadCaptcha(mode);
+		},
 	});
 
 	async function loginWithPasskey() {
@@ -63,6 +102,8 @@ export function LoginPage() {
 		if (mutation.isPending || nextMode === mode) return;
 		setMode(nextMode);
 		setError("");
+		setCaptchaError("");
+		setAgeConfirmed(false);
 		mutation.reset();
 	}
 
@@ -201,6 +242,39 @@ export function LoginPage() {
 								/>
 							</label>
 						</div>
+						<input className="auth-honeypot" name="website" type="text" tabIndex={-1} autoComplete="off" aria-hidden="true" />
+						<div className="landing-captcha" aria-label="Vérification anti-bot">
+							<div className="landing-captcha-head">
+								<span><ShieldCheck size={15} /> Vérification humaine</span>
+								<button type="button" onClick={() => void loadCaptcha(mode)} disabled={captchaLoading || mutation.isPending} aria-label="Générer un nouveau captcha" title="Nouveau captcha">
+									<RefreshCw size={14} className={captchaLoading ? "spin" : ""} />
+								</button>
+							</div>
+							<div className="landing-captcha-row">
+								<div className="landing-captcha-image" aria-label="Code visuel à recopier">
+									{captcha ? <span dangerouslySetInnerHTML={{ __html: captcha.svg }} /> : <span className="captcha-placeholder">{captchaLoading ? "Chargement…" : "Indisponible"}</span>}
+								</div>
+								<label>
+									Code
+									<input
+										value={captchaAnswer}
+										onChange={(event) => setCaptchaAnswer(event.target.value)}
+										autoComplete="off"
+										maxLength={20}
+										required
+										disabled={!captcha || captchaLoading}
+										placeholder="Recopiez les 5 caractères"
+									/>
+								</label>
+							</div>
+							{captchaError && <small className="landing-captcha-error">{captchaError}</small>}
+						</div>
+						{mode === "register" && (
+							<label className="landing-age-confirm">
+								<input type="checkbox" checked={ageConfirmed} onChange={(event) => setAgeConfirmed(event.target.checked)} required />
+								<span>Je confirme avoir au moins 18 ans. Les cartes peuvent porter sur des sujets encyclopédiques sensibles.</span>
+							</label>
+						)}
 						<label className="landing-remember">
 							<input type="checkbox" checked={rememberMe} onChange={(event) => setRememberMe(event.target.checked)} />
 							<span>
@@ -212,7 +286,10 @@ export function LoginPage() {
 								{error}
 							</div>
 						)}
-						<button className="landing-auth-submit" type="submit" disabled={mutation.isPending}>
+						<button
+							className="landing-auth-submit"
+							type="submit"
+							disabled={mutation.isPending || captchaLoading || !captcha || !captchaAnswer.trim() || (mode === "register" && !ageConfirmed)}>
 							{mutation.isPending ? "Un instant…" : mode === "login" ? "Entrer dans WikiCard" : "Créer mon compte"}
 							<ArrowRight size={19} />
 						</button>
@@ -227,7 +304,7 @@ export function LoginPage() {
 								"Votre collection vous attend. Reprenez là où vous en étiez."
 							) : (
 								<>
-									En créant un compte, vous acceptez les <Link to="/terms">conditions d’utilisation</Link>.
+									En créant un compte, vous acceptez les <Link to="/terms">conditions d’utilisation</Link>, les <Link to="/community-rules">règles de la communauté</Link> et reconnaissez avoir lu la <Link to="/privacy">politique de confidentialité</Link>.
 								</>
 							)}
 						</p>

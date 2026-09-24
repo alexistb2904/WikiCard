@@ -1277,3 +1277,156 @@
 	opacity: 0.65;
 	cursor: wait;
 }
+
+
+/* Local anti-bot verification */
+.auth-honeypot {
+	position: absolute !important;
+	left: -10000px !important;
+	width: 1px !important;
+	height: 1px !important;
+	opacity: 0 !important;
+	pointer-events: none !important;
+}
+
+.landing-captcha {
+	display: grid;
+	gap: 9px;
+	padding: 11px;
+	border: 1px solid #d6dbd3;
+	border-radius: 13px;
+	background: #f4f5ef;
+	color: #244337;
+}
+
+.landing-captcha-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+}
+
+.landing-captcha-head > span {
+	display: inline-flex;
+	align-items: center;
+	gap: 7px;
+	font-size: 10px;
+	font-weight: 900;
+	letter-spacing: 0.025em;
+}
+
+.landing-captcha-head > button {
+	width: 30px;
+	height: 30px;
+	display: grid;
+	place-items: center;
+	border: 1px solid #c9d2c9;
+	border-radius: 9px;
+	background: #ffffff;
+	color: #315443;
+	cursor: pointer;
+}
+
+.landing-captcha-head > button:hover:not(:disabled) {
+	background: #e9f0e9;
+	border-color: #9db4a5;
+}
+
+.landing-captcha-row {
+	display: grid;
+	grid-template-columns: 150px minmax(0, 1fr);
+	gap: 10px;
+	align-items: stretch;
+}
+
+.landing-captcha-image {
+	min-height: 52px;
+	overflow: hidden;
+	display: grid;
+	place-items: center;
+	border: 1px solid #c9d2ca;
+	border-radius: 10px;
+	background: #10231f;
+}
+
+.landing-captcha-image > span:not(.captcha-placeholder) {
+	width: 100%;
+	height: 100%;
+	display: grid;
+	place-items: center;
+}
+
+.landing-captcha-image svg {
+	width: 100%;
+	height: 52px;
+	display: block;
+}
+
+.captcha-placeholder {
+	color: #a9b8b0;
+	font-size: 9px;
+}
+
+.landing-captcha-row > label {
+	display: grid;
+	align-content: start;
+	gap: 5px;
+	color: #566c61;
+	font-size: 8px;
+	font-weight: 800;
+	text-transform: uppercase;
+	letter-spacing: 0.06em;
+}
+
+.landing-captcha-row input {
+	min-height: 52px;
+	font-size: 12px;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+}
+
+.landing-captcha-error {
+	color: #a24c42;
+	font-size: 8px;
+	line-height: 1.4;
+}
+
+.landing-age-confirm {
+	display: grid;
+	grid-template-columns: auto 1fr;
+	align-items: start;
+	gap: 9px;
+	color: #5f6d66;
+	font-size: 9px;
+	line-height: 1.45;
+}
+
+.landing-age-confirm input {
+	width: 16px !important;
+	height: 16px !important;
+	min-height: 0 !important;
+	margin-top: 1px;
+	accent-color: #315443;
+}
+
+.spin {
+	animation: wikicard-spin 0.8s linear infinite;
+}
+
+@keyframes wikicard-spin {
+	to { transform: rotate(360deg); }
+}
+
+@media (max-width: 520px) {
+	.landing-captcha-row {
+		grid-template-columns: 1fr;
+	}
+
+	.landing-captcha-image {
+		min-height: 58px;
+	}
+
+	.landing-captcha-image svg {
+		height: 58px;
+	}
+}

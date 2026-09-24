@@ -52,6 +52,7 @@ const privacyRoute = createRoute({ getParentRoute: () => rootRoute, path: "/priv
 const dataRightsRoute = createRoute({ getParentRoute: () => rootRoute, path: "/data-rights", component: () => <LegalPage kind="data-rights" /> });
 const cookiesRoute = createRoute({ getParentRoute: () => rootRoute, path: "/cookies", component: () => <LegalPage kind="cookies" /> });
 const termsRoute = createRoute({ getParentRoute: () => rootRoute, path: "/terms", component: () => <LegalPage kind="terms" /> });
+const communityRulesRoute = createRoute({ getParentRoute: () => rootRoute, path: "/community-rules", component: () => <LegalPage kind="community" /> });
 const legalRoute = createRoute({ getParentRoute: () => rootRoute, path: "/legal", component: () => <LegalPage kind="legal" /> });
 
 const authenticated = createRoute({
@@ -99,6 +100,7 @@ const routeTree = rootRoute.addChildren([
 	dataRightsRoute,
 	cookiesRoute,
 	termsRoute,
+	communityRulesRoute,
 	legalRoute,
 	authenticated.addChildren([
 		homeRoute,

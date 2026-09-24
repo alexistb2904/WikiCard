@@ -43,6 +43,12 @@ const PUBLIC_PAGES: Record<string, SeoPage> = {
 		canonicalPath: "/terms",
 		indexable: true,
 	},
+	"/community-rules": {
+		title: "Règles de la communauté | WikiCard",
+		description: "Règles de fair-play, de sécurité et de comportement applicables aux joueurs, guildes, combats et marché WikiCard.",
+		canonicalPath: "/community-rules",
+		indexable: true,
+	},
 	"/legal": {
 		title: "Mentions légales | WikiCard",
 		description: "Informations légales, propriété intellectuelle, hébergement et responsabilités liées au service WikiCard.",
