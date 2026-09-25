@@ -46,51 +46,87 @@ async function setCollectionProgress(
 export async function synchronizeCollectionQuests(userId: string): Promise<string[]> {
 	return prisma.$transaction(async (tx) => {
 		const quests = await tx.quest.findMany({ where: { active: true, eventType: "COMPLETE_BASIC_STARTER_SET" } });
+		const questDefinitions = quests.map((quest) => ({ quest, definitionIds: starterDefinitionIds(quest.metadata) }));
+		const allDefinitionIds = [...new Set(questDefinitions.flatMap((entry) => entry.definitionIds))];
+		const owned = allDefinitionIds.length
+			? await tx.cardInstance.findMany({
+					where: { ownerId: userId, cardDefinitionId: { in: allDefinitionIds } },
+					distinct: ["cardDefinitionId"],
+					select: { cardDefinitionId: true },
+				})
+			: [];
+		const ownedIds = new Set(owned.map((entry) => entry.cardDefinitionId));
 		const completed: string[] = [];
-		for (const quest of quests) {
-			const definitionIds = starterDefinitionIds(quest.metadata);
+		for (const { quest, definitionIds } of questDefinitions) {
 			if (!definitionIds.length) continue;
-			const owned = await tx.cardInstance.findMany({
-				where: { ownerId: userId, cardDefinitionId: { in: definitionIds } },
-				distinct: ["cardDefinitionId"],
-				select: { cardDefinitionId: true },
-			});
-			const completedQuestId = await setCollectionProgress(tx, userId, quest, owned.length);
+			const progress = definitionIds.reduce((count, definitionId) => count + (ownedIds.has(definitionId) ? 1 : 0), 0);
+			const completedQuestId = await setCollectionProgress(tx, userId, quest, progress);
 			if (completedQuestId) completed.push(completedQuestId);
 		}
 		return completed;
 	});
 }
 
-export async function recordGameEvent(input: { userId: string; eventType: string; amount?: number; idempotencyKey: string; metadata?: Prisma.InputJsonValue }) {
+export type GameEventInput = {
+	userId: string;
+	eventType: string;
+	amount?: number;
+	idempotencyKey: string;
+	metadata?: Prisma.InputJsonValue;
+};
+
+export async function recordGameEvents(inputs: GameEventInput[]) {
+	if (!inputs.length) return [];
 	await ensureQuestCatalog();
 	return prisma.$transaction(async (tx) => {
-		const exists = await tx.gameEvent.findUnique({ where: { idempotencyKey: input.idempotencyKey } });
-		if (exists) return [];
-		await tx.gameEvent.create({
-			data: {
-				userId: input.userId,
-				eventType: input.eventType,
-				amount: input.amount ?? 1,
-				idempotencyKey: input.idempotencyKey,
-				...(input.metadata !== undefined ? { metadata: input.metadata } : {}),
-			},
-		});
-		const quests = await tx.quest.findMany({ where: { active: true, eventType: input.eventType } });
-		const completed: string[] = [];
+		const eventTypes = [...new Set(inputs.map((input) => input.eventType))];
+		const quests = await tx.quest.findMany({ where: { active: true, eventType: { in: eventTypes } } });
+		const questsByType = new Map<string, typeof quests>();
 		for (const quest of quests) {
-			if (!questMatches(quest.metadata, input.metadata)) continue;
-			const key = periodKey(quest.cadence);
+			const list = questsByType.get(quest.eventType) ?? [];
+			list.push(quest);
+			questsByType.set(quest.eventType, list);
+		}
+
+		const increments = new Map<
+			string,
+			{ quest: (typeof quests)[number]; userId: string; periodKey: string; amount: number }
+		>();
+		for (const input of inputs) {
+			const exists = await tx.gameEvent.findUnique({ where: { idempotencyKey: input.idempotencyKey }, select: { id: true } });
+			if (exists) continue;
+			const amount = input.amount ?? 1;
+			await tx.gameEvent.create({
+				data: {
+					userId: input.userId,
+					eventType: input.eventType,
+					amount,
+					idempotencyKey: input.idempotencyKey,
+					...(input.metadata !== undefined ? { metadata: input.metadata } : {}),
+				},
+			});
+			for (const quest of questsByType.get(input.eventType) ?? []) {
+				if (!questMatches(quest.metadata, input.metadata)) continue;
+				const key = periodKey(quest.cadence);
+				const aggregateKey = `${input.userId}:${quest.id}:${key}`;
+				const current = increments.get(aggregateKey);
+				if (current) current.amount += amount;
+				else increments.set(aggregateKey, { quest, userId: input.userId, periodKey: key, amount });
+			}
+		}
+
+		const completed: string[] = [];
+		for (const { quest, userId, periodKey: key, amount } of increments.values()) {
 			const current = await tx.questProgress.upsert({
-				where: { userId_questId_periodKey: { userId: input.userId, questId: quest.id, periodKey: key } },
-				create: { userId: input.userId, questId: quest.id, periodKey: key, progress: Math.min(quest.target, input.amount ?? 1) },
-				update: { progress: { increment: input.amount ?? 1 } },
+				where: { userId_questId_periodKey: { userId, questId: quest.id, periodKey: key } },
+				create: { userId, questId: quest.id, periodKey: key, progress: Math.min(quest.target, amount) },
+				update: { progress: { increment: amount } },
 			});
 			const progress = Math.min(quest.target, current.progress);
 			if (progress >= quest.target && current.status === "ACTIVE") {
 				await tx.questProgress.update({ where: { id: current.id }, data: { progress: quest.target, status: "COMPLETED" } });
 				await tx.notification.create({
-					data: { userId: input.userId, type: "QUEST_COMPLETE", title: "Quête terminée", body: quest.title, metadata: { questId: quest.id } },
+					data: { userId, type: "QUEST_COMPLETE", title: "Quête terminée", body: quest.title, metadata: { questId: quest.id } },
 				});
 				completed.push(quest.id);
 			} else if (current.progress > quest.target) {
@@ -99,6 +135,10 @@ export async function recordGameEvent(input: { userId: string; eventType: string
 		}
 		return completed;
 	});
+}
+
+export async function recordGameEvent(input: GameEventInput) {
+	return recordGameEvents([input]);
 }
 
 export async function claimQuest(userId: string, progressId: string) {
