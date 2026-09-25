@@ -94,8 +94,8 @@ export async function guildRoutes(app: FastifyInstance) {
 		});
 		if (!target) throw Object.assign(new Error("Guild member not found"), { statusCode: 404 });
 		const [copies, distinct, decks, cards, cardTotal] = await Promise.all([
-			prisma.cardInstance.count({ where: { ownerId: target.user.id } }),
-			prisma.cardInstance.groupBy({ by: ["cardDefinitionId"], where: { ownerId: target.user.id }, _count: true }),
+			prisma.cardInstance.count({ where: { ownerId: target.user.id, recycledAt: null } }),
+			prisma.cardInstance.groupBy({ by: ["cardDefinitionId"], where: { ownerId: target.user.id, recycledAt: null }, _count: true }),
 			prisma.deck.findMany({
 				where: { userId: target.user.id },
 				orderBy: [{ active: "desc" }, { updatedAt: "desc" }],
@@ -119,7 +119,7 @@ export async function guildRoutes(app: FastifyInstance) {
 				},
 			}),
 			prisma.cardInstance.findMany({
-				where: { ownerId: target.user.id },
+				where: { ownerId: target.user.id, recycledAt: null },
 				orderBy: [{ mintedAt: "desc" }, { id: "asc" }],
 				skip: (query.page - 1) * query.limit,
 				take: query.limit,
@@ -141,7 +141,7 @@ export async function guildRoutes(app: FastifyInstance) {
 					},
 				},
 			}),
-			prisma.cardInstance.count({ where: { ownerId: target.user.id } }),
+			prisma.cardInstance.count({ where: { ownerId: target.user.id, recycledAt: null } }),
 		]);
 		return jsonSafe({
 			...target,
