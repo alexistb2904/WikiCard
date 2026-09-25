@@ -166,7 +166,7 @@ export async function marketRoutes(app: FastifyInstance) {
 			.uuid()
 			.parse(Array.isArray(rawKey) ? rawKey[0] : rawKey);
 		const config = await getRuntimeGameConfig();
-		const bid = await placeBid({
+		const result = await placeBid({
 			auctionId: id,
 			bidderId: user.id,
 			amount,
@@ -174,12 +174,11 @@ export async function marketRoutes(app: FastifyInstance) {
 			antiSnipeWindowSeconds: config.auctionAntiSnipeWindowSeconds,
 			antiSnipeExtensionSeconds: config.auctionAntiSnipeExtensionSeconds,
 		});
-		const auction = await prisma.auction.findUniqueOrThrow({ where: { id } });
 		await getAuctionQueue().add(
 			"settle",
 			{ auctionId: id },
-			{ jobId: jobKey("settle", `${id}:${auction.endsAt.getTime()}`), delay: Math.max(0, auction.endsAt.getTime() - Date.now()), removeOnComplete: 1000, removeOnFail: 5000 }
+			{ jobId: jobKey("settle", `${id}:${result.endsAt.getTime()}`), delay: Math.max(0, result.endsAt.getTime() - Date.now()), removeOnComplete: 1000, removeOnFail: 5000 }
 		);
-		return jsonSafe(bid);
+		return jsonSafe(result.bid);
 	});
 }
