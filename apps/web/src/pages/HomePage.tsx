@@ -3,6 +3,7 @@ import { ArrowRight } from "lucide-react";
 import { LayoutGroup, motion } from "framer-motion";
 import { useEffect, useState } from "react";
 import { api, idempotencyKey } from "../lib/api";
+import { BACKGROUND_RESYNC_MS } from "../lib/realtime";
 import type { PackOpening as PackOpeningData } from "../lib/types";
 import { PackOpening } from "../components/PackOpening";
 import { PackVisual } from "../components/PackVisual";
@@ -40,7 +41,7 @@ export function HomePage() {
 	const queryClient = useQueryClient();
 	const [opening, setOpening] = useState<PackOpeningData | null>(null);
 	const [now, setNow] = useState(() => Date.now());
-	const packsQuery = useQuery({ queryKey: ["packs"], queryFn: async () => ({ ...(await api<PackBalance>("/packs")), syncedAt: Date.now() }), refetchInterval: 15_000 });
+	const packsQuery = useQuery({ queryKey: ["packs"], queryFn: async () => ({ ...(await api<PackBalance>("/packs")), syncedAt: Date.now() }), refetchInterval: BACKGROUND_RESYNC_MS, refetchOnWindowFocus: true, staleTime: 30_000 });
 	const open = useMutation({
 		mutationFn: () => api<PackOpeningData>("/packs/open", { method: "POST", headers: { "idempotency-key": idempotencyKey() } }),
 		onSuccess: async (data) => {
