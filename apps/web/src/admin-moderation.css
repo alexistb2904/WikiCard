@@ -563,6 +563,12 @@
 	font-size: .7rem;
 	font-weight: 750;
 }
+.moderation-resolution-help {
+	color: var(--mod-muted-deep);
+	font-size: .66rem;
+	font-weight: 600;
+	line-height: 1.4;
+}
 .moderation-actions input,
 .moderation-resolution textarea,
 .moderation-inline-action input {

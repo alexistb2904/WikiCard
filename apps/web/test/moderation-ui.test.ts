@@ -63,3 +63,11 @@ test("moderation surfaces keep arcade contrast instead of falling back to light 
 	assert.doesNotMatch(adminCss, /var\(--surface\s*,\s*#fff\)/i);
 	assert.doesNotMatch(adminCss, /var\(--text\s*,\s*#26342c\)/i);
 });
+
+
+test("admin resolution UI explains that the response is sent to the reporter", async () => {
+	const source = await readFile(adminUrl, "utf8");
+	assert.match(source, /Cette réponse sera envoyée à l’auteur du signalement/);
+	assert.match(source, /Votre signalement a été examiné et traité/);
+	assert.match(source, /Votre signalement a été examiné et classé sans suite/);
+});

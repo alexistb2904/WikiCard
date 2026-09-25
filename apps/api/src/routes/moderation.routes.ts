@@ -4,6 +4,7 @@ import { z } from "zod";
 import { prisma } from "../lib/prisma.js";
 import { jsonSafe } from "../lib/json.js";
 import { requireAdmin, requireUser } from "../services/auth.service.js";
+import { publishNotification } from "../services/notification.service.js";
 
 const targetTypeSchema = z.enum(["CARD", "PROFILE", "MESSAGE"]);
 const reasonSchema = z.enum(["SPAM", "OFFENSIVE", "HATE", "HARASSMENT", "IMPERSONATION", "SEXUAL", "SCAM", "MISLEADING", "COPYRIGHT", "OTHER"]);
@@ -293,36 +294,82 @@ export async function moderationRoutes(app: FastifyInstance) {
 			const assignee = await prisma.user.findFirst({ where: { id: input.assignedAdminId, role: "ADMIN", status: "ACTIVE" }, select: { id: true } });
 			if (!assignee) throw Object.assign(new Error("Administrateur assigné introuvable."), { statusCode: 400 });
 		}
-		const before = await prisma.moderationReport.findUniqueOrThrow({
-			where: { id },
-			select: { status: true, priority: true, assignedAdminId: true, resolution: true, resolvedAt: true },
-		});
 		const closing = input.status === "RESOLVED" || input.status === "DISMISSED";
 		const reopening = input.status === "OPEN" || input.status === "IN_REVIEW";
-		const after = await prisma.moderationReport.update({
-			where: { id },
-			data: {
-				...(input.status !== undefined ? { status: input.status } : {}),
-				...(input.priority !== undefined ? { priority: input.priority } : {}),
-				...(input.assignedAdminId !== undefined ? { assignedAdminId: input.assignedAdminId } : {}),
-				...(input.resolution !== undefined ? { resolution: input.resolution } : {}),
-				...(closing ? { resolvedAt: new Date() } : reopening ? { resolvedAt: null } : {}),
-			},
-			select: { status: true, priority: true, assignedAdminId: true, resolution: true, resolvedAt: true },
+		const result = await prisma.$transaction(async (tx) => {
+			const before = await tx.moderationReport.findUniqueOrThrow({
+				where: { id },
+				select: {
+					reporterId: true,
+					targetType: true,
+					targetLabel: true,
+					status: true,
+					priority: true,
+					assignedAdminId: true,
+					resolution: true,
+					resolvedAt: true,
+				},
+			});
+			const closingTransition = closing && before.status !== "RESOLVED" && before.status !== "DISMISSED";
+			const after = await tx.moderationReport.update({
+				where: { id },
+				data: {
+					...(input.status !== undefined ? { status: input.status } : {}),
+					...(input.priority !== undefined ? { priority: input.priority } : {}),
+					...(input.assignedAdminId !== undefined ? { assignedAdminId: input.assignedAdminId } : {}),
+					...(input.resolution !== undefined ? { resolution: input.resolution } : {}),
+					...(closing ? { resolvedAt: new Date() } : reopening ? { resolvedAt: null } : {}),
+				},
+				select: { status: true, priority: true, assignedAdminId: true, resolution: true, resolvedAt: true },
+			});
+			await tx.auditLog.create({
+				data: {
+					actorUserId: admin.id,
+					action: "MODERATION_REPORT_UPDATE",
+					targetType: "ModerationReport",
+					targetId: id,
+					reason: input.resolution ?? "Mise à jour du signalement",
+					before: {
+						status: before.status,
+						priority: before.priority,
+						assignedAdminId: before.assignedAdminId,
+						resolution: before.resolution,
+						resolvedAt: before.resolvedAt?.toISOString() ?? null,
+					},
+					after: { ...after, resolvedAt: after.resolvedAt?.toISOString() ?? null },
+					requestId: request.id,
+				},
+			});
+
+			const isDismissed = input.status === "DISMISSED";
+			const closedStatus = isDismissed ? "DISMISSED" : "RESOLVED";
+			const response =
+				after.resolution?.trim() ||
+				(isDismissed
+					? "Votre signalement a été examiné et classé sans suite."
+					: "Votre signalement a été examiné et traité.");
+			const notification = closingTransition
+				? await tx.notification.create({
+						data: {
+							userId: before.reporterId,
+							type: isDismissed ? "MODERATION_REPORT_DISMISSED" : "MODERATION_REPORT_RESOLVED",
+							title: isDismissed ? "Signalement classé sans suite" : "Signalement traité",
+							body: after.resolution?.trim() ? `Réponse de la modération : ${response}` : response,
+							metadata: {
+								reportId: id,
+								status: closedStatus,
+								targetType: before.targetType,
+								targetLabel: before.targetLabel,
+							},
+						},
+					})
+				: null;
+
+			return { after, notification };
 		});
-		await prisma.auditLog.create({
-			data: {
-				actorUserId: admin.id,
-				action: "MODERATION_REPORT_UPDATE",
-				targetType: "ModerationReport",
-				targetId: id,
-				reason: input.resolution ?? "Mise à jour du signalement",
-				before: { ...before, resolvedAt: before.resolvedAt?.toISOString() ?? null },
-				after: { ...after, resolvedAt: after.resolvedAt?.toISOString() ?? null },
-				requestId: request.id,
-			},
-		});
-		return after;
+
+		if (result.notification) publishNotification(result.notification);
+		return result.after;
 	});
 
 	app.post("/admin/reports/:id/claim", async (request) => {
