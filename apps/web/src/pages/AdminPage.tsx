@@ -14,6 +14,7 @@ import {
 	Search,
 	Settings,
 	ShieldAlert,
+	ShoppingBag,
 	Swords,
 	Trash2,
 	Unlock,
@@ -29,7 +30,7 @@ import { WikiCard } from "../components/WikiCard";
 import { BrandMark } from "../components/BrandMark";
 import { AdminModerationPanel } from "../components/AdminModerationPanel";
 
-type Section = "dashboard" | "moderation" | "users" | "cards" | "wikipedia" | "guilds" | "rarities" | "settings" | "economy" | "auctions" | "battles" | "jobs" | "audit" | "danger";
+type Section = "dashboard" | "moderation" | "users" | "cards" | "wikipedia" | "guilds" | "rarities" | "settings" | "shop" | "economy" | "auctions" | "battles" | "jobs" | "audit" | "danger";
 const sections: Array<[Section, string, typeof Gauge]> = [
 	["dashboard", "Vue d’ensemble", Gauge],
 	["moderation", "Modération", ShieldAlert],
@@ -39,6 +40,7 @@ const sections: Array<[Section, string, typeof Gauge]> = [
 	["guilds", "Guildes", Users],
 	["rarities", "Probabilités", Gauge],
 	["settings", "Réglages", Settings],
+	["shop", "Boutique", ShoppingBag],
 	["economy", "Économie", Coins],
 	["auctions", "Enchères", Gavel],
 	["battles", "Combats", Swords],
@@ -64,6 +66,7 @@ const endpoint: Record<Section, string> = {
 	guilds: "/admin/guilds",
 	rarities: "/admin/settings",
 	settings: "/admin/settings",
+	shop: "/admin/shop",
 	economy: "/admin/economy",
 	auctions: "/admin/auctions",
 	battles: "/admin/battles",
@@ -854,7 +857,7 @@ export function AdminPage() {
 											<Settings size={22} />
 										</div>
 										<SimpleRows
-											rows={(data.game ?? []).filter((item: any) => item.key !== "packRulesByRole")}
+											rows={(data.game ?? []).filter((item: any) => !["packRulesByRole", "shopCatalog"].includes(item.key))}
 											render={(item) => (
 												<>
 													<div className="admin-item-main">
@@ -880,6 +883,14 @@ export function AdminPage() {
 										/>
 									</Panel>
 								</div>
+							)}
+							{section === "shop" && (
+								<ShopAdmin
+									data={data}
+									pending={mutation.isPending}
+									error={mutation.isError ? mutation.error.message : undefined}
+									onSave={(catalog, reason) => mutation.mutate({ path: "/admin/shop", method: "PUT", payload: { catalog, reason } })}
+								/>
 							)}
 							{section === "economy" && (
 								<EconomyOps
@@ -2227,6 +2238,160 @@ function OpsKpi({ label, value, hint, tone }: { label: string; value: string; hi
 	);
 }
 
+function ShopAdmin({
+	data,
+	pending,
+	error,
+	onSave,
+}: {
+	data: any;
+	pending: boolean;
+	error?: string;
+	onSave(catalog: any, reason: string): void;
+}) {
+	const catalog = data?.catalog;
+	if (!catalog) return <Panel>Configuration boutique indisponible.</Panel>;
+
+	const submit = (event: FormEvent<HTMLFormElement>) => {
+		event.preventDefault();
+		const form = new FormData(event.currentTarget);
+		const packs = catalog.packs.map((pack: any) => ({
+			...pack,
+			name: String(form.get("pack." + pack.sku + ".name") ?? pack.name),
+			description: String(form.get("pack." + pack.sku + ".description") ?? pack.description),
+			price: Number(form.get("pack." + pack.sku + ".price")),
+			purchaseLimit24h: Number(form.get("pack." + pack.sku + ".purchaseLimit24h")),
+			maxPerPurchase: Number(form.get("pack." + pack.sku + ".maxPerPurchase")),
+			cardsPerPack: Number(form.get("pack." + pack.sku + ".cardsPerPack")),
+			enabled: form.get("pack." + pack.sku + ".enabled") === "true",
+			featured: form.get("pack." + pack.sku + ".featured") === "true",
+			dropRates: Object.fromEntries(
+				Object.keys(rarityNames).map((rarity) => [rarity, Number(form.get("pack." + pack.sku + ".rate." + rarity))]),
+			),
+		}));
+		const upgrades = catalog.upgrades.map((upgrade: any) => ({
+			...upgrade,
+			name: String(form.get("upgrade." + upgrade.sku + ".name") ?? upgrade.name),
+			description: String(form.get("upgrade." + upgrade.sku + ".description") ?? upgrade.description),
+			enabled: form.get("upgrade." + upgrade.sku + ".enabled") === "true",
+			levels: upgrade.levels.map((level: any, index: number) => ({
+				price: Number(form.get("upgrade." + upgrade.sku + ".level." + index + ".price")),
+				value: Number(form.get("upgrade." + upgrade.sku + ".level." + index + ".value")),
+			})),
+		}));
+		onSave({ ...catalog, packs, upgrades }, String(form.get("reason") ?? ""));
+	};
+
+	return (
+		<div className="admin-shop">
+			<Kpis values={[["Achats / 24 h", data.stats?.purchases24h ?? 0], ["Crédits dépensés / 24 h", formatCredits(data.stats?.spent24h ?? 0)]]} />
+			<form className="admin-shop-form" onSubmit={submit}>
+				<section>
+					<div className="admin-section-inline">
+						<div>
+							<span className="eyebrow">PACKS PAYANTS</span>
+							<h3>Prix, limites et probabilités</h3>
+						</div>
+						<PackagePlus size={22} />
+					</div>
+					<div className="admin-shop-product-grid">
+						{catalog.packs.map((pack: any) => (
+							<Panel className="admin-shop-product" key={pack.sku}>
+								<div className="admin-shop-product-head">
+									<div>
+										<b>{pack.name}</b>
+										<small>{pack.packKey} · {pack.sku}</small>
+									</div>
+									<span className={"admin-tag " + (pack.enabled ? "status-active" : "status-suspended")}>{pack.enabled ? "ACTIF" : "OFF"}</span>
+								</div>
+								<label>Nom<input name={"pack." + pack.sku + ".name"} defaultValue={pack.name} required /></label>
+								<label>Description<textarea name={"pack." + pack.sku + ".description"} defaultValue={pack.description} required /></label>
+								<div className="admin-shop-fields">
+									<label>Prix (C)<input name={"pack." + pack.sku + ".price"} type="number" min="1" step="1" defaultValue={pack.price} required /></label>
+									<label>Limite / 24 h<input name={"pack." + pack.sku + ".purchaseLimit24h"} type="number" min="1" step="1" defaultValue={pack.purchaseLimit24h} required /></label>
+									<label>Max / achat<input name={"pack." + pack.sku + ".maxPerPurchase"} type="number" min="1" step="1" defaultValue={pack.maxPerPurchase} required /></label>
+									<label>Cartes / pack<input name={"pack." + pack.sku + ".cardsPerPack"} type="number" min="1" max="20" step="1" defaultValue={pack.cardsPerPack} required /></label>
+									<label>Actif<select name={"pack." + pack.sku + ".enabled"} defaultValue={String(pack.enabled)}><option value="true">Oui</option><option value="false">Non</option></select></label>
+									<label>Mis en avant<select name={"pack." + pack.sku + ".featured"} defaultValue={String(pack.featured)}><option value="true">Oui</option><option value="false">Non</option></select></label>
+								</div>
+								<div className="admin-shop-rates">
+									{Object.keys(rarityNames).map((rarity) => (
+										<label key={rarity}>
+											{rarityNames[rarity]}
+											<input
+												name={"pack." + pack.sku + ".rate." + rarity}
+												type="number"
+												min="0"
+												max="100"
+												step="0.01"
+												defaultValue={pack.dropRates[rarity]}
+												required
+											/>
+										</label>
+									))}
+								</div>
+							</Panel>
+						))}
+					</div>
+				</section>
+
+				<section>
+					<div className="admin-section-inline">
+						<div>
+							<span className="eyebrow">AMÉLIORATIONS PERMANENTES</span>
+							<h3>Prix et puissance par niveau</h3>
+						</div>
+						<Gauge size={22} />
+					</div>
+					<div className="admin-shop-product-grid">
+						{catalog.upgrades.map((upgrade: any) => (
+							<Panel className="admin-shop-product" key={upgrade.sku}>
+								<div className="admin-shop-product-head">
+									<div>
+										<b>{upgrade.name}</b>
+										<small>{upgrade.effect} · {upgrade.sku}</small>
+									</div>
+								</div>
+								<label>Nom<input name={"upgrade." + upgrade.sku + ".name"} defaultValue={upgrade.name} required /></label>
+								<label>Description<textarea name={"upgrade." + upgrade.sku + ".description"} defaultValue={upgrade.description} required /></label>
+								<label>Actif<select name={"upgrade." + upgrade.sku + ".enabled"} defaultValue={String(upgrade.enabled)}><option value="true">Oui</option><option value="false">Non</option></select></label>
+								<div className="admin-shop-levels">
+									{upgrade.levels.map((level: any, index: number) => (
+										<div key={index}>
+											<strong>Niv. {index + 1}</strong>
+											<label>Prix<input name={"upgrade." + upgrade.sku + ".level." + index + ".price"} type="number" min="1" step="1" defaultValue={level.price} required /></label>
+											<label>{upgrade.effect === "PACK_STORAGE_ADD" ? "Stockage +" : "Réduction %"}<input name={"upgrade." + upgrade.sku + ".level." + index + ".value"} type="number" min="0" step="0.01" defaultValue={level.value} required /></label>
+										</div>
+									))}
+								</div>
+							</Panel>
+						))}
+					</div>
+				</section>
+
+				<label className="admin-field">
+					Motif
+					<input name="reason" minLength={5} required placeholder="Ex. équilibrage boutique" />
+				</label>
+				{error && <p className="form-error">{error}</p>}
+				<Button disabled={pending}><ShoppingBag size={15} /> Enregistrer la boutique</Button>
+			</form>
+
+			<Panel className="admin-shop-recent">
+				<div className="admin-section-inline"><h3>Derniers achats</h3><span>{data.recent?.length ?? 0}</span></div>
+				{(data.recent ?? []).map((purchase: any) => (
+					<div className="admin-shop-purchase" key={purchase.id}>
+						<span>@{purchase.user?.username ?? "?"}</span>
+						<b>{purchase.sku} × {purchase.quantity}</b>
+						<strong>{formatCredits(purchase.totalPrice)}</strong>
+						<small>{dateTime(purchase.createdAt)}</small>
+					</div>
+				))}
+			</Panel>
+		</div>
+	);
+}
+
 function creditToBigInt(value: unknown): bigint {
 	try {
 		if (typeof value === "bigint") return value;
@@ -2278,6 +2443,7 @@ function walletTypeLabel(type: string) {
 		ADMIN_REMOVE: "Débit admin",
 		ACHIEVEMENT_REWARD: "Succès",
 		SYSTEM_REWARD: "Récompense système",
+		SHOP_PURCHASE: "Achat boutique",
 	} as Record<string, string>)[type] ?? type;
 }
 
