@@ -52,6 +52,14 @@ function NotificationGlyph({ type }: { type: string }) {
 	}
 }
 
+function battleNotificationIsInView(notification: WikiNotification) {
+	if (typeof window === "undefined" || !notification.type.startsWith("BATTLE_")) return false;
+	const pathname = window.location.pathname.replace(/\/+$/, "") || "/";
+	if (pathname === "/battle") return true;
+	const battleId = notification.metadata?.battleId;
+	return typeof battleId === "string" && pathname === `/battle/${battleId}`;
+}
+
 export function NotificationCenter() {
 	const qc = useQueryClient();
 	const navigate = useNavigate();
@@ -82,17 +90,25 @@ export function NotificationCenter() {
 	useEffect(() => {
 		const socket = io(SOCKET_URL, { withCredentials: true });
 		socket.on("notification:new", (notification: WikiNotification) => {
+			const alreadyVisible = battleNotificationIsInView(notification);
+			const incoming = alreadyVisible && !notification.readAt ? { ...notification, readAt: new Date().toISOString() } : notification;
 			let inserted = false;
 			qc.setQueryData<WikiNotification[]>(["notifications"], (current = []) => {
 				if (current.some((item) => item.id === notification.id)) return current;
 				inserted = true;
-				return [notification, ...current].slice(0, 100);
+				return [incoming, ...current].slice(0, 100);
 			});
-			if (inserted && !notification.readAt) {
+			if (inserted && !incoming.readAt) {
 				qc.setQueryData<{ count: number }>(["notifications", "unread-count"], (current) => ({ count: (current?.count ?? 0) + 1 }));
 			}
+			if (alreadyVisible && !notification.readAt) {
+				void api(`/notifications/${notification.id}/read`, { method: "POST", body: "{}" }).catch(() => {
+					void qc.invalidateQueries({ queryKey: ["notifications"] });
+					void qc.invalidateQueries({ queryKey: ["notifications", "unread-count"] });
+				});
+			}
 			void qc.invalidateQueries({ queryKey: ["social"] });
-			playTone("tap");
+			if (inserted && !alreadyVisible) playTone("tap");
 		});
 		return () => {
 			socket.disconnect();
