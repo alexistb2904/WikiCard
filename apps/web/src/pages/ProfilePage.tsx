@@ -120,6 +120,7 @@ export function ProfilePage() {
 		event.preventDefault();
 		const password = String(new FormData(event.currentTarget).get("password") ?? "");
 		void run(async () => {
+			await disablePushNotifications().catch(() => undefined);
 			await api("/me", { method: "DELETE", body: JSON.stringify({ password }) });
 			qc.clear();
 			await navigate({ to: "/login" });
