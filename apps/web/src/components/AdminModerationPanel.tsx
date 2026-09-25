@@ -152,7 +152,7 @@ export function AdminModerationPanel({
 		if (!selectedId) return;
 		await run(`/admin/reports/${selectedId}`, "PATCH", {
 			status: nextStatus,
-			resolution: resolution.trim() || (nextStatus === "RESOLVED" ? "Traité" : "Aucune action requise"),
+			resolution: resolution.trim() || (nextStatus === "RESOLVED" ? "Votre signalement a été examiné et traité." : "Votre signalement a été examiné et classé sans suite."),
 		});
 	}
 
@@ -367,7 +367,8 @@ export function AdminModerationPanel({
 								<section className="moderation-resolution">
 									<label>
 										Note de résolution
-										<textarea maxLength={1000} rows={3} value={resolution} onChange={(event) => setResolution(event.target.value)} placeholder="Action prise, justification, vérifications…" />
+										<small className="moderation-resolution-help">Cette réponse sera envoyée à l’auteur du signalement lors de la clôture.</small>
+										<textarea maxLength={1000} rows={3} value={resolution} onChange={(event) => setResolution(event.target.value)} placeholder="Réponse à envoyer au joueur, action prise, justification…" />
 									</label>
 									<div>
 										{current.status === "RESOLVED" || current.status === "DISMISSED" ? (
