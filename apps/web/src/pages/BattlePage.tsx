@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { api } from "../lib/api";
+import { requestPushNotificationsFromGameplayAction } from "../lib/pwa";
 import type { CardDefinition, Rarity } from "../lib/types";
 import { WikiCard } from "../components/WikiCard";
 import { Button, Modal, Panel } from "../components/ui";
@@ -355,7 +356,12 @@ export function BattlePage() {
 						</select>
 					</label>
 					{decks.data?.length === 0 && <p className="muted">Créez d’abord un deck avec cinq cartes disponibles.</p>}
-					<Button disabled={!opponent.trim() || !deck || challenge.isPending} onClick={() => challenge.mutate()}>
+					<Button
+						disabled={!opponent.trim() || !deck || challenge.isPending}
+						onClick={() => {
+							requestPushNotificationsFromGameplayAction();
+							challenge.mutate();
+						}}>
 						<Zap size={17} />
 						Envoyer le défi
 					</Button>

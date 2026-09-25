@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { BookOpen, Check, Clock3, Coins, Flame, Gavel, Minus, Plus, Search, ShoppingBag, Sparkles, TrendingUp, UserRound } from "lucide-react";
 import { useMemo, useState, type FormEvent } from "react";
 import { api, idempotencyKey } from "../lib/api";
+import { requestPushNotificationsFromGameplayAction } from "../lib/pwa";
 import type { CardDefinition } from "../lib/types";
 import { WikiCard } from "../components/WikiCard";
 import { Button, Modal, Panel } from "../components/ui";
@@ -296,6 +297,7 @@ export function MarketPage() {
 					className="sell-card-flow"
 					onSubmit={(event: FormEvent<HTMLFormElement>) => {
 						event.preventDefault();
+						requestPushNotificationsFromGameplayAction();
 						create.mutate(new FormData(event.currentTarget));
 					}}>
 					<section className="sell-card-step" aria-labelledby="sell-card-picker-title">
