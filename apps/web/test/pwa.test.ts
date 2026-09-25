@@ -41,7 +41,7 @@ test("PWA registration exposes a minimal dismissible install banner", async () =
 	assert.match(profile, /Installer WikiCard/);
 	assert.match(profile, /promptPwaInstall\(\)/);
 	assert.match(shell, /<PwaBanner \/>/);
-	assert.match(banner, /DISMISS_FOR_MS = 30 \* 24 \* 60 \* 60 \* 1000/);
+	assert.match(banner, /localStorage\.setItem\(dismissalKey\(kind\), "1"\)/);
 	assert.match(banner, /pwa-banner-close/);
 	assert.match(banner, /promptPwaInstall\(\)/);
 });
