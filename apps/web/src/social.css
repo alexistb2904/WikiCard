@@ -3400,3 +3400,477 @@ button.podium-card:hover,
 		grid-template-columns: 1fr 1fr;
 	}
 }
+
+
+/* Guild page — flatter, denser and more product-like */
+.guild-hall {
+	max-width: 1180px;
+}
+
+.guild-hall .page-header {
+	margin-bottom: 22px;
+}
+
+.guild-hall .page-header h1 {
+	letter-spacing: -0.025em;
+}
+
+.my-guild-banner {
+	margin-bottom: 24px;
+	padding: 14px 0 18px;
+	border: 0;
+	border-bottom: 1px solid #2a3f38;
+	border-radius: 0;
+	background: transparent;
+	box-shadow: none;
+}
+
+.my-guild-banner .guild-emblem.large {
+	border-radius: 12px;
+	box-shadow: none;
+}
+
+.my-guild-stats > span {
+	border: 0;
+	border-left: 1px solid #2b4039;
+	border-radius: 0;
+	background: transparent;
+}
+
+.guild-competition-board,
+.guild-wishlist {
+	margin-top: 26px;
+	padding: 0;
+	border: 0;
+	border-radius: 0;
+	background: transparent;
+	box-shadow: none;
+}
+
+.guild-wishlist {
+	padding-top: 24px;
+	border-top: 1px solid #2a3f38;
+}
+
+.guild-section-head {
+	align-items: end;
+	margin-bottom: 14px;
+}
+
+.guild-section-head h2 {
+	margin: 2px 0 3px;
+	font-size: clamp(19px, 2vw, 24px);
+	letter-spacing: -0.02em;
+}
+
+.guild-section-head p {
+	max-width: 760px;
+	font-size: 10px;
+	line-height: 1.5;
+}
+
+.guild-score-total {
+	min-width: auto;
+	padding: 0;
+	border: 0;
+	border-radius: 0;
+	background: transparent;
+}
+
+.guild-score-total strong {
+	font-size: 25px;
+}
+
+.guild-score-total span {
+	font-size: 9px;
+}
+
+.guild-score-grid {
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 0;
+	overflow: hidden;
+	border-top: 1px solid #2a4038;
+	border-bottom: 1px solid #2a4038;
+}
+
+.guild-score-card {
+	min-height: 78px;
+	padding: 14px 16px;
+	border: 0;
+	border-right: 1px solid #2a4038;
+	border-radius: 0;
+	background: transparent;
+}
+
+.guild-score-card:last-child {
+	border-right: 0;
+}
+
+.guild-score-card > span {
+	width: 30px;
+	height: 30px;
+	border-radius: 8px;
+	background: transparent !important;
+}
+
+.guild-score-card small {
+	font-size: 8px;
+}
+
+.guild-score-card strong {
+	font-size: 16px;
+}
+
+.guild-score-card p {
+	margin-top: 4px;
+	font-size: 8px;
+}
+
+.guild-weekly-quests {
+	margin-top: 18px;
+	padding-top: 0;
+	border-top: 0;
+}
+
+.guild-subheading {
+	margin-bottom: 6px;
+	padding-bottom: 10px;
+	border-bottom: 1px solid #263a33;
+}
+
+.guild-subheading > span {
+	padding: 0;
+	border: 0;
+	border-radius: 0;
+	background: transparent;
+	font-size: 8px;
+}
+
+.guild-quest-grid {
+	display: block;
+}
+
+.guild-quest-card {
+	display: grid;
+	grid-template-columns: minmax(180px, 0.9fr) minmax(220px, 1.2fr) minmax(160px, 0.8fr) 48px;
+	align-items: center;
+	gap: 14px;
+	padding: 11px 0;
+	border: 0;
+	border-bottom: 1px solid #233730;
+	border-radius: 0;
+	background: transparent;
+}
+
+.guild-quest-card:last-child {
+	border-bottom: 0;
+}
+
+.guild-quest-card.complete {
+	border-color: #29453a;
+	background: transparent;
+}
+
+.guild-quest-card > div {
+	min-width: 0;
+}
+
+.guild-quest-card b {
+	font-size: 10px;
+}
+
+.guild-quest-card strong {
+	font-size: 8px;
+	white-space: nowrap;
+}
+
+.guild-quest-card p {
+	min-height: 0;
+	margin: 0;
+	font-size: 8px;
+}
+
+.guild-quest-card > small {
+	margin: 0;
+	font-size: 8px;
+}
+
+.guild-progress-track {
+	height: 4px;
+}
+
+.guild-gift-rule {
+	margin: 0 0 12px;
+	padding: 9px 0 9px 12px;
+	border: 0;
+	border-left: 2px solid #4a8c72;
+	border-radius: 0;
+	background: transparent;
+}
+
+.guild-gift-rule > svg {
+	width: 28px;
+	height: 28px;
+	padding: 6px;
+	border-radius: 7px;
+	background: #173028;
+}
+
+.guild-gift-rule b {
+	font-size: 9px;
+}
+
+.guild-gift-rule span {
+	font-size: 8px;
+}
+
+.guild-wishlist-list {
+	gap: 0;
+	border-top: 1px solid #263a33;
+}
+
+.guild-wishlist-row {
+	padding: 10px 0;
+	border: 0;
+	border-bottom: 1px solid #263a33;
+	border-radius: 0;
+	background: transparent;
+}
+
+.guild-wishlist-list > .wc-panel {
+	min-height: auto;
+	margin: 0;
+	padding: 14px 0;
+	border: 0;
+	border-bottom: 1px solid #263a33;
+	border-radius: 0;
+	background: transparent;
+	box-shadow: none;
+}
+
+.guild-wishlist-list > .wc-panel p {
+	margin: 0;
+	font-size: 10px;
+}
+
+.wishlist-card-thumb {
+	width: 44px;
+	height: 44px;
+	border-radius: 8px;
+}
+
+.wishlist-power {
+	border-radius: 6px;
+	background: #152923;
+}
+
+.guild-browser {
+	grid-template-columns: minmax(260px, 320px) minmax(0, 1fr);
+	gap: 28px;
+	margin-top: 34px;
+	padding-top: 24px;
+	border-top: 1px solid #2a3f38;
+}
+
+.guild-browser .section-heading {
+	margin-bottom: 10px;
+}
+
+.guild-browser .section-heading h2 {
+	margin: 2px 0 0;
+	font-size: 21px;
+	letter-spacing: -0.02em;
+}
+
+.guild-grid.compact {
+	grid-template-columns: 1fr;
+	gap: 6px;
+}
+
+.guild-card-button {
+	padding: 10px;
+	border: 1px solid transparent;
+	border-radius: 10px;
+	background: transparent;
+	box-shadow: none;
+}
+
+.guild-card-button:hover {
+	border-color: #334d43;
+	background: #12241f;
+}
+
+.guild-card-button.active {
+	border-color: #3b584c;
+	border-left: 3px solid var(--arcade-gold);
+	background: #142821;
+}
+
+.guild-card-button .guild-emblem {
+	width: 44px;
+	height: 44px;
+	border-radius: 9px;
+	box-shadow: none;
+}
+
+.guild-card-copy h3 {
+	font-size: 12px;
+}
+
+.guild-card-numbers {
+	padding-top: 7px;
+	border-top-color: #243831;
+}
+
+.guild-roster-panel {
+	position: static;
+	top: auto;
+}
+
+.guild-roster-panel > .wc-panel {
+	padding: 0;
+	border: 0;
+	border-radius: 0;
+	background: transparent;
+	box-shadow: none;
+}
+
+.guild-roster-head {
+	padding: 0 0 10px;
+}
+
+.guild-roster-head h2 {
+	font-size: 21px;
+}
+
+.guild-member-list > button {
+	min-height: 54px;
+	padding: 8px 4px;
+	border-bottom-color: #263a33;
+	border-radius: 0;
+}
+
+.guild-member-list > button:not(:disabled):hover {
+	background: #12241f;
+}
+
+.guild-member-avatar {
+	border-radius: 8px;
+}
+
+.guild-private-note {
+	padding: 9px 0;
+	border-radius: 0;
+	background: transparent;
+	border-top: 1px solid #263a33;
+}
+
+@media (max-width: 920px) {
+	.guild-score-grid {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	.guild-score-card:nth-child(2) {
+		border-right: 0;
+	}
+
+	.guild-score-card:nth-child(-n+2) {
+		border-bottom: 1px solid #2a4038;
+	}
+
+	.guild-quest-card {
+		grid-template-columns: minmax(170px, 1fr) minmax(180px, 1fr) 150px 44px;
+	}
+
+	.guild-browser {
+		grid-template-columns: 1fr;
+		gap: 22px;
+	}
+}
+
+@media (max-width: 680px) {
+	.guild-competition-board,
+	.guild-wishlist {
+		padding: 0;
+		border-radius: 0;
+	}
+
+	.guild-section-head,
+	.guild-section-head.compact,
+	.guild-subheading {
+		align-items: flex-start;
+	}
+
+	.guild-score-grid {
+		grid-template-columns: 1fr;
+	}
+
+	.guild-score-card,
+	.guild-score-card:nth-child(2) {
+		border-right: 0;
+		border-bottom: 1px solid #2a4038;
+	}
+
+	.guild-score-card:last-child {
+		border-bottom: 0;
+	}
+
+	.guild-quest-card {
+		grid-template-columns: 1fr auto;
+		gap: 6px 12px;
+	}
+
+	.guild-quest-card > div {
+		grid-column: 1;
+	}
+
+	.guild-quest-card p {
+		grid-column: 1 / -1;
+	}
+
+	.guild-progress-track {
+		grid-column: 1;
+	}
+
+	.guild-quest-card > small {
+		grid-column: 2;
+		grid-row: 3;
+	}
+
+	.guild-wishlist-row {
+		grid-template-columns: 44px minmax(0, 1fr) auto;
+	}
+
+	.guild-browser {
+		margin-top: 28px;
+		padding-top: 20px;
+	}
+}
+
+@media (max-width: 520px) {
+	.my-guild-banner {
+		grid-template-columns: auto minmax(0, 1fr);
+		gap: 12px;
+	}
+
+	.my-guild-stats,
+	.my-guild-banner .guild-home-actions {
+		grid-column: 1 / -1;
+	}
+
+	.my-guild-stats > span:first-child {
+		border-left: 0;
+	}
+
+	.guild-score-total {
+		width: auto;
+	}
+
+	.guild-wishlist-row {
+		grid-template-columns: 42px minmax(0, 1fr);
+	}
+
+	.guild-wishlist-row .wishlist-power {
+		grid-column: 2;
+	}
+}
