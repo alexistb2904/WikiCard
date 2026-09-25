@@ -3,7 +3,7 @@ import { browserSupportsWebAuthn, startAuthentication } from "@simplewebauthn/br
 import type { PublicKeyCredentialRequestOptionsJSON } from "@simplewebauthn/browser";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ArrowRight, Atom, BookOpen, Crown, Gamepad2, KeyRound, Landmark, Layers3, RefreshCw, Rocket, ShieldCheck, Sparkles, Swords } from "lucide-react";
+import { ArrowRight, BookOpen, Gamepad2, KeyRound, Layers3, RefreshCw, ShieldCheck, Sparkles, Swords } from "lucide-react";
 import { API_URL, api } from "../lib/api";
 import { BrandMark } from "../components/BrandMark";
 import { SiteFooter } from "../components/SiteFooter";
@@ -13,12 +13,19 @@ type CaptchaChallenge = { id: string; svg: string; expiresInSeconds: number };
 type OAuthProvider = "google" | "discord";
 type OAuthProviders = Record<OAuthProvider, { enabled: boolean }>;
 
-const DEMO_CARDS = [
-	{ title: "Tour Eiffel", meta: "Paris · France", category: "MONUMENT", icon: Landmark },
-	{ title: "Apollo 11", meta: "Mission lunaire · 1969", category: "ESPACE", icon: Rocket },
-	{ title: "Marie Curie", meta: "Physique · Chimie", category: "SCIENCE", icon: Atom },
-	{ title: "Empire romain", meta: "Antiquité · Europe", category: "HISTOIRE", icon: Crown },
-] as const;
+type DemoPackCard = {
+	rarity: "MYTHIC";
+	title: string;
+	imageUrl: string | null;
+	attack: number;
+	defense: number;
+	power: number;
+};
+type DemoPackPayload = {
+	generatedAt: string;
+	refreshesAt: string;
+	cards: DemoPackCard[];
+};
 
 export function LoginPage() {
 	const [mode, setMode] = useState<AuthMode>("login");
@@ -39,6 +46,16 @@ export function LoginPage() {
 		staleTime: 5 * 60_000,
 		retry: 1,
 	});
+	const demoPack = useQuery({
+		queryKey: ["public-demo-pack"],
+		queryFn: () => api<DemoPackPayload>("/public/demo-pack"),
+		staleTime: 55 * 60_000,
+		refetchInterval: 60 * 60_000,
+		refetchOnWindowFocus: false,
+		retry: 1,
+	});
+	const demoCards = demoPack.data?.cards ?? [];
+	const demoReady = demoCards.length === 4;
 	const googleEnabled = providers.data?.google.enabled === true;
 	const discordEnabled = providers.data?.discord.enabled === true;
 	const hasOAuthProvider = googleEnabled || discordEnabled;
@@ -450,56 +467,49 @@ export function LoginPage() {
 
 				<section className="landing-pack-demo" id="pack-demo" aria-labelledby="pack-demo-title">
 					<div className="landing-pack-demo-copy">
-						<span className="landing-section-index">ESSAI RAPIDE / AUCUN COMPTE REQUIS</span>
-						<h2 id="pack-demo-title">
-							Ouvrez un pack.
-							<br />
-							<em>Voyez ce qui peut tomber.</em>
-						</h2>
-						<p>
-							Cette ouverture est une démonstration purement visuelle : elle ne consomme aucun pack, ne crée aucune carte et ne touche pas à votre compte.
-						</p>
-						<button type="button" onClick={() => setDemoPackRun((run) => run + 1)}>
+						<h2 id="pack-demo-title">Pack démo</h2>
+						<button type="button" onClick={() => setDemoPackRun((run) => run + 1)} disabled={!demoReady}>
 							<Sparkles size={17} />
-							{demoPackRun === 0 ? "Ouvrir le pack démo" : "Rejouer l’ouverture"}
+							{demoPackRun === 0 ? "Ouvrir" : "Rejouer"}
 						</button>
-						<small>4 cartes MYTHIC de démonstration · aucun gain réel</small>
 					</div>
 
 					<div key={demoPackRun} className={`landing-demo-stage ${demoPackRun > 0 ? "is-open" : ""}`} aria-live="polite">
 						<span className="landing-demo-burst" aria-hidden="true" />
 						<div className="landing-demo-cards" aria-label={demoPackRun > 0 ? "Cartes mythiques révélées" : "Pack de démonstration fermé"}>
-							{DEMO_CARDS.map((card) => {
-								const Icon = card.icon;
-								return (
-									<article className="landing-demo-card" key={card.title}>
-										<div className="landing-demo-card-shine" aria-hidden="true" />
-										<div className="landing-demo-card-top">
-											<span>MYTHIC</span>
-											<small>{card.category}</small>
-										</div>
-										<div className="landing-demo-card-art">
-											<Icon size={48} strokeWidth={1.25} />
-											<span aria-hidden="true" />
-										</div>
-										<div className="landing-demo-card-copy">
-											<strong>{card.title}</strong>
-											<small>{card.meta}</small>
-										</div>
-									</article>
-								);
-							})}
+							{demoCards.map((card) => (
+								<article className="landing-demo-card" key={card.title}>
+									<div className="landing-demo-card-shine" aria-hidden="true" />
+									<div className="landing-demo-card-top">
+										<span>MYTHIC</span>
+										<small>PWR {card.power}</small>
+									</div>
+									<div className="landing-demo-card-art">
+										{card.imageUrl ? (
+											<img src={card.imageUrl} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" />
+										) : (
+											<BookOpen size={48} strokeWidth={1.25} />
+										)}
+										<span aria-hidden="true" />
+									</div>
+									<div className="landing-demo-card-copy">
+										<strong>{card.title}</strong>
+										<small>
+											{card.attack} ATK · {card.defense} DEF
+										</small>
+									</div>
+								</article>
+							))}
 						</div>
 						<button
 							type="button"
 							className="landing-demo-pack"
 							onClick={() => setDemoPackRun((run) => run + 1)}
-							disabled={demoPackRun > 0}
+							disabled={!demoReady || demoPackRun > 0}
 							aria-label="Ouvrir le pack de démonstration">
 							<BrandMark compact />
 							<span>WIKICARD</span>
-							<strong>MYTHIC SAMPLE</strong>
-							<small>PACK DÉMO · SANS GAIN</small>
+							<strong>PACK DÉMO</strong>
 						</button>
 					</div>
 				</section>

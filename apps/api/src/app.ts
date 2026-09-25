@@ -24,6 +24,7 @@ import { profileRoutes } from "./routes/profile.routes.js";
 import { socialRoutes } from "./routes/social.routes.js";
 import { leaderboardRoutes } from "./routes/leaderboard.routes.js";
 import { adminRoutes } from "./routes/admin.routes.js";
+import { publicRoutes } from "./routes/public.routes.js";
 import { moderationRoutes } from "./routes/moderation.routes.js";
 import { validateUserGeneratedBody } from "./services/content-moderation.service.js";
 import { submitBattleAction } from "./services/battle.service.js";
@@ -95,6 +96,7 @@ export async function buildApp(options: { enableRealtime?: boolean } = {}) {
 		return { status: checks.database && checks.redis ? "ready" : "degraded", checks };
 	});
 
+	await app.register(publicRoutes);
 	await app.register(authRoutes);
 	await app.register(wikipediaRoutes);
 	await app.register(packRoutes);
