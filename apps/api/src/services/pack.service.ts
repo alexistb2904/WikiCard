@@ -254,7 +254,20 @@ export async function openPack(userId: string, idempotencyKey: string, packKey =
 				return replay;
 			}
 
-		if (profile.key !== "STANDARD") {
+		if (profile.key === "STANDARD") {
+			const [user, upgrades] = await Promise.all([
+				prisma.user.findUniqueOrThrow({
+					where: { id: userId },
+					select: { packCount: true, bonusPackCount: true, lastPackGenerationAt: true, role: true },
+				}),
+				prisma.userShopUpgrade.findMany({ where: { userId }, select: { key: true, level: true } }),
+			]);
+			const rule = effectivePackRule(config.packRulesByRole[user.role], catalog, upgrades);
+			const state = computePackState(user.packCount, user.lastPackGenerationAt, now, rule.maxPacks, 1 / Math.max(0.01, rule.packEveryMinutes));
+			if (user.bonusPackCount < 1 && state.packCount < 1) {
+				throw Object.assign(new Error("No pack available yet"), { statusCode: 409 });
+			}
+		} else {
 			const owned = await prisma.userPackInventory.findUnique({ where: { userId_packKey: { userId, packKey: profile.key } }, select: { quantity: true } });
 			if (!owned || owned.quantity < 1) throw Object.assign(new Error("Aucun pack de ce type disponible"), { statusCode: 409 });
 		}
