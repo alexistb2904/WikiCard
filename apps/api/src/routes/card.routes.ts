@@ -4,7 +4,7 @@ import type { Prisma } from "../../generated/prisma/client.js";
 import { prisma } from "../lib/prisma.js";
 import { jsonSafe } from "../lib/json.js";
 import { requireUser } from "../services/auth.service.js";
-import { recycleCard } from "../services/card-recycle.service.js";
+import { getRecyclePreview, recycleCard } from "../services/card-recycle.service.js";
 import { getCachedLibraryPage, getLibrarySummary, libraryPageCacheSegment } from "../services/catalog-cache.service.js";
 
 const rarity = z.enum(["BASIC", "COMMON", "ULTRA_COMMON", "RARE", "ULTRA_RARE", "LEGENDARY", "MYTHIC"]);
@@ -278,6 +278,12 @@ export async function cardRoutes(app: FastifyInstance) {
 		return prisma.cardInstance.update({ where: { id: instanceId }, data });
 	});
 
+
+	app.get("/collection/recycle-preview/:definitionId", { config: { rateLimit: { max: 60, timeWindow: "1 minute" } } }, async (request) => {
+		const user = await requireUser(request);
+		const { definitionId } = z.object({ definitionId: z.string().uuid() }).parse(request.params);
+		return jsonSafe(await getRecyclePreview({ userId: user.id, cardDefinitionId: definitionId }));
+	});
 
 	app.post("/collection/:instanceId/recycle", { config: { rateLimit: { max: 30, timeWindow: "1 minute" } } }, async (request) => {
 		const user = await requireUser(request);

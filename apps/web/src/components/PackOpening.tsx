@@ -56,6 +56,7 @@ export function PackOpening({
 	const [startingPrice, setStartingPrice] = useState("");
 	const [durationMinutes, setDurationMinutes] = useState(1440);
 	const [cardActionState, setCardActionState] = useState<Record<string, "auctioned" | "recycled">>({});
+	const [recycleRewards, setRecycleRewards] = useState<Record<string, string>>({});
 	const recycleKeys = useRef(new Map<string, string>());
 	const qc = useQueryClient();
 	const stageRef = useRef<HTMLDivElement>(null);
@@ -101,8 +102,9 @@ export function PackOpening({
 				method: "POST",
 				headers: { "idempotency-key": key },
 			}),
-		onSuccess: async (_result, variables) => {
+		onSuccess: async (result, variables) => {
 			playTone("coin");
+			setRecycleRewards((current) => ({ ...current, [variables.cardInstanceId]: result.reward }));
 			setCardActionState((current) => ({ ...current, [variables.cardInstanceId]: "recycled" }));
 			setMobileActionCardId(null);
 			setTrashCardId(null);
@@ -154,6 +156,7 @@ export function PackOpening({
 		setStartingPrice("");
 		setDurationMinutes(1440);
 		setCardActionState({});
+		setRecycleRewards({});
 		recycleKeys.current.clear();
 		return () => {
 			clearGatherTimer();
@@ -506,7 +509,9 @@ export function PackOpening({
 							<span className="opening-kicker">
 								{reveal === "jackpot" ? "MYTHIC DROP" : reveal === "epic" ? "PREMIUM DROP" : reveal === "rare" ? "RARE DROP" : "ARTICLE ACQUIS"}
 							</span>
-							<h2>{current.definition.article.title}</h2>
+							<div className="reveal-title-slot">
+								<h2>{current.definition.article.title}</h2>
+							</div>
 							<div className="reveal-statline">
 								<span>
 									<small>ATK</small>
@@ -593,7 +598,7 @@ export function PackOpening({
 											(actionState ? (
 												<div className="pack-card-action-done" role="status">
 													<Check size={14} />
-													{actionState === "auctioned" ? "Mise aux enchères" : "Recyclée · +1 C"}
+													{actionState === "auctioned" ? "Mise aux enchères" : `Recyclée · +${recycleRewards[entry.cardInstanceId] ?? "?"} C`}
 												</div>
 											) : (
 												<>
@@ -619,7 +624,7 @@ export function PackOpening({
 																recycleCard.reset();
 																setTrashCardId(entry.cardInstanceId);
 															}}>
-															<Trash2 size={14} /> Poubelle <span>+1 C</span>
+															<Trash2 size={14} /> Poubelle <span>selon stats</span>
 														</button>
 													</div>
 												</>
@@ -766,7 +771,7 @@ export function PackOpening({
 							<span className="opening-kicker">POUBELLE</span>
 							<h3>Recycler cette carte ?</h3>
 							<p>
-								<strong>{trashCard.definition.article.title}</strong> sera supprimée définitivement de votre collection et vous recevrez <b>+1 crédit</b>.
+								<strong>{trashCard.definition.article.title}</strong> sera supprimée définitivement de votre collection. La récompense sera calculée à partir de ses statistiques ATK, DEF et PWR.
 							</p>
 							<p className="pack-trash-warning">Cette action est irréversible.</p>
 							{recycleCard.isError && (
@@ -783,7 +788,7 @@ export function PackOpening({
 									disabled={recycleCard.isPending}
 									onClick={() => recycleCard.mutate({ cardInstanceId: trashCard.cardInstanceId, key: recycleKey(trashCard.cardInstanceId) })}>
 									<Trash2 size={16} />
-									{recycleCard.isPending ? "Recyclage…" : "Supprimer · +1 C"}
+									{recycleCard.isPending ? "Recyclage…" : "Supprimer et créditer"}
 								</Button>
 							</div>
 						</motion.div>

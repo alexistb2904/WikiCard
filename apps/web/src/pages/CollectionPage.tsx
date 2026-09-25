@@ -1,13 +1,13 @@
-import { useQuery } from "@tanstack/react-query";
-import { BookOpen, ChevronLeft, ChevronRight, Grid3X3, List, Search, Sparkles, WifiOff } from "lucide-react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { BookOpen, ChevronLeft, ChevronRight, Grid3X3, List, Search, Sparkles, Trash2, WifiOff } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { API_URL, api } from "../lib/api";
+import { API_URL, api, idempotencyKey } from "../lib/api";
 import { cacheCollectionForOffline } from "../lib/pwa";
 import type { CardDefinition, Rarity } from "../lib/types";
 import { playTone } from "../stores/audio";
 import { WikiCard } from "../components/WikiCard";
 import { CardDetailModal } from "../components/CardDetailModal";
-import { Panel, Tabs } from "../components/ui";
+import { Button, Modal, Panel, Tabs } from "../components/ui";
 
 const rarityValues: Rarity[] = ["BASIC", "COMMON", "ULTRA_COMMON", "RARE", "ULTRA_RARE", "LEGENDARY", "MYTHIC"];
 const rarities: Array<"ALL" | Rarity> = ["ALL", ...rarityValues];
@@ -19,6 +19,20 @@ const rarityNames: Record<Rarity, string> = {
 	ULTRA_RARE: "Ultra rare",
 	LEGENDARY: "Légendaire",
 	MYTHIC: "Mythique",
+};
+
+type RecyclePreview = {
+	cardInstanceId: string;
+	cardDefinitionId: string;
+	serialNumber: string;
+	reward: string;
+	stats: { attack: number; defense: number; power: number };
+};
+
+type RecycleTarget = {
+	card: CardDefinition;
+	preview: RecyclePreview;
+	key: string;
 };
 
 function formatNumber(value: number | string) {
@@ -35,8 +49,37 @@ export function CollectionPage({ library = false }: { library?: boolean }) {
 	const [sort, setSort] = useState("rarity");
 	const [view, setView] = useState("grid");
 	const [selected, setSelected] = useState<CardDefinition | null>(null);
+	const [recycleTarget, setRecycleTarget] = useState<RecycleTarget | null>(null);
+	const [recycleNotice, setRecycleNotice] = useState("");
 	const [online, setOnline] = useState(() => navigator.onLine);
+	const qc = useQueryClient();
 	const { data: me } = useQuery({ queryKey: ["me"], queryFn: () => api<{ id: string }>("/me"), staleTime: 60_000 });
+	const prepareRecycle = useMutation({
+		mutationFn: (card: CardDefinition) => api<RecyclePreview>(`/collection/recycle-preview/${card.id}`),
+		onSuccess: (preview, card) => {
+			setSelected(null);
+			setRecycleTarget({ card, preview, key: idempotencyKey() });
+		},
+	});
+
+	const recycleCard = useMutation({
+		mutationFn: (target: RecycleTarget) =>
+			api<{ ok: boolean; reward: string; balance: string; replayed: boolean }>(`/collection/${target.preview.cardInstanceId}/recycle`, {
+				method: "POST",
+				headers: { "idempotency-key": target.key },
+			}),
+		onSuccess: async (result, target) => {
+			playTone("coin");
+			setRecycleNotice(`${target.card.article.title} recyclée · +${result.reward} C`);
+			setRecycleTarget(null);
+			await Promise.all([
+				qc.invalidateQueries({ queryKey: ["cards"] }),
+				qc.invalidateQueries({ queryKey: ["me"] }),
+				qc.invalidateQueries({ queryKey: ["market-sellable"] }),
+			]);
+		},
+	});
+
 	const librarySummaryQuery = useQuery({
 		queryKey: ["library-summary"],
 		enabled: library,
@@ -139,6 +182,12 @@ export function CollectionPage({ library = false }: { library?: boolean }) {
 						</button>
 					))}
 				</section>
+			)}
+
+			{recycleNotice && (
+				<div className="collection-recycle-notice" role="status">
+					<Trash2 size={15} /> {recycleNotice}
+				</div>
 			)}
 
 			<Panel className="collection-toolbar">
@@ -277,7 +326,69 @@ export function CollectionPage({ library = false }: { library?: boolean }) {
 			)}
 
 
-			<CardDetailModal card={selected} onClose={() => setSelected(null)} />
+			<CardDetailModal
+				card={selected}
+				onClose={() => {
+					prepareRecycle.reset();
+					setSelected(null);
+				}}
+				actions={
+					!library && selected && online ? (
+						<div className="card-detail-recycle-wrap">
+							<button
+								type="button"
+								className="card-detail-recycle-action"
+								disabled={prepareRecycle.isPending}
+								onClick={() => {
+									prepareRecycle.reset();
+									prepareRecycle.mutate(selected);
+								}}>
+								<Trash2 size={15} />
+								{prepareRecycle.isPending ? "Calcul…" : "Poubelle"}
+							</button>
+							{prepareRecycle.isError && <small className="form-error">Aucun exemplaire libre de cette carte ne peut être recyclé.</small>}
+						</div>
+					) : undefined
+				}
+			/>
+
+			<Modal
+				open={Boolean(recycleTarget)}
+				onClose={() => {
+					if (!recycleCard.isPending) {
+						recycleCard.reset();
+						setRecycleTarget(null);
+					}
+				}}
+				title="Mettre à la poubelle">
+				{recycleTarget && (
+					<div className="collection-recycle-confirm">
+						<span className="opening-kicker">RECYCLAGE</span>
+						<h3>{recycleTarget.card.article.title}</h3>
+						<p>
+							L’exemplaire <strong>#{recycleTarget.preview.serialNumber}</strong> sera supprimé définitivement. La récompense est calculée à partir de ses
+							statistiques ATK, DEF et PWR.
+						</p>
+						<div className="collection-recycle-preview">
+							<span>ATK {formatNumber(recycleTarget.preview.stats.attack)}</span>
+							<span>DEF {formatNumber(recycleTarget.preview.stats.defense)}</span>
+							<span>PWR {formatNumber(recycleTarget.preview.stats.power)}</span>
+							<strong>+{recycleTarget.preview.reward} C</strong>
+						</div>
+						<p className="pack-trash-warning">Cette action est irréversible.</p>
+						{recycleCard.isError && <p className="form-error">{recycleCard.error.message}</p>}
+						<div className="collection-recycle-actions">
+							<button type="button" className="summary-exit" disabled={recycleCard.isPending} onClick={() => setRecycleTarget(null)}>
+								Annuler
+							</button>
+							<Button disabled={recycleCard.isPending} onClick={() => recycleCard.mutate(recycleTarget)}>
+								<Trash2 size={16} />
+								{recycleCard.isPending ? "Recyclage…" : `Supprimer · +${recycleTarget.preview.reward} C`}
+							</Button>
+						</div>
+					</div>
+				)}
+			</Modal>
 		</div>
 	);
 }

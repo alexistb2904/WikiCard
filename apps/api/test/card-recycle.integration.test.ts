@@ -4,7 +4,7 @@ import test from "node:test";
 import { buildApp } from "../src/app.js";
 import { prisma } from "../src/lib/prisma.js";
 import { createAuction } from "../src/services/market.service.js";
-import { recycleCard } from "../src/services/card-recycle.service.js";
+import { calculateRecycleReward, recycleCard } from "../src/services/card-recycle.service.js";
 import { captchaProof } from "./auth-test-helpers.js";
 
 function cookieHeader(setCookie: string | string[] | undefined): string {
@@ -63,6 +63,13 @@ async function cleanupUser(userId: string) {
 	await prisma.user.delete({ where: { id: userId } }).catch(() => undefined);
 }
 
+test("recycle rewards scale with stats while respecting the configured ceiling", () => {
+	const config = { minCredits: 1, maxCredits: 10, statDivisor: 3000 };
+	assert.equal(calculateRecycleReward({ attack: 100, defense: 100, power: 100 }, config), 1n);
+	assert.equal(calculateRecycleReward({ attack: 4500, defense: 4500, power: 4500 }, config), 5n);
+	assert.equal(calculateRecycleReward({ attack: 10_000, defense: 10_000, power: 10_000 }, config), 10n);
+});
+
 const app = await buildApp();
 test.after(async () => {
 	await app.close();
@@ -75,6 +82,15 @@ test("recycling a card is atomic and concurrent idempotent", async () => {
 
 	try {
 		const before = await prisma.wallet.findUniqueOrThrow({ where: { userId: player.user.id } });
+		const preview = await app.inject({
+			method: "GET",
+			url: `/collection/recycle-preview/${owned.definition.id}`,
+			headers: { cookie: player.cookie },
+		});
+		assert.equal(preview.statusCode, 200, preview.body);
+		assert.equal(preview.json().cardInstanceId, owned.instance.id);
+		assert.equal(preview.json().reward, "1");
+
 		const request = () =>
 			app.inject({
 				method: "POST",
