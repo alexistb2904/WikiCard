@@ -27,10 +27,12 @@ import { api, idempotencyKey } from "../lib/api";
 import { Button, Modal, Panel } from "../components/ui";
 import { WikiCard } from "../components/WikiCard";
 import { BrandMark } from "../components/BrandMark";
+import { AdminModerationPanel } from "../components/AdminModerationPanel";
 
-type Section = "dashboard" | "users" | "cards" | "wikipedia" | "guilds" | "rarities" | "settings" | "economy" | "auctions" | "battles" | "jobs" | "audit" | "danger";
+type Section = "dashboard" | "moderation" | "users" | "cards" | "wikipedia" | "guilds" | "rarities" | "settings" | "economy" | "auctions" | "battles" | "jobs" | "audit" | "danger";
 const sections: Array<[Section, string, typeof Gauge]> = [
 	["dashboard", "Vue d’ensemble", Gauge],
+	["moderation", "Modération", ShieldAlert],
 	["users", "Joueurs", Users],
 	["cards", "Cartes", BookOpen],
 	["wikipedia", "Wikipédia", Search],
@@ -55,6 +57,7 @@ const rarityNames: Record<string, string> = {
 };
 const endpoint: Record<Section, string> = {
 	dashboard: "/admin/dashboard",
+	moderation: "/admin/reports?limit=1",
 	users: "/admin/users",
 	cards: "/admin/cards",
 	wikipedia: "/admin/wikipedia/status",
@@ -340,6 +343,12 @@ export function AdminPage() {
 					{!query.isPending && !query.isError && (
 						<>
 							{section === "dashboard" && <Dashboard data={data} />}
+							{section === "moderation" && (
+								<AdminModerationPanel
+									onOpenUser={(id) => { setSelectedUserId(id); setSelectedCardId(null); setSection("users"); }}
+									onOpenCard={(id) => { setSelectedCardId(id); setSelectedUserId(null); setSection("cards"); }}
+								/>
+							)}
 							{section === "users" && (
 								<div className={`admin-master-detail ${selectedUserId ? "has-detail" : ""}`}>
 									<div>
@@ -1151,6 +1160,30 @@ function UserInspector({
 								</button>
 								<button onClick={progression}>
 									<Gauge size={16} /> Progression & packs
+								</button>
+								<button
+									onClick={() =>
+										open({
+											title: `Retirer la photo · @${u.username}`,
+											path: `/admin/users/${u.id}`,
+											method: "PATCH",
+											fields: [reason],
+											payload: (form) => ({ avatarUrl: null, reason: form.get("reason") }),
+										})
+									}>
+									<UserCog size={16} /> Retirer la photo
+								</button>
+								<button
+									onClick={() =>
+										open({
+											title: `Réinitialiser la vitrine · @${u.username}`,
+											path: `/admin/users/${u.id}/reset-showcase`,
+											method: "POST",
+											fields: [reason],
+											payload: (form) => ({ reason: form.get("reason") }),
+										})
+									}>
+									<RefreshCw size={16} /> Réinitialiser la vitrine
 								</button>
 								<button
 									onClick={() =>
