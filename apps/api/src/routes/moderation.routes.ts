@@ -341,30 +341,29 @@ export async function moderationRoutes(app: FastifyInstance) {
 				},
 			});
 
-			let notification = null;
-			if (closingTransition) {
-				const isDismissed = input.status === "DISMISSED";
-				const closedStatus = isDismissed ? "DISMISSED" : "RESOLVED";
-				const response =
-					after.resolution?.trim() ||
-					(isDismissed
-						? "Votre signalement a été examiné et classé sans suite."
-						: "Votre signalement a été examiné et traité.");
-				notification = await tx.notification.create({
-					data: {
-						userId: before.reporterId,
-						type: isDismissed ? "MODERATION_REPORT_DISMISSED" : "MODERATION_REPORT_RESOLVED",
-						title: isDismissed ? "Signalement classé sans suite" : "Signalement traité",
-						body: after.resolution?.trim() ? `Réponse de la modération : ${response}` : response,
-						metadata: {
-							reportId: id,
-							status: closedStatus,
-							targetType: before.targetType,
-							targetLabel: before.targetLabel,
+			const isDismissed = input.status === "DISMISSED";
+			const closedStatus = isDismissed ? "DISMISSED" : "RESOLVED";
+			const response =
+				after.resolution?.trim() ||
+				(isDismissed
+					? "Votre signalement a été examiné et classé sans suite."
+					: "Votre signalement a été examiné et traité.");
+			const notification = closingTransition
+				? await tx.notification.create({
+						data: {
+							userId: before.reporterId,
+							type: isDismissed ? "MODERATION_REPORT_DISMISSED" : "MODERATION_REPORT_RESOLVED",
+							title: isDismissed ? "Signalement classé sans suite" : "Signalement traité",
+							body: after.resolution?.trim() ? `Réponse de la modération : ${response}` : response,
+							metadata: {
+								reportId: id,
+								status: closedStatus,
+								targetType: before.targetType,
+								targetLabel: before.targetLabel,
+							},
 						},
-					},
-				});
-			}
+					})
+				: null;
 
 			return { after, notification };
 		});
