@@ -624,7 +624,7 @@ export function PackOpening({
 																recycleCard.reset();
 																setTrashCardId(entry.cardInstanceId);
 															}}>
-															<Trash2 size={14} /> Poubelle <span>selon stats</span>
+															<Trash2 size={14} /> Poubelle
 														</button>
 													</div>
 												</>
