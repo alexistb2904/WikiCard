@@ -49,3 +49,9 @@ test("player showcases and collections open the shared card detail modal", async
 	assert.match(showcase, /onClick=\{\(\) => setDetailCard\(slot\.cardInstance\.definition\)\}/);
 	assert.match(publicProfile, /player\.showcase[\s\S]*onClick=\{\(\) => setDetailCard\(slot\.cardInstance\.definition\)\}/);
 });
+
+
+test("collection does not pass an explicitly undefined optional ownedCount", async () => {
+	const collection = await readFile(collectionUrl, "utf8");
+	assert.doesNotMatch(collection, /ownedCount=\{selected\?\._count\?\.instances\}/);
+});
