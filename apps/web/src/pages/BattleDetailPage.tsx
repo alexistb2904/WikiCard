@@ -18,6 +18,14 @@ const ROUND_RULES = [
 	{ key: "FINAL", label: "Final", description: "Toutes les statistiques comptent.", icon: Trophy, stat: "TOUT" },
 ] as const;
 
+function roundSignal(card: CardDefinition, ruleKey: (typeof ROUND_RULES)[number]["key"]) {
+	if (ruleKey === "ASSAULT") return { label: "ATK clé", value: card.attack };
+	if (ruleKey === "FORTRESS") return { label: "DEF clé", value: card.defense };
+	if (ruleKey === "POWER") return { label: "PWR clé", value: card.power };
+	if (ruleKey === "TACTIC") return { label: "ATK + DEF", value: card.attack + card.defense };
+	return { label: "Total stats", value: card.attack + card.defense + card.power };
+}
+
 function BattleShowcase({ user, onClose }: { user: any; onClose(): void }) {
 	const slots = user?.showcaseSlots ?? [];
 	const [detailCard, setDetailCard] = useState<CardDefinition | null>(null);
@@ -319,6 +327,15 @@ export function BattleDetailPage() {
 										{isLocked ? <b>CHOIX DU TOUR</b> : wasUsed ? <b>JOUÉE</b> : <small>DISPONIBLE</small>}
 									</div>
 									<WikiCard card={entry.cardInstance.definition} compact {...(canPlay ? { onClick: () => playCard(entry.cardInstance.id) } : {})} />
+									{!wasUsed && (() => {
+										const signal = roundSignal(entry.cardInstance.definition, rule.key);
+										return (
+											<div className="battle-card-signal" aria-label={`${signal.label} : ${signal.value}`}>
+												<span>{signal.label}</span>
+												<strong>{signal.value.toLocaleString("fr-FR")}</strong>
+											</div>
+										);
+									})()}
 									<button type="button" className="battle-play-card-button" disabled={!canPlay} onClick={() => canPlay && playCard(entry.cardInstance.id)}>
 										{wasUsed ? (
 											<>
