@@ -158,6 +158,8 @@ model User {
   notifications        Notification[]
   sentFriendships      Friendship[]            @relation("FriendshipRequester")
   receivedFriendships  Friendship[]            @relation("FriendshipAddressee")
+  sentFriendMessages   FriendMessage[]          @relation("FriendMessageSender")
+  receivedFriendMessages FriendMessage[]        @relation("FriendMessageRecipient")
   showcaseSlots        ProfileShowcaseSlot[]
   initiatedTrades      Trade[]                 @relation("TradeInitiator")
   receivedTrades       Trade[]                 @relation("TradeRecipient")
@@ -586,6 +588,20 @@ model Friendship {
   @@index([addresseeId, status, updatedAt(sort: Desc)])
 }
 
+model FriendMessage {
+  id          String   @id @default(uuid()) @db.Uuid
+  senderId    String   @db.Uuid
+  recipientId String   @db.Uuid
+  body        String   @db.VarChar(500)
+  createdAt   DateTime @default(now())
+  sender      User     @relation("FriendMessageSender", fields: [senderId], references: [id], onDelete: Cascade)
+  recipient   User     @relation("FriendMessageRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
+
+  @@index([senderId, recipientId, createdAt(sort: Desc)])
+  @@index([recipientId, senderId, createdAt(sort: Desc)])
+  @@index([createdAt])
+}
+
 model ProfileShowcaseSlot {
   id             String       @id @default(uuid()) @db.Uuid
   userId         String       @db.Uuid
@@ -604,6 +620,8 @@ model Trade {
   initiatorId          String      @db.Uuid
   recipientId          String      @db.Uuid
   status               TradeStatus @default(PENDING_RECIPIENT)
+  initiatorMessage     String?     @db.VarChar(500)
+  recipientMessage     String?     @db.VarChar(500)
   recipientRespondedAt DateTime?
   completedAt          DateTime?
   createdAt            DateTime    @default(now())
