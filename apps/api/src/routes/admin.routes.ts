@@ -12,6 +12,7 @@ import { getRuntimeGameConfig, invalidateGameConfigCache } from "../services/con
 import { levelFromXp, validateDropRates } from "@wikicard/shared";
 import { cancelAuction } from "../services/market.service.js";
 import { purgeCardDefinitions } from "../services/admin-card.service.js";
+import { getPublicDemoPack, resetPublicDemoPack } from "../services/demo-pack.service.js";
 
 export async function adminRoutes(app: FastifyInstance) {
 	app.get("/admin/dashboard", async (request) => {
@@ -687,13 +688,36 @@ export async function adminRoutes(app: FastifyInstance) {
 
 	app.get("/admin/settings", async (request) => {
 		await requireAdmin(request);
-		const [game, rarities, catalogAvailability, effectiveGame] = await Promise.all([
+		const [game, rarities, catalogAvailability, effectiveGame, demoPack] = await Promise.all([
 			prisma.gameConfig.findMany({ orderBy: { key: "asc" } }),
 			prisma.rarityConfig.findMany({ orderBy: { minScore: "asc" } }),
 			prisma.cardDefinition.groupBy({ by: ["rarity"], where: { active: true }, _count: { _all: true } }),
 			getRuntimeGameConfig(),
+			getPublicDemoPack().catch(() => null),
 		]);
-		return jsonSafe({ game, effectiveGame, rarities, catalogAvailability: Object.fromEntries(catalogAvailability.map((row) => [row.rarity, row._count._all])) });
+		return jsonSafe({ game, effectiveGame, rarities, demoPack, catalogAvailability: Object.fromEntries(catalogAvailability.map((row) => [row.rarity, row._count._all])) });
+	});
+
+
+	app.post("/admin/demo-pack/reset", async (request) => {
+		const admin = await requireAdmin(request);
+		const body = z.object({ reason: z.string().trim().min(5).max(500) }).parse(request.body);
+		const before = await getPublicDemoPack().catch(() => null);
+		const after = await resetPublicDemoPack();
+
+		await prisma.auditLog.create({
+			data: {
+				actorUserId: admin.id,
+				action: "DEMO_PACK_RESET",
+				targetType: "PublicDemoPack",
+				targetId: "landing",
+				reason: body.reason,
+				...(before ? { before: { cards: before.cards.map((card) => card.title), generatedAt: before.generatedAt } as Prisma.InputJsonValue } : {}),
+				after: { cards: after.cards.map((card) => card.title), generatedAt: after.generatedAt } as Prisma.InputJsonValue,
+			},
+		});
+
+		return after;
 	});
 
 	app.put("/admin/settings/:key", async (request) => {
