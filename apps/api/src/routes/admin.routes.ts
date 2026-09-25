@@ -16,6 +16,7 @@ import { purgeCardDefinitions } from "../services/admin-card.service.js";
 import { invalidateLibraryCache } from "../services/catalog-cache.service.js";
 import { getPublicDemoPack, resetPublicDemoPack } from "../services/demo-pack.service.js";
 import { createNotification } from "../services/notification.service.js";
+import { getShopCatalog, invalidateShopCatalogCache, shopCatalogSchema } from "../services/shop.service.js";
 
 export async function adminRoutes(app: FastifyInstance) {
 	app.get("/admin/dashboard", async (request) => {
@@ -746,6 +747,55 @@ export async function adminRoutes(app: FastifyInstance) {
 		});
 		await invalidateGameConfigCache();
 		return row;
+	});
+
+	app.get("/admin/shop", async (request) => {
+		await requireAdmin(request);
+		const since24h = new Date(Date.now() - 86_400_000);
+		const [catalog, purchases, spend, recent] = await Promise.all([
+			getShopCatalog(),
+			prisma.shopPurchase.count({ where: { createdAt: { gte: since24h } } }),
+			prisma.shopPurchase.aggregate({ where: { createdAt: { gte: since24h } }, _sum: { totalPrice: true } }),
+			prisma.shopPurchase.findMany({
+				orderBy: { createdAt: "desc" },
+				take: 20,
+				select: {
+					id: true,
+					sku: true,
+					productType: true,
+					quantity: true,
+					totalPrice: true,
+					createdAt: true,
+					user: { select: { username: true } },
+				},
+			}),
+		]);
+		return jsonSafe({ catalog, stats: { purchases24h: purchases, spent24h: spend._sum.totalPrice ?? 0n }, recent });
+	});
+
+	app.put("/admin/shop", async (request) => {
+		const admin = await requireAdmin(request);
+		const body = z.object({ catalog: shopCatalogSchema, reason: z.string().trim().min(5).max(500) }).parse(request.body);
+		const before = await prisma.gameConfig.findUnique({ where: { key: "shopCatalog" } });
+		const value = body.catalog as Prisma.InputJsonValue;
+		const row = await prisma.gameConfig.upsert({
+			where: { key: "shopCatalog" },
+			create: { key: "shopCatalog", value },
+			update: { value, version: { increment: 1 } },
+		});
+		await prisma.auditLog.create({
+			data: {
+				actorUserId: admin.id,
+				action: "SHOP_CONFIG_UPDATE",
+				targetType: "GameConfig",
+				targetId: row.id,
+				reason: body.reason,
+				...(before ? { before: { value: before.value } as Prisma.InputJsonValue } : {}),
+				after: { value: row.value } as Prisma.InputJsonValue,
+			},
+		});
+		await Promise.all([invalidateShopCatalogCache(), invalidateGameConfigCache()]);
+		return jsonSafe({ catalog: body.catalog });
 	});
 
 	app.get("/admin/economy", async (request) => {
