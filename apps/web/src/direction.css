@@ -4367,15 +4367,18 @@ textarea:focus-visible {
 	background: color-mix(in srgb, var(--accent) 15%, #171c19);
 	color: #f3efe4;
 }
+.pack-trash-modal .opening-kicker {
+	color: #8e9692;
+}
 .pack-trash-modal b {
-	color: #d8bd86;
+	color: #f3efe5;
 }
 .pack-trash-warning {
 	font:
 		700 10px "IBM Plex Mono",
 		monospace;
 	text-transform: uppercase;
-	color: #d99188 !important;
+	color: #8e9692 !important;
 }
 .pack-trash-actions {
 	display: flex;
@@ -4383,8 +4386,13 @@ textarea:focus-visible {
 	gap: 8px;
 }
 .pack-trash-confirm {
-	background: #5c2826 !important;
-	border-color: #8f4944 !important;
+	background: #ece8dc !important;
+	border-color: #e5dfd0 !important;
+	color: #111315 !important;
+}
+.pack-trash-confirm:hover:not(:disabled) {
+	background: #fffaf0 !important;
+	border-color: #fffaf0 !important;
 }
 
 @media (max-width: 720px) {
