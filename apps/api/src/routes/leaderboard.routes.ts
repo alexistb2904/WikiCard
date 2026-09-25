@@ -8,59 +8,67 @@ export async function leaderboardRoutes(app: FastifyInstance) {
 	app.get("/leaderboard", async (request) => {
 		await requireUser(request);
 		const period = guildWeekPeriod();
-		const [players, guildRows] = await Promise.all([
+		const guildSelect = {
+			id: true,
+			name: true,
+			tag: true,
+			logoUrl: true,
+			level: true,
+			xp: true,
+			power: true,
+			_count: { select: { members: true } },
+		} as const;
+
+		const [players, scoredGuilds] = await Promise.all([
 			prisma.user.findMany({
 				where: { status: "ACTIVE" },
 				orderBy: [{ wins: "desc" }, { xp: "desc" }],
 				take: 100,
 				select: { id: true, username: true, avatarUrl: true, role: true, level: true, xp: true, wins: true, losses: true },
 			}),
-			prisma.guild.findMany({
-				where: { active: true },
-				orderBy: [{ power: "desc" }, { xp: "desc" }],
-				take: 250,
+			prisma.guildWeeklyScore.findMany({
+				where: { periodKey: period.key, guild: { active: true } },
+				orderBy: [{ totalPoints: "desc" }, { victoryPoints: "desc" }, { questPoints: "desc" }, { communityPoints: "desc" }],
+				take: 100,
 				select: {
-					id: true,
-					name: true,
-					tag: true,
-					logoUrl: true,
-					level: true,
-					xp: true,
-					power: true,
-					_count: { select: { members: true } },
-					weeklyScores: {
-						where: { periodKey: period.key },
-						take: 1,
-						select: {
-							victoryPoints: true,
-							victoryCount: true,
-							salePoints: true,
-							saleCount: true,
-							communityPoints: true,
-							communityCount: true,
-							questPoints: true,
-							totalPoints: true,
-						},
-					},
+					victoryPoints: true,
+					victoryCount: true,
+					salePoints: true,
+					saleCount: true,
+					communityPoints: true,
+					communityCount: true,
+					questPoints: true,
+					totalPoints: true,
+					guild: { select: guildSelect },
 				},
 			}),
 		]);
-		const guilds = guildRows
-			.map(({ weeklyScores, ...guild }) => ({
-				...guild,
-				weeklyScore: weeklyScores[0] ?? {
-					victoryPoints: 0,
-					victoryCount: 0,
-					salePoints: 0,
-					saleCount: 0,
-					communityPoints: 0,
-					communityCount: 0,
-					questPoints: 0,
-					totalPoints: 0,
-				},
-			}))
-			.sort((a, b) => b.weeklyScore.totalPoints - a.weeklyScore.totalPoints || b.power - a.power || b.xp - a.xp)
-			.slice(0, 100);
+
+		const guilds = scoredGuilds.map(({ guild, ...weeklyScore }) => ({ ...guild, weeklyScore }));
+		if (guilds.length < 100) {
+			const fallback = await prisma.guild.findMany({
+				where: { active: true, id: { notIn: guilds.map((guild) => guild.id) } },
+				orderBy: [{ power: "desc" }, { xp: "desc" }],
+				take: 100 - guilds.length,
+				select: guildSelect,
+			});
+			guilds.push(
+				...fallback.map((guild) => ({
+					...guild,
+					weeklyScore: {
+						victoryPoints: 0,
+						victoryCount: 0,
+						salePoints: 0,
+						saleCount: 0,
+						communityPoints: 0,
+						communityCount: 0,
+						questPoints: 0,
+						totalPoints: 0,
+					},
+				}))
+			);
+		}
+
 		return jsonSafe({
 			players,
 			guilds,
