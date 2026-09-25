@@ -1618,4 +1618,22 @@
 }
 
 
-.landing-compare-link {\n\twidth: min(1280px, calc(100% - 64px));\n\tmargin: 22px auto 0;\n\tcolor: #71877d;\n\tfont-size: 10px;\n\tline-height: 1.6;\n\ttext-align: center;\n}\n.landing-compare-link a { color: #8de0b8; font-weight: 800; text-decoration: underline; text-underline-offset: 3px; }\n@media (max-width: 760px) { .landing-compare-link { width: calc(100% - 40px); } }\n
+.landing-compare-link {
+	width: min(1280px, calc(100% - 64px));
+	margin: 22px auto 0;
+	color: #71877d;
+	font-size: 10px;
+	line-height: 1.6;
+	text-align: center;
+}
+.landing-compare-link a {
+	color: #8de0b8;
+	font-weight: 800;
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+@media (max-width: 760px) {
+	.landing-compare-link {
+		width: calc(100% - 40px);
+	}
+}
