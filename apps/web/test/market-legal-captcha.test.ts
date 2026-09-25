@@ -111,20 +111,22 @@ test("auth UI only renders enabled OAuth providers and keeps a compact captcha",
 	assert.match(css, /background:\s*#0f211d|#0f211d/);
 });
 
-test("login landing refreshes its mythic demo cards hourly from the public cache route", async () => {
+test("login landing reuses the real pack opening flow for its rotating mythic demo", async () => {
 	const [login, css] = await Promise.all([readFile(loginUrl, "utf8"), readFile(authCssUrl, "utf8")]);
 	assert.match(login, /api<DemoPackPayload>\("\/public\/demo-pack"\)/);
 	assert.match(login, /refetchInterval:\s*60 \* 60_000/);
-	assert.match(login, /landing-pack-demo/);
-	assert.match(login, /setDemoPackRun/);
-	assert.match(login, />Pack démo<\/h2>/);
-	assert.match(login, /card\.imageUrl/);
-	assert.doesNotMatch(login, /const DEMO_CARDS/);
-	assert.doesNotMatch(login, /Cette ouverture est une démonstration/);
-	assert.doesNotMatch(login, /4 cartes MYTHIC de démonstration/);
-	assert.match(css, /@keyframes landing-demo-pack-open/);
-	assert.match(css, /@keyframes landing-demo-card-reveal/);
-	assert.match(css, /\.landing-demo-card-art > img/);
+	assert.match(login, /toDemoOpening/);
+	assert.match(login, /<PackVisual cards=\{4\}/);
+	assert.match(login, /<PackOpening/);
+	assert.match(login, /demoMode/);
+	assert.match(login, /onCreateAccount/);
+	assert.match(login, /Tu veux essayer/);
+	assert.match(login, /un opening \?/);
+	assert.match(login, /Essayer l’ouverture/);
+	assert.doesNotMatch(login, /ACCÈS AU JEU/);
+	assert.doesNotMatch(login, /L’ENCYCLOPÉDIE DEVIENT UN JEU DE CARTES/);
+	assert.doesNotMatch(login, /setDemoPackRun/);
+	assert.match(css, /\.landing-demo-real-pack/);
 });
 
 test("legal pages include community rules and stronger fair-play terms", async () => {
