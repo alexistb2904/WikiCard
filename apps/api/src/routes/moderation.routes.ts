@@ -16,7 +16,7 @@ function autoPriority(targetType: z.infer<typeof targetTypeSchema>, reason: z.in
 	return 0;
 }
 
-async function buildSnapshot(reporterId: string, targetType: z.infer<typeof targetTypeSchema>, targetId: string): Promise<{ snapshot: Prisma.InputJsonValue; targetOwnerId: string | null }> {
+async function buildSnapshot(reporterId: string, targetType: z.infer<typeof targetTypeSchema>, targetId: string): Promise<{ snapshot: Prisma.InputJsonValue; targetOwnerId: string | null; targetLabel: string }> {
 	if (targetType === "PROFILE") {
 		const user = await prisma.user.findFirst({
 			where: { id: targetId, status: { not: "DELETED" } },
@@ -38,6 +38,7 @@ async function buildSnapshot(reporterId: string, targetType: z.infer<typeof targ
 		if (user.id === reporterId) throw Object.assign(new Error("Vous ne pouvez pas signaler votre propre profil."), { statusCode: 400 });
 		return {
 			targetOwnerId: user.id,
+			targetLabel: `@${user.username}`,
 			snapshot: {
 				kind: "PROFILE",
 				user: {
@@ -76,6 +77,7 @@ async function buildSnapshot(reporterId: string, targetType: z.infer<typeof targ
 		if (!card) throw Object.assign(new Error("Carte introuvable."), { statusCode: 404 });
 		return {
 			targetOwnerId: null,
+			targetLabel: card.article.title,
 			snapshot: {
 				kind: "CARD",
 				card: {
@@ -136,6 +138,7 @@ async function buildSnapshot(reporterId: string, targetType: z.infer<typeof targ
 
 	return {
 		targetOwnerId: message.senderId,
+		targetLabel: `@${message.sender.username} → @${message.recipient.username}`,
 		snapshot: {
 			kind: "MESSAGE",
 			message: {
@@ -188,12 +191,13 @@ export async function moderationRoutes(app: FastifyInstance) {
 		});
 		if (duplicate) return reply.code(200).send({ ok: true, report: duplicate, duplicate: true });
 
-		const { snapshot, targetOwnerId } = await buildSnapshot(reporter.id, input.targetType, input.targetId);
+		const { snapshot, targetOwnerId, targetLabel } = await buildSnapshot(reporter.id, input.targetType, input.targetId);
 		const report = await prisma.moderationReport.create({
 			data: {
 				reporterId: reporter.id,
 				targetType: input.targetType,
 				targetId: input.targetId,
+				targetLabel,
 				targetOwnerId,
 				reason: input.reason,
 				details: input.details || null,
@@ -225,6 +229,7 @@ export async function moderationRoutes(app: FastifyInstance) {
 			...(query.q ? {
 				OR: [
 					{ targetId: { contains: query.q, mode: "insensitive" } },
+					{ targetLabel: { contains: query.q, mode: "insensitive" } },
 					{ reporter: { is: { username: { contains: query.q, mode: "insensitive" } } } },
 					{ targetOwner: { is: { username: { contains: query.q, mode: "insensitive" } } } },
 				],
@@ -241,6 +246,7 @@ export async function moderationRoutes(app: FastifyInstance) {
 					id: true,
 					targetType: true,
 					targetId: true,
+					targetLabel: true,
 					targetOwnerId: true,
 					reason: true,
 					details: true,
