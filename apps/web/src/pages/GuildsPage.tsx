@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Crown, Eye, Gift, Heart, Mail, Plus, Search, Shield, ShoppingBag, Sparkles, Swords, Target, Trophy, Users, X } from "lucide-react";
+import { AlertTriangle, Check, Crown, Eye, Gift, Heart, Mail, Plus, Search, Shield, ShoppingBag, Sparkles, Swords, Target, Trash2, Trophy, UserMinus, Users, X } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { api } from "../lib/api";
 import type { CardDefinition } from "../lib/types";
@@ -81,6 +81,11 @@ interface PublicProfile {
 	createdAt: string;
 	collection: { copies: number; discovered: number };
 	guildMemberships: Array<{ role: string; guild: { name: string; tag: string; logoUrl: string | null } }>;
+	showcase: Array<{
+		id: string;
+		slot: number;
+		cardInstance: { id: string; serialNumber: string; definition: CardDefinition };
+	}>;
 }
 interface GuildCompetition {
 	period: { key: string; startsAt: string; endsAt: string };
@@ -129,6 +134,12 @@ interface WishlistPayload {
 	items: WishlistItem[];
 }
 
+type GuildConfirmAction =
+	| { type: "kick"; memberId: string; username: string }
+	| { type: "transfer"; memberId: string; username: string }
+	| { type: "dissolve"; guildName: string }
+	| null;
+
 function GuildAvatar({ src, label, large = false }: { src?: string | null; label: string; large?: boolean }) {
 	return (
 		<span className={`guild-member-avatar ${large ? "big" : ""} ${src ? "has-image" : ""}`}>
@@ -151,6 +162,7 @@ export function GuildsPage() {
 	const [selectedGuildId, setSelectedGuildId] = useState<string | null>(null);
 	const [selectedMember, setSelectedMember] = useState<string | null>(null);
 	const [detailCard, setDetailCard] = useState<CardDefinition | null>(null);
+	const [confirmAction, setConfirmAction] = useState<GuildConfirmAction>(null);
 
 	const guilds = useQuery({ queryKey: ["guilds"], queryFn: () => api<Guild[]>("/guilds") });
 	const mine = useQuery({ queryKey: ["guild-me"], queryFn: () => api<Membership | null>("/guilds/me") });
@@ -181,6 +193,7 @@ export function GuildsPage() {
 		queryFn: () => api<PublicProfile>(`/user/${encodeURIComponent(selectedMember!)}`),
 		enabled: Boolean(selectedMember),
 	});
+	const selectedMembership = guildDetail.data?.members.find((member) => member.user.username === selectedMember) ?? null;
 	const wishlist = useQuery({
 		queryKey: ["guild-wishlist", mine.data?.guild.id],
 		queryFn: () => api<WishlistPayload>(`/guilds/${mine.data!.guild.id}/wishlist`),
@@ -239,6 +252,32 @@ export function GuildsPage() {
 			await refresh();
 		},
 	});
+	const kickMember = useMutation({
+		mutationFn: (memberId: string) => api(`/guilds/${mine.data?.guild.id}/members/${memberId}`, { method: "DELETE" }),
+		onSuccess: async () => {
+			setConfirmAction(null);
+			setSelectedMember(null);
+			await refresh();
+		},
+	});
+	const transferOwner = useMutation({
+		mutationFn: (memberId: string) =>
+			api(`/guilds/${mine.data?.guild.id}/owner`, { method: "POST", body: JSON.stringify({ memberId }) }),
+		onSuccess: async () => {
+			setConfirmAction(null);
+			setSelectedMember(null);
+			await refresh();
+		},
+	});
+	const dissolveGuild = useMutation({
+		mutationFn: () => api(`/guilds/${mine.data?.guild.id}`, { method: "DELETE" }),
+		onSuccess: async () => {
+			setConfirmAction(null);
+			setSelectedMember(null);
+			setSelectedGuildId(null);
+			await refresh();
+		},
+	});
 	const addWish = useMutation({
 		mutationFn: (cardDefinitionId: string) =>
 			api(`/guilds/${mine.data?.guild.id}/wishlist`, { method: "POST", body: JSON.stringify({ cardDefinitionId }) }),
@@ -259,6 +298,15 @@ export function GuildsPage() {
 
 	const ownCompetition = ownCompetitionQuery.data;
 	const endsAt = ownCompetition ? new Date(ownCompetition.period.endsAt) : null;
+	const confirmPending = kickMember.isPending || transferOwner.isPending || dissolveGuild.isPending;
+	const confirmError = kickMember.error ?? transferOwner.error ?? dissolveGuild.error;
+	const runConfirmedAction = () => {
+		const action = confirmAction;
+		if (!action) return;
+		if (action.type === "kick") kickMember.mutate(action.memberId);
+		else if (action.type === "transfer") transferOwner.mutate(action.memberId);
+		else dissolveGuild.mutate();
+	};
 
 	return (
 		<div className="page guilds-page guild-hall">
@@ -278,14 +326,25 @@ export function GuildsPage() {
 
 			{!mine.data && Boolean(invitations.data?.length) && (
 				<section className="guild-invitations">
-					<div className="section-heading"><div><span className="eyebrow">INVITATIONS</span><h2>On vous attend</h2></div></div>
-					{invitations.data?.map((item) => (
-						<Panel key={item.id} className="guild-invite">
-							<div><b>[{item.guild.tag}] {item.guild.name}</b><small>Invitation de @{item.inviter.username}</small></div>
-							<Button disabled={respond.isPending} onClick={() => respond.mutate({ id: item.id, accept: true })}>Rejoindre</Button>
-							<button onClick={() => respond.mutate({ id: item.id, accept: false })}>Décliner</button>
-						</Panel>
-					))}
+					<div className="section-heading">
+						<div><span className="eyebrow">INVITATIONS</span><h2>On vous attend</h2><p>Choisissez la guilde que vous souhaitez rejoindre.</p></div>
+						<span className="guild-invite-count">{invitations.data?.length} en attente</span>
+					</div>
+					<div className="guild-invite-list">
+						{invitations.data?.map((item) => (
+							<article key={item.id} className="guild-invite-card">
+								<div className="guild-invite-emblem">{item.guild.tag.slice(0, 2)}</div>
+								<div className="guild-invite-copy">
+									<div><span>[{item.guild.tag}]</span><strong>{item.guild.name}</strong></div>
+									<small><Mail size={13} /> Invitation envoyée par <b>@{item.inviter.username}</b></small>
+								</div>
+								<div className="guild-invite-actions">
+									<Button disabled={respond.isPending} onClick={() => respond.mutate({ id: item.id, accept: true })}><Check size={15} /> Rejoindre</Button>
+									<button type="button" disabled={respond.isPending} onClick={() => respond.mutate({ id: item.id, accept: false })}><X size={15} /> Décliner</button>
+								</div>
+							</article>
+						))}
+					</div>
 				</section>
 			)}
 
@@ -305,6 +364,11 @@ export function GuildsPage() {
 						<div className="guild-home-actions">
 							<Button onClick={() => setSelectedGuildId(mine.data!.guild.id)}><Eye size={16} /> Membres</Button>
 							{["OWNER", "OFFICER"].includes(mine.data.role) && <Button onClick={() => setInviteOpen(true)}><Mail size={16} /> Inviter</Button>}
+							{mine.data.role === "OWNER" && (
+								<button type="button" className="guild-danger-link" onClick={() => setConfirmAction({ type: "dissolve", guildName: mine.data!.guild.name })}>
+									<Trash2 size={15} /> Dissoudre la guilde
+								</button>
+							)}
 							{mine.data.role !== "OWNER" && <button onClick={() => leave.mutate()} disabled={leave.isPending}>Quitter</button>}
 						</div>
 					</Panel>
@@ -511,7 +575,7 @@ export function GuildsPage() {
 			</Modal>
 
 			<Modal
-				open={Boolean(selectedMember) && !detailCard}
+				open={Boolean(selectedMember) && !detailCard && !confirmAction}
 				onClose={() => setSelectedMember(null)}
 				title={selectedMember ? `Profil de @${selectedMember}` : "Membre"}
 				className="guild-member-modal">
@@ -536,6 +600,43 @@ export function GuildsPage() {
 								<span><b>{publicProfile.data.collection.copies}</b><small>Cartes</small></span>
 							</div>
 						</div>
+
+						<section className="guild-member-showcase">
+							<div className="guild-dossier-title">
+								<div><span className="eyebrow">VITRINE</span><h3>Cartes mises en avant</h3></div>
+								<span>{publicProfile.data.showcase.length}/5</span>
+							</div>
+							<div className="guild-member-showcase-grid">
+								{Array.from({ length: 5 }).map((_, slotIndex) => {
+									const slot = publicProfile.data.showcase.find((entry) => entry.slot === slotIndex);
+									return slot ? (
+										<div className="guild-member-showcase-slot" key={slot.id}>
+											<span>#{slotIndex + 1}</span>
+											<WikiCard card={slot.cardInstance.definition} compact onClick={() => setDetailCard(slot.cardInstance.definition)} />
+										</div>
+									) : (
+										<div className="guild-member-showcase-empty" key={slotIndex}><Sparkles size={18} /><small>Emplacement {slotIndex + 1}</small></div>
+									);
+								})}
+							</div>
+						</section>
+
+						{mine.data?.role === "OWNER" && isOwnGuild && selectedMembership && selectedMembership.role !== "OWNER" && (
+							<section className="guild-member-owner-actions">
+								<div>
+									<span className="eyebrow">GESTION DU MEMBRE</span>
+									<p>Ces actions sont réservées au chef de guilde.</p>
+								</div>
+								<div>
+									<Button onClick={() => setConfirmAction({ type: "transfer", memberId: selectedMembership.id, username: selectedMembership.user.username })}>
+										<Crown size={15} /> Nommer chef
+									</Button>
+									<button type="button" className="guild-danger-button" onClick={() => setConfirmAction({ type: "kick", memberId: selectedMembership.id, username: selectedMembership.user.username })}>
+										<UserMinus size={15} /> Exclure
+									</button>
+								</div>
+							</section>
+						)}
 
 						{isOwnGuild && memberDetail.isPending && <p className="muted">Chargement des détails de guilde…</p>}
 						{isOwnGuild && memberDetail.data && (
@@ -564,7 +665,41 @@ export function GuildsPage() {
 					</div>
 				)}
 			</Modal>
-			<CardDetailModal card={detailCard} onClose={() => setDetailCard(null)} contextLabel={selectedMember ? `Collection de @${selectedMember}` : "Collection joueur"} />
+
+			<Modal
+				open={Boolean(confirmAction)}
+				onClose={() => !confirmPending && setConfirmAction(null)}
+				title={confirmAction?.type === "kick" ? "Exclure ce membre ?" : confirmAction?.type === "transfer" ? "Transférer la guilde ?" : "Dissoudre la guilde ?"}
+				className="guild-confirm-modal">
+				{confirmAction && (
+					<div className="guild-confirm-content">
+						<div className="guild-confirm-icon"><AlertTriangle size={22} /></div>
+						<div>
+							<h3>
+								{confirmAction.type === "kick" && `Exclure @${confirmAction.username}`}
+								{confirmAction.type === "transfer" && `Nommer @${confirmAction.username} chef`}
+								{confirmAction.type === "dissolve" && `Dissoudre ${confirmAction.guildName}`}
+							</h3>
+							<p>
+								{confirmAction.type === "kick" && "Le membre quittera immédiatement la guilde et ses souhaits en attente seront retirés."}
+								{confirmAction.type === "transfer" && "Cette personne deviendra l'unique chef de la guilde. Vous serez conservé comme officier."}
+								{confirmAction.type === "dissolve" && "Tous les membres seront libérés de la guilde. Cette action désactive définitivement la guilde et ne peut pas être annulée depuis l'interface."}
+							</p>
+						</div>
+						{confirmError && <p className="form-error">{confirmError.message}</p>}
+						<div className="guild-confirm-actions">
+							<button type="button" onClick={() => setConfirmAction(null)} disabled={confirmPending}>Annuler</button>
+							<Button
+								className={confirmAction.type === "transfer" ? "" : "guild-confirm-danger"}
+								disabled={confirmPending}
+								onClick={runConfirmedAction}>
+								{confirmPending ? "Traitement…" : confirmAction.type === "kick" ? "Confirmer l'exclusion" : confirmAction.type === "transfer" ? "Confirmer le transfert" : "Dissoudre définitivement"}
+							</Button>
+						</div>
+					</div>
+				)}
+			</Modal>
+			<CardDetailModal card={detailCard} onClose={() => setDetailCard(null)} contextLabel={selectedMember ? `Profil de @${selectedMember}` : "Profil joueur"} />
 		</div>
 	);
 }
