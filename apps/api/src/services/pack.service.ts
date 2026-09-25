@@ -159,13 +159,31 @@ export async function openPack(userId: string, idempotencyKey: string) {
 		return existing;
 	}
 
+	const preflightUser = await prisma.user.findUniqueOrThrow({
+		where: { id: userId },
+		select: { packCount: true, lastPackGenerationAt: true, pityCounter: true, role: true },
+	});
+	const preflightRule = config.packRulesByRole[preflightUser.role];
+	const preflightState = computePackState(
+		preflightUser.packCount,
+		preflightUser.lastPackGenerationAt,
+		now,
+		preflightRule.maxPacks,
+		1 / Math.max(0.01, preflightRule.packEveryMinutes),
+	);
+	if (preflightState.packCount < 1) throw Object.assign(new Error("No pack available yet"), { statusCode: 409 });
+
 	const seed = randomBytes(4).readUInt32BE(0) & 0x7fffffff;
 	const rng = new SeededRandom(seed);
 
 	const rarities = Array.from({ length: config.cardsPerPack }, () => drawRarity(config.dropRates, rng));
 	const selected: ChosenCard[] = [];
 	for (const rarity of rarities) selected.push(await chooseCard(rarity, rng, selected));
-	const pityCard = await chooseCard(config.pityMinimumRarity, rng, selected.slice(1));
+	const selectedBest = bestRarity(selected.map((item) => item.rarity));
+	let pityCard: ChosenCard | null = null;
+	if (preflightUser.pityCounter >= config.pityThreshold && RARITY_RANK[selectedBest] < RARITY_RANK[config.pityMinimumRarity]) {
+		pityCard = await chooseCard(config.pityMinimumRarity, rng, selected.slice(1));
+	}
 
 	const openingResult = await prisma.$transaction(async (tx) => {
 		await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId}::uuid FOR UPDATE`;
@@ -182,6 +200,7 @@ export async function openPack(userId: string, idempotencyKey: string) {
 		const picked = selected.slice();
 		const highest = bestRarity(picked.map((item) => item.rarity));
 		if (user.pityCounter >= config.pityThreshold && RARITY_RANK[highest] < RARITY_RANK[config.pityMinimumRarity]) {
+			pityCard ??= await chooseCard(config.pityMinimumRarity, rng, selected.slice(1));
 			picked[0] = pityCard;
 		}
 		const valid = await tx.cardDefinition.findMany({
