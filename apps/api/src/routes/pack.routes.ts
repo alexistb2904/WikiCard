@@ -21,7 +21,7 @@ export async function packRoutes(app: FastifyInstance) {
 		};
 	});
 
-	app.post("/packs/open", { config: { rateLimit: { max: 20, timeWindow: "1 minute" } } }, async (request) => {
+	app.post("/packs/open", { config: { rateLimit: { max: 120, timeWindow: "1 minute" } } }, async (request) => {
 		const user = await requireUser(request);
 		const header = request.headers["idempotency-key"];
 		const key = z

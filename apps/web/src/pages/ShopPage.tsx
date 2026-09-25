@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowRight, Boxes, Coins, Gauge, Package, Sparkles } from "lucide-react";
+import { ArrowRight, Boxes, Coins, Gauge, Package, RefreshCw, Sparkles } from "lucide-react";
 import { useMemo, useState } from "react";
 import { PackPreviewCard } from "../components/PackPreviewCard";
 import { Button, Panel } from "../components/ui";
@@ -23,6 +23,19 @@ interface ShopPack {
 	remaining24h: number;
 }
 
+interface ShopConsumable {
+	sku: string;
+	key: string;
+	name: string;
+	description: string;
+	price: number;
+	effect: "REFILL_STANDARD_PACKS";
+	currentPacks: number;
+	capacity: number;
+	missingPacks: number;
+	available: boolean;
+}
+
 interface ShopUpgrade {
 	sku: string;
 	key: string;
@@ -40,6 +53,7 @@ interface ShopState {
 	effects: { storageBonus: number; regenReductionPercent: number };
 	packs: ShopPack[];
 	upgrades: ShopUpgrade[];
+	consumables: ShopConsumable[];
 }
 
 function rarePlus(rates: DropRates) {
@@ -270,6 +284,57 @@ export function ShopPage() {
 					})}
 				</div>
 			</section>
+
+			{data.consumables.length > 0 && (
+				<section className="shop-section shop-services-section" aria-labelledby="shop-services-title">
+					<div className="shop-section-head">
+						<div>
+							<span className="eyebrow">03 / SERVICES</span>
+							<h2 id="shop-services-title">Recharge ta réserve</h2>
+							<p>Un raccourci coûteux pour repartir immédiatement avec ta capacité maximale de packs standards.</p>
+						</div>
+						<span className="shop-section-index">{String(data.consumables.length).padStart(2, "0")} SERVICE</span>
+					</div>
+					<div className="shop-upgrade-grid">
+						{data.consumables.map((item) => {
+							const disabled = !item.available || balance < item.price || purchase.isPending;
+							return (
+								<Panel className="shop-upgrade-card" key={item.sku}>
+									<div className="shop-upgrade-icon">
+										<RefreshCw size={24} />
+									</div>
+									<div className="shop-upgrade-copy">
+										<span className="shop-level">SERVICE INSTANTANÉ</span>
+										<h3>{item.name}</h3>
+										<p>{item.description}</p>
+										<div className="shop-upgrade-values">
+											<div>
+												<span>RÉSERVE ACTUELLE</span>
+												<strong>
+													{item.currentPacks} / {item.capacity} packs
+												</strong>
+											</div>
+											<div>
+												<span>APRÈS ACHAT</span>
+												<strong>{item.available ? item.capacity + " packs (+" + item.missingPacks + ")" : "Réserve déjà pleine"}</strong>
+											</div>
+										</div>
+										<div className="shop-upgrade-purchase">
+											<span>
+												<Coins size={16} /> {creditFormat.format(item.price)} C
+											</span>
+											<Button disabled={disabled} onClick={() => purchase.mutate({ sku: item.sku, quantity: 1 })}>
+												{!item.available ? "Réserve pleine" : balance < item.price ? "Solde insuffisant" : purchase.isPending ? "Achat en cours…" : "Recharger"}{" "}
+												<ArrowRight size={16} />
+											</Button>
+										</div>
+									</div>
+								</Panel>
+							);
+						})}
+					</div>
+				</section>
+			)}
 
 			{purchase.isError && <p className="form-error shop-error">{purchase.error.message}</p>}
 			<p className="shop-footnote">Tous les achats utilisent uniquement les crédits gagnés dans WikiCard. Aucun achat en argent réel.</p>

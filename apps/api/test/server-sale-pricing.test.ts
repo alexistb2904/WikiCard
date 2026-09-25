@@ -26,7 +26,7 @@ test("legacy reference shop prices rise without replacing admin custom prices", 
 	catalog.upgrades[0]!.levels[1]!.price = 333;
 
 	const updated = repriceLegacyShopCatalog(catalog);
-	assert.equal(updated.version, 3);
+	assert.equal(updated.version, 4);
 	assert.equal(updated.packs[0]!.price, 10_000);
 	assert.equal(updated.packs[1]!.price, 777);
 	assert.equal(updated.upgrades[0]!.levels[0]!.price, 18_000);
