@@ -262,9 +262,9 @@ export function GuildsPage() {
 		<div className="page guilds-page guild-hall">
 			<header className="page-header">
 				<div>
-					<span className="eyebrow">HALL DES GUILDES</span>
+					<span className="eyebrow">GUILDES</span>
 					<h1>Guildes</h1>
-					<p>Jouez ensemble, exaucez les souhaits de vos membres et faites progresser votre guilde chaque semaine.</p>
+					<p>Retrouvez votre guilde, ses objectifs de la semaine et les demandes de cartes des membres.</p>
 				</div>
 				{!mine.data && (
 					<Button onClick={() => setCreateOpen(true)}>
@@ -310,10 +310,10 @@ export function GuildsPage() {
 					<section className="guild-competition-board">
 						<div className="guild-section-head">
 							<div>
-								<span className="eyebrow">SAISON HEBDOMADAIRE</span>
-								<h2>Points de guilde</h2>
+								<span className="eyebrow">CETTE SEMAINE</span>
+								<h2>Progression de la guilde</h2>
 								<p>
-									Les activités de tous les membres s'additionnent.
+									Victoires, ventes et dons font avancer le score commun.
 									{endsAt && <> Fin de la semaine {endsAt.toLocaleDateString("fr-FR", { weekday: "long", hour: "2-digit", minute: "2-digit" })}.</>}
 								</p>
 							</div>
@@ -345,8 +345,8 @@ export function GuildsPage() {
 
 						<div className="guild-weekly-quests">
 							<div className="guild-subheading">
-								<div><Target size={17} /><div><b>Quêtes de guilde</b><small>Identiques pour toutes les guildes cette semaine</small></div></div>
-								<span>1re guilde : +20 packs / membre</span>
+								<div><Target size={17} /><div><b>Objectifs communs</b><small>Les mêmes objectifs pour toutes les guildes</small></div></div>
+								<span>Guilde n°1 · 20 packs par membre</span>
 							</div>
 							<div className="guild-quest-grid">
 								{ownCompetition?.quests.map((quest) => (
@@ -367,7 +367,7 @@ export function GuildsPage() {
 							<div>
 								<span className="eyebrow">ENTRAIDE</span>
 								<h2>Liste de souhaits</h2>
-								<p>Demandez une carte précise. Un membre qui en possède un exemplaire disponible peut vous l'offrir.</p>
+								<p>Ajoutez une carte à la liste. Si un membre en possède un exemplaire disponible, il peut vous l'offrir.</p>
 							</div>
 							<Button onClick={() => setWishlistOpen(true)}><Heart size={16} /> Ajouter un souhait</Button>
 						</div>
@@ -375,7 +375,7 @@ export function GuildsPage() {
 							<Gift size={16} />
 							<div>
 								<b>{wishlist.data?.giftAvailableToday ? "Votre don du jour est disponible" : "Don du jour déjà utilisé"}</b>
-								<span>Pour garder l'entraide équilibrée, chaque membre peut transférer au maximum 1 carte par jour via la liste de souhaits.</span>
+								<span>1 carte offerte maximum par membre et par jour.</span>
 							</div>
 						</div>
 						<div className="guild-wishlist-list">
@@ -400,7 +400,7 @@ export function GuildsPage() {
 								</article>
 							))}
 							{wishlist.isPending && <Panel>Chargement des souhaits…</Panel>}
-							{wishlist.data?.items.length === 0 && <Panel><p className="muted">Aucun souhait actif. La guilde a tout trouvé pour le moment.</p></Panel>}
+							{wishlist.data?.items.length === 0 && <Panel><p className="muted">Aucune demande pour le moment.</p></Panel>}
 							{giftWish.isError && <p className="form-error">{giftWish.error.message}</p>}
 						</div>
 					</section>
@@ -410,8 +410,8 @@ export function GuildsPage() {
 			<div className="guild-browser">
 				<section>
 					<div className="section-heading">
-						<div><span className="eyebrow">ANNUAIRE</span><h2>Les guildes</h2></div>
-						<span className="muted">{guilds.data?.length ?? 0} groupe(s)</span>
+						<div><span className="eyebrow">EXPLORER</span><h2>Autres guildes</h2></div>
+						<span className="muted">{guilds.data?.length ?? 0} {(guilds.data?.length ?? 0) > 1 ? "guildes" : "guilde"}</span>
 					</div>
 					<div className="guild-grid compact">
 						{guilds.data?.map((guild) => (
@@ -440,7 +440,7 @@ export function GuildsPage() {
 							<div className="guild-roster-head">
 								<div><span className="eyebrow">[{guildDetail.data.tag}]</span><h2>{guildDetail.data.name}</h2></div>
 								<div className="guild-roster-meta">
-									<span>{guildDetail.data.members.length} membres</span>
+									<span>{guildDetail.data.members.length} {guildDetail.data.members.length > 1 ? "membres" : "membre"}</span>
 									<b>{competition.data?.points.total ?? 0} pts semaine</b>
 								</div>
 							</div>
