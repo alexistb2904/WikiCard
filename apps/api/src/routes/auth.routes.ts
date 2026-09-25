@@ -5,7 +5,7 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { prisma } from "../lib/prisma.js";
 import { jsonSafe } from "../lib/json.js";
-import { hashToken, secureToken } from "../lib/security.js";
+import { hashIp, hashToken, secureToken } from "../lib/security.js";
 import { env } from "../lib/config.js";
 import { redis } from "../lib/redis.js";
 import { disconnectSessionSockets, disconnectUserSockets } from "../lib/realtime.js";
@@ -148,7 +148,7 @@ export async function authRoutes(app: FastifyInstance) {
 			};
 			if (flow.provider !== provider) return reply.redirect(oauthResultUrl({ oauth_error: "oauth_invalid_state", provider }));
 			const identity = await fetchOAuthIdentity(provider, query.code, flow.codeVerifier);
-			const user = await resolveOAuthUser(identity, flow.intent, flow.ageConfirmed);
+			const user = await resolveOAuthUser(identity, flow.intent, flow.ageConfirmed, hashIp(request.ip));
 			await createSession(user.id, request, reply, { rememberMe: flow.rememberMe });
 			return reply.redirect(new URL("/play", env.WEB_ORIGIN).toString());
 		} catch (cause) {
@@ -303,6 +303,9 @@ export async function authRoutes(app: FastifyInstance) {
 		const input = credentials.parse(request.body);
 		await verifyHuman(input, "register");
 		if (!input.ageConfirmed) throw Object.assign(new Error("Vous devez confirmer avoir au moins 18 ans."), { statusCode: 400 });
+		const registrationIpHash = hashIp(request.ip);
+		const accountsFromOrigin = await prisma.user.count({ where: { registrationIpHash, status: { not: "DELETED" } } });
+		if (accountsFromOrigin >= 5) throw Object.assign(new Error("Inscription temporairement indisponible. Réessayez ultérieurement."), { statusCode: 429 });
 		const id = randomUUID();
 		const passwordHash = await hashPassword(input.password);
 		const user = await prisma.user.create({
@@ -311,6 +314,7 @@ export async function authRoutes(app: FastifyInstance) {
 				email: input.email.toLocaleLowerCase("fr-FR"),
 				username: input.username,
 				passwordHash,
+				registrationIpHash,
 				wallet: {
 					create: {
 						balance: 1000n,
