@@ -116,6 +116,32 @@ enum TradeSide {
   RECIPIENT
 }
 
+enum ReportTargetType {
+  CARD
+  PROFILE
+  MESSAGE
+}
+
+enum ReportReason {
+  SPAM
+  OFFENSIVE
+  HATE
+  HARASSMENT
+  IMPERSONATION
+  SEXUAL
+  SCAM
+  MISLEADING
+  COPYRIGHT
+  OTHER
+}
+
+enum ReportStatus {
+  OPEN
+  IN_REVIEW
+  RESOLVED
+  DISMISSED
+}
+
 model User {
   id                   String                  @id @default(uuid()) @db.Uuid
   email                String                  @unique
@@ -125,6 +151,7 @@ model User {
   role                 UserRole                @default(USER)
   status               UserStatus              @default(ACTIVE)
   avatarUrl            String?
+  registrationIpHash   String?
   publicAvatarVisible  Boolean                 @default(true)
   adminLeaderboardVisible Boolean               @default(false)
   emailVerifiedAt      DateTime?
@@ -175,9 +202,13 @@ model User {
   receivedGuildCardGifts GuildCardGift[]        @relation("GuildGiftRecipient")
   guildPointEvents     GuildPointEvent[]
   adminActions         AuditLog[]               @relation("AuditActor")
+  filedReports         ModerationReport[]        @relation("ReportReporter")
+  targetReports        ModerationReport[]        @relation("ReportTargetOwner")
+  assignedReports      ModerationReport[]        @relation("ReportAssignee")
 
   @@index([status, createdAt])
   @@index([role])
+  @@index([registrationIpHash])
 }
 
 model Session {
@@ -833,6 +864,35 @@ model AuditLog {
 
   @@index([targetType, targetId, createdAt(sort: Desc)])
   @@index([actorUserId, createdAt(sort: Desc)])
+}
+
+model ModerationReport {
+  id              String           @id @default(uuid()) @db.Uuid
+  reporterId      String           @db.Uuid
+  targetType      ReportTargetType
+  targetId        String           @db.VarChar(120)
+  targetLabel     String?          @db.VarChar(255)
+  targetOwnerId   String?          @db.Uuid
+  reason          ReportReason
+  details         String?          @db.VarChar(1200)
+  snapshot        Json
+  status          ReportStatus     @default(OPEN)
+  priority        Int              @default(0)
+  assignedAdminId String?          @db.Uuid
+  resolution      String?          @db.VarChar(1000)
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  resolvedAt      DateTime?
+  reporter        User             @relation("ReportReporter", fields: [reporterId], references: [id], onDelete: Cascade)
+  targetOwner     User?            @relation("ReportTargetOwner", fields: [targetOwnerId], references: [id], onDelete: SetNull)
+  assignedAdmin   User?            @relation("ReportAssignee", fields: [assignedAdminId], references: [id], onDelete: SetNull)
+
+  @@index([status, priority(sort: Desc), createdAt])
+  @@index([targetType, targetId, status])
+  @@index([targetType, targetLabel])
+  @@index([reporterId, createdAt(sort: Desc)])
+  @@index([targetOwnerId, status, createdAt(sort: Desc)])
+  @@index([assignedAdminId, status, updatedAt(sort: Desc)])
 }
 
 model GameConfig {
