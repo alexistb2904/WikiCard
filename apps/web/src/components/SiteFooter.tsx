@@ -1,26 +1,54 @@
 import { Link } from "@tanstack/react-router";
 import { BrandMark } from "./BrandMark";
 
+const LEGAL_LINKS = [
+	{ to: "/privacy", label: "Confidentialité" },
+	{ to: "/data-rights", label: "Vos droits & données" },
+	{ to: "/cookies", label: "Cookies & stockage" },
+	{ to: "/terms", label: "Conditions d’utilisation" },
+	{ to: "/community-rules", label: "Règles de la communauté" },
+	{ to: "/legal", label: "Mentions légales" },
+] as const;
+
 export function SiteFooter() {
 	return (
 		<footer className="site-footer">
-			<div className="site-footer-brand">
-				<BrandMark compact />
-				<div>
-					<b>WikiCard</b>
-					<small>JEU TCG</small>
+			<div className="site-footer-main">
+				<div className="site-footer-brand">
+					<BrandMark compact />
+					<div>
+						<b>WikiCard</b>
+						<small>JEU TCG</small>
+					</div>
 				</div>
+
+				<nav aria-label="Navigation secondaire">
+					<a href="https://www.reddit.com/r/WikiCard/" target="_blank" rel="noreferrer">
+						Reddit de la communauté
+					</a>
+					<Link to="/alternative-wikimaster">Alternative à WikiMaster</Link>
+					<details className="site-footer-legal">
+						<summary>Informations légales</summary>
+						<div className="site-footer-legal-menu">
+							{LEGAL_LINKS.map((item) => (
+								<Link key={item.to} to={item.to}>
+									{item.label}
+								</Link>
+							))}
+						</div>
+					</details>
+				</nav>
+
+				<a className="site-footer-contact" href="mailto:wikicard@alexistb.com">
+					<span>Contact</span>
+					<strong>wikicard@alexistb.com</strong>
+				</a>
 			</div>
-			<nav aria-label="Navigation secondaire">
-				<Link to="/privacy">Confidentialité</Link>
-				<Link to="/data-rights">Vos droits & données</Link>
-				<Link to="/cookies">Cookies & stockage</Link>
-				<Link to="/terms">CGU</Link>
-				<Link to="/community-rules">Règles de la communauté</Link>
-				<Link to="/legal">Mentions légales</Link>
-				<Link to="/alternative-wikimaster">Alternative à WikiMaster</Link>
-			</nav>
-			<small>© {new Date().getFullYear()} WikiCard · Projet indépendant, non affilié à Wikimedia Foundation.</small>
+
+			<div className="site-footer-bottom">
+				<small>© {new Date().getFullYear()} WikiCard</small>
+				<small>Projet indépendant, non affilié à Wikimedia Foundation.</small>
+			</div>
 		</footer>
 	);
 }

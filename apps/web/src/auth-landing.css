@@ -719,19 +719,46 @@
 	font-size: 13px;
 }
 .landing-page .site-footer-brand small,
-.landing-page .site-footer nav a {
+.landing-page .site-footer nav > a,
+.landing-page .site-footer-legal > summary {
 	color: #587264;
 }
 .landing-page .site-footer-brand small {
 	font-size: 8px;
 }
-.landing-page .site-footer nav a {
+.landing-page .site-footer nav > a,
+.landing-page .site-footer-legal > summary {
 	font-size: 11px;
 }
-.landing-page .site-footer nav a:hover {
+.landing-page .site-footer nav > a:hover,
+.landing-page .site-footer-legal > summary:hover,
+.landing-page .site-footer-legal[open] > summary {
 	color: #135e40;
 }
-.landing-page .site-footer > small {
+.landing-page .site-footer-contact {
+	border-color: #cdd8ca;
+	color: #587264;
+}
+.landing-page .site-footer-contact:hover {
+	border-color: #aebfac;
+	color: #135e40;
+}
+.landing-page .site-footer-legal-menu {
+	border-color: #d5ddd1;
+	background: #f7f7f2;
+	box-shadow: 0 18px 44px rgba(29, 60, 45, 0.12);
+}
+.landing-page .site-footer-legal-menu a {
+	color: #587264;
+}
+.landing-page .site-footer-legal-menu a:hover {
+	background: #e9eee6;
+	color: #135e40;
+}
+.landing-page .site-footer-bottom {
+	border-color: #d8dfd2;
+}
+.landing-page .site-footer-bottom small {
 	color: #6c7e70;
 	font-size: 9px;
 }
@@ -1149,13 +1176,41 @@
 }
 
 .landing-page .site-footer-brand small,
-.landing-page .site-footer nav a,
-.landing-page .site-footer > small {
+.landing-page .site-footer nav > a,
+.landing-page .site-footer-legal > summary,
+.landing-page .site-footer-contact,
+.landing-page .site-footer-bottom small {
 	color: #7f938a;
 }
 
-.landing-page .site-footer nav a:hover {
+.landing-page .site-footer nav > a:hover,
+.landing-page .site-footer-legal > summary:hover,
+.landing-page .site-footer-legal[open] > summary,
+.landing-page .site-footer-contact:hover {
 	color: var(--arcade-mint);
+}
+
+.landing-page .site-footer-contact {
+	border-color: #354e46;
+}
+
+.landing-page .site-footer-legal-menu {
+	border-color: #354e46;
+	background: #132621;
+	box-shadow: 0 18px 44px rgba(3, 12, 10, 0.28);
+}
+
+.landing-page .site-footer-legal-menu a {
+	color: #8fa29a;
+}
+
+.landing-page .site-footer-legal-menu a:hover {
+	background: #1a302a;
+	color: var(--arcade-mint);
+}
+
+.landing-page .site-footer-bottom {
+	border-color: #2f443d;
 }
 
 /* Official WikiCard wordmark supplied with the refreshed branding. */
