@@ -9,6 +9,7 @@ const authCssUrl = new URL("../src/auth-landing.css", import.meta.url);
 const legalUrl = new URL("../src/pages/LegalPage.tsx", import.meta.url);
 const routerUrl = new URL("../src/router.tsx", import.meta.url);
 const footerUrl = new URL("../src/components/SiteFooter.tsx", import.meta.url);
+const publicProfileUrl = new URL("../src/pages/PublicProfilePage.tsx", import.meta.url);
 
 test("market uses the live auction exchange layout and player filters", async () => {
 	const market = await readFile(marketUrl, "utf8");
@@ -29,6 +30,29 @@ test("market exchange CSS overrides the old sparse listing grid responsively", a
 	assert.match(css, /\.auction-lot\s*\{/);
 	assert.match(css, /\.auction-lot-stats/);
 	assert.match(css, /@media \(max-width: 620px\)/);
+});
+
+
+test("market cards open details and sellers link to public profiles", async () => {
+	const [market, router, profile] = await Promise.all([
+		readFile(marketUrl, "utf8"),
+		readFile(routerUrl, "utf8"),
+		readFile(publicProfileUrl, "utf8"),
+	]);
+	assert.match(market, /setDetailCard\(auction\.cardInstance\.definition\)/);
+	assert.match(market, /className="card-detail-modal market-card-detail-modal"/);
+	assert.match(market, /to="\/user\/\$username"/);
+	assert.match(market, /className="auction-seller-link"/);
+	assert.match(router, /path: "\/user\/\$username"/);
+	assert.match(profile, /api<PublicPlayer>\(\`\/user\/\$\{encodeURIComponent\(username\)\}\`\)/);
+});
+
+test("market compact cards keep fixed readable typography instead of viewport-sized text", async () => {
+	const css = await readFile(marketCssUrl, "utf8");
+	assert.match(css, /\.auction-lot-card > \.wiki-card\.compact \.card-copy h3[\s\S]*?font-size:\s*13px/i);
+	assert.match(css, /\.auction-lot-card > \.wiki-card\.compact \.rarity-pill[\s\S]*?font-size:\s*7px/i);
+	assert.match(css, /\.auction-card-open-hint/);
+	assert.match(css, /\.auction-seller-link/);
 });
 
 test("password authentication includes local captcha, honeypot and adult confirmation", async () => {

@@ -31,7 +31,7 @@ export async function marketRoutes(app: FastifyInstance) {
 				skip: (query.page - 1) * query.limit,
 				take: query.limit,
 				include: {
-					seller: { select: { username: true, avatarUrl: true } },
+					seller: { select: { id: true, username: true, avatarUrl: true, level: true } },
 					cardInstance: { include: { definition: { include: { article: true } } } },
 					_count: { select: { bids: true } },
 				},

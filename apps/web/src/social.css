@@ -3874,3 +3874,36 @@ button.podium-card:hover,
 		grid-column: 2;
 	}
 }
+
+
+/* Public player profile, used from market seller links. */
+.public-profile-page .friend-profile-stats {
+	grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+}
+
+.public-profile-hero {
+	margin-bottom: 18px;
+}
+
+.public-profile-level {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	color: #82958c;
+	font-size: 9px;
+	font-weight: 800;
+}
+
+.public-showcase {
+	margin-top: 22px;
+}
+
+@media (max-width: 620px) {
+	.public-profile-page .friend-profile-stats {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	.public-profile-level {
+		display: none;
+	}
+}

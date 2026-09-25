@@ -35,8 +35,8 @@ export async function profileRoutes(app: FastifyInstance) {
 	app.get("/user/:username", async (request) => {
 		await requireUser(request);
 		const { username } = z.object({ username: z.string().min(3).max(24) }).parse(request.params);
-		const user = await prisma.user.findUniqueOrThrow({
-			where: { username },
+		const user = await prisma.user.findFirstOrThrow({
+			where: { username: { equals: username, mode: "insensitive" }, status: "ACTIVE" },
 			select: {
 				id: true,
 				username: true,
@@ -47,14 +47,46 @@ export async function profileRoutes(app: FastifyInstance) {
 				wins: true,
 				losses: true,
 				createdAt: true,
-				guildMemberships: { select: { role: true, guild: { select: { name: true, tag: true, logoUrl: true } } } },
+				guildMemberships: { select: { role: true, guild: { select: { id: true, name: true, tag: true, logoUrl: true, level: true } } } },
+				showcaseSlots: {
+					orderBy: { slot: "asc" },
+					select: {
+						id: true,
+						slot: true,
+						cardInstance: {
+							select: {
+								id: true,
+								serialNumber: true,
+								definition: {
+									select: {
+										id: true,
+										rarity: true,
+										attack: true,
+										defense: true,
+										power: true,
+										baseValue: true,
+										marketValue: true,
+										imageOverrideUrl: true,
+										article: { select: { id: true, title: true, description: true, imageUrl: true, url: true, tags: true, avgDailyViews90d: true, avgDailyViews365d: true } },
+									},
+								},
+							},
+						},
+					},
+				},
 			},
 		});
 		const [copies, distinct] = await Promise.all([
 			prisma.cardInstance.count({ where: { ownerId: user.id } }),
 			prisma.cardInstance.groupBy({ by: ["cardDefinitionId"], where: { ownerId: user.id }, _count: true }),
 		]);
-		return { ...user, collection: { copies, discovered: distinct.length }, winRatio: user.wins + user.losses === 0 ? 0 : user.wins / (user.wins + user.losses) };
+		const { showcaseSlots, ...publicUser } = user;
+		return jsonSafe({
+			...publicUser,
+			collection: { copies, discovered: distinct.length },
+			showcase: showcaseSlots,
+			winRatio: user.wins + user.losses === 0 ? 0 : user.wins / (user.wins + user.losses),
+		});
 	});
 
 	app.get("/push/config", async (request) => {
