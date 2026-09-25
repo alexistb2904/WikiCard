@@ -145,7 +145,7 @@ export function AdminModerationPanel({
 
 	async function run(path: string, method: "POST" | "PATCH" | "DELETE", body?: Record<string, unknown>) {
 		setNotice("");
-		await mutation.mutateAsync({ path, method, body });
+		await mutation.mutateAsync(body === undefined ? { path, method } : { path, method, body });
 	}
 
 	async function closeReport(nextStatus: "RESOLVED" | "DISMISSED") {
