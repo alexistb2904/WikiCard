@@ -55,6 +55,16 @@ test("market compact cards keep fixed readable typography instead of viewport-si
 	assert.match(css, /\.auction-seller-link/);
 });
 
+test("market mobile lots use a compact two-column layout with restrained actions", async () => {
+	const css = await readFile(marketCssUrl, "utf8");
+	const mobile = css.slice(css.lastIndexOf("Mobile auction board — compact game-market layout"));
+	assert.match(mobile, /@media \(max-width: 620px\)/);
+	assert.match(mobile, /grid-template-columns:\s*clamp\(108px, 31vw, 122px\) minmax\(0, 1fr\)/);
+	assert.match(mobile, /\.auction-lot-number\s*\{[\s\S]*?display:\s*none/);
+	assert.match(mobile, /\.auction-lot \.auction-bid\s*\{[\s\S]*?height:\s*42px/);
+	assert.match(mobile, /\.auction-lot-stats > div:first-child\s*\{[\s\S]*?grid-column:\s*1 \/ -1/);
+});
+
 test("password authentication includes local captcha, honeypot and adult confirmation", async () => {
 	const login = await readFile(loginUrl, "utf8");
 	assert.match(login, /\/auth\/captcha\?purpose=/);
