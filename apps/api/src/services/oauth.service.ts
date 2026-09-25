@@ -3,6 +3,7 @@ import { env } from "../lib/config.js";
 import { prisma } from "../lib/prisma.js";
 import { secureToken } from "../lib/security.js";
 import { isSafeUsername } from "./content-moderation.service.js";
+import { withRegistrationCapacity } from "./registration-guard.service.js";
 import { hashPassword } from "./auth.service.js";
 
 export type OAuthProvider = "google" | "discord";
@@ -214,15 +215,10 @@ export async function resolveOAuthUser(identity: OAuthIdentity, intent: OAuthInt
 
 	if (intent !== "register") throw Object.assign(new Error("oauth_not_registered"), { statusCode: 404 });
 	if (!ageConfirmed) throw Object.assign(new Error("oauth_age_required"), { statusCode: 400 });
-	if (registrationIpHash) {
-		const accountsFromOrigin = await prisma.user.count({ where: { registrationIpHash, status: { not: "DELETED" } } });
-		if (accountsFromOrigin >= 5) throw Object.assign(new Error("oauth_registration_unavailable"), { statusCode: 429 });
-	}
-
 	const username = await availableUsername(identity);
 	const id = randomUUID();
 	const passwordHash = await hashPassword(secureToken(48));
-	const user = await prisma.user.create({
+	const createUser = () => prisma.user.create({
 		data: {
 			id,
 			email: identity.email,
@@ -259,5 +255,8 @@ export async function resolveOAuthUser(identity: OAuthIdentity, intent: OAuthInt
 		},
 		select: { id: true, username: true },
 	});
+	const user = registrationIpHash
+		? await withRegistrationCapacity(registrationIpHash, createUser)
+		: await createUser();
 	return { ...user, created: true };
 }
