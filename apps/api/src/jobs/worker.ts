@@ -9,6 +9,7 @@ import { evaluateWikipediaEligibility, type WikipediaRejectionReason } from "../
 import { finishWikipediaScan, getWikipediaScan, updateWikipediaScan } from "../services/wikipedia-scan.service.js";
 import { settleAuction } from "../services/market.service.js";
 import { RARITY_REGRADE_BATCH_SIZE, regradeStoredCardsBatch } from "../services/rarity-regrade.service.js";
+import { finalizePreviousGuildWeek } from "../services/guild-competition.service.js";
 
 const wikipediaQueue = new Queue("wikipedia", { connection: bullConnection });
 const maintenanceQueue = new Queue("maintenance", { connection: bullConnection });
@@ -227,6 +228,10 @@ new Worker("maintenance", async (job) => {
     return { deleted: result.count, retentionDays: 7 };
   }
 
+  if (job.name === "guild-week-finalize") {
+    return finalizePreviousGuildWeek();
+  }
+
   if (job.name === "guild-power") {
     const guilds = await prisma.guild.findMany({ where: { active: true }, include: { members: { select: { userId: true } } } });
     for (const guild of guilds) {
@@ -252,6 +257,7 @@ await wikipediaQueue.upsertJobScheduler("hydrate-stale", { every: 5 * 60_000 }, 
 await wikipediaQueue.upsertJobScheduler("regrade-rarity-v2", { every: 60_000 }, { name: "regrade-rarity", data: {} });
 await auctionQueue.upsertJobScheduler("settle-overdue", { every: 60_000 }, { name: "settle-overdue", data: {} });
 await maintenanceQueue.upsertJobScheduler("guild-power", { every: 15 * 60_000 }, { name: "guild-power", data: {} });
+await maintenanceQueue.upsertJobScheduler("guild-week-finalize", { every: 60 * 60_000 }, { name: "guild-week-finalize", data: {} });
 await maintenanceQueue.upsertJobScheduler("friend-message-retention", { every: 60 * 60_000 }, { name: "friend-message-retention", data: {} });
 
 console.log("WikiCard workers started");
