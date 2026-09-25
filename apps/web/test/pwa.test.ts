@@ -29,6 +29,7 @@ test("service worker keeps private offline data limited to owned collection requ
 	assert.match(worker, /\/api\/auth\/logout/);
 	assert.match(worker, /clearActiveUser\(true\)/);
 	assert.doesNotMatch(worker, /\/api\/(?:market|battle|guilds|friends)/);
+	assert.match(worker, /url\.pathname\.startsWith\("\/api\/"\)[\s\S]*?cache: "no-store"/);
 });
 
 test("PWA registration has no global install banner and profile owns the install action", async () => {
