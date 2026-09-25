@@ -2,8 +2,9 @@ import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowDown, ArrowUp, Check, Sparkles, Star, X } from "lucide-react";
 import { api } from "../lib/api";
-import type { CardInstance } from "../lib/types";
+import type { CardDefinition, CardInstance } from "../lib/types";
 import { WikiCard } from "./WikiCard";
+import { CardDetailModal } from "./CardDetailModal";
 import { Button, Panel } from "./ui";
 
 type ShowcaseSlot = { id: string; slot: number; cardInstance: CardInstance };
@@ -17,6 +18,7 @@ export function ProfileShowcaseEditor() {
 	const [feedback, setFeedback] = useState("");
 	const [error, setError] = useState("");
 	const [saving, setSaving] = useState(false);
+	const [detailCard, setDetailCard] = useState<CardDefinition | null>(null);
 	const showcase = useQuery({ queryKey: ["showcase"], queryFn: () => api<ShowcaseSlot[]>("/showcase") });
 	const collection = useQuery({
 		queryKey: ["showcase", "collection", page],
@@ -87,7 +89,7 @@ export function ProfileShowcaseEditor() {
 					{showcase.data?.map((slot) => (
 						<div className="showcase-card" key={slot.id}>
 							<span>#{slot.slot + 1}</span>
-							<WikiCard card={slot.cardInstance.definition} compact />
+							<WikiCard card={slot.cardInstance.definition} compact onClick={() => setDetailCard(slot.cardInstance.definition)} />
 						</div>
 					))}
 					{Array.from({ length: Math.max(0, 5 - (showcase.data?.length ?? 0)) }).map((_, index) => (
@@ -153,6 +155,7 @@ export function ProfileShowcaseEditor() {
 					</div>
 				</div>
 			)}
+			<CardDetailModal card={detailCard} onClose={() => setDetailCard(null)} contextLabel="Votre vitrine" />
 		</Panel>
 	);
 }
