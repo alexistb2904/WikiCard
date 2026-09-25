@@ -1385,3 +1385,36 @@
 		opacity: .78;
 	}
 }
+
+
+/* Seller identity must never be swallowed by the legacy full-width auction CTA. */
+@media (min-width: 861px) {
+	.auction-lot-footer {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		align-items: center;
+		justify-content: initial;
+	}
+
+	.auction-seller-link {
+		width: fit-content;
+		max-width: 100%;
+		min-width: 0;
+		justify-self: start;
+	}
+
+	.auction-seller-link > span:last-child {
+		min-width: 0;
+	}
+
+	.auction-seller-link b {
+		max-width: min(20ch, 100%);
+	}
+
+	.auction-lot .auction-bid {
+		width: auto;
+		max-width: 180px;
+		justify-self: end;
+		margin-top: 0;
+	}
+}
