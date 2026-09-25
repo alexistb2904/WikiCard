@@ -41,14 +41,18 @@ test("PWA registration has no global install banner and profile owns the install
 	assert.match(profile, /Aucun bandeau d’installation n’est affiché/);
 });
 
-test("Samsung Internet does not receive the broken WebAPK install flow", async () => {
+test("Samsung Internet uses the same installable PWA flow", async () => {
 	const [profile, index, pwa] = await Promise.all([readFile(profileUrl, "utf8"), readFile(indexUrl, "utf8"), readFile(new URL("../src/lib/pwa.ts", import.meta.url), "utf8")]);
-	assert.match(pwa, /SamsungBrowser\\\//);
-	assert.match(pwa, /return "samsung-browser"/);
-	assert.match(profile, /Ouvrez WikiCard dans Chrome/);
-	assert.match(profile, /N’utilisez pas « Installer quand même »/);
-	assert.match(index, /!\/SamsungBrowser\\\//);
-	assert.match(index, /manifest\.webmanifest/);
+	assert.doesNotMatch(pwa, /SamsungBrowser|samsung-browser|isSamsungInternet/);
+	assert.doesNotMatch(profile, /Ouvrez WikiCard dans Chrome|Installer quand même/);
+	assert.match(index, /<link rel="manifest" href="\/manifest\.webmanifest" \/>/);
+});
+
+test("manifest stays conservative for Android PWA wrappers", async () => {
+	const manifest = JSON.parse(await readFile(manifestUrl, "utf8"));
+	assert.equal(manifest.display, "standalone");
+	assert.equal(manifest.display_override, undefined);
+	assert.ok(manifest.icons.every((icon: { purpose?: string }) => icon.purpose === "any maskable"));
 });
 
 test("offline navigation and data access are constrained to the collection", async () => {
