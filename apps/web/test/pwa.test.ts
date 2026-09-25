@@ -10,6 +10,7 @@ const collectionUrl = new URL("../src/pages/CollectionPage.tsx", import.meta.url
 const routerUrl = new URL("../src/router.tsx", import.meta.url);
 const shellUrl = new URL("../src/components/AppShell.tsx", import.meta.url);
 const nginxUrl = new URL("../../../infra/nginx/default.conf", import.meta.url);
+const indexUrl = new URL("../index.html", import.meta.url);
 
 test("manifest exposes WikiCard as an installable standalone PWA", async () => {
 	const manifest = JSON.parse(await readFile(manifestUrl, "utf8"));
@@ -38,6 +39,16 @@ test("PWA registration has no global install banner and profile owns the install
 	assert.match(profile, /Installer WikiCard/);
 	assert.match(profile, /promptPwaInstall\(\)/);
 	assert.match(profile, /Aucun bandeau d’installation n’est affiché/);
+});
+
+test("Samsung Internet does not receive the broken WebAPK install flow", async () => {
+	const [profile, index, pwa] = await Promise.all([readFile(profileUrl, "utf8"), readFile(indexUrl, "utf8"), readFile(new URL("../src/lib/pwa.ts", import.meta.url), "utf8")]);
+	assert.match(pwa, /SamsungBrowser\\\//);
+	assert.match(pwa, /return "samsung-browser"/);
+	assert.match(profile, /Ouvrez WikiCard dans Chrome/);
+	assert.match(profile, /N’utilisez pas « Installer quand même »/);
+	assert.match(index, /!\/SamsungBrowser\\\//);
+	assert.match(index, /manifest\.webmanifest/);
 });
 
 test("offline navigation and data access are constrained to the collection", async () => {
