@@ -55,6 +55,12 @@ const PUBLIC_PAGES: Record<string, SeoPage> = {
 		canonicalPath: "/legal",
 		indexable: true,
 	},
+	"/wikimaster-vs-wikicard": {
+		title: "WikiMaster vs WikiCard : quelle alternative à WikiMasters ?",
+		description: "WikiMaster vs WikiCard : comparatif entre WikiMasters (wiki-masters.com) et WikiCard. Interface, packs, combats, decks, gratuité, social, mobile et PWA.",
+		canonicalPath: "/wikimaster-vs-wikicard",
+		indexable: true,
+	},
 };
 
 const PRIVATE_TITLES: Array<[RegExp, string]> = [
@@ -130,6 +136,40 @@ function structuredData(page: SeoPage, origin: string) {
 				playMode: ["SinglePlayer", "MultiPlayer"],
 				isAccessibleForFree: true,
 				inLanguage: "fr-FR",
+			},
+		];
+	}
+	if (page.canonicalPath === "/wikimaster-vs-wikicard") {
+		return [
+			{
+				"@context": "https://schema.org",
+				"@type": "WebPage",
+				name: page.title,
+				url,
+				description: page.description,
+				inLanguage: "fr-FR",
+				isPartOf: { "@type": "WebSite", name: "WikiCard", url: `${origin}/` },
+			},
+			{
+				"@context": "https://schema.org",
+				"@type": "FAQPage",
+				mainEntity: [
+					{
+						"@type": "Question",
+						name: "WikiCard est-il une alternative à WikiMaster / WikiMasters ?",
+						acceptedAnswer: { "@type": "Answer", text: "Oui. WikiCard est un service indépendant qui transforme lui aussi des sujets Wikipédia en cartes à collectionner, avec ses propres règles et fonctionnalités." },
+					},
+					{
+						"@type": "Question",
+						name: "WikiCard est-il gratuit ?",
+						acceptedAnswer: { "@type": "Answer", text: "La version actuelle de WikiCard ne propose pas d’achat de cartes, packs ou crédits contre de l’argent réel." },
+					},
+					{
+						"@type": "Question",
+						name: "WikiCard est-il affilié à WikiMasters ?",
+						acceptedAnswer: { "@type": "Answer", text: "Non. WikiCard est un projet indépendant et n’est pas affilié à WikiMasters ou wiki-masters.com." },
+					},
+				],
 			},
 		];
 	}
