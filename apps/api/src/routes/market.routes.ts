@@ -46,14 +46,22 @@ export async function marketRoutes(app: FastifyInstance) {
 		const query = z
 			.object({ page: z.coerce.number().int().min(1).default(1), limit: z.coerce.number().int().min(1).max(48).default(24) })
 			.parse(request.query);
-		const grouped = await prisma.cardInstance.groupBy({
-			by: ["cardDefinitionId"],
-			where: { ownerId: user.id, status: "AVAILABLE" },
-			_count: { _all: true },
-		});
-		grouped.sort((a, b) => b._count._all - a._count._all || a.cardDefinitionId.localeCompare(b.cardDefinitionId));
-		const total = grouped.length;
-		const pageRows = grouped.slice((query.page - 1) * query.limit, query.page * query.limit);
+		const [pageRows, totalRows] = await Promise.all([
+			prisma.cardInstance.groupBy({
+				by: ["cardDefinitionId"],
+				where: { ownerId: user.id, status: "AVAILABLE" },
+				_count: { cardDefinitionId: true },
+				orderBy: [{ _count: { cardDefinitionId: "desc" } }, { cardDefinitionId: "asc" }],
+				skip: (query.page - 1) * query.limit,
+				take: query.limit,
+			}),
+			prisma.$queryRaw<Array<{ count: bigint }>>`
+				SELECT COUNT(DISTINCT "cardDefinitionId") AS count
+				FROM "CardInstance"
+				WHERE "ownerId" = ${user.id}::uuid AND status = 'AVAILABLE'
+			`,
+		]);
+		const total = Number(totalRows[0]?.count ?? 0n);
 		const definitionIds = pageRows.map((row) => row.cardDefinitionId);
 		const [definitions, instances] = await Promise.all([
 			prisma.cardDefinition.findMany({
@@ -87,7 +95,7 @@ export async function marketRoutes(app: FastifyInstance) {
 			items: pageRows.flatMap((row) => {
 				const definition = definitionMap.get(row.cardDefinitionId);
 				if (!definition) return [];
-				return [{ definition, count: row._count._all, instances: instanceMap.get(row.cardDefinitionId) ?? [] }];
+				return [{ definition, count: row._count.cardDefinitionId, instances: instanceMap.get(row.cardDefinitionId) ?? [] }];
 			}),
 			total,
 			page: query.page,
