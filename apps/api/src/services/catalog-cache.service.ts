@@ -4,11 +4,13 @@ import { redis } from "../lib/redis.js";
 
 export const LIBRARY_SUMMARY_TTL_SECONDS = 7 * 24 * 60 * 60;
 export const LIBRARY_PAGE_TTL_SECONDS = 30 * 60;
-export const LIBRARY_PAGE_CACHE_MAX_PAGE = 12;
+export const LIBRARY_PAGE_CACHE_MAX_PAGE = 8;
 export const LIBRARY_PAGE_CACHE_LIMITS = [24, 40] as const;
 
 const CACHE_PREFIX = "wikicard:catalog:v1";
 const CACHE_VERSION_KEY = `${CACHE_PREFIX}:version`;
+const SUMMARY_CACHE_KEY = `${CACHE_PREFIX}:summary`;
+const PAGE_CACHE_PREFIX = `${CACHE_PREFIX}:page`;
 const CACHE_LOCK_TTL_SECONDS = 15;
 const CACHE_WAIT_MS = 5_000;
 const CACHE_POLL_MS = 100;
@@ -21,6 +23,11 @@ export type LibraryRarity = (typeof LIBRARY_RARITIES)[number];
 export interface LibrarySummary {
 	total: number;
 	byRarity: Record<LibraryRarity, number>;
+}
+
+interface VersionedCacheValue<T> {
+	version: string;
+	value: T;
 }
 
 function sleep(ms: number) {
@@ -79,8 +86,6 @@ async function loadAfterCacheMiss<T>(key: string, ttlSeconds: number, loader: ()
 		pollMs = Math.min(CACHE_POLL_MAX_MS, Math.ceil(pollMs * 1.6));
 	}
 
-	// The cache is an accelerator, never an availability dependency. If the
-	// process holding the lock is unusually slow, serve from PostgreSQL.
 	return loader();
 }
 
@@ -91,9 +96,6 @@ async function readOrLoad<T>(key: string, ttlSeconds: number, loader: () => Prom
 }
 
 async function getOrLoad<T>(key: string, ttlSeconds: number, loader: () => Promise<T>): Promise<T> {
-	// Collapse the whole cache lookup (including the first Redis GET) inside
-	// each API process. A cold burst therefore produces one Redis lookup/lock
-	// per process instead of one lookup per request.
 	const existing = inFlightLoads.get(key) as Promise<T> | undefined;
 	if (existing) return existing;
 
@@ -106,9 +108,64 @@ async function getOrLoad<T>(key: string, ttlSeconds: number, loader: () => Promi
 	}
 }
 
+async function readVersionedCache<T>(key: string, version: string): Promise<T | null> {
+	const cached = await readCache<VersionedCacheValue<T>>(key);
+	return cached?.version === version ? cached.value : null;
+}
+
+async function loadVersionedAfterCacheMiss<T>(key: string, version: string, ttlSeconds: number, loader: () => Promise<T>): Promise<T> {
+	const lockKey = `${key}:lock`;
+	const token = randomUUID();
+	const deadline = Date.now() + CACHE_WAIT_MS;
+	let pollMs = CACHE_POLL_MS;
+
+	while (true) {
+		const lock = await redis.set(lockKey, token, "EX", CACHE_LOCK_TTL_SECONDS, "NX").catch(() => "__REDIS_ERROR__");
+		if (lock === "__REDIS_ERROR__") return loader();
+
+		if (lock === "OK") {
+			try {
+				const value = await loader();
+				// A mutation may have happened while PostgreSQL was being read.
+				// Never publish a payload under a newer catalogue generation.
+				if ((await cacheVersion()) === version) {
+					await redis.set(key, JSON.stringify({ version, value } satisfies VersionedCacheValue<T>), "EX", ttlSeconds).catch(() => undefined);
+				}
+				return value;
+			} finally {
+				await releaseLock(lockKey, token);
+			}
+		}
+
+		const warmed = await readVersionedCache<T>(key, version);
+		if (warmed !== null) return warmed;
+		if (Date.now() >= deadline) return loader();
+
+		await sleep(pollMs);
+		pollMs = Math.min(CACHE_POLL_MAX_MS, Math.ceil(pollMs * 1.6));
+	}
+}
+
+async function getVersionedOrLoad<T>(key: string, version: string, ttlSeconds: number, loader: () => Promise<T>): Promise<T> {
+	const inFlightKey = `${key}@${version}`;
+	const existing = inFlightLoads.get(inFlightKey) as Promise<T> | undefined;
+	if (existing) return existing;
+
+	const pending = (async () => {
+		const cached = await readVersionedCache<T>(key, version);
+		if (cached !== null) return cached;
+		return loadVersionedAfterCacheMiss(key, version, ttlSeconds, loader);
+	})();
+	inFlightLoads.set(inFlightKey, pending);
+	try {
+		return await pending;
+	} finally {
+		if (inFlightLoads.get(inFlightKey) === pending) inFlightLoads.delete(inFlightKey);
+	}
+}
+
 export async function getLibrarySummary(): Promise<LibrarySummary> {
-	const version = await cacheVersion();
-	return getOrLoad(`${CACHE_PREFIX}:summary:${version}`, LIBRARY_SUMMARY_TTL_SECONDS, async () => {
+	return getOrLoad(SUMMARY_CACHE_KEY, LIBRARY_SUMMARY_TTL_SECONDS, async () => {
 		const rows = await prisma.cardDefinition.groupBy({
 			by: ["rarity"],
 			where: { active: true },
@@ -161,9 +218,11 @@ export function libraryPageCacheSegment(input: {
 export async function getCachedLibraryPage<T>(segment: string | null, loader: () => Promise<T>): Promise<T> {
 	if (!segment) return loader();
 	const version = await cacheVersion();
-	return getOrLoad(`${CACHE_PREFIX}:page:${version}:${segment}`, LIBRARY_PAGE_TTL_SECONDS, loader);
+	// Page keys are fixed per query shape. The version lives in the value, so
+	// repeated invalidations cannot create an ever-growing Redis keyspace.
+	return getVersionedOrLoad(`${PAGE_CACHE_PREFIX}:${segment}`, version, LIBRARY_PAGE_TTL_SECONDS, loader);
 }
 
 export async function invalidateLibraryCache(): Promise<void> {
-	await redis.incr(CACHE_VERSION_KEY).catch(() => undefined);
+	await redis.multi().incr(CACHE_VERSION_KEY).del(SUMMARY_CACHE_KEY).exec().catch(() => undefined);
 }
