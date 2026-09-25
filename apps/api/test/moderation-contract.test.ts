@@ -9,6 +9,7 @@ const appUrl = new URL("../src/app.ts", import.meta.url);
 const moderationServiceUrl = new URL("../src/services/content-moderation.service.ts", import.meta.url);
 const registrationGuardUrl = new URL("../src/services/registration-guard.service.ts", import.meta.url);
 const socialRoutesUrl = new URL("../src/routes/social.routes.ts", import.meta.url);
+const notificationServiceUrl = new URL("../src/services/notification.service.ts", import.meta.url);
 
 test("reports support cards, profiles and messages with bounded evidence", async () => {
 	const source = await readFile(routesUrl, "utf8");
@@ -61,4 +62,19 @@ test("mutations validate browser origin and social spam surfaces are rate limite
 	assert.match(app, /bodyLimit: 1_048_576/);
 	assert.match(social, /friends\/:friendId\/messages", \{ config: \{ rateLimit/);
 	assert.match(social, /friends\/requests", \{ config: \{ rateLimit/);
+});
+
+
+test("closing a moderation report notifies its reporter with the resolution", async () => {
+	const [routes, notifications] = await Promise.all([readFile(routesUrl, "utf8"), readFile(notificationServiceUrl, "utf8")]);
+	assert.match(routes, /closingTransition = closing && before\.status !== "RESOLVED" && before\.status !== "DISMISSED"/);
+	assert.match(routes, /MODERATION_REPORT_DISMISSED/);
+	assert.match(routes, /MODERATION_REPORT_RESOLVED/);
+	assert.match(routes, /Réponse de la modération/);
+	assert.match(routes, /userId: before\.reporterId/);
+	assert.match(routes, /publishNotification\(result\.notification\)/);
+	assert.match(routes, /prisma\.\$transaction\(async \(tx\)/);
+	assert.match(notifications, /export function publishNotification/);
+	assert.match(notifications, /sendNotificationPush/);
+	assert.match(notifications, /emitToUser/);
 });
