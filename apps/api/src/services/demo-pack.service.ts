@@ -14,7 +14,6 @@ const CACHE_PREFIX = "wikicard:public:demo-pack:v1";
 const demoCardSchema = z.object({
 	rarity: z.literal("MYTHIC"),
 	title: z.string().min(1).max(500),
-	description: z.string().nullable(),
 	imageUrl: z.string().url().nullable(),
 	attack: z.number().int().nonnegative(),
 	defense: z.number().int().nonnegative(),
@@ -38,7 +37,6 @@ const cardSelect = {
 	article: {
 		select: {
 			title: true,
-			description: true,
 			imageUrl: true,
 		},
 	},
@@ -71,6 +69,16 @@ async function readCached(key: string): Promise<PublicDemoPack | null> {
 
 function randomSelectionKey(): number {
 	return randomInt(0, 1_000_000) / 1_000_000;
+}
+
+function publicImageUrl(value: string | null): string | null {
+	if (!value) return null;
+	try {
+		const parsed = new URL(value);
+		return parsed.protocol === "https:" || parsed.protocol === "http:" ? parsed.toString() : null;
+	} catch {
+		return null;
+	}
 }
 
 async function selectMythicCards(): Promise<SelectedCard[]> {
@@ -111,8 +119,7 @@ function toPublicPayload(cards: SelectedCard[], now: number, bucket: number): Pu
 		cards: cards.map((card) => ({
 			rarity: "MYTHIC" as const,
 			title: card.article.title,
-			description: card.article.description,
-			imageUrl: card.imageOverrideUrl ?? card.article.imageUrl,
+			imageUrl: publicImageUrl(card.imageOverrideUrl ?? card.article.imageUrl),
 			attack: card.attack,
 			defense: card.defense,
 			power: card.power,
