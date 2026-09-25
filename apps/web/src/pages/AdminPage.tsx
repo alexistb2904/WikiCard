@@ -2529,7 +2529,14 @@ function ShopAdmin({ data, pending, error, onSave }: { data: any; pending: boole
 				value: Number(form.get("upgrade." + upgrade.sku + ".level." + index + ".value")),
 			})),
 		}));
-		onSave({ ...catalog, packs, upgrades }, String(form.get("reason") ?? ""));
+		const consumables = (catalog.consumables ?? []).map((item: any) => ({
+			...item,
+			name: String(form.get("consumable." + item.sku + ".name") ?? item.name),
+			description: String(form.get("consumable." + item.sku + ".description") ?? item.description),
+			price: Number(form.get("consumable." + item.sku + ".price")),
+			enabled: form.get("consumable." + item.sku + ".enabled") === "true",
+		}));
+		onSave({ ...catalog, packs, upgrades, consumables }, String(form.get("reason") ?? ""));
 	};
 
 	return (
@@ -2689,6 +2696,54 @@ function ShopAdmin({ data, pending, error, onSave }: { data: any; pending: boole
 						))}
 					</div>
 				</section>
+
+				{(catalog.consumables ?? []).length > 0 && (
+					<section>
+						<div className="admin-section-inline">
+							<div>
+								<span className="eyebrow">SERVICES CONSOMMABLES</span>
+								<h3>Prix et disponibilité</h3>
+							</div>
+							<PackagePlus size={22} />
+						</div>
+						<div className="admin-shop-product-grid">
+							{catalog.consumables.map((item: any) => (
+								<Panel className="admin-shop-product" key={item.sku}>
+									<div className="admin-shop-product-head">
+										<div>
+											<b>{item.name}</b>
+											<small>
+												{item.effect} · {item.sku}
+											</small>
+										</div>
+										<span className={"admin-tag " + (item.enabled ? "status-active" : "status-suspended")}>{item.enabled ? "ACTIF" : "OFF"}</span>
+									</div>
+									<label>
+										Nom
+										<input name={"consumable." + item.sku + ".name"} defaultValue={item.name} required />
+									</label>
+									<label>
+										Description
+										<textarea name={"consumable." + item.sku + ".description"} defaultValue={item.description} required />
+									</label>
+									<div className="admin-shop-fields">
+										<label>
+											Prix (C)
+											<input name={"consumable." + item.sku + ".price"} type="number" min="1" step="1" defaultValue={item.price} required />
+										</label>
+										<label>
+											Actif
+											<select name={"consumable." + item.sku + ".enabled"} defaultValue={String(item.enabled)}>
+												<option value="true">Oui</option>
+												<option value="false">Non</option>
+											</select>
+										</label>
+									</div>
+								</Panel>
+							))}
+						</div>
+					</section>
+				)}
 
 				<label className="admin-field">
 					Motif
