@@ -11,16 +11,13 @@ import {
 } from "../lib/pwa";
 
 type BannerKind = "install" | "push";
-const DISMISS_FOR_MS = 30 * 24 * 60 * 60 * 1000;
-
 function dismissalKey(kind: BannerKind) {
 	return `wikicard:pwa-banner:${kind}:v1`;
 }
 
 function isDismissed(kind: BannerKind) {
 	try {
-		const value = Number(localStorage.getItem(dismissalKey(kind)) ?? "0");
-		return Number.isFinite(value) && value > 0 && Date.now() - value < DISMISS_FOR_MS;
+		return localStorage.getItem(dismissalKey(kind)) === "1";
 	} catch {
 		return false;
 	}
@@ -28,7 +25,7 @@ function isDismissed(kind: BannerKind) {
 
 function rememberDismissal(kind: BannerKind) {
 	try {
-		localStorage.setItem(dismissalKey(kind), String(Date.now()));
+		localStorage.setItem(dismissalKey(kind), "1");
 	} catch {
 		// Storage may be unavailable in private/hardened contexts.
 	}
@@ -89,7 +86,7 @@ export function PwaBanner() {
 			<button type="button" className="pwa-banner-action" onClick={() => void act()} disabled={busy}>
 				{busy ? "…" : kind === "install" ? "Installer" : "Activer"}
 			</button>
-			<button type="button" className="pwa-banner-close" onClick={dismiss} aria-label="Masquer pendant 30 jours" title="Masquer">
+			<button type="button" className="pwa-banner-close" onClick={dismiss} aria-label="Masquer" title="Masquer">
 				<X size={15} />
 			</button>
 		</aside>
