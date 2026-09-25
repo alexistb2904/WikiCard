@@ -14,6 +14,7 @@ import {
 	ReceiptText,
 	Search,
 	Send,
+	ShieldAlert,
 	ShieldCheck,
 	Sparkles,
 	Swords,
@@ -28,6 +29,7 @@ import type { CardDefinition, CardInstance } from "../lib/types";
 import { WikiCard } from "../components/WikiCard";
 import { CardDetailModal } from "../components/CardDetailModal";
 import { Button, Modal, Panel, Tabs } from "../components/ui";
+import { ReportAction } from "../components/ReportAction";
 
 type SocialUser = {
 	id: string;
@@ -69,6 +71,17 @@ type Trade = {
 };
 
 type Me = SocialUser & { email: string };
+
+function hasExternalLink(text: string): boolean {
+	const candidates = text.match(/https?:\/\/[^\s<>"']+/gi) ?? [];
+	return candidates.some((candidate) => {
+		try {
+			return new URL(candidate).origin !== window.location.origin;
+		} catch {
+			return false;
+		}
+	});
+}
 
 const statusCopy: Record<TradeStatus, string> = {
 	PENDING_RECIPIENT: "Réponse attendue",
@@ -599,10 +612,20 @@ export function FriendsPage() {
 							{!chat.isLoading && !chat.isError && !(chat.data?.messages.length ?? 0) && <div className="friend-chat-empty">Aucun message récent. Dites simplement bonjour.</div>}
 							{chat.data?.messages.map((message) => {
 								const mine = message.senderId === me.data?.id;
+								const external = hasExternalLink(message.body);
 								return (
 									<div key={message.id} className={mine ? "friend-message mine" : "friend-message"}>
 										<p>{message.body}</p>
-										<time>{new Date(message.createdAt).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</time>
+										{external && (
+											<div className="external-link-warning" role="note">
+												<ShieldAlert size={14} />
+												<span>Lien externe à WikiCard. Vérifiez la destination avant de l’ouvrir ou de partager des informations.</span>
+											</div>
+										)}
+										<div className="friend-message-tools">
+											<time>{new Date(message.createdAt).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</time>
+											{!mine && <ReportAction targetType="MESSAGE" targetId={message.id} compact />}
+										</div>
 									</div>
 								);
 							})}
@@ -701,6 +724,7 @@ export function FriendProfilePage() {
 					<p>Niveau {profile.user.level} · membre depuis {new Date(profile.user.createdAt).toLocaleDateString("fr-FR", { month: "long", year: "numeric" })}</p>
 				</div>
 				{profile.user.role === "VIP" && <span className="friend-vip"><Crown size={16} /> VIP</span>}
+				<ReportAction targetType="PROFILE" targetId={profile.user.id} className="profile-report-action" />
 			</header>
 
 			<div className="friend-profile-stats">
