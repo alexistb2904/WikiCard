@@ -511,7 +511,7 @@ export function GuildsPage() {
 			</Modal>
 
 			<Modal
-				open={Boolean(selectedMember)}
+				open={Boolean(selectedMember) && !detailCard}
 				onClose={() => setSelectedMember(null)}
 				title={selectedMember ? `Profil de @${selectedMember}` : "Membre"}
 				className="guild-member-modal">
