@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BookOpen, Check, Clock3, Coins, Flame, Gavel, Minus, Plus, Search, ShoppingBag, Sparkles, TrendingUp, UserRound } from "lucide-react";
+import { BookOpen, Check, Clock3, Coins, ExternalLink, Flame, Gavel, Image as ImageIcon, Info, Minus, Plus, Search, ShieldCheck, ShoppingBag, Sparkles, Sword, TrendingUp, UserRound } from "lucide-react";
 import { useMemo, useState, type FormEvent } from "react";
+import { Link } from "@tanstack/react-router";
 import { api, idempotencyKey } from "../lib/api";
 import { requestPushNotificationsFromGameplayAction } from "../lib/pwa";
 import type { CardDefinition } from "../lib/types";
@@ -13,7 +14,7 @@ interface Auction {
 	currentPrice: string;
 	minimumIncrement: string;
 	endsAt: string;
-	seller: { username: string };
+	seller: { id: string; username: string; avatarUrl?: string | null; level: number };
 	cardInstance: { definition: CardDefinition };
 	_count: { bids: number };
 }
@@ -37,6 +38,7 @@ export function MarketPage() {
 	const qc = useQueryClient();
 	const [sellOpen, setSellOpen] = useState(false);
 	const [selected, setSelected] = useState<Auction | null>(null);
+	const [detailCard, setDetailCard] = useState<CardDefinition | null>(null);
 	const [selectedDefinitionId, setSelectedDefinitionId] = useState<string | null>(null);
 	const [quantity, setQuantity] = useState(1);
 	const [startingPrice, setStartingPrice] = useState("");
@@ -225,7 +227,10 @@ export function MarketPage() {
 								<strong>{String((page - 1) * 24 + index + 1).padStart(3, "0")}</strong>
 							</div>
 							<div className="auction-lot-card">
-								<WikiCard card={auction.cardInstance.definition} compact />
+								<WikiCard card={auction.cardInstance.definition} compact onClick={() => setDetailCard(auction.cardInstance.definition)} />
+								<button type="button" className="auction-card-open-hint" onClick={() => setDetailCard(auction.cardInstance.definition)}>
+									<Info size={13} /> Voir les détails
+								</button>
 							</div>
 							<div className="auction-lot-body">
 								<div className="auction-lot-head">
@@ -254,7 +259,20 @@ export function MarketPage() {
 									</div>
 								</div>
 								<div className="auction-lot-footer">
-									<span>proposé par <b>@{auction.seller.username}</b></span>
+									<Link
+										to="/user/$username"
+										params={{ username: auction.seller.username }}
+										className="auction-seller-link"
+										aria-label={`Voir le profil de @${auction.seller.username}`}
+									>
+										<span className="auction-seller-avatar">
+											{auction.seller.avatarUrl ? <img src={auction.seller.avatarUrl} alt="" /> : auction.seller.username.slice(0, 1).toUpperCase()}
+										</span>
+										<span>
+											<small>Vendeur</small>
+											<b>@{auction.seller.username}</b>
+										</span>
+									</Link>
 									<Button className="auction-bid" disabled={own} onClick={() => setSelected(auction)}>
 										<Gavel size={15} />
 										{own ? "Votre vente" : auction._count.bids > 0 ? "Surenchérir" : "Ouvrir l’enchère"}
@@ -539,6 +557,47 @@ export function MarketPage() {
 						)}
 						<Button disabled={bid.isPending}>Confirmer l’offre</Button>
 					</form>
+				)}
+			</Modal>
+			<Modal open={Boolean(detailCard)} onClose={() => setDetailCard(null)} className="card-detail-modal market-card-detail-modal" hideTitle {...(detailCard ? { title: detailCard.article.title } : {})}>
+				{detailCard && (
+					<div className="card-detail player-card-detail">
+						<div className="card-detail-art">
+							<WikiCard card={detailCard} />
+							<div className="card-detail-badges">
+								<span className={`rarity-token rarity-${detailCard.rarity.toLowerCase().replaceAll("_", "-")}`}>{detailCard.rarity.replaceAll("_", " ")}</span>
+								<span>Carte proposée aux enchères</span>
+							</div>
+						</div>
+						<div className="card-detail-copy player-card-copy">
+							<div className="card-detail-intro">
+								<span className="eyebrow">FICHE CARTE</span>
+								<h3>{detailCard.article.title}</h3>
+								<p>{detailCard.article.description || "Cette carte est liée à un article Wikipédia en français."}</p>
+							</div>
+							<div className="card-player-stats" aria-label="Statistiques de la carte">
+								<div className="stat-attack"><Sword size={17} /><small>Attaque</small><strong>{detailCard.attack.toLocaleString("fr-FR")}</strong><span>ATK</span></div>
+								<div className="stat-defense"><ShieldCheck size={17} /><small>Défense</small><strong>{detailCard.defense.toLocaleString("fr-FR")}</strong><span>DEF</span></div>
+								<div className="stat-power"><Sparkles size={17} /><small>Puissance</small><strong>{detailCard.power.toLocaleString("fr-FR")}</strong><span>PWR</span></div>
+								<div className="stat-value"><Coins size={17} /><small>Cote actuelle</small><strong>{Number(detailCard.marketValue).toLocaleString("fr-FR")}</strong><span>CR</span></div>
+							</div>
+							<section className="card-detail-section card-description-section">
+								<div className="card-detail-section-title"><Info size={16} /><div><span className="eyebrow">DESCRIPTION</span><h4>À propos de cette carte</h4></div></div>
+								<p>{detailCard.article.description || "Le résumé encyclopédique n’est pas disponible pour cette carte."}</p>
+								<div className="card-facts">
+									<span><TrendingUp size={14} /><b>{Math.round(detailCard.article.avgDailyViews365d).toLocaleString("fr-FR")}</b> vues/jour sur 1 an</span>
+									<span><Coins size={14} /><b>{Number(detailCard.baseValue).toLocaleString("fr-FR")}</b> valeur de base</span>
+								</div>
+							</section>
+							<section className="card-detail-section card-rights-section">
+								<div className="card-detail-section-title"><BookOpen size={16} /><div><span className="eyebrow">SOURCE</span><h4>Provenance & droits</h4></div></div>
+								<div className="card-source-links">
+									<a href={detailCard.article.url} target="_blank" rel="noreferrer"><BookOpen size={15} /> Article Wikipédia <ExternalLink size={13} /></a>
+									{(detailCard.imageOverrideUrl ?? detailCard.article.imageUrl) && <a href={detailCard.imageOverrideUrl ?? detailCard.article.imageUrl ?? "#"} target="_blank" rel="noreferrer"><ImageIcon size={15} /> Source de l’image <ExternalLink size={13} /></a>}
+								</div>
+							</section>
+						</div>
+					</div>
 				)}
 			</Modal>
 		</div>

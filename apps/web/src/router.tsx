@@ -12,6 +12,7 @@ const LibraryPage = lazy(() => import("./pages/CollectionPage").then((module) =>
 const MarketPage = lazy(() => import("./pages/MarketPage").then((module) => ({ default: module.MarketPage })));
 const QuestsPage = lazy(() => import("./pages/QuestsPage").then((module) => ({ default: module.QuestsPage })));
 const ProfilePage = lazy(() => import("./pages/ProfilePage").then((module) => ({ default: module.ProfilePage })));
+const PublicProfilePage = lazy(() => import("./pages/PublicProfilePage").then((module) => ({ default: module.PublicProfilePage })));
 const FriendsPage = lazy(() => import("./pages/FriendsPage").then((module) => ({ default: module.FriendsPage })));
 const FriendProfilePage = lazy(() => import("./pages/FriendsPage").then((module) => ({ default: module.FriendProfilePage })));
 const BattlePage = lazy(() => import("./pages/BattlePage").then((module) => ({ default: module.BattlePage })));
@@ -88,6 +89,7 @@ const libraryRoute = createRoute({ getParentRoute: () => authenticated, path: "/
 const marketRoute = createRoute({ getParentRoute: () => authenticated, path: "/market", component: MarketPage });
 const questsRoute = createRoute({ getParentRoute: () => authenticated, path: "/quests", component: QuestsPage });
 const profileRoute = createRoute({ getParentRoute: () => authenticated, path: "/profile", component: ProfilePage });
+const publicProfileRoute = createRoute({ getParentRoute: () => authenticated, path: "/user/$username", component: PublicProfilePage });
 const friendsRoute = createRoute({ getParentRoute: () => authenticated, path: "/friends", component: FriendsPage });
 const friendProfileRoute = createRoute({ getParentRoute: () => authenticated, path: "/friends/$userId", component: FriendProfilePage });
 const battleRoute = createRoute({ getParentRoute: () => authenticated, path: "/battle", component: BattlePage });
@@ -126,6 +128,7 @@ const routeTree = rootRoute.addChildren([
 		marketRoute,
 		questsRoute,
 		profileRoute,
+		publicProfileRoute,
 		friendsRoute,
 		friendProfileRoute,
 		battleRoute,
