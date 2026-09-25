@@ -26,7 +26,6 @@ export function SiteFooter() {
 					<a href="https://www.reddit.com/r/WikiCard/" target="_blank" rel="noreferrer">
 						Reddit de la communauté
 					</a>
-					<Link to="/alternative-wikimaster">Alternative à WikiMaster</Link>
 					<details className="site-footer-legal">
 						<summary>Informations légales</summary>
 						<div className="site-footer-legal-menu">
@@ -47,6 +46,9 @@ export function SiteFooter() {
 
 			<div className="site-footer-bottom">
 				<small>© {new Date().getFullYear()} WikiCard</small>
+				<Link className="site-footer-discreet-link" to="/alternative-wikimaster" aria-label="WikiCard, alternative à WikiMaster">
+					Alternative à WikiMaster
+				</Link>
 				<small>Projet indépendant, non affilié à Wikimedia Foundation.</small>
 			</div>
 		</footer>

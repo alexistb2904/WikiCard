@@ -3,7 +3,7 @@ import { browserSupportsWebAuthn, startAuthentication } from "@simplewebauthn/br
 import type { PublicKeyCredentialRequestOptionsJSON } from "@simplewebauthn/browser";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ArrowRight, BookOpen, Gamepad2, KeyRound, Layers3, RefreshCw, ShieldCheck, Sparkles, Swords } from "lucide-react";
+import { ArrowRight, Atom, BookOpen, Crown, Gamepad2, KeyRound, Landmark, Layers3, RefreshCw, Rocket, ShieldCheck, Sparkles, Swords } from "lucide-react";
 import { API_URL, api } from "../lib/api";
 import { BrandMark } from "../components/BrandMark";
 import { SiteFooter } from "../components/SiteFooter";
@@ -12,6 +12,13 @@ type AuthMode = "login" | "register";
 type CaptchaChallenge = { id: string; svg: string; expiresInSeconds: number };
 type OAuthProvider = "google" | "discord";
 type OAuthProviders = Record<OAuthProvider, { enabled: boolean }>;
+
+const DEMO_CARDS = [
+	{ title: "Tour Eiffel", meta: "Paris · France", category: "MONUMENT", icon: Landmark },
+	{ title: "Apollo 11", meta: "Mission lunaire · 1969", category: "ESPACE", icon: Rocket },
+	{ title: "Marie Curie", meta: "Physique · Chimie", category: "SCIENCE", icon: Atom },
+	{ title: "Empire romain", meta: "Antiquité · Europe", category: "HISTOIRE", icon: Crown },
+] as const;
 
 export function LoginPage() {
 	const [mode, setMode] = useState<AuthMode>("login");
@@ -23,6 +30,7 @@ export function LoginPage() {
 	const [captchaLoading, setCaptchaLoading] = useState(false);
 	const [captchaError, setCaptchaError] = useState("");
 	const [ageConfirmed, setAgeConfirmed] = useState(false);
+	const [demoPackRun, setDemoPackRun] = useState(0);
 	const navigate = useNavigate();
 	const queryClient = useQueryClient();
 	const providers = useQuery({
@@ -31,6 +39,9 @@ export function LoginPage() {
 		staleTime: 5 * 60_000,
 		retry: 1,
 	});
+	const googleEnabled = providers.data?.google.enabled === true;
+	const discordEnabled = providers.data?.discord.enabled === true;
+	const hasOAuthProvider = googleEnabled || discordEnabled;
 	const loadCaptcha = useCallback(async (purpose: AuthMode, options: { preserveError?: boolean } = {}) => {
 		setCaptchaLoading(true);
 		if (!options.preserveError) setCaptchaError("");
@@ -171,6 +182,7 @@ export function LoginPage() {
 					<BrandMark wordmark />
 				</a>
 				<nav aria-label="Navigation de la page">
+					<a href="#pack-demo">Pack démo</a>
 					<a href="#concept">Le concept</a>
 					<a href="#comment-jouer">Comment jouer</a>
 				</nav>
@@ -197,6 +209,14 @@ export function LoginPage() {
 							<span>
 								<Swords size={17} /> Votre collection prend vie
 							</span>
+						</div>
+						<div className="landing-hero-actions">
+							<button type="button" onClick={() => focusForm("register")}>
+								Créer ma collection <ArrowRight size={17} />
+							</button>
+							<a href="#pack-demo">
+								<Sparkles size={16} /> Ouvrir un pack d’exemple
+							</a>
 						</div>
 						<div className="landing-card-scene" aria-hidden="true">
 							<div className="landing-scene-halo" />
@@ -239,8 +259,12 @@ export function LoginPage() {
 							setError("");
 							mutation.mutate(new FormData(event.currentTarget));
 						}}>
+						<div className="landing-auth-topline">
+							<span className="landing-auth-spark"><Gamepad2 size={15} /></span>
+							ACCÈS AU JEU
+						</div>
 						<div className="landing-auth-heading">
-							<h2>{mode === "login" ? "Heureux de vous revoir." : "Créez votre collection."}</h2>
+							<h2>{mode === "login" ? "Reprenez votre partie." : "Créez votre collection."}</h2>
 							<p>{mode === "login" ? "Connectez-vous pour retrouver vos cartes." : "Quelques secondes pour entrer dans le jeu."}</p>
 						</div>
 						<div className="landing-auth-switch" role="group" aria-label="Mode de connexion">
@@ -270,54 +294,42 @@ export function LoginPage() {
 								</span>
 							</label>
 						)}
-						<div className="landing-oauth" aria-label={mode === "login" ? "Connexion avec un service externe" : "Création de compte avec un service externe"}>
-							<button
-								type="button"
-								className="landing-oauth-button google"
-								onClick={() => continueWithOAuth("google")}
-								disabled={!providers.data?.google.enabled || (mode === "register" && !ageConfirmed)}
-								title={providers.data?.google.enabled ? undefined : "Google n’est pas configuré sur ce serveur"}>
-								<svg className="oauth-logo" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
-								<path
-								fill="#4285F4"
-								d="M17.64 9.205c0-.638-.057-1.252-.164-1.841H9v3.482h4.844a4.14 4.14 0 0 1-1.797 2.716v2.258h2.909c1.702-1.567 2.684-3.875 2.684-6.615Z"
-								/>
-								<path
-								fill="#34A853"
-								d="M9 18c2.43 0 4.467-.806 5.956-2.18l-2.909-2.258c-.806.54-1.835.858-3.047.858-2.344 0-4.328-1.584-5.037-3.714H.956v2.332A9 9 0 0 0 9 18Z"
-								/>
-								<path
-								fill="#FBBC05"
-								d="M3.963 10.706A5.41 5.41 0 0 1 3.682 9c0-.592.102-1.167.281-1.706V4.962H.956A9 9 0 0 0 0 9c0 1.45.347 2.824.956 4.038l3.007-2.332Z"
-								/>
-								<path
-								fill="#EA4335"
-								d="M9 3.58c1.322 0 2.508.455 3.442 1.346l2.582-2.582C13.463.891 11.426 0 9 0A9 9 0 0 0 .956 4.962l3.007 2.332C4.672 5.164 6.656 3.58 9 3.58Z"
-								/>
-								</svg>
-								<span>{mode === "login" ? "Continuer avec Google" : "Créer avec Google"}</span>
-								{!providers.data?.google.enabled && <small>Non configuré</small>}
-							</button>
-
-							<button
-								type="button"
-								className="landing-oauth-button discord"
-								onClick={() => continueWithOAuth("discord")}
-								disabled={!providers.data?.discord.enabled || (mode === "register" && !ageConfirmed)}
-								title={providers.data?.discord.enabled ? undefined : "Discord n’est pas configuré sur ce serveur"}>
-								<svg className="oauth-logo" width="20" height="20" viewBox="0 0 127.14 96.36" aria-hidden="true">
-								<path
-								fill="#5865F2"
-								d="M107.7 8.07A105.15 105.15 0 0 0 81.47 0a72.06 72.06 0 0 0-3.36 6.83 97.68 97.68 0 0 0-29.11 0A72.37 72.37 0 0 0 45.64 0a105.89 105.89 0 0 0-26.25 8.09C2.79 32.65-1.71 56.6.54 80.21a105.73 105.73 0 0 0 32.17 16.15 77.7 77.7 0 0 0 6.89-11.17 68.42 68.42 0 0 1-10.85-5.18c.91-.66 1.8-1.34 2.66-2a75.57 75.57 0 0 0 64.32 0c.87.71 1.76 1.39 2.66 2a68.68 68.68 0 0 1-10.87 5.19 77.25 77.25 0 0 0 6.89 11.17 105.25 105.25 0 0 0 32.19-16.14c2.64-27.38-4.51-51.11-18.9-72.16ZM42.45 65.69C36.18 65.69 31 59.9 31 52.78S36 39.87 42.45 39.87 54 45.71 53.89 52.78c0 7.12-5.08 12.91-11.44 12.91Zm42.24 0c-6.27 0-11.44-5.79-11.44-12.91s5-12.91 11.44-12.91 11.54 5.84 11.44 12.91c0 7.12-5.08 12.91-11.44 12.91Z"
-								/>
-								</svg>
-								<span>{mode === "login" ? "Continuer avec Discord" : "Créer avec Discord"}</span>
-								{!providers.data?.discord.enabled && <small>Non configuré</small>}
-							</button>
-						</div>
-						<div className="landing-auth-divider">
-							<span>ou avec {mode === "login" ? "vos identifiants" : "votre e-mail"}</span>
-						</div>
+						{hasOAuthProvider && (
+							<>
+								<div className="landing-oauth" aria-label={mode === "login" ? "Connexion avec un service externe" : "Création de compte avec un service externe"}>
+									{googleEnabled && (
+										<button
+											type="button"
+											className="landing-oauth-button google"
+											onClick={() => continueWithOAuth("google")}
+											disabled={mode === "register" && !ageConfirmed}>
+											<svg className="oauth-logo" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+												<path fill="#4285F4" d="M17.64 9.205c0-.638-.057-1.252-.164-1.841H9v3.482h4.844a4.14 4.14 0 0 1-1.797 2.716v2.258h2.909c1.702-1.567 2.684-3.875 2.684-6.615Z" />
+												<path fill="#34A853" d="M9 18c2.43 0 4.467-.806 5.956-2.18l-2.909-2.258c-.806.54-1.835.858-3.047.858-2.344 0-4.328-1.584-5.037-3.714H.956v2.332A9 9 0 0 0 9 18Z" />
+												<path fill="#FBBC05" d="M3.963 10.706A5.41 5.41 0 0 1 3.682 9c0-.592.102-1.167.281-1.706V4.962H.956A9 9 0 0 0 0 9c0 1.45.347 2.824.956 4.038l3.007-2.332Z" />
+												<path fill="#EA4335" d="M9 3.58c1.322 0 2.508.455 3.442 1.346l2.582-2.582C13.463.891 11.426 0 9 0A9 9 0 0 0 .956 4.962l3.007 2.332C4.672 5.164 6.656 3.58 9 3.58Z" />
+											</svg>
+											<span>{mode === "login" ? "Continuer avec Google" : "Créer avec Google"}</span>
+										</button>
+									)}
+									{discordEnabled && (
+										<button
+											type="button"
+											className="landing-oauth-button discord"
+											onClick={() => continueWithOAuth("discord")}
+											disabled={mode === "register" && !ageConfirmed}>
+											<svg className="oauth-logo" width="20" height="20" viewBox="0 0 127.14 96.36" aria-hidden="true">
+												<path fill="#5865F2" d="M107.7 8.07A105.15 105.15 0 0 0 81.47 0a72.06 72.06 0 0 0-3.36 6.83 97.68 97.68 0 0 0-29.11 0A72.37 72.37 0 0 0 45.64 0a105.89 105.89 0 0 0-26.25 8.09C2.79 32.65-1.71 56.6.54 80.21a105.73 105.73 0 0 0 32.17 16.15 77.7 77.7 0 0 0 6.89-11.17 68.42 68.42 0 0 1-10.85-5.18c.91-.66 1.8-1.34 2.66-2a75.57 75.57 0 0 0 64.32 0c.87.71 1.76 1.39 2.66 2a68.68 68.68 0 0 1-10.87 5.19 77.25 77.25 0 0 0 6.89 11.17 105.25 105.25 0 0 0 32.19-16.14c2.64-27.38-4.51-51.11-18.9-72.16ZM42.45 65.69C36.18 65.69 31 59.9 31 52.78S36 39.87 42.45 39.87 54 45.71 53.89 52.78c0 7.12-5.08 12.91-11.44 12.91Zm42.24 0c-6.27 0-11.44-5.79-11.44-12.91s5-12.91 11.44-12.91 11.54 5.84 11.44 12.91c0 7.12-5.08 12.91-11.44 12.91Z" />
+											</svg>
+											<span>{mode === "login" ? "Continuer avec Discord" : "Créer avec Discord"}</span>
+										</button>
+									)}
+								</div>
+								<div className="landing-auth-divider">
+									<span>ou avec {mode === "login" ? "vos identifiants" : "votre e-mail"}</span>
+								</div>
+							</>
+						)}
 						<div className="landing-auth-fields">
 							{mode === "register" && (
 								<label>
@@ -436,6 +448,62 @@ export function LoginPage() {
 					</form>
 				</section>
 
+				<section className="landing-pack-demo" id="pack-demo" aria-labelledby="pack-demo-title">
+					<div className="landing-pack-demo-copy">
+						<span className="landing-section-index">ESSAI RAPIDE / AUCUN COMPTE REQUIS</span>
+						<h2 id="pack-demo-title">
+							Ouvrez un pack.
+							<br />
+							<em>Voyez ce qui peut tomber.</em>
+						</h2>
+						<p>
+							Cette ouverture est une démonstration purement visuelle : elle ne consomme aucun pack, ne crée aucune carte et ne touche pas à votre compte.
+						</p>
+						<button type="button" onClick={() => setDemoPackRun((run) => run + 1)}>
+							<Sparkles size={17} />
+							{demoPackRun === 0 ? "Ouvrir le pack démo" : "Rejouer l’ouverture"}
+						</button>
+						<small>4 cartes MYTHIC de démonstration · aucun gain réel</small>
+					</div>
+
+					<div key={demoPackRun} className={`landing-demo-stage ${demoPackRun > 0 ? "is-open" : ""}`} aria-live="polite">
+						<span className="landing-demo-burst" aria-hidden="true" />
+						<div className="landing-demo-cards" aria-label={demoPackRun > 0 ? "Cartes mythiques révélées" : "Pack de démonstration fermé"}>
+							{DEMO_CARDS.map((card) => {
+								const Icon = card.icon;
+								return (
+									<article className="landing-demo-card" key={card.title}>
+										<div className="landing-demo-card-shine" aria-hidden="true" />
+										<div className="landing-demo-card-top">
+											<span>MYTHIC</span>
+											<small>{card.category}</small>
+										</div>
+										<div className="landing-demo-card-art">
+											<Icon size={48} strokeWidth={1.25} />
+											<span aria-hidden="true" />
+										</div>
+										<div className="landing-demo-card-copy">
+											<strong>{card.title}</strong>
+											<small>{card.meta}</small>
+										</div>
+									</article>
+								);
+							})}
+						</div>
+						<button
+							type="button"
+							className="landing-demo-pack"
+							onClick={() => setDemoPackRun((run) => run + 1)}
+							disabled={demoPackRun > 0}
+							aria-label="Ouvrir le pack de démonstration">
+							<BrandMark compact />
+							<span>WIKICARD</span>
+							<strong>MYTHIC SAMPLE</strong>
+							<small>PACK DÉMO · SANS GAIN</small>
+						</button>
+					</div>
+				</section>
+
 				<section className="landing-features" id="concept" aria-labelledby="features-title">
 					<div className="landing-section-heading">
 						<span className="landing-section-index">01 / LE CONCEPT</span>
@@ -550,9 +618,6 @@ export function LoginPage() {
 							</p>
 						</article>
 					</div>
-					<p className="landing-compare-link">
-						Vous cherchez une alternative à WikiMaster ? <Link to="/alternative-wikimaster">Découvrez WikiCard comme alternative à WikiMasters et comparez les deux jeux</Link>.
-					</p>
 				</section>
 			</main>
 			<SiteFooter />

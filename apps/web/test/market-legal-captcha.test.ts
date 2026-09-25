@@ -95,18 +95,32 @@ test("password authentication includes local captcha, honeypot and adult confirm
 });
 
 
-test("auth UI exposes optional Google and Discord account flows and a compact captcha", async () => {
+test("auth UI only renders enabled OAuth providers and keeps a compact captcha", async () => {
 	const [login, css] = await Promise.all([readFile(loginUrl, "utf8"), readFile(authCssUrl, "utf8")]);
 	assert.match(login, /\/auth\/providers/);
-	assert.match(login, /Créer avec Google/);
-	assert.match(login, /Créer avec Discord/);
-	assert.match(login, /Non configuré/);
+	assert.match(login, /providers\.data\?\.google\.enabled === true/);
+	assert.match(login, /providers\.data\?\.discord\.enabled === true/);
+	assert.match(login, /\{googleEnabled && \(/);
+	assert.match(login, /\{discordEnabled && \(/);
+	assert.doesNotMatch(login, /<small>Non configuré<\/small>/);
 	assert.match(login, /continueWithOAuth/);
 	assert.match(login, /landing-captcha-challenge/);
 	assert.match(login, /placeholder="Code"/);
 	assert.match(css, /\.landing-oauth-button/);
 	assert.match(css, /\.landing-captcha-challenge/);
 	assert.match(css, /background:\s*#0f211d|#0f211d/);
+});
+
+test("login landing includes a client-only replayable mythic demo pack", async () => {
+	const [login, css] = await Promise.all([readFile(loginUrl, "utf8"), readFile(authCssUrl, "utf8")]);
+	assert.match(login, /const DEMO_CARDS/);
+	assert.match(login, /landing-pack-demo/);
+	assert.match(login, /setDemoPackRun/);
+	assert.match(login, /MYTHIC SAMPLE/);
+	assert.match(login, /ne consomme aucun pack/);
+	assert.match(css, /@keyframes landing-demo-pack-open/);
+	assert.match(css, /@keyframes landing-demo-card-reveal/);
+	assert.match(css, /\.landing-demo-card:nth-child\(4\)/);
 });
 
 test("legal pages include community rules and stronger fair-play terms", async () => {
@@ -123,4 +137,5 @@ test("legal pages include community rules and stronger fair-play terms", async (
 	assert.match(legal, /Connexion avec Google ou Discord/);
 	assert.match(router, /path: "\/community-rules"/);
 	assert.match(footer, /to="\/community-rules"/);
+	assert.match(footer, /site-footer-discreet-link/);
 });
