@@ -5,6 +5,7 @@ import { z } from "zod";
 import { prisma } from "../lib/prisma.js";
 import { getAuctionQueue, getMaintenanceQueue, getWikipediaQueue, jobKey } from "../lib/queues.js";
 import { jsonSafe } from "../lib/json.js";
+import { disconnectUserSockets } from "../lib/realtime.js";
 import { hashPassword, invalidateUserSessionCache, requireAdmin } from "../services/auth.service.js";
 import { secureToken } from "../lib/security.js";
 import { getRuntimeGameConfig, invalidateGameConfigCache } from "../services/config.service.js";
@@ -217,6 +218,7 @@ export async function adminRoutes(app: FastifyInstance) {
 		if (id === admin.id) throw Object.assign(new Error("Use normal logout for your own administrator session"), { statusCode: 409 });
 		const result = await prisma.session.updateMany({ where: { userId: id, revokedAt: null }, data: { revokedAt: new Date() } });
 		await invalidateUserSessionCache(id);
+		disconnectUserSockets(id);
 		await prisma.auditLog.create({
 			data: { actorUserId: admin.id, action: "USER_SESSIONS_REVOKE", targetType: "User", targetId: id, reason, after: { revokedSessions: result.count } },
 		});
@@ -298,6 +300,7 @@ export async function adminRoutes(app: FastifyInstance) {
 				},
 			});
 		});
+		disconnectUserSockets(id);
 		return { ok: true, anonymized: true };
 	});
 
@@ -336,7 +339,10 @@ export async function adminRoutes(app: FastifyInstance) {
 			select: { username: true, email: true, avatarUrl: true, role: true, status: true },
 		});
 		await prisma.auditLog.create({ data: { actorUserId: admin.id, action: "USER_UPDATE", targetType: "User", targetId: id, reason: change.reason, before, after } });
-		if (change.status && change.status !== "ACTIVE") await prisma.session.updateMany({ where: { userId: id, revokedAt: null }, data: { revokedAt: new Date() } });
+		if (change.status && change.status !== "ACTIVE") {
+			await prisma.session.updateMany({ where: { userId: id, revokedAt: null }, data: { revokedAt: new Date() } });
+			disconnectUserSockets(id);
+		}
 		if (change.username !== undefined || change.role !== undefined || change.status !== undefined) await invalidateUserSessionCache(id);
 		return after;
 	});
