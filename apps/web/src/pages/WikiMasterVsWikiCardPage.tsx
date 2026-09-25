@@ -56,8 +56,12 @@ const comparison = [
 
 const faqs = [
 	{
-		q: "WikiCard est-il une alternative à WikiMaster / WikiMasters ?",
-		a: "Oui. WikiCard part de la même idée générale — transformer des sujets Wikipédia en cartes à collectionner — mais avec sa propre interface, ses propres règles, ses propres statistiques, ses combats, ses guildes, son marché et son système social.",
+		q: "Quelle alternative à WikiMaster existe en 2026 ?",
+		a: "WikiCard est une alternative indépendante à WikiMaster / WikiMasters. Le jeu part de la même idée générale — transformer des sujets Wikipédia en cartes à collectionner — mais avec sa propre interface, ses propres règles, ses combats, ses guildes et son marché.",
+	},
+	{
+		q: "Existe-t-il une alternative gratuite à WikiMaster ?",
+		a: "Oui. La version actuelle de WikiCard permet de jouer sans acheter de cartes, de packs ou de crédits contre de l’argent réel. La progression repose sur les mécaniques du jeu.",
 	},
 	{
 		q: "WikiCard est-il gratuit ?",
@@ -94,15 +98,16 @@ export function WikiMasterVsWikiCardPage() {
 			<main>
 				<section className="compare-hero" aria-labelledby="compare-title">
 					<div className="compare-hero-copy">
-						<span className="compare-kicker">COMPARATIF · MIS À JOUR LE 25 SEPTEMBRE 2026</span>
+						<span className="compare-kicker">ALTERNATIVE À WIKIMASTER · MIS À JOUR LE 25 SEPTEMBRE 2026</span>
 						<h1 id="compare-title">
-							WikiMaster vs WikiCard :
+							Alternative à WikiMaster :
 							<br />
-							<span>même idée de départ, autre expérience.</span>
+							<span>découvrez WikiCard.</span>
 						</h1>
 						<p className="compare-lead">
-							Vous cherchiez <strong>WikiMaster</strong>, <strong>Wiki Masters</strong>, <strong>WikiMasters</strong> ou <strong>wiki-masters.com</strong> ? Les deux
-							projets transforment Wikipédia en jeu de cartes. La différence se joue surtout dans la manière de collectionner, de combattre et de vivre chaque ouverture.
+							Vous cherchez une <strong>alternative à WikiMaster</strong>, <strong>WikiMasters</strong> ou <strong>Wiki Masters</strong> ? WikiCard est un jeu indépendant
+							qui transforme lui aussi Wikipédia en cartes à collectionner, avec sa propre interface, ses propres combats et une expérience pensée comme un véritable jeu
+							de cartes. Voici ce qui change concrètement avant de choisir où commencer votre collection.
 						</p>
 						<div className="compare-actions">
 							<a className="compare-primary" href="/#auth-entry">
@@ -144,7 +149,7 @@ export function WikiMasterVsWikiCardPage() {
 				<section className="compare-context" aria-labelledby="same-start-title">
 					<div>
 						<span className="compare-section-index">01 / LE POINT DE DÉPART</span>
-						<h2 id="same-start-title">WikiMasters n’est pas “vide”. C’est justement pour ça que la comparaison est intéressante.</h2>
+						<h2 id="same-start-title">Une alternative à WikiMasters, sans prétendre que WikiMasters ne fait rien.</h2>
 					</div>
 					<p>
 						WikiMasters propose déjà des packs, une collection, des duels, des échanges, des enchères, des guildes, des amis, une messagerie et des classements. WikiCard
@@ -155,7 +160,7 @@ export function WikiMasterVsWikiCardPage() {
 				<section className="compare-points" aria-labelledby="points-title">
 					<div className="compare-section-heading">
 						<span className="compare-section-index">02 / POINT PAR POINT</span>
-						<h2 id="points-title">Pourquoi certains joueurs préféreront WikiCard.</h2>
+						<h2 id="points-title">Pourquoi essayer WikiCard comme alternative à WikiMaster.</h2>
 						<p>Pas de faux “X n’existe pas chez eux”. On compare ce qui change réellement dans l’expérience.</p>
 					</div>
 
@@ -222,7 +227,7 @@ export function WikiMasterVsWikiCardPage() {
 				<section className="compare-faq" aria-labelledby="faq-title">
 					<div className="compare-section-heading">
 						<span className="compare-section-index">04 / QUESTIONS FRÉQUENTES</span>
-						<h2 id="faq-title">WikiMaster, Wiki Masters, WikiMasters… et WikiCard.</h2>
+						<h2 id="faq-title">Questions sur les alternatives à WikiMaster et WikiMasters.</h2>
 					</div>
 					<div className="compare-faq-list">
 						{faqs.map((faq) => (
