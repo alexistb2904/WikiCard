@@ -165,25 +165,32 @@ export async function recordGuildActivity(input: { userId: string; type: GuildAc
 }
 
 export async function recordGuildBattleWin(input: { winnerUserId: string; loserUserId: string; battleId: string; now?: Date }) {
-	const memberships = await prisma.guildMember.findMany({
-		where: { userId: { in: [input.winnerUserId, input.loserUserId] } },
-		select: { userId: true, guildId: true },
-	});
-	const winnerMembership = memberships.find((membership) => membership.userId === input.winnerUserId);
-	if (!winnerMembership) return { counted: false as const, reason: "winner-has-no-guild" as const };
+	return prisma.$transaction(async (tx) => {
+		const memberships = await tx.guildMember.findMany({
+			where: { userId: { in: [input.winnerUserId, input.loserUserId] } },
+			select: { userId: true, guildId: true },
+		});
+		const winnerMembership = memberships.find((membership) => membership.userId === input.winnerUserId);
+		if (!winnerMembership) return { counted: false as const, reason: "winner-has-no-guild" as const };
 
-	const loserMembership = memberships.find((membership) => membership.userId === input.loserUserId);
-	if (loserMembership?.guildId === winnerMembership.guildId) {
-		return { counted: false as const, reason: "same-guild-battle" as const, guildId: winnerMembership.guildId };
-	}
+		const loserMembership = memberships.find((membership) => membership.userId === input.loserUserId);
+		if (loserMembership?.guildId === winnerMembership.guildId) {
+			return { counted: false as const, reason: "same-guild-battle" as const, guildId: winnerMembership.guildId };
+		}
 
-	const activity = await recordGuildActivity({
-		userId: input.winnerUserId,
-		type: "BATTLE_WIN",
-		idempotencyKey: `guild-battle-win:${input.battleId}`,
-		now: input.now,
+		const activity = await recordGuildActivityTx(tx, {
+			userId: input.winnerUserId,
+			type: "BATTLE_WIN",
+			idempotencyKey: `guild-battle-win:${input.battleId}`,
+			...(input.now ? { now: input.now } : {}),
+		});
+		if (!activity) return { counted: false as const, reason: "winner-has-no-guild" as const };
+		return {
+			counted: !activity.duplicate,
+			reason: activity.duplicate ? "duplicate" as const : "counted" as const,
+			guildId: winnerMembership.guildId,
+		};
 	});
-	return { counted: Boolean(activity && !activity.duplicate), reason: activity?.duplicate ? "duplicate" as const : "counted" as const, guildId: winnerMembership.guildId };
 }
 
 export async function finalizePreviousGuildWeek(now = new Date()) {
