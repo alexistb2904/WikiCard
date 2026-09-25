@@ -163,6 +163,11 @@ export function GuildsPage() {
 		queryFn: () => api<GuildCompetition>(`/guilds/${selectedGuildId}/competition`),
 		enabled: Boolean(selectedGuildId),
 	});
+	const ownCompetitionQuery = useQuery({
+		queryKey: ["guild-competition", mine.data?.guild.id],
+		queryFn: () => api<GuildCompetition>(`/guilds/${mine.data!.guild.id}/competition`),
+		enabled: Boolean(mine.data?.guild.id),
+	});
 	const isOwnGuild = Boolean(mine.data?.guild.id && selectedGuildId === mine.data.guild.id);
 	const memberDetail = useQuery({
 		queryKey: ["guild-member-detail", selectedGuildId, selectedMember],
@@ -250,7 +255,7 @@ export function GuildsPage() {
 		onSuccess: refreshCommunity,
 	});
 
-	const ownCompetition = mine.data?.guild.id === selectedGuildId ? competition.data : undefined;
+	const ownCompetition = ownCompetitionQuery.data;
 	const endsAt = ownCompetition ? new Date(ownCompetition.period.endsAt) : null;
 
 	return (
@@ -352,7 +357,7 @@ export function GuildsPage() {
 										<small>{Math.min(quest.progress, quest.target)} / {quest.target}{quest.completed ? " · terminé" : ""}</small>
 									</article>
 								))}
-								{competition.isPending && <p className="muted">Chargement des objectifs…</p>}
+								{ownCompetitionQuery.isPending && <p className="muted">Chargement des objectifs…</p>}
 							</div>
 						</div>
 					</section>
