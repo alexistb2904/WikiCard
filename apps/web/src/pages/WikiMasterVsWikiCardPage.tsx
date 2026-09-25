@@ -8,12 +8,9 @@ import {
 	ExternalLink,
 	Gamepad2,
 	Layers3,
-	MessageCircle,
 	ShieldCheck,
-	Smartphone,
 	Sparkles,
 	Swords,
-	Users,
 } from "lucide-react";
 import { BrandMark } from "../components/BrandMark";
 import { SiteFooter } from "../components/SiteFooter";
@@ -47,33 +44,6 @@ const comparison = [
 		why: "WikiCard prend une direction plus proche d’un jeu de cartes à collectionner classique, avec un deck préparé avant le combat.",
 	},
 	{
-		icon: Users,
-		title: "Une couche sociale qui sert vraiment la collection",
-		wikicard:
-			"Amis, profils, statistiques, guildes et vitrine publique de cinq cartes. Les échanges peuvent inclure un message à la proposition comme à la réponse.",
-		wikimasters:
-			"WikiMasters propose également amis, messagerie, échanges, guildes et classement.",
-		why: "WikiCard ajoute une logique de vitrine et fait de l’échange un vrai dialogue autour des cartes, pas seulement une transaction.",
-	},
-	{
-		icon: MessageCircle,
-		title: "Une messagerie volontairement légère",
-		wikicard:
-			"Les messages privés entre amis sont éphémères : ils deviennent inaccessibles après sept jours et sont supprimés automatiquement.",
-		wikimasters:
-			"WikiMasters annonce une messagerie intégrée entre amis. Sa politique de conservation peut évoluer indépendamment de WikiCard.",
-		why: "WikiCard garde la messagerie centrée sur le jeu au lieu d’essayer de devenir un réseau social généraliste.",
-	},
-	{
-		icon: Smartphone,
-		title: "Une expérience web installable sur mobile",
-		wikicard:
-			"WikiCard est installable comme PWA. Le jeu reste connecté, mais la collection peut rester consultable hors ligne lorsqu’elle a déjà été mise en cache.",
-		wikimasters:
-			"WikiMasters existe sur le web et ses conditions mentionnent aussi des achats intégrés via Apple ou Google. Cette page ne prétend pas comparer ses éventuelles apps natives.",
-		why: "Sur WikiCard, la même interface est pensée pour fonctionner du desktop au mobile sans imposer une application séparée.",
-	},
-	{
 		icon: Gamepad2,
 		title: "Une direction artistique assumée : un jeu avant d’être un catalogue",
 		wikicard:
@@ -95,7 +65,7 @@ const faqs = [
 	},
 	{
 		q: "Quelle est la différence la plus visible entre WikiMasters et WikiCard ?",
-		a: "WikiCard pousse davantage la présentation façon jeu vidéo : ouvertures de packs mises en scène, raretés visuelles, decks de cinq cartes, combats au tour par tour, profils avec vitrine et interface pensée pour le mobile.",
+		a: "WikiCard pousse davantage la présentation façon jeu vidéo : ouvertures de packs mises en scène, raretés visuelles, decks de cinq cartes et combats au tour par tour.",
 	},
 	{
 		q: "Est-ce que WikiCard reprend les comptes ou les cartes de WikiMasters ?",
@@ -166,12 +136,6 @@ export function WikiMasterVsWikiCardPage() {
 							</li>
 							<li>
 								<Check size={16} /> Decks de 5 cartes et combats au tour par tour
-							</li>
-							<li>
-								<Check size={16} /> Vitrine de profil, amis, échanges et messages éphémères
-							</li>
-							<li>
-								<Check size={16} /> PWA responsive avec consultation de collection hors ligne
 							</li>
 						</ul>
 					</div>

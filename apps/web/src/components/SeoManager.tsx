@@ -57,7 +57,7 @@ const PUBLIC_PAGES: Record<string, SeoPage> = {
 	},
 	"/wikimaster-vs-wikicard": {
 		title: "WikiMaster vs WikiCard : quelle alternative à WikiMasters ?",
-		description: "WikiMaster vs WikiCard : comparatif entre WikiMasters (wiki-masters.com) et WikiCard. Interface, packs, combats, decks, gratuité, social, mobile et PWA.",
+		description: "WikiMaster vs WikiCard : comparatif entre WikiMasters (wiki-masters.com) et WikiCard. Interface, packs, combats, decks et gratuité.",
 		canonicalPath: "/wikimaster-vs-wikicard",
 		indexable: true,
 	},
