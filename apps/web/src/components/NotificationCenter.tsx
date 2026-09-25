@@ -2,8 +2,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { Bell, Check, CheckCheck, Gavel, Sparkles, Swords, Users, X } from "lucide-react";
-import { io } from "socket.io-client";
-import { api, SOCKET_URL } from "../lib/api";
+import { api } from "../lib/api";
+import { acquireRealtimeSocket, releaseRealtimeSocket } from "../lib/realtime";
 import { playTone } from "../stores/audio";
 
 export interface WikiNotification {
@@ -89,8 +89,8 @@ export function NotificationCenter() {
 	);
 
 	useEffect(() => {
-		const socket = io(SOCKET_URL, { withCredentials: true });
-		socket.on("notification:new", (notification: WikiNotification) => {
+		const socket = acquireRealtimeSocket();
+		const onNotification = (notification: WikiNotification) => {
 			const alreadyVisible = battleNotificationIsInView(notification);
 			const incoming = alreadyVisible && !notification.readAt ? { ...notification, readAt: new Date().toISOString() } : notification;
 			let inserted = false;
@@ -115,9 +115,11 @@ export function NotificationCenter() {
 			}
 			void qc.invalidateQueries({ queryKey: ["social"] });
 			if (inserted && !alreadyVisible) playTone("tap");
-		});
+		};
+		socket.on("notification:new", onNotification);
 		return () => {
-			socket.disconnect();
+			socket.off("notification:new", onNotification);
+			releaseRealtimeSocket();
 		};
 	}, [qc]);
 
