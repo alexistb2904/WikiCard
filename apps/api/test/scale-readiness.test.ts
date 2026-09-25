@@ -88,10 +88,12 @@ test("library catalogue uses bounded Redis caches and mutation-driven invalidati
 	]);
 	assert.match(cache, /LIBRARY_SUMMARY_TTL_SECONDS = 7 \* 24 \* 60 \* 60/);
 	assert.match(cache, /LIBRARY_PAGE_TTL_SECONDS = 30 \* 60/);
-	assert.match(cache, /LIBRARY_PAGE_CACHE_MAX_PAGE = 12/);
+	assert.match(cache, /LIBRARY_PAGE_CACHE_MAX_PAGE = 8/);
 	assert.match(cache, /LIBRARY_PAGE_CACHE_LIMITS = \[24, 40\]/);
+	assert.match(cache, /inFlightLoads = new Map/);
+	assert.match(cache, /Page keys are fixed per query shape/);
 	assert.match(cache, /redis\.set\(lockKey, token, "EX", CACHE_LOCK_TTL_SECONDS, "NX"\)/);
-	assert.match(cache, /redis\.incr\(CACHE_VERSION_KEY\)/);
+	assert.match(cache, /redis\.multi\(\)\.incr\(CACHE_VERSION_KEY\)\.del\(SUMMARY_CACHE_KEY\)\.exec\(\)/);
 	assert.match(routes, /"\/cards\/library-summary"/);
 	assert.match(routes, /getCachedLibraryPage\(cacheSegment, loadStaticPage\)/);
 	assert.match(routes, /cardInstance\.groupBy/);
