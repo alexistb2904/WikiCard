@@ -160,7 +160,15 @@ export async function placeBid(input: {
 		}
 		return bid;
 	});
-	if (realtimeBid) emitToMarket("market:update", { kind: "bid", ...realtimeBid });
+	const emittedBid = realtimeBid as { auctionId: string; currentPrice: string; endsAt: string } | null;
+	if (emittedBid) {
+		emitToMarket("market:update", {
+			kind: "bid",
+			auctionId: emittedBid.auctionId,
+			currentPrice: emittedBid.currentPrice,
+			endsAt: emittedBid.endsAt,
+		});
+	}
 	if (outbidUserId) {
 		void createNotification({
 			userId: outbidUserId,
@@ -282,7 +290,7 @@ export async function cancelAuction(auctionId: string) {
 		});
 		return { ok: true };
 	});
-	for (const push of pushes) void sendNotificationPush(push).catch(() => undefined);
+	for (const push of pushes) void createNotification(push).catch(() => undefined);
 	emitToMarket("market:update", { kind: "removed", auctionId });
 	return result;
 }
