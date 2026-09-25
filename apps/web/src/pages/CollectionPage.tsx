@@ -37,20 +37,13 @@ export function CollectionPage({ library = false }: { library?: boolean }) {
 	const [selected, setSelected] = useState<CardDefinition | null>(null);
 	const [online, setOnline] = useState(() => navigator.onLine);
 	const { data: me } = useQuery({ queryKey: ["me"], queryFn: () => api<{ id: string }>("/me"), staleTime: 60_000 });
-	const libraryRarityCountsQuery = useQuery({
-		queryKey: ["library-rarity-counts"],
+	const librarySummaryQuery = useQuery({
+		queryKey: ["library-summary"],
 		enabled: library,
-		staleTime: 60_000,
-		queryFn: async () => {
-			const entries = await Promise.all(
-				rarityValues.map(async (item) => {
-					const search = new URLSearchParams({ rarity: item, page: "1", limit: "1" });
-					const result = await api<{ items: CardDefinition[]; total: number; pages: number }>(`/cards?${search.toString()}`);
-					return [item, result.total] as const;
-				}),
-			);
-			return Object.fromEntries(entries) as Record<Rarity, number>;
-		},
+		staleTime: 5 * 60_000,
+		gcTime: 30 * 60_000,
+		refetchOnWindowFocus: false,
+		queryFn: () => api<{ total: number; byRarity: Record<Rarity, number> }>("/cards/library-summary"),
 	});
 
 	useEffect(() => {
@@ -111,7 +104,7 @@ export function CollectionPage({ library = false }: { library?: boolean }) {
 					<h1>{library ? "Librairie" : "Collection"}</h1>
 					<p>
 						{library ? "Découvrez toutes les cartes disponibles dans WikiCard." : "Les cartes que vous avez réellement découvertes."}{" "}
-						<strong>{query.data?.total ?? "…"} cartes</strong>
+						<strong>{formatNumber(library ? (librarySummaryQuery.data?.total ?? query.data?.total ?? "…") : (query.data?.total ?? "…"))} cartes</strong>
 					</p>
 					{!library && !online && (
 						<div className="collection-offline-status" role="status">
@@ -135,7 +128,7 @@ export function CollectionPage({ library = false }: { library?: boolean }) {
 							onClick={() => changeFilter(() => setRarity(rarity === item ? "ALL" : item))}
 						>
 							<span>{rarityNames[item]}</span>
-							<strong>{libraryRarityCountsQuery.isPending ? "…" : formatNumber(libraryRarityCountsQuery.data?.[item] ?? 0)}</strong>
+							<strong>{librarySummaryQuery.isPending ? "…" : formatNumber(librarySummaryQuery.data?.byRarity[item] ?? 0)}</strong>
 						</button>
 					))}
 				</section>
