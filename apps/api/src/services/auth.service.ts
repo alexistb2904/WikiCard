@@ -54,7 +54,7 @@ async function touchSessionLastSeen(sessionId: string) {
 	void prisma.session.update({ where: { id: sessionId }, data: { lastSeenAt: new Date() } }).catch(() => undefined);
 }
 
-export async function authenticateAccessToken(rawToken: string): Promise<{ sessionId: string; user: AuthenticatedUser }> {
+export async function authenticateAccessToken(rawToken: string): Promise<{ sessionId: string; user: AuthenticatedUser; expiresAt: number; refreshExpiresAt: number }> {
 	const accessTokenHash = hashToken(rawToken);
 	const cachedRaw = await redis.get(sessionCacheKey(accessTokenHash)).catch(() => null);
 	if (cachedRaw) {
@@ -68,7 +68,7 @@ export async function authenticateAccessToken(rawToken: string): Promise<{ sessi
 				cached.expiresAt > Date.now() &&
 				cached.refreshExpiresAt > Date.now()
 			) {
-				return { sessionId: cached.sessionId, user: cached.user };
+				return { sessionId: cached.sessionId, user: cached.user, expiresAt: cached.expiresAt, refreshExpiresAt: cached.refreshExpiresAt };
 			}
 		} catch {
 			void redis.del(sessionCacheKey(accessTokenHash)).catch(() => undefined);
@@ -89,7 +89,7 @@ export async function authenticateAccessToken(rawToken: string): Promise<{ sessi
 		refreshExpiresAt: session.refreshExpiresAt.getTime(),
 	};
 	await cacheSession(accessTokenHash, cached);
-	return { sessionId: session.id, user: cached.user };
+	return { sessionId: session.id, user: cached.user, expiresAt: cached.expiresAt, refreshExpiresAt: cached.refreshExpiresAt };
 }
 
 export async function hashPassword(password: string): Promise<string> {
