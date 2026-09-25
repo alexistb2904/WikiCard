@@ -3,17 +3,19 @@ import type { FastifyInstance } from "fastify";
 import type { Prisma } from "../../generated/prisma/client.js";
 import { z } from "zod";
 import { prisma } from "../lib/prisma.js";
+import { redis } from "../lib/redis.js";
 import { getAuctionQueue, getMaintenanceQueue, getWikipediaQueue, jobKey } from "../lib/queues.js";
 import { jsonSafe } from "../lib/json.js";
-import { disconnectUserSockets } from "../lib/realtime.js";
+import { disconnectUserSockets, emitToBattle } from "../lib/realtime.js";
 import { hashPassword, invalidateUserSessionCache, requireAdmin } from "../services/auth.service.js";
 import { secureToken } from "../lib/security.js";
 import { getRuntimeGameConfig, invalidateGameConfigCache } from "../services/config.service.js";
 import { levelFromXp, validateDropRates } from "@wikicard/shared";
-import { cancelAuction } from "../services/market.service.js";
+import { cancelAuction, settleAuction } from "../services/market.service.js";
 import { purgeCardDefinitions } from "../services/admin-card.service.js";
 import { invalidateLibraryCache } from "../services/catalog-cache.service.js";
 import { getPublicDemoPack, resetPublicDemoPack } from "../services/demo-pack.service.js";
+import { createNotification } from "../services/notification.service.js";
 
 export async function adminRoutes(app: FastifyInstance) {
 	app.get("/admin/dashboard", async (request) => {
@@ -748,38 +750,190 @@ export async function adminRoutes(app: FastifyInstance) {
 
 	app.get("/admin/economy", async (request) => {
 		await requireAdmin(request);
-		const since24h = new Date(Date.now() - 86_400_000);
-		const [mass, tx, sold, topCards] = await Promise.all([
-			prisma.wallet.aggregate({ _sum: { balance: true }, _avg: { balance: true } }),
-			prisma.walletTransaction.findMany({ where: { createdAt: { gte: since24h } }, select: { amount: true, type: true } }),
-			prisma.auction.aggregate({ where: { status: "SETTLED", settledAt: { gte: since24h }, winnerId: { not: null } }, _avg: { currentPrice: true }, _count: { id: true } }),
+		const query = z.object({
+			window: z.enum(["1h", "24h", "7d"]).default("24h"),
+			limit: z.coerce.number().int().min(5).max(50).default(20),
+		}).parse(request.query);
+		const windowMs = query.window === "1h" ? 3_600_000 : query.window === "7d" ? 604_800_000 : 86_400_000;
+		const since = new Date(Date.now() - windowMs);
+		const now = new Date();
+		const [wallets, creditsIn, creditsOut, transactionTypes, sold, activeAuctions, overdueAuctions, recentTransactions, topCards] = await Promise.all([
+			prisma.wallet.aggregate({ _sum: { balance: true }, _avg: { balance: true }, _count: { id: true } }),
+			prisma.walletTransaction.aggregate({
+				where: { createdAt: { gte: since }, amount: { gt: 0n } },
+				_sum: { amount: true },
+				_count: { id: true },
+			}),
+			prisma.walletTransaction.aggregate({
+				where: { createdAt: { gte: since }, amount: { lt: 0n } },
+				_sum: { amount: true },
+				_count: { id: true },
+			}),
+			prisma.walletTransaction.groupBy({
+				by: ["type"],
+				where: { createdAt: { gte: since } },
+				_sum: { amount: true },
+				_count: { _all: true },
+			}),
+			prisma.auction.aggregate({
+				where: { status: "SETTLED", settledAt: { gte: since }, winnerId: { not: null } },
+				_avg: { currentPrice: true },
+				_sum: { currentPrice: true },
+				_count: { id: true },
+			}),
+			prisma.auction.count({ where: { status: "ACTIVE", endsAt: { gt: now } } }),
+			prisma.auction.count({ where: { status: "ACTIVE", endsAt: { lte: now } } }),
+			prisma.walletTransaction.findMany({
+				where: { createdAt: { gte: since } },
+				orderBy: { createdAt: "desc" },
+				take: query.limit,
+				select: {
+					id: true,
+					amount: true,
+					balanceBefore: true,
+					balanceAfter: true,
+					type: true,
+					originType: true,
+					originId: true,
+					createdAt: true,
+					wallet: { select: { user: { select: { id: true, username: true } } } },
+				},
+			}),
 			prisma.cardDefinition.findMany({
 				orderBy: { marketValue: "desc" },
-				take: 20,
-				include: { article: { select: { title: true } }, _count: { select: { instances: true } } },
+				take: 8,
+				select: {
+					id: true,
+					rarity: true,
+					marketValue: true,
+					lastPrice: true,
+					avgPrice24h: true,
+					article: { select: { title: true } },
+					_count: { select: { instances: true } },
+				},
 			}),
 		]);
-		const created = tx.filter((e) => e.amount > 0n).reduce((sum, e) => sum + e.amount, 0n);
-		const destroyedOrHeld = tx.filter((e) => e.amount < 0n).reduce((sum, e) => sum + -e.amount, 0n);
-		return jsonSafe({ mass, created24h: created, spentOrHeld24h: destroyedOrHeld, sales24h: sold, topCards });
+		return jsonSafe({
+			window: query.window,
+			mass: wallets._sum.balance ?? 0n,
+			averageBalance: wallets._avg.balance ?? 0,
+			walletCount: wallets._count.id,
+			created: creditsIn._sum.amount ?? 0n,
+			spentOrHeld: -(creditsOut._sum.amount ?? 0n),
+			transactionCount: creditsIn._count.id + creditsOut._count.id,
+			transactionTypes: transactionTypes.map((row) => ({ type: row.type, count: row._count._all, net: row._sum.amount ?? 0n })).sort((a, b) => b.count - a.count),
+			sales: sold,
+			activeAuctions,
+			overdueAuctions,
+			recentTransactions,
+			topCards,
+		});
 	});
 
 	app.get("/admin/auctions", async (request) => {
 		await requireAdmin(request);
-		return jsonSafe(
-			await prisma.auction.findMany({
+		const query = z.object({
+			q: z.string().trim().min(2).max(120).optional(),
+			status: z.enum(["ACTIVE", "ENDED", "CANCELLED", "SETTLED"]).optional(),
+			page: z.coerce.number().int().min(1).default(1),
+			limit: z.coerce.number().int().min(10).max(100).default(30),
+		}).parse(request.query);
+		const q = query.q?.trim();
+		const qId = q && z.string().uuid().safeParse(q).success ? q : null;
+		const where: Prisma.AuctionWhereInput = {
+			...(query.status ? { status: query.status } : {}),
+			...(qId
+				? { id: qId }
+				: q
+					? {
+							OR: [
+								{ seller: { username: { contains: q, mode: "insensitive" } } },
+								{ winner: { username: { contains: q, mode: "insensitive" } } },
+								{ cardInstance: { definition: { article: { title: { contains: q, mode: "insensitive" } } } } },
+							],
+						}
+					: {}),
+		};
+		const now = new Date();
+		const since24h = new Date(Date.now() - 86_400_000);
+		const [pagedItems, statusCounts24h, activeNow, overdue, bids24h] = await Promise.all([
+			prisma.auction.findMany({
+				where,
+				skip: (query.page - 1) * query.limit,
+				take: query.limit + 1,
 				orderBy: { createdAt: "desc" },
-				take: 100,
-				include: {
-					seller: { select: { username: true } },
-					winner: { select: { username: true } },
-					cardInstance: { include: { definition: { include: { article: { select: { title: true } } } } } },
+				select: {
+					id: true,
+					startingPrice: true,
+					currentPrice: true,
+					minimumIncrement: true,
+					status: true,
+					endsAt: true,
+					settledAt: true,
+					extensionCount: true,
+					createdAt: true,
+					seller: { select: { id: true, username: true } },
+					winner: { select: { id: true, username: true } },
+					cardInstance: { select: { id: true, definition: { select: { rarity: true, article: { select: { title: true } } } } } },
 					_count: { select: { bids: true } },
 				},
-			})
-		);
+			}),
+			prisma.auction.groupBy({ by: ["status"], where: { createdAt: { gte: since24h } }, _count: { _all: true } }),
+			prisma.auction.count({ where: { status: "ACTIVE", endsAt: { gt: now } } }),
+			prisma.auction.count({ where: { status: "ACTIVE", endsAt: { lte: now } } }),
+			prisma.auctionBid.count({ where: { createdAt: { gte: since24h } } }),
+		]);
+		const hasMore = pagedItems.length > query.limit;
+		const items = hasMore ? pagedItems.slice(0, query.limit) : pagedItems;
+		return jsonSafe({
+			items, page: query.page, limit: query.limit, hasMore,
+			summary: {
+				statuses24h: Object.fromEntries(statusCounts24h.map((row) => [row.status, row._count._all])),
+				activeNow,
+				overdue,
+				bids24h,
+			},
+		});
 	});
 
+	app.get("/admin/auctions/:id", async (request) => {
+		await requireAdmin(request);
+		const { id } = z.object({ id: z.string().uuid() }).parse(request.params);
+		const auction = await prisma.auction.findUniqueOrThrow({
+			where: { id },
+			select: {
+				id: true,
+				startingPrice: true,
+				currentPrice: true,
+				minimumIncrement: true,
+				status: true,
+				endsAt: true,
+				settledAt: true,
+				extensionCount: true,
+				createdAt: true,
+				seller: { select: { id: true, username: true } },
+				winner: { select: { id: true, username: true } },
+				cardInstance: {
+					select: {
+						id: true,
+						definition: { select: { rarity: true, article: { select: { title: true } } } },
+					},
+				},
+				_count: { select: { bids: true } },
+				bids: {
+					orderBy: { createdAt: "desc" },
+					take: 100,
+					select: {
+						id: true,
+						amount: true,
+						createdAt: true,
+						bidder: { select: { id: true, username: true } },
+					},
+				},
+			},
+		});
+		return jsonSafe({ ...auction, bidsTruncated: auction._count.bids > auction.bids.length });
+	});
 	app.get("/admin/guilds", async (request) => {
 		await requireAdmin(request);
 		return jsonSafe(
@@ -914,13 +1068,135 @@ export async function adminRoutes(app: FastifyInstance) {
 	});
 	app.get("/admin/battles", async (request) => {
 		await requireAdmin(request);
-		return jsonSafe(
-			await prisma.battle.findMany({
+		const query = z.object({
+			q: z.string().trim().min(2).max(120).optional(),
+			status: z.enum(["PENDING", "ACCEPTED", "ACTIVE", "COMPLETED", "CANCELLED", "FORFEITED"]).optional(),
+			page: z.coerce.number().int().min(1).default(1),
+			limit: z.coerce.number().int().min(10).max(100).default(30),
+		}).parse(request.query);
+		const q = query.q?.trim();
+		const qId = q && z.string().uuid().safeParse(q).success ? q : null;
+		const where: Prisma.BattleWhereInput = {
+			...(query.status ? { status: query.status } : {}),
+			...(qId
+				? { id: qId }
+				: q
+					? {
+							OR: [
+								{ challenger: { username: { contains: q, mode: "insensitive" } } },
+								{ opponent: { username: { contains: q, mode: "insensitive" } } },
+							],
+						}
+					: {}),
+		};
+		const since24h = new Date(Date.now() - 86_400_000);
+		const staleBefore = new Date(Date.now() - 20 * 60_000);
+		const [pagedItems, statuses24h, currentStatuses, created24h, staleActive] = await Promise.all([
+			prisma.battle.findMany({
+				where,
+				skip: (query.page - 1) * query.limit,
+				take: query.limit + 1,
 				orderBy: { createdAt: "desc" },
-				take: 100,
-				include: { challenger: { select: { username: true } }, opponent: { select: { username: true } }, turns: { orderBy: { turn: "asc" } } },
-			})
-		);
+				select: {
+					id: true,
+					status: true,
+					battleEngineVersion: true,
+					challengerScore: true,
+					opponentScore: true,
+					winnerId: true,
+					createdAt: true,
+					acceptedAt: true,
+					completedAt: true,
+					challenger: { select: { id: true, username: true } },
+					opponent: { select: { id: true, username: true } },
+					_count: { select: { turns: true } },
+				},
+			}),
+			prisma.battle.groupBy({ by: ["status"], where: { createdAt: { gte: since24h } }, _count: { _all: true } }),
+			prisma.battle.groupBy({
+				by: ["status"],
+				where: { status: { in: ["PENDING", "ACCEPTED", "ACTIVE"] } },
+				_count: { _all: true },
+			}),
+			prisma.battle.count({ where: { createdAt: { gte: since24h } } }),
+			prisma.battle.count({ where: { status: "ACTIVE", acceptedAt: { lte: staleBefore } } }),
+		]);
+		const hasMore = pagedItems.length > query.limit;
+		const items = hasMore ? pagedItems.slice(0, query.limit) : pagedItems;
+		return jsonSafe({
+			items, page: query.page, limit: query.limit, hasMore,
+			summary: {
+				statuses24h: Object.fromEntries(statuses24h.map((row) => [row.status, row._count._all])),
+				currentStatuses: Object.fromEntries(currentStatuses.map((row) => [row.status, row._count._all])),
+				created24h,
+				staleActive,
+			},
+		});
+	});
+
+	app.get("/admin/battles/:id", async (request) => {
+		await requireAdmin(request);
+		const { id } = z.object({ id: z.string().uuid() }).parse(request.params);
+		return jsonSafe(await prisma.battle.findUniqueOrThrow({
+			where: { id },
+			select: {
+				id: true, status: true, seed: true, battleEngineVersion: true,
+				challengerScore: true, opponentScore: true, winnerId: true,
+				createdAt: true, acceptedAt: true, completedAt: true,
+				challenger: { select: { id: true, username: true } },
+				opponent: { select: { id: true, username: true } },
+				players: { select: { userId: true, user: { select: { username: true } }, deck: { select: { id: true, name: true } } } },
+				turns: { orderBy: { turn: "asc" }, select: { id: true, turn: true, actions: true, result: true, createdAt: true } },
+			},
+		}));
+	});
+
+	app.post("/admin/battles/:id/cancel", async (request) => {
+		const admin = await requireAdmin(request);
+		const { id } = z.object({ id: z.string().uuid() }).parse(request.params);
+		const { reason } = z.object({ reason: z.string().trim().min(5).max(500) }).parse(request.body);
+		const cancelled = await prisma.$transaction(async (tx) => {
+			await tx.$queryRaw`SELECT id FROM "Battle" WHERE id = ${id}::uuid FOR UPDATE`;
+			const before = await tx.battle.findUniqueOrThrow({
+				where: { id },
+				include: { _count: { select: { turns: true } } },
+			});
+			if (["COMPLETED", "CANCELLED", "FORFEITED"].includes(before.status)) {
+				throw Object.assign(new Error("This battle can no longer be cancelled"), { statusCode: 409 });
+			}
+			const after = await tx.battle.update({ where: { id }, data: { status: "CANCELLED", completedAt: new Date() } });
+			await tx.auditLog.create({
+				data: {
+					actorUserId: admin.id, action: "BATTLE_CANCEL", targetType: "Battle", targetId: id, reason,
+					before: { status: before.status }, after: { status: after.status },
+				},
+			});
+			return {
+				challengerId: before.challengerId,
+				opponentId: before.opponentId,
+				nextTurn: before._count.turns + 1,
+			};
+		});
+		const turnKey = `battle:${id}:turn:${cancelled.nextTurn}:actions`;
+		await Promise.allSettled([
+			redis.del(turnKey, `${turnKey}:lock`),
+			createNotification({
+				userId: cancelled.challengerId,
+				type: "BATTLE_CANCELLED",
+				title: "Combat interrompu",
+				body: "Un administrateur a interrompu ce duel. Aucun résultat n’a été attribué.",
+				metadata: { battleId: id },
+			}),
+			createNotification({
+				userId: cancelled.opponentId,
+				type: "BATTLE_CANCELLED",
+				title: "Combat interrompu",
+				body: "Un administrateur a interrompu ce duel. Aucun résultat n’a été attribué.",
+				metadata: { battleId: id },
+			}),
+		]);
+		emitToBattle(id, "battle:update", { status: "CANCELLED" });
+		return { ok: true };
 	});
 	app.post("/admin/auctions/:id/cancel", async (request) => {
 		const admin = await requireAdmin(request);
@@ -929,6 +1205,24 @@ export async function adminRoutes(app: FastifyInstance) {
 		await cancelAuction(id);
 		await prisma.auditLog.create({ data: { actorUserId: admin.id, action: "AUCTION_CANCEL", targetType: "Auction", targetId: id, reason } });
 		return { ok: true };
+	});
+	app.post("/admin/auctions/:id/settle", async (request) => {
+		const admin = await requireAdmin(request);
+		const { id } = z.object({ id: z.string().uuid() }).parse(request.params);
+		const { reason } = z.object({ reason: z.string().trim().min(5).max(500) }).parse(request.body);
+		const before = await prisma.auction.findUniqueOrThrow({ where: { id }, select: { status: true, endsAt: true } });
+		if (before.status !== "ACTIVE" || before.endsAt > new Date()) {
+			throw Object.assign(new Error("Only overdue active auctions can be settled manually"), { statusCode: 409 });
+		}
+		const after = await settleAuction(id);
+		await prisma.auditLog.create({
+			data: {
+				actorUserId: admin.id, action: "AUCTION_SETTLE_MANUAL", targetType: "Auction", targetId: id, reason,
+				before: { status: before.status, endsAt: before.endsAt.toISOString() },
+				after: { status: after.status, settledAt: after.settledAt?.toISOString() ?? null },
+			},
+		});
+		return jsonSafe({ ok: true, auction: after });
 	});
 	app.get("/admin/jobs", async (request) => {
 		await requireAdmin(request);

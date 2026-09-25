@@ -91,6 +91,11 @@ export function AdminPage() {
 	const [selectedGuildId, setSelectedGuildId] = useState<string | null>(null);
 	const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
 	const [selectedCardId, setSelectedCardId] = useState<string | null>(null);
+	const [selectedAuctionId, setSelectedAuctionId] = useState<string | null>(null);
+	const [selectedBattleId, setSelectedBattleId] = useState<string | null>(null);
+	const [opsWindow, setOpsWindow] = useState<"1h" | "24h" | "7d">("24h");
+	const [auctionStatus, setAuctionStatus] = useState("");
+	const [battleStatus, setBattleStatus] = useState("");
 	const [roleFilter, setRoleFilter] = useState("");
 	const [statusFilter, setStatusFilter] = useState("");
 	const [rarityFilter, setRarityFilter] = useState("");
@@ -104,9 +109,20 @@ export function AdminPage() {
 			? `?page=${page}&limit=30${search ? `&q=${encodeURIComponent(search)}` : ""}${roleFilter ? `&role=${roleFilter}` : ""}${statusFilter ? `&status=${statusFilter}` : ""}`
 			: section === "cards"
 				? `?page=${page}&limit=30${search ? `&q=${encodeURIComponent(search)}` : ""}${rarityFilter ? `&rarity=${rarityFilter}` : ""}${activeFilter ? `&active=${activeFilter}` : ""}`
-				: "";
+				: section === "economy"
+					? `?window=${opsWindow}&limit=24`
+					: section === "auctions"
+						? `?page=${page}&limit=30${search.trim().length >= 2 ? `&q=${encodeURIComponent(search.trim())}` : ""}${auctionStatus ? `&status=${auctionStatus}` : ""}`
+						: section === "battles"
+							? `?page=${page}&limit=30${search.trim().length >= 2 ? `&q=${encodeURIComponent(search.trim())}` : ""}${battleStatus ? `&status=${battleStatus}` : ""}`
+							: "";
 
-	const query = useQuery({ queryKey: ["admin", section, params], queryFn: () => api<any>(endpoint[section] + params), refetchInterval: section === "wikipedia" ? 4_000 : false });
+	const query = useQuery({
+		queryKey: ["admin", section, params],
+		queryFn: () => api<any>(endpoint[section] + params),
+		refetchInterval: section === "wikipedia" ? 4_000 : false,
+		staleTime: section === "economy" || section === "auctions" || section === "battles" ? 10_000 : 0,
+	});
 	const userDetail = useQuery({
 		queryKey: ["admin", "user-detail", selectedUserId],
 		queryFn: () => api<any>(`/admin/users/${selectedUserId}`),
@@ -116,6 +132,18 @@ export function AdminPage() {
 		queryKey: ["admin", "card-detail", selectedCardId],
 		queryFn: () => api<any>(`/admin/cards/${selectedCardId}`),
 		enabled: Boolean(selectedCardId),
+	});
+	const auctionDetail = useQuery({
+		queryKey: ["admin", "auction-detail", selectedAuctionId],
+		queryFn: () => api<any>(`/admin/auctions/${selectedAuctionId}`),
+		enabled: section === "auctions" && Boolean(selectedAuctionId),
+		staleTime: 10_000,
+	});
+	const battleDetail = useQuery({
+		queryKey: ["admin", "battle-detail", selectedBattleId],
+		queryFn: () => api<any>(`/admin/battles/${selectedBattleId}`),
+		enabled: section === "battles" && Boolean(selectedBattleId),
+		staleTime: 10_000,
 	});
 	const members = useQuery({
 		queryKey: ["admin", "guild-members", selectedGuildId],
@@ -236,6 +264,8 @@ export function AdminPage() {
 								setNotice("");
 								setSelectedUserId(null);
 								setSelectedCardId(null);
+								setSelectedAuctionId(null);
+								setSelectedBattleId(null);
 							}}>
 							<Icon size={17} />
 							{title}
@@ -249,12 +279,12 @@ export function AdminPage() {
 							<span className="eyebrow">WIKICARD / ADMIN</span>
 							<h2>{label}</h2>
 						</div>
-						{(section === "users" || section === "cards") && (
+						{(section === "users" || section === "cards" || section === "auctions" || section === "battles") && (
 							<label className="admin-search">
 								<Search size={16} />
 								<input
 									aria-label="Rechercher"
-									placeholder={section === "users" ? "Pseudo ou e-mail" : "Titre de carte"}
+									placeholder={section === "users" ? "Pseudo ou e-mail" : section === "cards" ? "Titre de carte" : section === "auctions" ? "ID, carte ou joueur (2+ car.)" : "ID ou joueur (2+ car.)"}
 									value={search}
 									onChange={(event) => {
 										setSearch(event.target.value);
@@ -327,6 +357,36 @@ export function AdminPage() {
 									<option value="">Tout</option>
 									<option value="true">Actives</option>
 									<option value="false">Masquées</option>
+								</select>
+							</label>
+						</div>
+					)}
+					{section === "auctions" && (
+						<div className="admin-filter-rail">
+							<label>
+								Statut enchère
+								<select value={auctionStatus} onChange={(event) => { setAuctionStatus(event.target.value); setPage(1); }}>
+									<option value="">Tous</option>
+									<option value="ACTIVE">Actives</option>
+									<option value="SETTLED">Réglées</option>
+									<option value="CANCELLED">Annulées</option>
+									<option value="ENDED">Terminées</option>
+								</select>
+							</label>
+						</div>
+					)}
+					{section === "battles" && (
+						<div className="admin-filter-rail">
+							<label>
+								Statut combat
+								<select value={battleStatus} onChange={(event) => { setBattleStatus(event.target.value); setPage(1); }}>
+									<option value="">Tous</option>
+									<option value="PENDING">En attente</option>
+									<option value="ACCEPTED">Acceptés</option>
+									<option value="ACTIVE">En cours</option>
+									<option value="COMPLETED">Terminés</option>
+									<option value="CANCELLED">Annulés</option>
+									<option value="FORFEITED">Forfaits</option>
 								</select>
 							</label>
 						</div>
@@ -822,13 +882,11 @@ export function AdminPage() {
 								</div>
 							)}
 							{section === "economy" && (
-								<Kpis
-									values={[
-										["Masse monétaire", data.mass?._sum?.balance],
-										["Créés 24 h", data.created24h],
-										["Dépensés 24 h", data.spentOrHeld24h],
-										["Ventes 24 h", data.sales24h?._count?.id],
-									]}
+								<EconomyOps
+									data={data}
+									range={opsWindow}
+									onWindowChange={setOpsWindow}
+									onOpenUser={(id) => { setSelectedUserId(id); setSection("users"); }}
 								/>
 							)}
 							{section === "jobs" && (
@@ -846,47 +904,31 @@ export function AdminPage() {
 								/>
 							)}
 							{section === "auctions" && (
-								<SimpleRows
-									rows={rows}
-									render={(row) => (
-										<>
-											<div className="admin-item-main">
-												<b>{row.cardInstance?.definition?.article?.title ?? "Carte"}</b>
-												<small>
-													@{row.seller?.username} · {row.status} · {row.currentPrice} C
-												</small>
-											</div>
-											{row.status === "ACTIVE" && (
-												<button
-													onClick={() =>
-														open({
-															title: "Annuler cette enchère",
-															path: `/admin/auctions/${row.id}/cancel`,
-															method: "POST",
-															fields: [reason],
-															payload: (form) => ({ reason: form.get("reason") }),
-														})
-													}>
-													Annuler
-												</button>
-											)}
-										</>
-									)}
+								<AuctionOps
+									data={data}
+									page={page}
+									onPageChange={setPage}
+									selectedId={selectedAuctionId}
+									onSelect={setSelectedAuctionId}
+									detail={auctionDetail.data}
+									detailLoading={auctionDetail.isPending}
+									detailError={auctionDetail.isError ? auctionDetail.error.message : undefined}
+									onOpenUser={(id) => { setSelectedUserId(id); setSelectedAuctionId(null); setSection("users"); }}
+									onAction={open}
 								/>
 							)}
 							{section === "battles" && (
-								<SimpleRows
-									rows={rows}
-									render={(row) => (
-										<div className="admin-item-main">
-											<b>
-												@{row.challenger?.username} contre @{row.opponent?.username}
-											</b>
-											<small>
-												{row.status} · {dateTime(row.createdAt)}
-											</small>
-										</div>
-									)}
+								<BattleOps
+									data={data}
+									page={page}
+									onPageChange={setPage}
+									selectedId={selectedBattleId}
+									onSelect={setSelectedBattleId}
+									detail={battleDetail.data}
+									detailLoading={battleDetail.isPending}
+									detailError={battleDetail.isError ? battleDetail.error.message : undefined}
+									onOpenUser={(id) => { setSelectedUserId(id); setSelectedBattleId(null); setSection("users"); }}
+									onAction={open}
 								/>
 							)}
 							{section === "audit" && (
@@ -1710,6 +1752,548 @@ function cardEditAction(c: any): Action {
 			reason: form.get("reason"),
 		}),
 	};
+}
+
+
+function EconomyOps({
+	data,
+	range,
+	onWindowChange,
+	onOpenUser,
+}: {
+	data: any;
+	range: "1h" | "24h" | "7d";
+	onWindowChange(value: "1h" | "24h" | "7d"): void;
+	onOpenUser(id: string): void;
+}) {
+	const transactionTypes = data?.transactionTypes ?? [];
+	const recentTransactions = data?.recentTransactions ?? [];
+	const topCards = data?.topCards ?? [];
+	const net = creditDifference(data?.created, data?.spentOrHeld);
+	return (
+		<div className="admin-ops-stack">
+			<div className="admin-ops-toolbar">
+				<div>
+					<span className="eyebrow">LIVE ECONOMY / AGRÉGATS DB</span>
+					<h3>Santé de l’économie</h3>
+					<p>Vue bornée, sans chargement du ledger complet. Les écritures récentes servent au diagnostic, pas au calcul des totaux.</p>
+				</div>
+				<div className="admin-ops-segmented" aria-label="Fenêtre d’analyse">
+					{(["1h", "24h", "7d"] as const).map((value) => (
+						<button key={value} className={range === value ? "active" : ""} onClick={() => onWindowChange(value)}>
+							{value === "1h" ? "1 heure" : value === "24h" ? "24 heures" : "7 jours"}
+						</button>
+					))}
+				</div>
+			</div>
+
+			<div className="admin-ops-kpis">
+				<OpsKpi label="Masse monétaire" value={formatCredits(data?.mass)} hint={`${data?.walletCount ?? 0} wallets`} />
+				<OpsKpi label="Solde moyen" value={formatCredits(data?.averageBalance)} hint="Moyenne globale" />
+				<OpsKpi label="Crédits entrants" value={formatCredits(data?.created)} tone="positive" hint={range} />
+				<OpsKpi label="Crédits sortants / réservés" value={formatCredits(data?.spentOrHeld)} tone="warning" hint={range} />
+				<OpsKpi label="Flux net" value={formatSignedCredits(net)} tone={net > 0n ? "positive" : net < 0n ? "warning" : undefined} hint={range} />
+				<OpsKpi label="Transactions" value={formatInteger(data?.transactionCount)} hint={range} />
+				<OpsKpi label="Ventes réglées" value={formatInteger(data?.sales?._count?.id)} hint={formatCredits(data?.sales?._sum?.currentPrice)} />
+				<OpsKpi
+					label="Enchères expirées"
+					value={formatInteger(data?.overdueAuctions)}
+					tone={Number(data?.overdueAuctions ?? 0) > 0 ? "danger" : "positive"}
+					hint={`${data?.activeAuctions ?? 0} actives`}
+				/>
+			</div>
+
+			<div className="admin-ops-grid">
+				<Panel className="admin-ops-panel">
+					<div className="admin-ops-panel-head">
+						<div>
+							<small>RÉPARTITION</small>
+							<h4>Types de transactions</h4>
+						</div>
+						<span>{range}</span>
+					</div>
+					<div className="admin-ops-metric-list">
+						{transactionTypes.map((row: any) => (
+							<div key={row.type}>
+								<div>
+									<b>{walletTypeLabel(row.type)}</b>
+									<small>{formatInteger(row.count)} opérations</small>
+								</div>
+								<strong className={creditToBigInt(row.net) >= 0n ? "is-positive" : "is-negative"}>{formatSignedCredits(row.net)}</strong>
+							</div>
+						))}
+						{transactionTypes.length === 0 && <p className="admin-ops-empty">Aucune transaction sur cette fenêtre.</p>}
+					</div>
+				</Panel>
+
+				<Panel className="admin-ops-panel admin-ops-ledger">
+					<div className="admin-ops-panel-head">
+						<div>
+							<small>LEDGER / ÉCHANTILLON RÉCENT</small>
+							<h4>Dernières écritures</h4>
+						</div>
+						<span>{recentTransactions.length} lignes</span>
+					</div>
+					<div className="admin-ops-table">
+						<div className="admin-ops-table-head">
+							<span>Joueur</span><span>Type</span><span>Montant</span><span>Solde</span><span>Origine</span><span>Date</span>
+						</div>
+						{recentTransactions.map((tx: any) => (
+							<div className="admin-ops-table-row" key={tx.id}>
+								<button className="admin-ops-link" onClick={() => onOpenUser(tx.wallet.user.id)}>@{tx.wallet.user.username}</button>
+								<span>{walletTypeLabel(tx.type)}</span>
+								<strong className={creditToBigInt(tx.amount) >= 0n ? "is-positive" : "is-negative"}>{formatSignedCredits(tx.amount)}</strong>
+								<span>{formatCredits(tx.balanceAfter)}</span>
+								<span className="admin-ops-origin">{tx.originType}{tx.originId ? ` · ${String(tx.originId).slice(0, 8)}` : ""}</span>
+								<time>{dateTime(tx.createdAt)}</time>
+							</div>
+						))}
+					</div>
+				</Panel>
+			</div>
+
+			<Panel className="admin-ops-panel">
+				<div className="admin-ops-panel-head">
+					<div>
+						<small>MARKET SIGNAL</small>
+						<h4>Cartes à plus forte valeur marché</h4>
+					</div>
+					<span>Top {topCards.length}</span>
+				</div>
+				<div className="admin-ops-card-strip">
+					{topCards.map((card: any) => (
+						<div key={card.id}>
+							<span className="admin-ops-rarity">{rarityNames[card.rarity] ?? card.rarity}</span>
+							<b>{card.article.title}</b>
+							<strong>{formatCredits(card.marketValue)}</strong>
+							<small>{card._count?.instances ?? 0} exemplaires · moy. 24 h {formatCredits(card.avgPrice24h)}</small>
+						</div>
+					))}
+				</div>
+			</Panel>
+		</div>
+	);
+}
+
+function AuctionOps({
+	data,
+	page,
+	onPageChange,
+	selectedId,
+	onSelect,
+	detail,
+	detailLoading,
+	detailError,
+	onOpenUser,
+	onAction,
+}: {
+	data: any;
+	page: number;
+	onPageChange(page: number): void;
+	selectedId: string | null;
+	onSelect(id: string | null): void;
+	detail: any;
+	detailLoading: boolean;
+	detailError?: string | undefined;
+	onOpenUser(id: string): void;
+	onAction(action: Action): void;
+}) {
+	const rows = data?.items ?? [];
+	const statuses24h = data?.summary?.statuses24h ?? {};
+	return (
+		<div className="admin-ops-stack">
+			<div className="admin-ops-kpis">
+				<OpsKpi label="Actives maintenant" value={formatInteger(data?.summary?.activeNow)} hint="État courant" />
+				<OpsKpi label="Réglées 24 h" value={formatInteger(statuses24h.SETTLED)} hint="Fenêtre bornée" />
+				<OpsKpi label="Annulées 24 h" value={formatInteger(statuses24h.CANCELLED)} hint="Fenêtre bornée" />
+				<OpsKpi
+					label="Expirées non réglées"
+					value={formatInteger(data?.summary?.overdue)}
+					tone={Number(data?.summary?.overdue ?? 0) > 0 ? "danger" : "positive"}
+					hint="À surveiller"
+				/>
+				<OpsKpi label="Enchères placées 24 h" value={formatInteger(data?.summary?.bids24h)} hint="Charge marché" />
+			</div>
+
+			<div className={`admin-ops-master-detail ${selectedId ? "has-detail" : ""}`}>
+				<Panel className="admin-ops-panel">
+					<div className="admin-ops-panel-head">
+						<div>
+							<small>AUCTION OPERATIONS</small>
+							<h4>Flux d’enchères</h4>
+						</div>
+						<span>Page {page}</span>
+					</div>
+					<div className="admin-ops-auctions">
+						{rows.map((row: any) => {
+							const overdue = row.status === "ACTIVE" && new Date(row.endsAt).getTime() <= Date.now();
+							return (
+								<article className={`admin-ops-auction-row ${overdue ? "is-overdue" : ""} ${selectedId === row.id ? "selected" : ""}`} key={row.id}>
+									<div className="admin-ops-auction-card">
+										<span className="admin-ops-rarity">{rarityNames[row.cardInstance?.definition?.rarity] ?? row.cardInstance?.definition?.rarity}</span>
+										<b>{row.cardInstance?.definition?.article?.title ?? "Carte inconnue"}</b>
+										<small>{String(row.id).slice(0, 8)} · créée {dateTime(row.createdAt)}</small>
+									</div>
+									<div>
+										<small>Vendeur</small>
+										<button className="admin-ops-link" onClick={() => onOpenUser(row.seller.id)}>@{row.seller.username}</button>
+									</div>
+									<div>
+										<small>Leader</small>
+										{row.winner ? <button className="admin-ops-link" onClick={() => onOpenUser(row.winner.id)}>@{row.winner.username}</button> : <b>—</b>}
+									</div>
+									<div>
+										<small>Prix actuel</small>
+										<strong>{formatCredits(row.currentPrice)}</strong>
+										<span>{row._count?.bids ?? 0} offre(s)</span>
+									</div>
+									<div>
+										<small>Fin</small>
+										<strong>{dateTime(row.endsAt)}</strong>
+										<span>{row.extensionCount ?? 0} extension(s)</span>
+									</div>
+									<div className="admin-ops-row-actions">
+										<span className={`admin-ops-status status-${overdue ? "ended" : String(row.status).toLowerCase()}`}>{overdue ? "EXPIRÉE" : row.status}</span>
+										<button onClick={() => onSelect(selectedId === row.id ? null : row.id)}>Inspecter</button>
+										{overdue && (
+											<button onClick={() => onAction({
+												title: "Régler l’enchère expirée",
+												path: `/admin/auctions/${row.id}/settle`,
+												method: "POST",
+												description: "Relance le règlement transactionnel normal. Aucun règlement anticipé n’est autorisé.",
+												fields: [reason],
+												payload: (form) => ({ reason: form.get("reason") }),
+											})}>Régler</button>
+										)}
+										{row.status === "ACTIVE" && !overdue && (
+											<button className="danger" onClick={() => onAction({
+												title: "Annuler cette enchère",
+												path: `/admin/auctions/${row.id}/cancel`,
+												method: "POST",
+												danger: true,
+												description: "La meilleure offre est remboursée et la carte redevient disponible. L’opération est journalisée.",
+												fields: [reason],
+												payload: (form) => ({ reason: form.get("reason") }),
+											})}>Annuler</button>
+										)}
+									</div>
+								</article>
+							);
+						})}
+						{rows.length === 0 && <div className="admin-ops-empty">Aucune enchère pour ces filtres.</div>}
+					</div>
+					<OpsPagination
+						page={page}
+						hasMore={Boolean(data?.hasMore)}
+						onChange={(next) => {
+							onSelect(null);
+							onPageChange(next);
+						}}
+					/>
+				</Panel>
+
+				{selectedId && (
+					<aside className="admin-ops-battle-detail admin-ops-auction-detail">
+						<div className="admin-ops-detail-head">
+							<div>
+								<small>INSPECTEUR D’ENCHÈRE</small>
+								<h4>{detail?.cardInstance?.definition?.article?.title ?? "Chargement…"}</h4>
+							</div>
+							<button onClick={() => onSelect(null)} aria-label="Fermer">×</button>
+						</div>
+						{detailLoading && <p className="admin-ops-empty">Chargement du détail…</p>}
+						{detailError && <p className="form-error admin-ops-detail-error">{detailError}</p>}
+						{detail && (
+							<>
+								<div className="admin-ops-detail-kpis">
+									<Data label="Statut" value={detail.status} />
+									<Data label="Prix actuel" value={formatCredits(detail.currentPrice)} />
+									<Data label="Prix de départ" value={formatCredits(detail.startingPrice)} />
+									<Data label="Incrément mini." value={formatCredits(detail.minimumIncrement)} />
+									<Data label="Offres" value={detail._count?.bids ?? 0} />
+									<Data label="Extensions" value={detail.extensionCount ?? 0} />
+									<Data label="Créée" value={dateTime(detail.createdAt)} />
+									<Data label="Fin" value={dateTime(detail.endsAt)} />
+								</div>
+								<div className="admin-ops-player-pair">
+									<button onClick={() => onOpenUser(detail.seller.id)}>
+										<span>Vendeur · @{detail.seller.username}</span>
+										<strong>{formatCredits(detail.currentPrice)}</strong>
+										<small>Voir le profil</small>
+									</button>
+									{detail.winner ? (
+										<button onClick={() => onOpenUser(detail.winner.id)}>
+											<span>Leader · @{detail.winner.username}</span>
+											<strong>{formatCredits(detail.currentPrice)}</strong>
+											<small>Voir le profil</small>
+										</button>
+									) : (
+										<div className="admin-ops-no-winner">
+											<span>Aucun enchérisseur</span>
+											<strong>—</strong>
+											<small>Aucune offre valide</small>
+										</div>
+									)}
+								</div>
+								<div className="admin-ops-bids">
+									<div className="admin-ops-panel-head">
+										<div>
+											<small>HISTORIQUE DES OFFRES</small>
+											<h4>{detail._count?.bids ?? 0} offre(s)</h4>
+										</div>
+										<span>{detail.bidsTruncated ? "100 dernières" : "Complet"}</span>
+									</div>
+									{detail.bids?.map((bid: any) => (
+										<div className="admin-ops-bid-row" key={bid.id}>
+											<button className="admin-ops-link" onClick={() => onOpenUser(bid.bidder.id)}>@{bid.bidder.username}</button>
+											<strong>{formatCredits(bid.amount)}</strong>
+											<time>{dateTime(bid.createdAt)}</time>
+										</div>
+									))}
+									{!detail.bids?.length && <div className="admin-ops-empty">Aucune offre sur cette enchère.</div>}
+								</div>
+							</>
+						)}
+					</aside>
+				)}
+			</div>
+		</div>
+	);
+}
+
+function BattleOps({
+	data,
+	page,
+	onPageChange,
+	selectedId,
+	onSelect,
+	detail,
+	detailLoading,
+	detailError,
+	onOpenUser,
+	onAction,
+}: {
+	data: any;
+	page: number;
+	onPageChange(page: number): void;
+	selectedId: string | null;
+	onSelect(id: string | null): void;
+	detail: any;
+	detailLoading: boolean;
+	detailError?: string | undefined;
+	onOpenUser(id: string): void;
+	onAction(action: Action): void;
+}) {
+	const rows = data?.items ?? [];
+	const statuses24h = data?.summary?.statuses24h ?? {};
+	const currentStatuses = data?.summary?.currentStatuses ?? {};
+	return (
+		<div className="admin-ops-stack">
+			<div className="admin-ops-kpis">
+				<OpsKpi label="En cours" value={formatInteger(currentStatuses.ACTIVE)} hint="État courant" />
+				<OpsKpi label="En attente" value={formatInteger((currentStatuses.PENDING ?? 0) + (currentStatuses.ACCEPTED ?? 0))} hint="État courant" />
+				<OpsKpi label="Terminés 24 h" value={formatInteger(statuses24h.COMPLETED)} hint="Fenêtre bornée" />
+				<OpsKpi label="Créés 24 h" value={formatInteger(data?.summary?.created24h)} hint="Volume" />
+				<OpsKpi
+					label="Actifs > 20 min"
+					value={formatInteger(data?.summary?.staleActive)}
+					tone={Number(data?.summary?.staleActive ?? 0) > 0 ? "warning" : "positive"}
+					hint="À inspecter"
+				/>
+			</div>
+
+			<div className={`admin-ops-master-detail ${selectedId ? "has-detail" : ""}`}>
+				<Panel className="admin-ops-panel">
+					<div className="admin-ops-panel-head">
+						<div>
+							<small>BATTLE OPERATIONS</small>
+							<h4>Combats récents</h4>
+						</div>
+						<span>Page {page}</span>
+					</div>
+					<div className="admin-ops-battles">
+						{rows.map((row: any) => (
+							<article className={`admin-ops-battle-row ${selectedId === row.id ? "selected" : ""}`} key={row.id}>
+								<button className="admin-ops-battle-open" onClick={() => onSelect(row.id)}>
+									<div>
+										<b>@{row.challenger.username}</b>
+										<span>{row.challengerScore} — {row.opponentScore}</span>
+										<b>@{row.opponent.username}</b>
+									</div>
+									<small>{row._count?.turns ?? 0} manche(s) · moteur {row.battleEngineVersion}</small>
+								</button>
+								<div className="admin-ops-row-actions">
+									<span className={`admin-ops-status status-${String(row.status).toLowerCase()}`}>{row.status}</span>
+									<time>{dateTime(row.createdAt)}</time>
+									{["PENDING", "ACCEPTED", "ACTIVE"].includes(row.status) && (
+										<button className="danger" onClick={() => onAction({
+											title: "Interrompre ce combat",
+											path: `/admin/battles/${row.id}/cancel`,
+											method: "POST",
+											danger: true,
+											description: "À utiliser pour un duel bloqué ou invalide. Aucun gain ni perte n’est attribué par cette interruption.",
+											fields: [reason],
+											payload: (form) => ({ reason: form.get("reason") }),
+										})}>Interrompre</button>
+									)}
+								</div>
+							</article>
+						))}
+						{rows.length === 0 && <div className="admin-ops-empty">Aucun combat pour ces filtres.</div>}
+					</div>
+					<OpsPagination
+						page={page}
+						hasMore={Boolean(data?.hasMore)}
+						onChange={(next) => {
+							onSelect(null);
+							onPageChange(next);
+						}}
+					/>
+				</Panel>
+
+				{selectedId && (
+					<aside className="admin-ops-battle-detail">
+						<div className="admin-ops-detail-head">
+							<div>
+								<small>INSPECTEUR DE COMBAT</small>
+								<h4>{detail ? `@${detail.challenger.username} / @${detail.opponent.username}` : "Chargement…"}</h4>
+							</div>
+							<button onClick={() => onSelect(null)} aria-label="Fermer">×</button>
+						</div>
+						{detailLoading && <p className="admin-ops-empty">Chargement du détail…</p>}
+						{detailError && <p className="form-error admin-ops-detail-error">{detailError}</p>}
+						{detail && (
+							<>
+								<div className="admin-ops-detail-kpis">
+									<Data label="Statut" value={detail.status} />
+									<Data label="Score" value={`${detail.challengerScore} — ${detail.opponentScore}`} />
+									<Data label="Moteur" value={detail.battleEngineVersion} />
+									<Data label="Seed" value={detail.seed} />
+								</div>
+								<div className="admin-ops-player-pair">
+									{[
+										{ user: detail.challenger, score: detail.challengerScore },
+										{ user: detail.opponent, score: detail.opponentScore },
+									].map((player) => {
+										const setup = detail.players?.find((entry: any) => entry.userId === player.user.id);
+										return (
+											<button key={player.user.id} onClick={() => onOpenUser(player.user.id)}>
+												<span>@{player.user.username}</span>
+												<strong>{player.score}</strong>
+												<small>{setup?.deck?.name ?? "Deck inconnu"}</small>
+											</button>
+										);
+									})}
+								</div>
+								<div className="admin-ops-timeline">
+									<div className="admin-ops-panel-head">
+										<div>
+											<small>TRACE SERVEUR</small>
+											<h4>{detail.turns?.length ?? 0} manche(s)</h4>
+										</div>
+										<span>{dateTime(detail.createdAt)}</span>
+									</div>
+									{detail.turns?.map((turn: any) => (
+										<details key={turn.id}>
+											<summary>
+												<b>Manche {turn.turn}</b>
+												<span>{dateTime(turn.createdAt)}</span>
+											</summary>
+											<div>
+												<small>Actions</small>
+												<pre>{JSON.stringify(turn.actions, null, 2)}</pre>
+												<small>Résultat</small>
+												<pre>{JSON.stringify(turn.result, null, 2)}</pre>
+											</div>
+										</details>
+									))}
+								</div>
+							</>
+						)}
+					</aside>
+				)}
+			</div>
+		</div>
+	);
+}
+
+function OpsKpi({ label, value, hint, tone }: { label: string; value: string; hint?: string | undefined; tone?: "positive" | "warning" | "danger" | undefined }) {
+	return (
+		<div className={`admin-ops-kpi ${tone ? `is-${tone}` : ""}`}>
+			<small>{label}</small>
+			<strong>{value}</strong>
+			{hint && <span>{hint}</span>}
+		</div>
+	);
+}
+
+function creditToBigInt(value: unknown): bigint {
+	try {
+		if (typeof value === "bigint") return value;
+		if (typeof value === "number") return BigInt(Math.trunc(value));
+		if (typeof value === "string" && value.trim()) {
+			const [integer = "0"] = value.split(".");
+			return BigInt(integer);
+		}
+		return 0n;
+	} catch {
+		return 0n;
+	}
+}
+
+function creditDifference(left: unknown, right: unknown) {
+	return creditToBigInt(left) - creditToBigInt(right);
+}
+
+function formatCredits(value: unknown) {
+	if (value === null || value === undefined) return "0 C";
+	try {
+		const amount = creditToBigInt(value);
+		return `${new Intl.NumberFormat("fr-FR").format(amount)} C`;
+	} catch {
+		return `${String(value)} C`;
+	}
+}
+
+function formatSignedCredits(value: unknown) {
+	const amount = creditToBigInt(value);
+	const sign = amount > 0n ? "+" : "";
+	return `${sign}${new Intl.NumberFormat("fr-FR").format(amount)} C`;
+}
+
+function formatInteger(value: unknown) {
+	const number = Number(value ?? 0);
+	return Number.isFinite(number) ? new Intl.NumberFormat("fr-FR").format(number) : "0";
+}
+
+function walletTypeLabel(type: string) {
+	return ({
+		QUEST_REWARD: "Récompense quête",
+		BATTLE_REWARD: "Récompense combat",
+		AUCTION_HOLD: "Réserve enchère",
+		AUCTION_RELEASE: "Libération enchère",
+		AUCTION_PURCHASE: "Achat enchère",
+		AUCTION_SALE: "Vente enchère",
+		ADMIN_GRANT: "Crédit admin",
+		ADMIN_REMOVE: "Débit admin",
+		ACHIEVEMENT_REWARD: "Succès",
+		SYSTEM_REWARD: "Récompense système",
+	} as Record<string, string>)[type] ?? type;
+}
+
+
+function OpsPagination({ page, hasMore, onChange }: { page: number; hasMore: boolean; onChange(page: number): void }) {
+	return (
+		<div className="admin-pagination">
+			<button disabled={page === 1} onClick={() => onChange(page - 1)}>
+				Précédent
+			</button>
+			<span>Page {page}</span>
+			<button disabled={!hasMore} onClick={() => onChange(page + 1)}>
+				Suivant
+			</button>
+		</div>
+	);
 }
 
 function Data({ label, value }: { label: string; value: unknown }) {
