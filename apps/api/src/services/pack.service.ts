@@ -202,7 +202,7 @@ export async function openPack(userId: string, idempotencyKey: string) {
 	});
 	if (existing) {
 		if (existing.userId !== userId) throw Object.assign(new Error("Idempotency key already used"), { statusCode: 409 });
-		return existing;
+		return { ...existing, packBalance: await getPackBalance(userId, config) };
 	}
 
 	const preflightUser = await prisma.user.findUniqueOrThrow({
@@ -289,7 +289,19 @@ export async function openPack(userId: string, idempotencyKey: string) {
 			},
 		});
 
-		return { id: opening.id, created: true };
+		const remainingPackCount = state.packCount - 1;
+		const nextPackAt =
+			remainingPackCount >= rule.maxPacks ? null : new Date(state.lastPackGenerationAt.getTime() + rule.packEveryMinutes * 60_000);
+		return {
+			id: opening.id,
+			created: true,
+			balance: {
+				count: remainingPackCount,
+				max: rule.maxPacks,
+				nextPackAt,
+				packEveryMinutes: rule.packEveryMinutes,
+			},
+		};
 	});
 	const result = await prisma.packOpening.findUniqueOrThrow({
 		where: { id: openingResult.id },
@@ -307,5 +319,6 @@ export async function openPack(userId: string, idempotencyKey: string) {
 		]);
 		await synchronizeCollectionQuests(userId);
 	}
-	return result;
+	const packBalance = openingResult.created ? openingResult.balance : await getPackBalance(userId, config);
+	return { ...result, packBalance };
 }
