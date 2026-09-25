@@ -166,8 +166,8 @@ function structuredData(page: SeoPage, origin: string) {
 					},
 					{
 						"@type": "Question",
-						name: "WikiCard est-il gratuit ?",
-						acceptedAnswer: { "@type": "Answer", text: "La version actuelle de WikiCard ne propose pas d’achat de cartes, packs ou crédits contre de l’argent réel." },
+						name: "Existe-t-il une alternative gratuite à WikiMaster ?",
+						acceptedAnswer: { "@type": "Answer", text: "Oui. La version actuelle de WikiCard permet de jouer sans acheter de cartes, packs ou crédits contre de l’argent réel." },
 					},
 					{
 						"@type": "Question",
