@@ -18,7 +18,7 @@ export async function profileRoutes(app: FastifyInstance) {
 				orderBy: { updatedAt: "desc" },
 				include: { quest: true },
 			}),
-			prisma.cardInstance.findMany({ where: { ownerId: auth.id }, take: 6, orderBy: { mintedAt: "desc" }, include: { definition: { include: { article: true } } } }),
+			prisma.cardInstance.findMany({ where: { ownerId: auth.id, recycledAt: null }, take: 6, orderBy: { mintedAt: "desc" }, include: { definition: { include: { article: true } } } }),
 			prisma.auction.findMany({
 				where: { status: "ACTIVE", endsAt: { gt: new Date() } },
 				take: 5,
@@ -27,8 +27,8 @@ export async function profileRoutes(app: FastifyInstance) {
 			}),
 			prisma.notification.findMany({ where: { userId: auth.id, readAt: null }, take: 8, orderBy: { createdAt: "desc" } }),
 		]);
-		const aggregate = await prisma.cardInstance.aggregate({ where: { ownerId: auth.id }, _count: { id: true } });
-		const distinct = await prisma.cardInstance.groupBy({ by: ["cardDefinitionId"], where: { ownerId: auth.id }, _count: true });
+		const aggregate = await prisma.cardInstance.aggregate({ where: { ownerId: auth.id, recycledAt: null }, _count: { id: true } });
+		const distinct = await prisma.cardInstance.groupBy({ by: ["cardDefinitionId"], where: { ownerId: auth.id, recycledAt: null }, _count: true });
 		return jsonSafe({ user, packs, quests, recentCards, auctions, notifications, collection: { totalCopies: aggregate._count.id, discovered: distinct.length } });
 	});
 
@@ -78,8 +78,8 @@ export async function profileRoutes(app: FastifyInstance) {
 			},
 		});
 		const [copies, distinct] = await Promise.all([
-			prisma.cardInstance.count({ where: { ownerId: user.id } }),
-			prisma.cardInstance.groupBy({ by: ["cardDefinitionId"], where: { ownerId: user.id }, _count: true }),
+			prisma.cardInstance.count({ where: { ownerId: user.id, recycledAt: null } }),
+			prisma.cardInstance.groupBy({ by: ["cardDefinitionId"], where: { ownerId: user.id, recycledAt: null }, _count: true }),
 		]);
 		const { showcaseSlots, publicAvatarVisible, ...publicUser } = user;
 		return jsonSafe({
