@@ -372,9 +372,11 @@ export async function adminRoutes(app: FastifyInstance) {
 			await prisma.$transaction(async (tx) => {
 				const duplicate = await tx.walletTransaction.findUnique({ where: { idempotencyKey: body.idempotencyKey } });
 				if (duplicate) return duplicate;
-				await tx.$queryRaw`SELECT id FROM "Wallet" WHERE "userId" = ${id}::uuid FOR UPDATE`;
+				await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${id}::uuid FOR UPDATE`;
 				const user = await tx.user.findUniqueOrThrow({ where: { id }, select: { status: true } });
 				if (user.status === "DELETED") throw Object.assign(new Error("Deleted accounts cannot receive wallet adjustments"), { statusCode: 409 });
+				await tx.wallet.upsert({ where: { userId: id }, create: { userId: id }, update: {} });
+				await tx.$queryRaw`SELECT id FROM "Wallet" WHERE "userId" = ${id}::uuid FOR UPDATE`;
 				const wallet = await tx.wallet.findUniqueOrThrow({ where: { userId: id } });
 				const after = wallet.balance + body.amount;
 				if (after < 0n) throw Object.assign(new Error("Cannot make wallet negative"), { statusCode: 409 });

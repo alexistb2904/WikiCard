@@ -13,12 +13,7 @@
 	transform: translateX(-50%);
 	border: 1px solid color-mix(in srgb, var(--pwa-accent) 42%, var(--arcade-line, #344a44));
 	border-radius: var(--arcade-radius-md, 18px);
-	background:
-		linear-gradient(
-			135deg,
-			color-mix(in srgb, var(--arcade-surface-2, #1b302c) 96%, transparent),
-			color-mix(in srgb, var(--arcade-surface, #162724) 96%, transparent)
-		);
+	background: linear-gradient(135deg, color-mix(in srgb, var(--arcade-surface-2, #1b302c) 96%, transparent), color-mix(in srgb, var(--arcade-surface, #162724) 96%, transparent));
 	color: var(--arcade-cream, #fff2d7);
 	box-shadow: var(--arcade-depth-soft, 0 4px 0 #081211, 0 12px 26px rgba(0, 0, 0, 0.16));
 	backdrop-filter: blur(16px);

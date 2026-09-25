@@ -89,3 +89,31 @@ test("profile settings require credentials and procedural quest pays credits onc
 		await prisma.user.delete({ where: { id: userId } });
 	}
 });
+
+test("claiming a completed quest restores a missing wallet", async () => {
+	const suffix = randomUUID().slice(0, 8);
+	const email = `questwallet-${suffix}@example.com`;
+	const proof = await captchaProof(app, "register");
+	const registered = await app.inject({ method: "POST", url: "/auth/register", remoteAddress: `198.51.100.${Math.max(1, parseInt(suffix.slice(0, 2), 16))}`, payload: { email, username: `questwallet_${suffix}`, password, ageConfirmed: true, ...proof } });
+	assert.equal(registered.statusCode, 201, registered.body);
+	const cookie = String(registered.headers["set-cookie"]).split(";", 1)[0];
+	const userId = registered.json().id as string;
+	try {
+		const quests = await app.inject({ method: "GET", url: "/quests", headers: { cookie } });
+		assert.equal(quests.statusCode, 200, quests.body);
+		const quest = (quests.json() as Array<{ id: string; eventType: string; target: number; creditReward: string; metadata: { rarity?: string } }>).find((item) => BigInt(item.creditReward) > 0n);
+		assert.ok(quest);
+		await recordGameEvent({ userId, eventType: quest.eventType, amount: quest.target, idempotencyKey: `questwallet:${randomUUID()}`, metadata: quest.metadata });
+		const refreshed = await app.inject({ method: "GET", url: "/quests", headers: { cookie } });
+		const progress = refreshed.json().find((item: { id: string }) => item.id === quest.id).progress[0];
+		assert.equal(progress.status, "COMPLETED");
+		await prisma.walletTransaction.deleteMany({ where: { wallet: { userId } } });
+		await prisma.wallet.delete({ where: { userId } });
+		const claimed = await app.inject({ method: "POST", url: `/quests/${progress.id}/claim`, headers: { cookie } });
+		assert.equal(claimed.statusCode, 200, claimed.body);
+		assert.equal((await prisma.wallet.findUniqueOrThrow({ where: { userId } })).balance, BigInt(quest.creditReward));
+	} finally {
+		await prisma.walletTransaction.deleteMany({ where: { wallet: { userId } } });
+		await prisma.user.delete({ where: { id: userId } });
+	}
+});

@@ -128,12 +128,7 @@ function toPublicPayload(cards: SelectedCard[], now: number, bucket: number): Pu
 }
 
 async function releaseLock(key: string, token: string): Promise<void> {
-	await redis.eval(
-		'if redis.call("get", KEYS[1]) == ARGV[1] then return redis.call("del", KEYS[1]) else return 0 end',
-		1,
-		key,
-		token,
-	);
+	await redis.eval('if redis.call("get", KEYS[1]) == ARGV[1] then return redis.call("del", KEYS[1]) else return 0 end', 1, key, token);
 }
 
 function sleep(ms: number): Promise<void> {
@@ -173,13 +168,16 @@ export async function getPublicDemoPack(now = Date.now()): Promise<PublicDemoPac
 	throw Object.assign(new Error("Demo pack is temporarily unavailable"), { statusCode: 503 });
 }
 
-
 export async function resetPublicDemoPack(now = Date.now()): Promise<PublicDemoPack> {
 	const bucket = bucketFor(now);
 	const key = cacheKey(bucket);
 	const guardKey = lockKey(bucket);
 	const previous = await readCached(key);
-	const previousSignature = previous?.cards.map((card) => card.title).sort().join("\n") ?? null;
+	const previousSignature =
+		previous?.cards
+			.map((card) => card.title)
+			.sort()
+			.join("\n") ?? null;
 
 	for (let attempt = 0; attempt < 8; attempt += 1) {
 		const token = randomUUID();
@@ -191,7 +189,16 @@ export async function resetPublicDemoPack(now = Date.now()): Promise<PublicDemoP
 
 		try {
 			let cards = await selectMythicCards();
-			for (let reroll = 0; reroll < 4 && previousSignature && cards.map((card) => card.article.title).sort().join("\n") === previousSignature; reroll += 1) {
+			for (
+				let reroll = 0;
+				reroll < 4 &&
+				previousSignature &&
+				cards
+					.map((card) => card.article.title)
+					.sort()
+					.join("\n") === previousSignature;
+				reroll += 1
+			) {
 				cards = await selectMythicCards();
 			}
 			const payload = toPublicPayload(cards, now, bucket);

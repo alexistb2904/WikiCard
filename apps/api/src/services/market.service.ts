@@ -65,11 +65,7 @@ export async function createAuctionsBatch(input: { sellerId: string; cardInstanc
 		await tx.cardInstance.updateMany({ where: { id: { in: ids } }, data: { status: "IN_AUCTION" } });
 		return created;
 	});
-	await Promise.all(
-		auctions.map((auction) =>
-			recordGameEvent({ userId: input.sellerId, eventType: "LIST_CARD", idempotencyKey: `auction-list:${auction.id}` })
-		)
-	);
+	await Promise.all(auctions.map((auction) => recordGameEvent({ userId: input.sellerId, eventType: "LIST_CARD", idempotencyKey: `auction-list:${auction.id}` })));
 	emitToMarket("market:update", { kind: "listed", auctionIds: auctions.map((auction) => auction.id) });
 	return auctions;
 }
@@ -100,6 +96,8 @@ export async function placeBid(input: {
 		const minimum = previous ? previous.amount + auction.minimumIncrement : auction.startingPrice;
 		if (input.amount < minimum) throw Object.assign(new Error(`Bid must be at least ${minimum}`), { statusCode: 409 });
 
+		await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${input.bidderId}::uuid FOR UPDATE`;
+		await tx.wallet.upsert({ where: { userId: input.bidderId }, create: { userId: input.bidderId }, update: {} });
 		await tx.$queryRaw`SELECT id FROM "Wallet" WHERE "userId" = ${input.bidderId}::uuid FOR UPDATE`;
 		const bidderWallet = await tx.wallet.findUniqueOrThrow({ where: { userId: input.bidderId } });
 		const sameBidder = previous?.bidderId === input.bidderId;
@@ -197,6 +195,8 @@ export async function settleAuction(auctionId: string) {
 			return { ...auction, ...settled };
 		}
 
+		await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${auction.sellerId}::uuid FOR UPDATE`;
+		await tx.wallet.upsert({ where: { userId: auction.sellerId }, create: { userId: auction.sellerId }, update: {} });
 		await tx.$queryRaw`SELECT id FROM "Wallet" WHERE "userId" = ${auction.sellerId}::uuid FOR UPDATE`;
 		const sellerWallet = await tx.wallet.findUniqueOrThrow({ where: { userId: auction.sellerId } });
 		const sellerAfter = sellerWallet.balance + auction.currentPrice;
@@ -232,7 +232,7 @@ export async function settleAuction(auctionId: string) {
 				title: "Enchère remportée",
 				body: "La carte est maintenant dans votre collection.",
 				metadata: { auctionId: auction.id },
-			},
+			}
 		);
 		return { ...auction, ...settled };
 	});

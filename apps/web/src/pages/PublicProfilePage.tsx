@@ -85,17 +85,40 @@ export function PublicProfilePage() {
 						Niveau {player.level} · membre depuis {new Date(player.createdAt).toLocaleDateString("fr-FR", { month: "long", year: "numeric" })}
 					</p>
 				</div>
-				{player.role === "VIP" && <span className="friend-vip"><Crown size={16} /> VIP</span>}
-				{player.role === "ADMIN" && <span className="friend-vip"><ShieldCheck size={16} /> Admin</span>}
+				{player.role === "VIP" && (
+					<span className="friend-vip">
+						<Crown size={16} /> VIP
+					</span>
+				)}
+				{player.role === "ADMIN" && (
+					<span className="friend-vip">
+						<ShieldCheck size={16} /> Admin
+					</span>
+				)}
 				<ReportAction targetType="PROFILE" targetId={player.id} className="profile-report-action" />
 			</header>
 
 			<div className="friend-profile-stats">
-				<article><strong>{player.collection.copies}</strong><span>Cartes au total</span></article>
-				<article><strong>{player.collection.discovered}</strong><span>Cartes différentes</span></article>
-				<article><strong>{player.wins}</strong><span>Victoires</span></article>
-				<article><strong>{played ? `${winRate}%` : "—"}</strong><span>Taux de victoire</span></article>
-				<article><strong>{guild ? `[${guild.tag}]` : "—"}</strong><span>{guild?.name ?? "Sans guilde"}</span></article>
+				<article>
+					<strong>{player.collection.copies}</strong>
+					<span>Cartes au total</span>
+				</article>
+				<article>
+					<strong>{player.collection.discovered}</strong>
+					<span>Cartes différentes</span>
+				</article>
+				<article>
+					<strong>{player.wins}</strong>
+					<span>Victoires</span>
+				</article>
+				<article>
+					<strong>{played ? `${winRate}%` : "—"}</strong>
+					<span>Taux de victoire</span>
+				</article>
+				<article>
+					<strong>{guild ? `[${guild.tag}]` : "—"}</strong>
+					<span>{guild?.name ?? "Sans guilde"}</span>
+				</article>
 			</div>
 
 			<section className="friend-showcase public-showcase">
@@ -104,7 +127,9 @@ export function PublicProfilePage() {
 						<span className="eyebrow">VITRINE</span>
 						<h2>Ses cartes en vedette</h2>
 					</div>
-					<span className="public-profile-level"><Swords size={15} /> Niveau {player.level}</span>
+					<span className="public-profile-level">
+						<Swords size={15} /> Niveau {player.level}
+					</span>
 				</div>
 				<div className="friend-showcase-row">
 					{player.showcase.map((slot) => (

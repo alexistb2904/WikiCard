@@ -89,15 +89,26 @@ export function ReportAction({
 							<b>Signalement transmis</b>
 							<p>Il a été ajouté à la file de modération. Un même contenu ne sera pas ajouté plusieurs fois inutilement.</p>
 						</div>
-						<Button type="button" onClick={resetAndClose}>Fermer</Button>
+						<Button type="button" onClick={resetAndClose}>
+							Fermer
+						</Button>
 					</div>
 				) : (
 					<form className="report-form" onSubmit={submit}>
-						<p className="report-help">Choisissez le motif le plus proche. Vous pouvez ajouter du contexte si nécessaire.{targetType === "MESSAGE" ? " Pour analyser un message, le contexte précédent de cette conversation sur une durée maximale de 24 h est joint au signalement." : ""}</p>
+						<p className="report-help">
+							Choisissez le motif le plus proche. Vous pouvez ajouter du contexte si nécessaire.
+							{targetType === "MESSAGE"
+								? " Pour analyser un message, le contexte précédent de cette conversation sur une durée maximale de 24 h est joint au signalement."
+								: ""}
+						</p>
 						<label>
 							Motif
 							<select value={reason} onChange={(event) => setReason(event.target.value as typeof reason)}>
-								{reasons.map(([value, text]) => <option value={value} key={value}>{text}</option>)}
+								{reasons.map(([value, text]) => (
+									<option value={value} key={value}>
+										{text}
+									</option>
+								))}
 							</select>
 						</label>
 						<label>
@@ -111,9 +122,15 @@ export function ReportAction({
 							/>
 							<small className="report-counter">{details.length}/1200</small>
 						</label>
-						{error && <p className="form-error" role="alert">{error}</p>}
+						{error && (
+							<p className="form-error" role="alert">
+								{error}
+							</p>
+						)}
 						<div className="report-form-actions">
-							<button type="button" onClick={resetAndClose}>Annuler</button>
+							<button type="button" onClick={resetAndClose}>
+								Annuler
+							</button>
 							<Button disabled={pending}>{pending ? "Envoi…" : "Envoyer le signalement"}</Button>
 						</div>
 					</form>

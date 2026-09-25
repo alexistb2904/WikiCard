@@ -172,7 +172,6 @@ async function resolvePendingTurn(battleId: string, turnNumber: number, redisKey
 				const loserXp = loser.xp + 15;
 				await tx.user.update({ where: { id: winnerId }, data: { wins: { increment: 1 }, xp: winnerXp, level: levelFromXp(winnerXp) } });
 				await tx.user.update({ where: { id: loserId }, data: { losses: { increment: 1 }, xp: loserXp, level: levelFromXp(loserXp) } });
-
 			}
 			return { battle: { ...battle, challengerScore, opponentScore }, turn, completed, winnerId };
 		});

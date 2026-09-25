@@ -136,7 +136,13 @@ function TradeReceipt({ trade, meId, admin = false }: { trade: Trade; meId: stri
 			<header>
 				<div className="trade-receipt-title">
 					<span className="trade-receipt-icon">
-						{trade.status === "COMPLETED" ? <ReceiptText size={18} /> : trade.status === "PENDING_FINAL_CONFIRMATION" ? <PackageCheck size={18} /> : <Clock3 size={18} />}
+						{trade.status === "COMPLETED" ? (
+							<ReceiptText size={18} />
+						) : trade.status === "PENDING_FINAL_CONFIRMATION" ? (
+							<PackageCheck size={18} />
+						) : (
+							<Clock3 size={18} />
+						)}
 					</span>
 					<div>
 						<small>{admin ? `ÉCHANGE ${trade.id.slice(0, 8).toUpperCase()}` : `AVEC @${other.username}`}</small>
@@ -199,21 +205,13 @@ function TradeReceipt({ trade, meId, admin = false }: { trade: Trade; meId: stri
 	);
 }
 
-function CardPicker({
-	items,
-	selected,
-	onToggle,
-	allowEmpty = false,
-}: {
-	items: CardInstance[];
-	selected: string[];
-	onToggle(id: string): void;
-	allowEmpty?: boolean;
-}) {
+function CardPicker({ items, selected, onToggle, allowEmpty = false }: { items: CardInstance[]; selected: string[]; onToggle(id: string): void; allowEmpty?: boolean }) {
 	return (
 		<div className="trade-picker-wrap">
 			<div className="trade-picker-status">
-				<span>{selected.length} carte{selected.length > 1 ? "s" : ""} sélectionnée{selected.length > 1 ? "s" : ""}</span>
+				<span>
+					{selected.length} carte{selected.length > 1 ? "s" : ""} sélectionnée{selected.length > 1 ? "s" : ""}
+				</span>
 				{allowEmpty && selected.length === 0 && <small>Vous pouvez valider sans donner de carte.</small>}
 			</div>
 			<div className="trade-card-picker">
@@ -292,8 +290,7 @@ export function FriendsPage() {
 		const socket = getRealtimeSocket();
 		const onFriendMessage = (message: FriendMessage) => {
 			const belongsToConversation =
-				(message.senderId === me.data!.id && message.recipientId === chatTarget.id) ||
-				(message.senderId === chatTarget.id && message.recipientId === me.data!.id);
+				(message.senderId === me.data!.id && message.recipientId === chatTarget.id) || (message.senderId === chatTarget.id && message.recipientId === me.data!.id);
 			if (!belongsToConversation) return;
 			qc.setQueryData<FriendMessagesPayload>(["social", "messages", chatTarget.id], (current) => {
 				if (!current || current.messages.some((item) => item.id === message.id)) return current;
@@ -402,15 +399,18 @@ export function FriendsPage() {
 
 	function answerTrade(accept: boolean) {
 		if (!respondTrade) return;
-		void action(async () => {
-			await api(`/trades/${respondTrade.id}/respond`, {
-				method: "POST",
-				body: JSON.stringify({ accept, cardInstanceIds: accept ? selectedCards : [], message: responseMessage.trim() || undefined }),
-			});
-			setRespondTrade(null);
-			setSelectedCards([]);
-			setResponseMessage("");
-		}, accept ? "Votre contrepartie est validée. L’émetteur doit maintenant confirmer." : "Échange refusé.");
+		void action(
+			async () => {
+				await api(`/trades/${respondTrade.id}/respond`, {
+					method: "POST",
+					body: JSON.stringify({ accept, cardInstanceIds: accept ? selectedCards : [], message: responseMessage.trim() || undefined }),
+				});
+				setRespondTrade(null);
+				setSelectedCards([]);
+				setResponseMessage("");
+			},
+			accept ? "Votre contrepartie est validée. L’émetteur doit maintenant confirmer." : "Échange refusé."
+		);
 	}
 
 	function confirmTrade(trade: Trade) {
@@ -423,11 +423,50 @@ export function FriendsPage() {
 	}
 
 	const tabs = [
-		{ value: "friends", label: <><Users size={15} /> Amis <b>{social.data?.friends.length ?? 0}</b></> },
-		{ value: "requests", label: <><UserPlus size={15} /> Demandes {(social.data?.incoming.length ?? 0) > 0 && <b>{social.data?.incoming.length}</b>}</> },
-		{ value: "trades", label: <><ArrowLeftRight size={15} /> Échanges {activeTrades.length > 0 && <b>{activeTrades.length}</b>}</> },
-		{ value: "history", label: <><History size={15} /> Historique</> },
-		...(me.data?.role === "ADMIN" ? [{ value: "audit", label: <><ShieldCheck size={15} /> Audit</> }] : []),
+		{
+			value: "friends",
+			label: (
+				<>
+					<Users size={15} /> Amis <b>{social.data?.friends.length ?? 0}</b>
+				</>
+			),
+		},
+		{
+			value: "requests",
+			label: (
+				<>
+					<UserPlus size={15} /> Demandes {(social.data?.incoming.length ?? 0) > 0 && <b>{social.data?.incoming.length}</b>}
+				</>
+			),
+		},
+		{
+			value: "trades",
+			label: (
+				<>
+					<ArrowLeftRight size={15} /> Échanges {activeTrades.length > 0 && <b>{activeTrades.length}</b>}
+				</>
+			),
+		},
+		{
+			value: "history",
+			label: (
+				<>
+					<History size={15} /> Historique
+				</>
+			),
+		},
+		...(me.data?.role === "ADMIN"
+			? [
+					{
+						value: "audit",
+						label: (
+							<>
+								<ShieldCheck size={15} /> Audit
+							</>
+						),
+					},
+				]
+			: []),
 	];
 
 	return (
@@ -446,7 +485,9 @@ export function FriendsPage() {
 
 			<Panel className="friend-search-panel">
 				<div className="friend-search-copy">
-					<span className="friend-search-icon"><Search size={18} /></span>
+					<span className="friend-search-icon">
+						<Search size={18} />
+					</span>
 					<div>
 						<strong>Trouver un joueur</strong>
 						<small>Recherche exacte par pseudo ou adresse e-mail.</small>
@@ -457,19 +498,34 @@ export function FriendsPage() {
 						<Mail size={16} />
 						<input name="identity" minLength={3} maxLength={254} required placeholder="Pseudo ou e-mail…" autoComplete="off" />
 					</label>
-					<Button disabled={busy}><UserPlus size={16} /> Demander en ami</Button>
+					<Button disabled={busy}>
+						<UserPlus size={16} /> Demander en ami
+					</Button>
 				</form>
 			</Panel>
 
-			{error && <p className="social-feedback error" role="alert">{error}</p>}
-			{feedback && <p className="social-feedback" role="status">{feedback}</p>}
+			{error && (
+				<p className="social-feedback error" role="alert">
+					{error}
+				</p>
+			)}
+			{feedback && (
+				<p className="social-feedback" role="status">
+					{feedback}
+				</p>
+			)}
 
-			<div className="social-tabs"><Tabs items={tabs} value={tab} onChange={setTab} /></div>
+			<div className="social-tabs">
+				<Tabs items={tabs} value={tab} onChange={setTab} />
+			</div>
 
 			{tab === "friends" && (
 				<section>
 					<div className="section-heading">
-						<div><span className="eyebrow">VOTRE CERCLE</span><h2>Mes amis</h2></div>
+						<div>
+							<span className="eyebrow">VOTRE CERCLE</span>
+							<h2>Mes amis</h2>
+						</div>
 					</div>
 					<div className="friends-grid">
 						{social.data?.friends.map(({ user, since }) => (
@@ -479,25 +535,48 @@ export function FriendsPage() {
 									<div>
 										<small>NIV. {user.level}</small>
 										<h3>@{user.username}</h3>
-										<span>{user.wins} victoire{user.wins > 1 ? "s" : ""}</span>
+										<span>
+											{user.wins} victoire{user.wins > 1 ? "s" : ""}
+										</span>
 									</div>
 									{user.role === "VIP" && <Crown size={16} />}
 								</div>
 								<div className="friend-card-stats">
-									<span><b>{user.wins}</b><small>Victoires</small></span>
-									<span><b>{user.level}</b><small>Niveau</small></span>
-									<span><b>{new Date(since).toLocaleDateString("fr-FR", { month: "short", year: "2-digit" })}</b><small>Amis depuis</small></span>
+									<span>
+										<b>{user.wins}</b>
+										<small>Victoires</small>
+									</span>
+									<span>
+										<b>{user.level}</b>
+										<small>Niveau</small>
+									</span>
+									<span>
+										<b>{new Date(since).toLocaleDateString("fr-FR", { month: "short", year: "2-digit" })}</b>
+										<small>Amis depuis</small>
+									</span>
 								</div>
 								<div className="friend-card-actions">
-									<Link to="/friends/$userId" params={{ userId: user.id }} className="wc-button secondary">Profil</Link>
-									<button type="button" className="wc-button secondary" onClick={() => openChat(user)}><MessageCircle size={15} /> Message</button>
-									<Button onClick={() => beginTrade(user)}><ArrowLeftRight size={15} /> Échanger</Button>
+									<Link to="/friends/$userId" params={{ userId: user.id }} className="wc-button secondary">
+										Profil
+									</Link>
+									<button type="button" className="wc-button secondary" onClick={() => openChat(user)}>
+										<MessageCircle size={15} /> Message
+									</button>
+									<Button onClick={() => beginTrade(user)}>
+										<ArrowLeftRight size={15} /> Échanger
+									</Button>
 								</div>
-								<button type="button" className="friend-remove" onClick={() => removeFriend(user)}>Retirer</button>
+								<button type="button" className="friend-remove" onClick={() => removeFriend(user)}>
+									Retirer
+								</button>
 							</article>
 						))}
 						{!social.isLoading && !social.data?.friends.length && (
-							<Panel className="social-empty"><Users size={28} /><h3>Votre liste est vide</h3><p>Utilisez la recherche ci-dessus pour envoyer votre première demande.</p></Panel>
+							<Panel className="social-empty">
+								<Users size={28} />
+								<h3>Votre liste est vide</h3>
+								<p>Utilisez la recherche ci-dessus pour envoyer votre première demande.</p>
+							</Panel>
 						)}
 					</div>
 				</section>
@@ -506,15 +585,29 @@ export function FriendsPage() {
 			{tab === "requests" && (
 				<div className="requests-layout">
 					<section>
-						<div className="section-heading"><div><span className="eyebrow">À VOUS DE JOUER</span><h2>Demandes reçues</h2></div></div>
+						<div className="section-heading">
+							<div>
+								<span className="eyebrow">À VOUS DE JOUER</span>
+								<h2>Demandes reçues</h2>
+							</div>
+						</div>
 						<div className="request-stack">
 							{social.data?.incoming.map((request) => (
 								<article className="friend-request-card" key={request.id}>
 									<span className="friend-avatar">{avatar(request.user)}</span>
-									<div><b>@{request.user.username}</b><small>Niveau {request.user.level} · {request.user.wins} victoires</small></div>
 									<div>
-										<Button disabled={busy} onClick={() => acceptFriend(request.id)}><Check size={15} /> Accepter</Button>
-										<button type="button" disabled={busy} onClick={() => declineFriend(request.id)}><X size={15} /> Refuser</button>
+										<b>@{request.user.username}</b>
+										<small>
+											Niveau {request.user.level} · {request.user.wins} victoires
+										</small>
+									</div>
+									<div>
+										<Button disabled={busy} onClick={() => acceptFriend(request.id)}>
+											<Check size={15} /> Accepter
+										</Button>
+										<button type="button" disabled={busy} onClick={() => declineFriend(request.id)}>
+											<X size={15} /> Refuser
+										</button>
 									</div>
 								</article>
 							))}
@@ -522,12 +615,20 @@ export function FriendsPage() {
 						</div>
 					</section>
 					<section>
-						<div className="section-heading"><div><span className="eyebrow">EN ATTENTE</span><h2>Demandes envoyées</h2></div></div>
+						<div className="section-heading">
+							<div>
+								<span className="eyebrow">EN ATTENTE</span>
+								<h2>Demandes envoyées</h2>
+							</div>
+						</div>
 						<div className="request-stack">
 							{social.data?.outgoing.map((request) => (
 								<article className="friend-request-card outgoing" key={request.id}>
 									<span className="friend-avatar">{avatar(request.user)}</span>
-									<div><b>@{request.user.username}</b><small>Envoyée le {new Date(request.createdAt).toLocaleDateString("fr-FR")}</small></div>
+									<div>
+										<b>@{request.user.username}</b>
+										<small>Envoyée le {new Date(request.createdAt).toLocaleDateString("fr-FR")}</small>
+									</div>
 									<Clock3 size={18} />
 								</article>
 							))}
@@ -540,7 +641,10 @@ export function FriendsPage() {
 			{tab === "trades" && (
 				<section className="trades-section">
 					<div className="section-heading">
-						<div><span className="eyebrow">DOUBLE VALIDATION</span><h2>Échanges en cours</h2></div>
+						<div>
+							<span className="eyebrow">DOUBLE VALIDATION</span>
+							<h2>Échanges en cours</h2>
+						</div>
 						<p>Une carte reste bloquée jusqu’à validation finale ou annulation.</p>
 					</div>
 					<div className="trade-stack">
@@ -554,34 +658,61 @@ export function FriendsPage() {
 									<div className="trade-next-action">
 										{mustRespond && (
 											<>
-												<div><b>Votre réponse est attendue</b><span>Choisissez éventuellement des cartes à proposer en retour.</span></div>
+												<div>
+													<b>Votre réponse est attendue</b>
+													<span>Choisissez éventuellement des cartes à proposer en retour.</span>
+												</div>
 												<Button onClick={() => openTradeResponse(trade)}>Répondre à l’échange</Button>
 											</>
 										)}
 										{mustConfirm && (
 											<>
-												<div><b>Dernière vérification</b><span>La contrepartie est figée. Vérifiez les deux côtés avant le transfert.</span></div>
-												<Button onClick={() => confirmTrade(trade)} disabled={busy}><ShieldCheck size={16} /> Confirmer définitivement</Button>
+												<div>
+													<b>Dernière vérification</b>
+													<span>La contrepartie est figée. Vérifiez les deux côtés avant le transfert.</span>
+												</div>
+												<Button onClick={() => confirmTrade(trade)} disabled={busy}>
+													<ShieldCheck size={16} /> Confirmer définitivement
+												</Button>
 											</>
 										)}
 										{!mustRespond && !mustConfirm && (
-											<div><b>En attente de l’autre joueur</b><span>Vous serez prévenu en direct dès qu’une action est requise.</span></div>
+											<div>
+												<b>En attente de l’autre joueur</b>
+												<span>Vous serez prévenu en direct dès qu’une action est requise.</span>
+											</div>
 										)}
-										<button type="button" className="trade-cancel" disabled={busy} onClick={() => cancelTrade(trade)}>Annuler</button>
+										<button type="button" className="trade-cancel" disabled={busy} onClick={() => cancelTrade(trade)}>
+											Annuler
+										</button>
 									</div>
 								</div>
 							);
 						})}
-						{!activeTrades.length && <Panel className="social-empty"><ArrowLeftRight size={28} /><h3>Aucun échange en cours</h3><p>Depuis un ami, sélectionnez “Échanger” pour proposer une ou plusieurs cartes.</p></Panel>}
+						{!activeTrades.length && (
+							<Panel className="social-empty">
+								<ArrowLeftRight size={28} />
+								<h3>Aucun échange en cours</h3>
+								<p>Depuis un ami, sélectionnez “Échanger” pour proposer une ou plusieurs cartes.</p>
+							</Panel>
+						)}
 					</div>
 				</section>
 			)}
 
 			{tab === "history" && (
 				<section className="trades-section">
-					<div className="section-heading"><div><span className="eyebrow">REÇUS</span><h2>Historique des échanges</h2></div><p>Les échanges terminés restent consultables avec leur identifiant et leur contenu.</p></div>
+					<div className="section-heading">
+						<div>
+							<span className="eyebrow">REÇUS</span>
+							<h2>Historique des échanges</h2>
+						</div>
+						<p>Les échanges terminés restent consultables avec leur identifiant et leur contenu.</p>
+					</div>
 					<div className="trade-stack">
-						{history.map((trade) => <TradeReceipt key={trade.id} trade={trade} meId={me.data?.id ?? ""} />)}
+						{history.map((trade) => (
+							<TradeReceipt key={trade.id} trade={trade} meId={me.data?.id ?? ""} />
+						))}
 						{!history.length && <Panel className="social-empty compact">Aucun reçu d’échange pour le moment.</Panel>}
 					</div>
 				</section>
@@ -589,9 +720,17 @@ export function FriendsPage() {
 
 			{tab === "audit" && me.data?.role === "ADMIN" && (
 				<section className="trades-section admin-trades">
-					<div className="section-heading"><div><span className="eyebrow">ADMINISTRATION</span><h2>Journal des échanges</h2></div><p>Vue globale destinée au support et à la vérification des reçus.</p></div>
+					<div className="section-heading">
+						<div>
+							<span className="eyebrow">ADMINISTRATION</span>
+							<h2>Journal des échanges</h2>
+						</div>
+						<p>Vue globale destinée au support et à la vérification des reçus.</p>
+					</div>
 					<div className="trade-stack">
-						{adminTrades.data?.map((trade) => <TradeReceipt key={trade.id} trade={trade} meId={me.data?.id ?? ""} admin />)}
+						{adminTrades.data?.map((trade) => (
+							<TradeReceipt key={trade.id} trade={trade} meId={me.data?.id ?? ""} admin />
+						))}
 					</div>
 				</section>
 			)}
@@ -609,7 +748,9 @@ export function FriendsPage() {
 						<div className="friend-chat-log" role="log" aria-live="polite">
 							{chat.isLoading && <div className="friend-chat-empty">Chargement…</div>}
 							{chat.isError && <div className="friend-chat-empty">Impossible de charger cette conversation.</div>}
-							{!chat.isLoading && !chat.isError && !(chat.data?.messages.length ?? 0) && <div className="friend-chat-empty">Aucun message récent. Dites simplement bonjour.</div>}
+							{!chat.isLoading && !chat.isError && !(chat.data?.messages.length ?? 0) && (
+								<div className="friend-chat-empty">Aucun message récent. Dites simplement bonjour.</div>
+							)}
 							{chat.data?.messages.map((message) => {
 								const mine = message.senderId === me.data?.id;
 								const external = hasExternalLink(message.body);
@@ -623,7 +764,9 @@ export function FriendsPage() {
 											</div>
 										)}
 										<div className="friend-message-tools">
-											<time>{new Date(message.createdAt).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</time>
+											<time>
+												{new Date(message.createdAt).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}
+											</time>
 											{!mine && <ReportAction targetType="MESSAGE" targetId={message.id} compact />}
 										</div>
 									</div>
@@ -642,27 +785,50 @@ export function FriendsPage() {
 							/>
 							<div>
 								<small>{chatDraft.length}/500</small>
-								<Button disabled={busy || !chatDraft.trim()}><Send size={15} /> Envoyer</Button>
+								<Button disabled={busy || !chatDraft.trim()}>
+									<Send size={15} /> Envoyer
+								</Button>
 							</div>
 						</form>
 					</div>
 				)}
 			</Modal>
 
-			<Modal open={Boolean(tradeTarget)} onClose={() => setTradeTarget(null)} title={tradeTarget ? `Proposer un échange à @${tradeTarget.username}` : "Nouvel échange"} className="trade-modal">
+			<Modal
+				open={Boolean(tradeTarget)}
+				onClose={() => setTradeTarget(null)}
+				title={tradeTarget ? `Proposer un échange à @${tradeTarget.username}` : "Nouvel échange"}
+				className="trade-modal">
 				<div className="trade-modal-intro">
-					<span><ArrowLeftRight size={20} /></span>
-					<div><b>Choisissez ce que vous donnez</b><p>Ces cartes seront verrouillées pendant la négociation. L’autre joueur pourra proposer des cartes, ou ne rien donner.</p></div>
+					<span>
+						<ArrowLeftRight size={20} />
+					</span>
+					<div>
+						<b>Choisissez ce que vous donnez</b>
+						<p>Ces cartes seront verrouillées pendant la négociation. L’autre joueur pourra proposer des cartes, ou ne rien donner.</p>
+					</div>
 				</div>
 				<CardPicker items={collection.data?.items ?? []} selected={selectedCards} onToggle={toggleCard} />
 				<label className="trade-message-field">
-					<span>Message avec la demande <small>optionnel · conservé avec le reçu</small></span>
-					<textarea value={tradeMessage} onChange={(event) => setTradeMessage(event.target.value)} maxLength={500} rows={2} placeholder="Ex. Je cherche surtout ta carte légendaire…" />
+					<span>
+						Message avec la demande <small>optionnel · conservé avec le reçu</small>
+					</span>
+					<textarea
+						value={tradeMessage}
+						onChange={(event) => setTradeMessage(event.target.value)}
+						maxLength={500}
+						rows={2}
+						placeholder="Ex. Je cherche surtout ta carte légendaire…"
+					/>
 					<small>{tradeMessage.length}/500</small>
 				</label>
 				<div className="trade-modal-actions">
-					<button type="button" onClick={() => setTradeTarget(null)}>Annuler</button>
-					<Button disabled={busy || selectedCards.length === 0} onClick={submitTrade}><Handshake size={16} /> Envoyer la proposition</Button>
+					<button type="button" onClick={() => setTradeTarget(null)}>
+						Annuler
+					</button>
+					<Button disabled={busy || selectedCards.length === 0} onClick={submitTrade}>
+						<Handshake size={16} /> Envoyer la proposition
+					</Button>
 				</div>
 			</Modal>
 
@@ -674,18 +840,35 @@ export function FriendsPage() {
 							<TradeCards items={tradeItems(respondTrade, "INITIATOR")} emptyLabel="Aucune carte" />
 						</div>
 						<div className="trade-modal-intro">
-							<span><PackageCheck size={20} /></span>
-							<div><b>Votre contrepartie</b><p>Sélectionnez zéro, une ou plusieurs cartes. Une fois validée, l’offre revient à @{respondTrade.initiator.username} pour confirmation finale.</p></div>
+							<span>
+								<PackageCheck size={20} />
+							</span>
+							<div>
+								<b>Votre contrepartie</b>
+								<p>Sélectionnez zéro, une ou plusieurs cartes. Une fois validée, l’offre revient à @{respondTrade.initiator.username} pour confirmation finale.</p>
+							</div>
 						</div>
 						<CardPicker items={collection.data?.items ?? []} selected={selectedCards} onToggle={toggleCard} allowEmpty />
 						<label className="trade-message-field">
-							<span>Message avec votre réponse <small>optionnel · conservé avec le reçu</small></span>
-							<textarea value={responseMessage} onChange={(event) => setResponseMessage(event.target.value)} maxLength={500} rows={2} placeholder="Ajouter un mot à votre réponse…" />
+							<span>
+								Message avec votre réponse <small>optionnel · conservé avec le reçu</small>
+							</span>
+							<textarea
+								value={responseMessage}
+								onChange={(event) => setResponseMessage(event.target.value)}
+								maxLength={500}
+								rows={2}
+								placeholder="Ajouter un mot à votre réponse…"
+							/>
 							<small>{responseMessage.length}/500</small>
 						</label>
 						<div className="trade-modal-actions split">
-							<button type="button" className="danger" disabled={busy} onClick={() => answerTrade(false)}>Refuser l’échange</button>
-							<Button disabled={busy} onClick={() => answerTrade(true)}><Check size={16} /> Valider ma réponse</Button>
+							<button type="button" className="danger" disabled={busy} onClick={() => answerTrade(false)}>
+								Refuser l’échange
+							</button>
+							<Button disabled={busy} onClick={() => answerTrade(true)}>
+								<Check size={16} /> Valider ma réponse
+							</Button>
 						</div>
 					</>
 				)}
@@ -710,45 +893,91 @@ export function FriendProfilePage() {
 	const profile = query.data;
 	const guild = profile?.user.guildMemberships[0]?.guild;
 
-	if (query.isLoading) return <div className="page"><Panel>Chargement du profil…</Panel></div>;
-	if (query.isError || !profile) return <div className="page"><Panel><p className="form-error">{query.error?.message ?? "Profil indisponible."}</p></Panel></div>;
+	if (query.isLoading)
+		return (
+			<div className="page">
+				<Panel>Chargement du profil…</Panel>
+			</div>
+		);
+	if (query.isError || !profile)
+		return (
+			<div className="page">
+				<Panel>
+					<p className="form-error">{query.error?.message ?? "Profil indisponible."}</p>
+				</Panel>
+			</div>
+		);
 
 	return (
 		<div className="page friend-profile-page">
-			<Link to="/friends" className="friend-profile-back"><Users size={15} /> Retour aux amis</Link>
+			<Link to="/friends" className="friend-profile-back">
+				<Users size={15} /> Retour aux amis
+			</Link>
 			<header className="friend-profile-hero">
 				<span className="friend-profile-avatar">{avatar(profile.user)}</span>
 				<div>
 					<span className="eyebrow">PROFIL AMI</span>
 					<h1>@{profile.user.username}</h1>
-					<p>Niveau {profile.user.level} · membre depuis {new Date(profile.user.createdAt).toLocaleDateString("fr-FR", { month: "long", year: "numeric" })}</p>
+					<p>
+						Niveau {profile.user.level} · membre depuis {new Date(profile.user.createdAt).toLocaleDateString("fr-FR", { month: "long", year: "numeric" })}
+					</p>
 				</div>
-				{profile.user.role === "VIP" && <span className="friend-vip"><Crown size={16} /> VIP</span>}
+				{profile.user.role === "VIP" && (
+					<span className="friend-vip">
+						<Crown size={16} /> VIP
+					</span>
+				)}
 				<ReportAction targetType="PROFILE" targetId={profile.user.id} className="profile-report-action" />
 			</header>
 
 			<div className="friend-profile-stats">
-				<article><strong>{profile.collection.copies}</strong><span>Cartes au total</span></article>
-				<article><strong>{profile.collection.discovered}</strong><span>Cartes différentes</span></article>
-				<article><strong>{profile.user.wins}</strong><span>Batailles gagnées</span></article>
-				<article><strong>{guild ? `[${guild.tag}]` : "—"}</strong><span>{guild?.name ?? "Sans guilde"}</span></article>
+				<article>
+					<strong>{profile.collection.copies}</strong>
+					<span>Cartes au total</span>
+				</article>
+				<article>
+					<strong>{profile.collection.discovered}</strong>
+					<span>Cartes différentes</span>
+				</article>
+				<article>
+					<strong>{profile.user.wins}</strong>
+					<span>Batailles gagnées</span>
+				</article>
+				<article>
+					<strong>{guild ? `[${guild.tag}]` : "—"}</strong>
+					<span>{guild?.name ?? "Sans guilde"}</span>
+				</article>
 			</div>
 
 			<section className="friend-showcase">
-				<div className="section-heading"><div><span className="eyebrow">VITRINE</span><h2>Ses 5 cartes en vedette</h2></div></div>
+				<div className="section-heading">
+					<div>
+						<span className="eyebrow">VITRINE</span>
+						<h2>Ses 5 cartes en vedette</h2>
+					</div>
+				</div>
 				<div className="friend-showcase-row">
 					{profile.showcase.map((slot) => (
-						<div key={slot.id} className="showcase-card"><span>#{slot.slot + 1}</span><WikiCard card={slot.cardInstance.definition} compact onClick={() => setDetailCard(slot.cardInstance.definition)} /></div>
+						<div key={slot.id} className="showcase-card">
+							<span>#{slot.slot + 1}</span>
+							<WikiCard card={slot.cardInstance.definition} compact onClick={() => setDetailCard(slot.cardInstance.definition)} />
+						</div>
 					))}
 					{Array.from({ length: Math.max(0, 5 - profile.showcase.length) }).map((_, index) => (
-						<div className="showcase-placeholder" key={index}><Sparkles size={24} /><span>Emplacement libre</span></div>
+						<div className="showcase-placeholder" key={index}>
+							<Sparkles size={24} />
+							<span>Emplacement libre</span>
+						</div>
 					))}
 				</div>
 			</section>
 
 			<section className="friend-collection">
 				<div className="section-heading">
-					<div><span className="eyebrow">COLLECTION</span><h2>Cartes découvertes</h2></div>
+					<div>
+						<span className="eyebrow">COLLECTION</span>
+						<h2>Cartes découvertes</h2>
+					</div>
 					<span>{profile.collection.discovered} différentes</span>
 				</div>
 				<div className="collection-grid friend-collection-grid">

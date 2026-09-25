@@ -14,7 +14,7 @@ function cookieHeader(setCookie: string | string[] | undefined): string {
 		.join("; ");
 }
 
-async function register(app: Awaited<ReturnType<typeof buildApp>>, prefix: string) {
+async function register(app: Awaited<ReturnType<typeof buildApp>>, prefix: string, remoteAddress?: string) {
 	const suffix = randomUUID().slice(0, 8);
 	const email = `${prefix}-${suffix}@example.com`;
 	const username = `${prefix}_${suffix}`;
@@ -22,6 +22,7 @@ async function register(app: Awaited<ReturnType<typeof buildApp>>, prefix: strin
 	const response = await app.inject({
 		method: "POST",
 		url: "/auth/register",
+		...(remoteAddress ? { remoteAddress } : {}),
 		payload: { email, username, password: "correct-horse-battery-staple", ageConfirmed: true, ...proof },
 	});
 	assert.equal(response.statusCode, 201, response.body);
@@ -89,6 +90,32 @@ test("admin can inspect and operate a player account", async () => {
 		assert.equal(revoke.statusCode, 200, revoke.body);
 		const me = await app.inject({ method: "GET", url: "/me", headers: { cookie: target.cookie } });
 		assert.equal(me.statusCode, 401);
+	} finally {
+		await cleanupUsers([admin.user.id, target.user.id]);
+	}
+});
+
+test("admin can add credits to an account without a wallet", async () => {
+	const admin = await register(app, "cwguide", `203.0.113.${Math.max(1, parseInt(randomUUID().slice(0, 2), 16))}`);
+	const target = await register(app, "cwplayer", `203.0.113.${Math.max(1, parseInt(randomUUID().slice(0, 2), 16))}`);
+	await prisma.user.update({ where: { id: admin.user.id }, data: { role: "ADMIN" } });
+	await prisma.walletTransaction.deleteMany({ where: { wallet: { userId: target.user.id } } });
+	await prisma.wallet.delete({ where: { userId: target.user.id } });
+	try {
+		const response = await app.inject({
+			method: "POST",
+			url: `/admin/users/${target.user.id}/credits`,
+			headers: { cookie: admin.cookie },
+			payload: { amount: "75", reason: "Correction du solde du joueur", idempotencyKey: randomUUID() },
+		});
+		assert.equal(response.statusCode, 200, response.body);
+		const wallet = await prisma.wallet.findUniqueOrThrow({ where: { userId: target.user.id } });
+		assert.equal(wallet.balance, 75n);
+		const entry = await prisma.walletTransaction.findFirstOrThrow({ where: { walletId: wallet.id, type: "ADMIN_GRANT" } });
+		assert.equal(entry.balanceBefore, 0n);
+		assert.equal(entry.balanceAfter, 75n);
+		const audit = await prisma.auditLog.findFirstOrThrow({ where: { action: "CREDITS_ADD", targetId: target.user.id } });
+		assert.equal(audit.reason, "Correction du solde du joueur");
 	} finally {
 		await cleanupUsers([admin.user.id, target.user.id]);
 	}

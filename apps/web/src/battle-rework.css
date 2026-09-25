@@ -1,6 +1,3 @@
-/* Battle & deck-builder final pass.
-   Loaded last: this layer deliberately owns the arena, deck workshop and mobile battle dock. */
-
 .battle-page,
 .battle-detail-page {
 	--battle-gold: #f1bd63;
@@ -12,10 +9,6 @@
 	--battle-line: #334b43;
 	--battle-shadow: #07110f;
 }
-
-/* -------------------------------------------------------------------------- */
-/* Battle lobby / loadouts                                                     */
-/* -------------------------------------------------------------------------- */
 
 .battle-page {
 	max-width: 1320px;
@@ -37,9 +30,7 @@
 	margin-bottom: 14px;
 	padding: 18px !important;
 	overflow: hidden;
-	background:
-		radial-gradient(circle at 95% 0%, rgba(241, 189, 99, 0.07), transparent 34%),
-		#142520 !important;
+	background: radial-gradient(circle at 95% 0%, rgba(241, 189, 99, 0.07), transparent 34%), #142520 !important;
 }
 
 .battle-loadouts-panel .panel-title {
@@ -93,7 +84,9 @@
 	border-radius: 11px;
 	background: #1c332b;
 	color: #80938a;
-	font: 800 9px "IBM Plex Mono", monospace;
+	font:
+		800 9px "IBM Plex Mono",
+		monospace;
 }
 
 .battle-deck-row.active .battle-deck-index {
@@ -129,7 +122,9 @@
 	border-radius: 999px;
 	background: rgba(241, 189, 99, 0.12);
 	color: var(--battle-gold);
-	font: 800 6.5px "IBM Plex Mono", monospace;
+	font:
+		800 6.5px "IBM Plex Mono",
+		monospace;
 }
 
 .battle-deck-pips {
@@ -184,9 +179,7 @@
 
 .battle-page .challenge-panel {
 	border-color: rgba(241, 189, 99, 0.35) !important;
-	background:
-		radial-gradient(circle at 100% 0%, rgba(241, 189, 99, 0.08), transparent 34%),
-		#15251f !important;
+	background: radial-gradient(circle at 100% 0%, rgba(241, 189, 99, 0.08), transparent 34%), #15251f !important;
 }
 
 .battle-history-panel .battle-list {
@@ -233,9 +226,7 @@
 	gap: 20px;
 	padding: 22px 24px 18px;
 	border-bottom: 1px solid rgba(245, 236, 216, 0.075);
-	background:
-		radial-gradient(circle at 86% 14%, rgba(241, 189, 99, 0.14), transparent 31%),
-		linear-gradient(115deg, #183229 0%, #12251f 58%, #17281f 100%);
+	background: radial-gradient(circle at 86% 14%, rgba(241, 189, 99, 0.14), transparent 31%), linear-gradient(115deg, #183229 0%, #12251f 58%, #17281f 100%);
 }
 
 .deck-builder-hero h2 {
@@ -278,7 +269,9 @@
 	align-self: end;
 	padding-bottom: 2px;
 	color: #71837b;
-	font: 800 12px "IBM Plex Mono", monospace;
+	font:
+		800 12px "IBM Plex Mono",
+		monospace;
 }
 
 .deck-builder-counter small {
@@ -286,7 +279,9 @@
 	margin-top: 5px;
 	color: #7f9189;
 	text-align: center;
-	font: 800 7px "IBM Plex Mono", monospace;
+	font:
+		800 7px "IBM Plex Mono",
+		monospace;
 	letter-spacing: 0.1em;
 }
 
@@ -343,9 +338,7 @@
 	display: grid;
 	gap: 13px;
 	padding: 14px;
-	background:
-		linear-gradient(180deg, rgba(241, 189, 99, 0.035), transparent 32%),
-		#13251f;
+	background: linear-gradient(180deg, rgba(241, 189, 99, 0.035), transparent 32%), #13251f;
 }
 
 .deck-name-field {
@@ -385,7 +378,9 @@
 .deck-loadout-heading > small,
 .deck-inventory-head > span {
 	color: #74877f;
-	font: 700 7px "IBM Plex Mono", monospace;
+	font:
+		700 7px "IBM Plex Mono",
+		monospace;
 }
 
 .deck-builder-slots {
@@ -428,7 +423,9 @@ button.deck-slot:hover {
 
 .deck-slot-number {
 	color: #6e8179;
-	font: 800 8px "IBM Plex Mono", monospace;
+	font:
+		800 8px "IBM Plex Mono",
+		monospace;
 }
 
 .deck-slot-art {
@@ -468,7 +465,9 @@ button.deck-slot:hover {
 	text-overflow: ellipsis;
 	white-space: nowrap;
 	color: #758880;
-	font: 700 6.7px "IBM Plex Mono", monospace;
+	font:
+		700 6.7px "IBM Plex Mono",
+		monospace;
 	text-transform: uppercase;
 }
 
@@ -586,7 +585,9 @@ button.deck-slot:hover {
 	background: var(--battle-mint);
 	color: #13251f;
 	box-shadow: 0 3px 8px rgba(0, 0, 0, 0.4);
-	font: 900 8px "IBM Plex Mono", monospace;
+	font:
+		900 8px "IBM Plex Mono",
+		monospace;
 }
 
 .deck-picker-meta {
@@ -686,9 +687,7 @@ button.deck-slot:hover {
 	padding: 8px;
 	border: 1px solid #314940;
 	border-radius: 27px;
-	background:
-		radial-gradient(circle at 50% 50%, rgba(241, 189, 99, 0.07), transparent 34%),
-		#0e1d19;
+	background: radial-gradient(circle at 50% 50%, rgba(241, 189, 99, 0.07), transparent 34%), #0e1d19;
 	box-shadow:
 		0 7px 0 #07110f,
 		0 22px 55px rgba(0, 0, 0, 0.22);
@@ -713,14 +712,14 @@ button.deck-slot:hover {
 
 .battle-player-side.winner {
 	border-color: rgba(241, 189, 99, 0.52);
-	background:
-		radial-gradient(circle at 15% 50%, rgba(241, 189, 99, 0.09), transparent 42%),
-		#192a22;
+	background: radial-gradient(circle at 15% 50%, rgba(241, 189, 99, 0.09), transparent 42%), #192a22;
 }
 
 .battle-player-role {
 	color: #6f827a;
-	font: 800 7px "IBM Plex Mono", monospace;
+	font:
+		800 7px "IBM Plex Mono",
+		monospace;
 	letter-spacing: 0.1em;
 }
 
@@ -826,7 +825,9 @@ button.deck-slot:hover {
 
 .battle-player-copy small {
 	color: #73877f;
-	font: 800 6.8px "IBM Plex Mono", monospace;
+	font:
+		800 6.8px "IBM Plex Mono",
+		monospace;
 }
 
 .battle-player-eye {
@@ -879,9 +880,7 @@ button.deck-slot:hover {
 	padding: 12px;
 	border: 1px solid #486158;
 	border-radius: 19px;
-	background:
-		radial-gradient(circle at 90% 0%, rgba(241, 189, 99, 0.08), transparent 30%),
-		#10211c;
+	background: radial-gradient(circle at 90% 0%, rgba(241, 189, 99, 0.08), transparent 30%), #10211c;
 	box-shadow:
 		0 7px 0 #07110f,
 		0 28px 65px rgba(0, 0, 0, 0.5);
@@ -959,7 +958,9 @@ button.deck-slot:hover {
 	border-radius: 8px;
 	background: var(--battle-gold);
 	color: #17221e;
-	font: 900 7px "IBM Plex Mono", monospace;
+	font:
+		900 7px "IBM Plex Mono",
+		monospace;
 }
 
 .battle-showcase-card .wiki-card {
@@ -993,9 +994,7 @@ button.deck-slot:hover {
 .battle-invite-panel,
 .battle-wait-panel {
 	border-color: #3a5148 !important;
-	background:
-		radial-gradient(circle at 92% 0%, rgba(241, 189, 99, 0.06), transparent 32%),
-		#14251f !important;
+	background: radial-gradient(circle at 92% 0%, rgba(241, 189, 99, 0.06), transparent 32%), #14251f !important;
 }
 
 .battle-arena {
@@ -1004,9 +1003,7 @@ button.deck-slot:hover {
 	padding: 15px;
 	border: 1px solid #30483f;
 	border-radius: 25px;
-	background:
-		radial-gradient(circle at 50% -15%, rgba(130, 216, 183, 0.055), transparent 35%),
-		#0e1e1a;
+	background: radial-gradient(circle at 50% -15%, rgba(130, 216, 183, 0.055), transparent 35%), #0e1e1a;
 	box-shadow: 0 6px 0 #07110f;
 }
 
@@ -1018,9 +1015,7 @@ button.deck-slot:hover {
 .battle-rule-card {
 	margin: 0 !important;
 	border-color: #486054 !important;
-	background:
-		linear-gradient(100deg, rgba(241, 189, 99, 0.055), transparent 45%),
-		#152a23 !important;
+	background: linear-gradient(100deg, rgba(241, 189, 99, 0.055), transparent 45%), #152a23 !important;
 }
 
 .battle-hand-heading {
@@ -1039,7 +1034,9 @@ button.deck-slot:hover {
 
 .battle-hand-heading > span {
 	color: #71847c;
-	font: 700 7px "IBM Plex Mono", monospace;
+	font:
+		700 7px "IBM Plex Mono",
+		monospace;
 }
 
 .battle-hand {
@@ -1076,7 +1073,9 @@ button.deck-slot:hover {
 
 .battle-card-slot small {
 	color: #6f837a;
-	font: 800 6.5px "IBM Plex Mono", monospace;
+	font:
+		800 6.5px "IBM Plex Mono",
+		monospace;
 }
 
 .battle-play-card-button {
@@ -1764,7 +1763,6 @@ button.deck-slot:hover {
 	}
 }
 
-
 /* -------------------------------------------------------------------------- */
 /* Deck workshop v2: inspectable loadouts, fixed viewport editor, server tools */
 /* -------------------------------------------------------------------------- */
@@ -1782,9 +1780,7 @@ button.deck-slot:hover {
 }
 
 .battle-deck-row.active {
-	background:
-		linear-gradient(100deg, rgba(241, 189, 99, 0.075), transparent 60%),
-		#142720 !important;
+	background: linear-gradient(100deg, rgba(241, 189, 99, 0.075), transparent 60%), #142720 !important;
 }
 
 .battle-deck-open {
@@ -1846,7 +1842,9 @@ button.deck-slot:hover {
 	border-radius: 999px;
 	background: rgba(241, 189, 99, 0.12);
 	color: var(--battle-gold);
-	font: 800 6.5px "IBM Plex Mono", monospace;
+	font:
+		800 6.5px "IBM Plex Mono",
+		monospace;
 	font-style: normal;
 }
 
@@ -1868,9 +1866,7 @@ button.deck-slot:hover {
 	padding: 14px 15px;
 	border: 1px solid #314940;
 	border-radius: 18px;
-	background:
-		radial-gradient(circle at 90% 0%, rgba(241, 189, 99, 0.08), transparent 35%),
-		#13261f;
+	background: radial-gradient(circle at 90% 0%, rgba(241, 189, 99, 0.08), transparent 35%), #13261f;
 }
 
 .deck-detail-hero h2 {
@@ -1890,7 +1886,9 @@ button.deck-slot:hover {
 	border-radius: 999px;
 	background: rgba(241, 189, 99, 0.13);
 	color: var(--battle-gold);
-	font: 900 8px "IBM Plex Mono", monospace;
+	font:
+		900 8px "IBM Plex Mono",
+		monospace;
 }
 
 .deck-detail-cards {
@@ -1921,7 +1919,9 @@ button.deck-slot:hover {
 	border-radius: 9px;
 	background: var(--battle-gold);
 	color: #17221e;
-	font: 900 7px "IBM Plex Mono", monospace;
+	font:
+		900 7px "IBM Plex Mono",
+		monospace;
 }
 
 .deck-detail-card > .wiki-card {
@@ -2087,7 +2087,7 @@ button.deck-slot:hover {
 	border: 1px solid #344d44;
 	border-radius: 10px;
 	background: #162a24;
-	color: #9dafA6;
+	color: #9dafa6;
 	font-size: 8px;
 	font-weight: 800;
 	cursor: pointer;
@@ -2108,7 +2108,9 @@ button.deck-slot:hover {
 
 .deck-pagination > span {
 	color: #71847c;
-	font: 700 7px "IBM Plex Mono", monospace;
+	font:
+		700 7px "IBM Plex Mono",
+		monospace;
 	white-space: nowrap;
 }
 
@@ -2446,9 +2448,7 @@ button.deck-slot:hover {
 	overflow: hidden;
 	border-color: #385348 !important;
 	border-radius: 20px !important;
-	background:
-		radial-gradient(circle at 86% 10%, rgba(241, 189, 99, 0.17), transparent 30%),
-		linear-gradient(120deg, #193229 0%, #13261f 58%, #182b23 100%) !important;
+	background: radial-gradient(circle at 86% 10%, rgba(241, 189, 99, 0.17), transparent 30%), linear-gradient(120deg, #193229 0%, #13261f 58%, #182b23 100%) !important;
 	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.025);
 }
 
@@ -2503,7 +2503,9 @@ button.deck-slot:hover {
 	border-radius: 999px !important;
 	background: rgba(11, 27, 23, 0.66) !important;
 	color: #a6b7b0 !important;
-	font: 900 7px "IBM Plex Mono", monospace !important;
+	font:
+		900 7px "IBM Plex Mono",
+		monospace !important;
 	letter-spacing: 0.05em;
 }
 
@@ -2533,7 +2535,9 @@ button.deck-slot:hover {
 
 .deck-detail-stats span {
 	color: #71877e;
-	font: 800 6.7px "IBM Plex Mono", monospace;
+	font:
+		800 6.7px "IBM Plex Mono",
+		monospace;
 	letter-spacing: 0.05em;
 }
 
@@ -2551,9 +2555,7 @@ button.deck-slot:hover {
 	padding: 12px;
 	border: 1px solid #2f483f;
 	border-radius: 20px;
-	background:
-		linear-gradient(180deg, rgba(241, 189, 99, 0.025), transparent 30%),
-		#10211c;
+	background: linear-gradient(180deg, rgba(241, 189, 99, 0.025), transparent 30%), #10211c;
 }
 
 .deck-detail-board-head {
@@ -2572,7 +2574,9 @@ button.deck-slot:hover {
 
 .deck-detail-board-head small {
 	color: #70847b;
-	font: 700 7px "IBM Plex Mono", monospace;
+	font:
+		700 7px "IBM Plex Mono",
+		monospace;
 }
 
 .deck-detail-cards {
@@ -2673,9 +2677,7 @@ button.deck-slot:hover {
 	grid-template-columns: minmax(0, 1fr) 92px !important;
 	gap: 16px !important;
 	padding: 14px 18px 12px !important;
-	background:
-		radial-gradient(circle at 88% 12%, rgba(241, 189, 99, 0.12), transparent 28%),
-		linear-gradient(115deg, #173028 0%, #11241e 62%, #17291f 100%) !important;
+	background: radial-gradient(circle at 88% 12%, rgba(241, 189, 99, 0.12), transparent 28%), linear-gradient(115deg, #173028 0%, #11241e 62%, #17291f 100%) !important;
 }
 
 .deck-builder-hero h2 {
@@ -2725,9 +2727,7 @@ button.deck-slot:hover {
 	align-content: start;
 	gap: 9px !important;
 	padding: 11px !important;
-	background:
-		linear-gradient(180deg, rgba(241, 189, 99, 0.035), transparent 30%),
-		#11231e !important;
+	background: linear-gradient(180deg, rgba(241, 189, 99, 0.035), transparent 30%), #11231e !important;
 }
 
 .deck-name-field {
@@ -2766,7 +2766,9 @@ button.deck-slot:hover {
 
 .deck-loadout-stats small {
 	color: #71877e;
-	font: 800 6px "IBM Plex Mono", monospace;
+	font:
+		800 6px "IBM Plex Mono",
+		monospace;
 }
 
 .deck-loadout-stats b {
@@ -3201,4 +3203,3 @@ button.deck-slot:hover {
 		min-width: 0 !important;
 	}
 }
-

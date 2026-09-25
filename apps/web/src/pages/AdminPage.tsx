@@ -30,7 +30,22 @@ import { WikiCard } from "../components/WikiCard";
 import { BrandMark } from "../components/BrandMark";
 import { AdminModerationPanel } from "../components/AdminModerationPanel";
 
-type Section = "dashboard" | "moderation" | "users" | "cards" | "wikipedia" | "guilds" | "rarities" | "settings" | "shop" | "economy" | "auctions" | "battles" | "jobs" | "audit" | "danger";
+type Section =
+	| "dashboard"
+	| "moderation"
+	| "users"
+	| "cards"
+	| "wikipedia"
+	| "guilds"
+	| "rarities"
+	| "settings"
+	| "shop"
+	| "economy"
+	| "auctions"
+	| "battles"
+	| "jobs"
+	| "audit"
+	| "danger";
 const sections: Array<[Section, string, typeof Gauge]> = [
 	["dashboard", "Vue d’ensemble", Gauge],
 	["moderation", "Modération", ShieldAlert],
@@ -167,7 +182,7 @@ export function AdminPage() {
 					? "Catalogue de cartes purgé. Les articles Wikipédia sont conservés."
 					: variables.path === "/admin/demo-pack/reset"
 						? "Pack démo réinitialisé avec une nouvelle sélection de 5 cartes."
-						: "Modification enregistrée et journalisée.",
+						: "Modification enregistrée et journalisée."
 			);
 			await qc.invalidateQueries({ queryKey: ["admin"] });
 			if (variables.path === "/admin/demo-pack/reset") await qc.invalidateQueries({ queryKey: ["public-demo-pack"] });
@@ -287,7 +302,15 @@ export function AdminPage() {
 								<Search size={16} />
 								<input
 									aria-label="Rechercher"
-									placeholder={section === "users" ? "Pseudo ou e-mail" : section === "cards" ? "Titre de carte" : section === "auctions" ? "ID, carte ou joueur (2+ car.)" : "ID ou joueur (2+ car.)"}
+									placeholder={
+										section === "users"
+											? "Pseudo ou e-mail"
+											: section === "cards"
+												? "Titre de carte"
+												: section === "auctions"
+													? "ID, carte ou joueur (2+ car.)"
+													: "ID ou joueur (2+ car.)"
+									}
 									value={search}
 									onChange={(event) => {
 										setSearch(event.target.value);
@@ -368,7 +391,12 @@ export function AdminPage() {
 						<div className="admin-filter-rail">
 							<label>
 								Statut enchère
-								<select value={auctionStatus} onChange={(event) => { setAuctionStatus(event.target.value); setPage(1); }}>
+								<select
+									value={auctionStatus}
+									onChange={(event) => {
+										setAuctionStatus(event.target.value);
+										setPage(1);
+									}}>
 									<option value="">Tous</option>
 									<option value="ACTIVE">Actives</option>
 									<option value="SETTLED">Réglées</option>
@@ -382,7 +410,12 @@ export function AdminPage() {
 						<div className="admin-filter-rail">
 							<label>
 								Statut combat
-								<select value={battleStatus} onChange={(event) => { setBattleStatus(event.target.value); setPage(1); }}>
+								<select
+									value={battleStatus}
+									onChange={(event) => {
+										setBattleStatus(event.target.value);
+										setPage(1);
+									}}>
 									<option value="">Tous</option>
 									<option value="PENDING">En attente</option>
 									<option value="ACCEPTED">Acceptés</option>
@@ -415,8 +448,16 @@ export function AdminPage() {
 							{section === "dashboard" && <Dashboard data={data} />}
 							{section === "moderation" && (
 								<AdminModerationPanel
-									onOpenUser={(id) => { setSelectedUserId(id); setSelectedCardId(null); setSection("users"); }}
-									onOpenCard={(id) => { setSelectedCardId(id); setSelectedUserId(null); setSection("cards"); }}
+									onOpenUser={(id) => {
+										setSelectedUserId(id);
+										setSelectedCardId(null);
+										setSection("users");
+									}}
+									onOpenCard={(id) => {
+										setSelectedCardId(id);
+										setSelectedUserId(null);
+										setSection("cards");
+									}}
 								/>
 							)}
 							{section === "users" && (
@@ -757,9 +798,7 @@ export function AdminPage() {
 											<RefreshCw size={24} />
 										</div>
 										{data.demoPack ? (
-											<p className="muted">
-												Sélection actuelle : {data.demoPack.cards.map((card: any) => card.title).join(" · ")}
-											</p>
+											<p className="muted">Sélection actuelle : {data.demoPack.cards.map((card: any) => card.title).join(" · ")}</p>
 										) : (
 											<p className="muted">La sélection actuelle n’a pas pu être chargée.</p>
 										)}
@@ -897,7 +936,10 @@ export function AdminPage() {
 									data={data}
 									range={opsWindow}
 									onWindowChange={setOpsWindow}
-									onOpenUser={(id) => { setSelectedUserId(id); setSection("users"); }}
+									onOpenUser={(id) => {
+										setSelectedUserId(id);
+										setSection("users");
+									}}
 								/>
 							)}
 							{section === "jobs" && (
@@ -924,7 +966,11 @@ export function AdminPage() {
 									detail={auctionDetail.data}
 									detailLoading={auctionDetail.isPending}
 									detailError={auctionDetail.isError ? auctionDetail.error.message : undefined}
-									onOpenUser={(id) => { setSelectedUserId(id); setSelectedAuctionId(null); setSection("users"); }}
+									onOpenUser={(id) => {
+										setSelectedUserId(id);
+										setSelectedAuctionId(null);
+										setSection("users");
+									}}
 									onAction={open}
 								/>
 							)}
@@ -938,7 +984,11 @@ export function AdminPage() {
 									detail={battleDetail.data}
 									detailLoading={battleDetail.isPending}
 									detailError={battleDetail.isError ? battleDetail.error.message : undefined}
-									onOpenUser={(id) => { setSelectedUserId(id); setSelectedBattleId(null); setSection("users"); }}
+									onOpenUser={(id) => {
+										setSelectedUserId(id);
+										setSelectedBattleId(null);
+										setSection("users");
+									}}
 									onAction={open}
 								/>
 							)}
@@ -1765,7 +1815,6 @@ function cardEditAction(c: any): Action {
 	};
 }
 
-
 function EconomyOps({
 	data,
 	range,
@@ -1847,15 +1896,25 @@ function EconomyOps({
 					</div>
 					<div className="admin-ops-table">
 						<div className="admin-ops-table-head">
-							<span>Joueur</span><span>Type</span><span>Montant</span><span>Solde</span><span>Origine</span><span>Date</span>
+							<span>Joueur</span>
+							<span>Type</span>
+							<span>Montant</span>
+							<span>Solde</span>
+							<span>Origine</span>
+							<span>Date</span>
 						</div>
 						{recentTransactions.map((tx: any) => (
 							<div className="admin-ops-table-row" key={tx.id}>
-								<button className="admin-ops-link" onClick={() => onOpenUser(tx.wallet.user.id)}>@{tx.wallet.user.username}</button>
+								<button className="admin-ops-link" onClick={() => onOpenUser(tx.wallet.user.id)}>
+									@{tx.wallet.user.username}
+								</button>
 								<span>{walletTypeLabel(tx.type)}</span>
 								<strong className={creditToBigInt(tx.amount) >= 0n ? "is-positive" : "is-negative"}>{formatSignedCredits(tx.amount)}</strong>
 								<span>{formatCredits(tx.balanceAfter)}</span>
-								<span className="admin-ops-origin">{tx.originType}{tx.originId ? ` · ${String(tx.originId).slice(0, 8)}` : ""}</span>
+								<span className="admin-ops-origin">
+									{tx.originType}
+									{tx.originId ? ` · ${String(tx.originId).slice(0, 8)}` : ""}
+								</span>
 								<time>{dateTime(tx.createdAt)}</time>
 							</div>
 						))}
@@ -1877,7 +1936,9 @@ function EconomyOps({
 							<span className="admin-ops-rarity">{rarityNames[card.rarity] ?? card.rarity}</span>
 							<b>{card.article.title}</b>
 							<strong>{formatCredits(card.marketValue)}</strong>
-							<small>{card._count?.instances ?? 0} exemplaires · moy. 24 h {formatCredits(card.avgPrice24h)}</small>
+							<small>
+								{card._count?.instances ?? 0} exemplaires · moy. 24 h {formatCredits(card.avgPrice24h)}
+							</small>
 						</div>
 					))}
 				</div>
@@ -1943,15 +2004,25 @@ function AuctionOps({
 									<div className="admin-ops-auction-card">
 										<span className="admin-ops-rarity">{rarityNames[row.cardInstance?.definition?.rarity] ?? row.cardInstance?.definition?.rarity}</span>
 										<b>{row.cardInstance?.definition?.article?.title ?? "Carte inconnue"}</b>
-										<small>{String(row.id).slice(0, 8)} · créée {dateTime(row.createdAt)}</small>
+										<small>
+											{String(row.id).slice(0, 8)} · créée {dateTime(row.createdAt)}
+										</small>
 									</div>
 									<div>
 										<small>Vendeur</small>
-										<button className="admin-ops-link" onClick={() => onOpenUser(row.seller.id)}>@{row.seller.username}</button>
+										<button className="admin-ops-link" onClick={() => onOpenUser(row.seller.id)}>
+											@{row.seller.username}
+										</button>
 									</div>
 									<div>
 										<small>Leader</small>
-										{row.winner ? <button className="admin-ops-link" onClick={() => onOpenUser(row.winner.id)}>@{row.winner.username}</button> : <b>—</b>}
+										{row.winner ? (
+											<button className="admin-ops-link" onClick={() => onOpenUser(row.winner.id)}>
+												@{row.winner.username}
+											</button>
+										) : (
+											<b>—</b>
+										)}
 									</div>
 									<div>
 										<small>Prix actuel</small>
@@ -1964,28 +2035,41 @@ function AuctionOps({
 										<span>{row.extensionCount ?? 0} extension(s)</span>
 									</div>
 									<div className="admin-ops-row-actions">
-										<span className={`admin-ops-status status-${overdue ? "ended" : String(row.status).toLowerCase()}`}>{overdue ? "EXPIRÉE" : row.status}</span>
+										<span className={`admin-ops-status status-${overdue ? "ended" : String(row.status).toLowerCase()}`}>
+											{overdue ? "EXPIRÉE" : row.status}
+										</span>
 										<button onClick={() => onSelect(selectedId === row.id ? null : row.id)}>Inspecter</button>
 										{overdue && (
-											<button onClick={() => onAction({
-												title: "Régler l’enchère expirée",
-												path: `/admin/auctions/${row.id}/settle`,
-												method: "POST",
-												description: "Relance le règlement transactionnel normal. Aucun règlement anticipé n’est autorisé.",
-												fields: [reason],
-												payload: (form) => ({ reason: form.get("reason") }),
-											})}>Régler</button>
+											<button
+												onClick={() =>
+													onAction({
+														title: "Régler l’enchère expirée",
+														path: `/admin/auctions/${row.id}/settle`,
+														method: "POST",
+														description: "Relance le règlement transactionnel normal. Aucun règlement anticipé n’est autorisé.",
+														fields: [reason],
+														payload: (form) => ({ reason: form.get("reason") }),
+													})
+												}>
+												Régler
+											</button>
 										)}
 										{row.status === "ACTIVE" && !overdue && (
-											<button className="danger" onClick={() => onAction({
-												title: "Annuler cette enchère",
-												path: `/admin/auctions/${row.id}/cancel`,
-												method: "POST",
-												danger: true,
-												description: "La meilleure offre est remboursée et la carte redevient disponible. L’opération est journalisée.",
-												fields: [reason],
-												payload: (form) => ({ reason: form.get("reason") }),
-											})}>Annuler</button>
+											<button
+												className="danger"
+												onClick={() =>
+													onAction({
+														title: "Annuler cette enchère",
+														path: `/admin/auctions/${row.id}/cancel`,
+														method: "POST",
+														danger: true,
+														description: "La meilleure offre est remboursée et la carte redevient disponible. L’opération est journalisée.",
+														fields: [reason],
+														payload: (form) => ({ reason: form.get("reason") }),
+													})
+												}>
+												Annuler
+											</button>
 										)}
 									</div>
 								</article>
@@ -2010,7 +2094,9 @@ function AuctionOps({
 								<small>INSPECTEUR D’ENCHÈRE</small>
 								<h4>{detail?.cardInstance?.definition?.article?.title ?? "Chargement…"}</h4>
 							</div>
-							<button onClick={() => onSelect(null)} aria-label="Fermer">×</button>
+							<button onClick={() => onSelect(null)} aria-label="Fermer">
+								×
+							</button>
 						</div>
 						{detailLoading && <p className="admin-ops-empty">Chargement du détail…</p>}
 						{detailError && <p className="form-error admin-ops-detail-error">{detailError}</p>}
@@ -2056,7 +2142,9 @@ function AuctionOps({
 									</div>
 									{detail.bids?.map((bid: any) => (
 										<div className="admin-ops-bid-row" key={bid.id}>
-											<button className="admin-ops-link" onClick={() => onOpenUser(bid.bidder.id)}>@{bid.bidder.username}</button>
+											<button className="admin-ops-link" onClick={() => onOpenUser(bid.bidder.id)}>
+												@{bid.bidder.username}
+											</button>
 											<strong>{formatCredits(bid.amount)}</strong>
 											<time>{dateTime(bid.createdAt)}</time>
 										</div>
@@ -2128,24 +2216,34 @@ function BattleOps({
 								<button className="admin-ops-battle-open" onClick={() => onSelect(row.id)}>
 									<div>
 										<b>@{row.challenger.username}</b>
-										<span>{row.challengerScore} — {row.opponentScore}</span>
+										<span>
+											{row.challengerScore} — {row.opponentScore}
+										</span>
 										<b>@{row.opponent.username}</b>
 									</div>
-									<small>{row._count?.turns ?? 0} manche(s) · moteur {row.battleEngineVersion}</small>
+									<small>
+										{row._count?.turns ?? 0} manche(s) · moteur {row.battleEngineVersion}
+									</small>
 								</button>
 								<div className="admin-ops-row-actions">
 									<span className={`admin-ops-status status-${String(row.status).toLowerCase()}`}>{row.status}</span>
 									<time>{dateTime(row.createdAt)}</time>
 									{["PENDING", "ACCEPTED", "ACTIVE"].includes(row.status) && (
-										<button className="danger" onClick={() => onAction({
-											title: "Interrompre ce combat",
-											path: `/admin/battles/${row.id}/cancel`,
-											method: "POST",
-											danger: true,
-											description: "À utiliser pour un duel bloqué ou invalide. Aucun gain ni perte n’est attribué par cette interruption.",
-											fields: [reason],
-											payload: (form) => ({ reason: form.get("reason") }),
-										})}>Interrompre</button>
+										<button
+											className="danger"
+											onClick={() =>
+												onAction({
+													title: "Interrompre ce combat",
+													path: `/admin/battles/${row.id}/cancel`,
+													method: "POST",
+													danger: true,
+													description: "À utiliser pour un duel bloqué ou invalide. Aucun gain ni perte n’est attribué par cette interruption.",
+													fields: [reason],
+													payload: (form) => ({ reason: form.get("reason") }),
+												})
+											}>
+											Interrompre
+										</button>
 									)}
 								</div>
 							</article>
@@ -2169,7 +2267,9 @@ function BattleOps({
 								<small>INSPECTEUR DE COMBAT</small>
 								<h4>{detail ? `@${detail.challenger.username} / @${detail.opponent.username}` : "Chargement…"}</h4>
 							</div>
-							<button onClick={() => onSelect(null)} aria-label="Fermer">×</button>
+							<button onClick={() => onSelect(null)} aria-label="Fermer">
+								×
+							</button>
 						</div>
 						{detailLoading && <p className="admin-ops-empty">Chargement du détail…</p>}
 						{detailError && <p className="form-error admin-ops-detail-error">{detailError}</p>}
@@ -2238,17 +2338,7 @@ function OpsKpi({ label, value, hint, tone }: { label: string; value: string; hi
 	);
 }
 
-function ShopAdmin({
-	data,
-	pending,
-	error,
-	onSave,
-}: {
-	data: any;
-	pending: boolean;
-	error?: string;
-	onSave(catalog: any, reason: string): void;
-}) {
+function ShopAdmin({ data, pending, error, onSave }: { data: any; pending: boolean; error?: string | undefined; onSave(catalog: any, reason: string): void }) {
 	const catalog = data?.catalog;
 	if (!catalog) return <Panel>Configuration boutique indisponible.</Panel>;
 
@@ -2265,9 +2355,7 @@ function ShopAdmin({
 			cardsPerPack: Number(form.get("pack." + pack.sku + ".cardsPerPack")),
 			enabled: form.get("pack." + pack.sku + ".enabled") === "true",
 			featured: form.get("pack." + pack.sku + ".featured") === "true",
-			dropRates: Object.fromEntries(
-				Object.keys(rarityNames).map((rarity) => [rarity, Number(form.get("pack." + pack.sku + ".rate." + rarity))]),
-			),
+			dropRates: Object.fromEntries(Object.keys(rarityNames).map((rarity) => [rarity, Number(form.get("pack." + pack.sku + ".rate." + rarity))])),
 		}));
 		const upgrades = catalog.upgrades.map((upgrade: any) => ({
 			...upgrade,
@@ -2284,7 +2372,12 @@ function ShopAdmin({
 
 	return (
 		<div className="admin-shop">
-			<Kpis values={[["Achats / 24 h", data.stats?.purchases24h ?? 0], ["Crédits dépensés / 24 h", formatCredits(data.stats?.spent24h ?? 0)]]} />
+			<Kpis
+				values={[
+					["Achats / 24 h", data.stats?.purchases24h ?? 0],
+					["Crédits dépensés / 24 h", formatCredits(data.stats?.spent24h ?? 0)],
+				]}
+			/>
 			<form className="admin-shop-form" onSubmit={submit}>
 				<section>
 					<div className="admin-section-inline">
@@ -2300,19 +2393,51 @@ function ShopAdmin({
 								<div className="admin-shop-product-head">
 									<div>
 										<b>{pack.name}</b>
-										<small>{pack.packKey} · {pack.sku}</small>
+										<small>
+											{pack.packKey} · {pack.sku}
+										</small>
 									</div>
 									<span className={"admin-tag " + (pack.enabled ? "status-active" : "status-suspended")}>{pack.enabled ? "ACTIF" : "OFF"}</span>
 								</div>
-								<label>Nom<input name={"pack." + pack.sku + ".name"} defaultValue={pack.name} required /></label>
-								<label>Description<textarea name={"pack." + pack.sku + ".description"} defaultValue={pack.description} required /></label>
+								<label>
+									Nom
+									<input name={"pack." + pack.sku + ".name"} defaultValue={pack.name} required />
+								</label>
+								<label>
+									Description
+									<textarea name={"pack." + pack.sku + ".description"} defaultValue={pack.description} required />
+								</label>
 								<div className="admin-shop-fields">
-									<label>Prix (C)<input name={"pack." + pack.sku + ".price"} type="number" min="1" step="1" defaultValue={pack.price} required /></label>
-									<label>Limite / 24 h<input name={"pack." + pack.sku + ".purchaseLimit24h"} type="number" min="1" step="1" defaultValue={pack.purchaseLimit24h} required /></label>
-									<label>Max / achat<input name={"pack." + pack.sku + ".maxPerPurchase"} type="number" min="1" step="1" defaultValue={pack.maxPerPurchase} required /></label>
-									<label>Cartes / pack<input name={"pack." + pack.sku + ".cardsPerPack"} type="number" min="1" max="20" step="1" defaultValue={pack.cardsPerPack} required /></label>
-									<label>Actif<select name={"pack." + pack.sku + ".enabled"} defaultValue={String(pack.enabled)}><option value="true">Oui</option><option value="false">Non</option></select></label>
-									<label>Mis en avant<select name={"pack." + pack.sku + ".featured"} defaultValue={String(pack.featured)}><option value="true">Oui</option><option value="false">Non</option></select></label>
+									<label>
+										Prix (C)
+										<input name={"pack." + pack.sku + ".price"} type="number" min="1" step="1" defaultValue={pack.price} required />
+									</label>
+									<label>
+										Limite / 24 h
+										<input name={"pack." + pack.sku + ".purchaseLimit24h"} type="number" min="1" step="1" defaultValue={pack.purchaseLimit24h} required />
+									</label>
+									<label>
+										Max / achat
+										<input name={"pack." + pack.sku + ".maxPerPurchase"} type="number" min="1" step="1" defaultValue={pack.maxPerPurchase} required />
+									</label>
+									<label>
+										Cartes / pack
+										<input name={"pack." + pack.sku + ".cardsPerPack"} type="number" min="1" max="20" step="1" defaultValue={pack.cardsPerPack} required />
+									</label>
+									<label>
+										Actif
+										<select name={"pack." + pack.sku + ".enabled"} defaultValue={String(pack.enabled)}>
+											<option value="true">Oui</option>
+											<option value="false">Non</option>
+										</select>
+									</label>
+									<label>
+										Mis en avant
+										<select name={"pack." + pack.sku + ".featured"} defaultValue={String(pack.featured)}>
+											<option value="true">Oui</option>
+											<option value="false">Non</option>
+										</select>
+									</label>
 								</div>
 								<div className="admin-shop-rates">
 									{Object.keys(rarityNames).map((rarity) => (
@@ -2349,18 +2474,52 @@ function ShopAdmin({
 								<div className="admin-shop-product-head">
 									<div>
 										<b>{upgrade.name}</b>
-										<small>{upgrade.effect} · {upgrade.sku}</small>
+										<small>
+											{upgrade.effect} · {upgrade.sku}
+										</small>
 									</div>
 								</div>
-								<label>Nom<input name={"upgrade." + upgrade.sku + ".name"} defaultValue={upgrade.name} required /></label>
-								<label>Description<textarea name={"upgrade." + upgrade.sku + ".description"} defaultValue={upgrade.description} required /></label>
-								<label>Actif<select name={"upgrade." + upgrade.sku + ".enabled"} defaultValue={String(upgrade.enabled)}><option value="true">Oui</option><option value="false">Non</option></select></label>
+								<label>
+									Nom
+									<input name={"upgrade." + upgrade.sku + ".name"} defaultValue={upgrade.name} required />
+								</label>
+								<label>
+									Description
+									<textarea name={"upgrade." + upgrade.sku + ".description"} defaultValue={upgrade.description} required />
+								</label>
+								<label>
+									Actif
+									<select name={"upgrade." + upgrade.sku + ".enabled"} defaultValue={String(upgrade.enabled)}>
+										<option value="true">Oui</option>
+										<option value="false">Non</option>
+									</select>
+								</label>
 								<div className="admin-shop-levels">
 									{upgrade.levels.map((level: any, index: number) => (
 										<div key={index}>
 											<strong>Niv. {index + 1}</strong>
-											<label>Prix<input name={"upgrade." + upgrade.sku + ".level." + index + ".price"} type="number" min="1" step="1" defaultValue={level.price} required /></label>
-											<label>{upgrade.effect === "PACK_STORAGE_ADD" ? "Stockage +" : "Réduction %"}<input name={"upgrade." + upgrade.sku + ".level." + index + ".value"} type="number" min="0" step="0.01" defaultValue={level.value} required /></label>
+											<label>
+												Prix
+												<input
+													name={"upgrade." + upgrade.sku + ".level." + index + ".price"}
+													type="number"
+													min="1"
+													step="1"
+													defaultValue={level.price}
+													required
+												/>
+											</label>
+											<label>
+												{upgrade.effect === "PACK_STORAGE_ADD" ? "Stockage +" : "Réduction %"}
+												<input
+													name={"upgrade." + upgrade.sku + ".level." + index + ".value"}
+													type="number"
+													min="0"
+													step="0.01"
+													defaultValue={level.value}
+													required
+												/>
+											</label>
 										</div>
 									))}
 								</div>
@@ -2374,15 +2533,22 @@ function ShopAdmin({
 					<input name="reason" minLength={5} required placeholder="Ex. équilibrage boutique" />
 				</label>
 				{error && <p className="form-error">{error}</p>}
-				<Button disabled={pending}><ShoppingBag size={15} /> Enregistrer la boutique</Button>
+				<Button disabled={pending}>
+					<ShoppingBag size={15} /> Enregistrer la boutique
+				</Button>
 			</form>
 
 			<Panel className="admin-shop-recent">
-				<div className="admin-section-inline"><h3>Derniers achats</h3><span>{data.recent?.length ?? 0}</span></div>
+				<div className="admin-section-inline">
+					<h3>Derniers achats</h3>
+					<span>{data.recent?.length ?? 0}</span>
+				</div>
 				{(data.recent ?? []).map((purchase: any) => (
 					<div className="admin-shop-purchase" key={purchase.id}>
 						<span>@{purchase.user?.username ?? "?"}</span>
-						<b>{purchase.sku} × {purchase.quantity}</b>
+						<b>
+							{purchase.sku} × {purchase.quantity}
+						</b>
 						<strong>{formatCredits(purchase.totalPrice)}</strong>
 						<small>{dateTime(purchase.createdAt)}</small>
 					</div>
@@ -2432,21 +2598,24 @@ function formatInteger(value: unknown) {
 }
 
 function walletTypeLabel(type: string) {
-	return ({
-		QUEST_REWARD: "Récompense quête",
-		BATTLE_REWARD: "Récompense combat",
-		AUCTION_HOLD: "Réserve enchère",
-		AUCTION_RELEASE: "Libération enchère",
-		AUCTION_PURCHASE: "Achat enchère",
-		AUCTION_SALE: "Vente enchère",
-		ADMIN_GRANT: "Crédit admin",
-		ADMIN_REMOVE: "Débit admin",
-		ACHIEVEMENT_REWARD: "Succès",
-		SYSTEM_REWARD: "Récompense système",
-		SHOP_PURCHASE: "Achat boutique",
-	} as Record<string, string>)[type] ?? type;
+	return (
+		(
+			{
+				QUEST_REWARD: "Récompense quête",
+				BATTLE_REWARD: "Récompense combat",
+				AUCTION_HOLD: "Réserve enchère",
+				AUCTION_RELEASE: "Libération enchère",
+				AUCTION_PURCHASE: "Achat enchère",
+				AUCTION_SALE: "Vente enchère",
+				ADMIN_GRANT: "Crédit admin",
+				ADMIN_REMOVE: "Débit admin",
+				ACHIEVEMENT_REWARD: "Succès",
+				SYSTEM_REWARD: "Récompense système",
+				SHOP_PURCHASE: "Achat boutique",
+			} as Record<string, string>
+		)[type] ?? type
+	);
 }
-
 
 function OpsPagination({ page, hasMore, onChange }: { page: number; hasMore: boolean; onChange(page: number): void }) {
 	return (

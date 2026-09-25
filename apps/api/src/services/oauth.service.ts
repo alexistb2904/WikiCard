@@ -218,45 +218,44 @@ export async function resolveOAuthUser(identity: OAuthIdentity, intent: OAuthInt
 	const username = await availableUsername(identity);
 	const id = randomUUID();
 	const passwordHash = await hashPassword(secureToken(48));
-	const createUser = () => prisma.user.create({
-		data: {
-			id,
-			email: identity.email,
-			username,
-			passwordHash,
-			passwordEnabled: false,
-			registrationIpHash: registrationIpHash ?? null,
-			avatarUrl: identity.avatarUrl,
-			emailVerifiedAt: new Date(),
-			oauthAccounts: {
-				create: {
-					provider: identity.provider,
-					providerAccountId: identity.providerAccountId,
-					email: identity.email,
+	const createUser = () =>
+		prisma.user.create({
+			data: {
+				id,
+				email: identity.email,
+				username,
+				passwordHash,
+				passwordEnabled: false,
+				registrationIpHash: registrationIpHash ?? null,
+				avatarUrl: identity.avatarUrl,
+				emailVerifiedAt: new Date(),
+				oauthAccounts: {
+					create: {
+						provider: identity.provider,
+						providerAccountId: identity.providerAccountId,
+						email: identity.email,
+					},
 				},
-			},
-			wallet: {
-				create: {
-					balance: 1000n,
-					entries: {
-						create: {
-							amount: 1000n,
-							balanceBefore: 0n,
-							balanceAfter: 1000n,
-							type: "SYSTEM_REWARD",
-							originType: "Registration",
-							originId: id,
-							idempotencyKey: `welcome:${id}`,
-							metadata: { reason: "starting_balance", via: identity.provider },
+				wallet: {
+					create: {
+						balance: 1000n,
+						entries: {
+							create: {
+								amount: 1000n,
+								balanceBefore: 0n,
+								balanceAfter: 1000n,
+								type: "SYSTEM_REWARD",
+								originType: "Registration",
+								originId: id,
+								idempotencyKey: `welcome:${id}`,
+								metadata: { reason: "starting_balance", via: identity.provider },
+							},
 						},
 					},
 				},
 			},
-		},
-		select: { id: true, username: true },
-	});
-	const user = registrationIpHash
-		? await withRegistrationCapacity(registrationIpHash, createUser)
-		: await createUser();
+			select: { id: true, username: true },
+		});
+	const user = registrationIpHash ? await withRegistrationCapacity(registrationIpHash, createUser) : await createUser();
 	return { ...user, created: true };
 }

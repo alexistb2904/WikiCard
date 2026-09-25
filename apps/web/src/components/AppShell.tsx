@@ -1,7 +1,26 @@
 import { Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowRight, BookOpen, Boxes, Coins, Crown, Handshake, Home, LogOut, Menu, ShieldCheck, ShoppingBag, Swords, Trophy, UserRound, Users, Volume2, VolumeX, X } from "lucide-react";
+import {
+	ArrowRight,
+	BookOpen,
+	Boxes,
+	Coins,
+	Crown,
+	Handshake,
+	Home,
+	LogOut,
+	Menu,
+	ShieldCheck,
+	ShoppingBag,
+	Swords,
+	Trophy,
+	UserRound,
+	Users,
+	Volume2,
+	VolumeX,
+	X,
+} from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { api } from "../lib/api";
 import { disablePushNotifications } from "../lib/pwa";

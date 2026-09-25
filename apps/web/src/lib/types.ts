@@ -34,6 +34,7 @@ export interface CardInstance {
 }
 export interface PackOpening {
 	id: string;
+	packKey?: string;
 	bestRarity: Rarity;
 	cards: Array<{ id: string; position: number; rarity: Rarity; cardInstanceId: string; definition: CardDefinition }>;
 }

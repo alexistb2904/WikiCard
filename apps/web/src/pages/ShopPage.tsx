@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowRight, Boxes, Coins, Gauge, Package, Sparkles } from "lucide-react";
 import { useMemo, useState } from "react";
-import { PackVisual } from "../components/PackVisual";
+import { PackPreviewCard } from "../components/PackPreviewCard";
 import { Button, Panel } from "../components/ui";
 import { api, idempotencyKey } from "../lib/api";
 
@@ -46,6 +46,9 @@ function rarePlus(rates: DropRates) {
 	return rates.RARE + rates.ULTRA_RARE + rates.LEGENDARY + rates.MYTHIC;
 }
 
+const creditFormat = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 });
+const chanceFormat = new Intl.NumberFormat("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
 export function ShopPage() {
 	const queryClient = useQueryClient();
 	const [quantities, setQuantities] = useState<Record<string, number>>({});
@@ -59,16 +62,18 @@ export function ShopPage() {
 			}),
 		onSuccess: async (data) => {
 			queryClient.setQueryData(["shop"], data);
-			await Promise.all([
-				queryClient.invalidateQueries({ queryKey: ["packs"] }),
-				queryClient.invalidateQueries({ queryKey: ["me"] }),
-			]);
+			await Promise.all([queryClient.invalidateQueries({ queryKey: ["packs"] }), queryClient.invalidateQueries({ queryKey: ["me"] })]);
 		},
 	});
 	const data = shop.data;
 	const balance = useMemo(() => Number(data?.balance ?? 0), [data?.balance]);
 
-	if (shop.isPending) return <div className="page shop-page"><Panel>Chargement de la boutique…</Panel></div>;
+	if (shop.isPending)
+		return (
+			<div className="page shop-page">
+				<Panel>Chargement de la boutique…</Panel>
+			</div>
+		);
 	if (shop.isError || !data)
 		return (
 			<div className="page shop-page">
@@ -83,63 +88,112 @@ export function ShopPage() {
 		<div className="page shop-page">
 			<header className="shop-header">
 				<div>
-					<span className="eyebrow">BOUTIQUE / CRÉDITS IN-GAME</span>
+					<span className="eyebrow">WIKICARD / LE COMPTOIR</span>
 					<h1>Boutique</h1>
-					<p>Transforme tes crédits en packs spéciaux ou en améliorations permanentes.</p>
+					<p>Des tirages à collectionner et des améliorations pour aller plus loin.</p>
 				</div>
 				<div className="shop-balance" aria-label={data.balance + " crédits disponibles"}>
-					<Coins size={18} />
-					<strong>{data.balance}</strong>
-					<span>C</span>
+					<span className="shop-balance-label">VOTRE SOLDE</span>
+					<div>
+						<Coins size={24} />
+						<strong>{creditFormat.format(balance)}</strong>
+						<span>C</span>
+					</div>
+					<small>Crédits gagnés en jeu</small>
 				</div>
 			</header>
 
-			<section className="shop-section">
+			<section className="shop-section shop-packs-section" aria-labelledby="shop-packs-title">
 				<div className="shop-section-head">
 					<div>
-						<span className="eyebrow">PACKS</span>
-						<h2>Choisis ton tirage</h2>
+						<span className="eyebrow">01 / ÉDITIONS</span>
+						<h2 id="shop-packs-title">Choisis ton pack</h2>
+						<p>Deux façons de tenter ta chance, chacune avec ses propres probabilités.</p>
 					</div>
-					<Package size={21} />
+					<span className="shop-section-index">{String(data.packs.length).padStart(2, "0")} PACKS</span>
 				</div>
 				<div className="shop-pack-grid">
-					{data.packs.map((pack) => {
+					{data.packs.map((pack, index) => {
 						const maxQuantity = Math.max(0, Math.min(pack.maxPerPurchase, pack.remaining24h));
 						const quantity = Math.min(quantities[pack.sku] ?? 1, Math.max(1, maxQuantity));
 						const total = pack.price * quantity;
 						const disabled = maxQuantity === 0 || balance < total || purchase.isPending;
+						const edition = pack.packKey.toLowerCase();
 						return (
-							<Panel className={"shop-pack-card" + (pack.featured ? " featured" : "")} key={pack.sku}>
-								<div className={"shop-pack-art pack-kind-" + pack.packKey.toLowerCase()}>
-									<PackVisual cards={pack.cardsPerPack} compact />
-									{pack.featured && <span className="shop-featured"><Sparkles size={12} /> RECOMMANDÉ</span>}
+							<Panel className={"shop-pack-card shop-edition-" + edition + (pack.featured ? " featured" : "")} key={pack.sku}>
+								<div className="shop-pack-card-top">
+									<span>ÉDITION {String(index + 1).padStart(2, "0")}</span>
+									{pack.featured ? (
+										<span className="shop-featured">
+											<Sparkles size={13} /> NOTRE SÉLECTION
+										</span>
+									) : (
+										<span className="shop-pack-owned">{pack.owned} en réserve</span>
+									)}
 								</div>
-								<div className="shop-pack-copy">
-									<div className="shop-title-line">
-										<div>
-											<h3>{pack.name}</h3>
-											<p>{pack.description}</p>
+								<div className="shop-pack-main">
+									<div className="shop-pack-art" aria-hidden="true">
+										<div className="shop-pack-art-ring" />
+										<div className="shop-pack-art-back">
+											<PackPreviewCard packKey={pack.packKey} cards={pack.cardsPerPack} />
 										</div>
-										<strong>{pack.owned} en stock</strong>
+										<div className="shop-pack-art-front">
+											<PackPreviewCard packKey={pack.packKey} cards={pack.cardsPerPack} />
+										</div>
+										<span>WIKICARD / {pack.packKey}</span>
 									</div>
-									<div className="shop-pack-stats">
-										<span><Sparkles size={13} /><b>{rarePlus(pack.dropRates).toFixed(2)} %</b> rare ou mieux</span>
-										<span><Package size={13} /><b>{pack.cardsPerPack}</b> cartes</span>
-										<span><Gauge size={13} /><b>{pack.remaining24h}</b> / {pack.purchaseLimit24h} restant sur 24 h</span>
+									<div className="shop-pack-copy">
+										<span className="shop-pack-category">PACK SPÉCIAL</span>
+										<h3>{pack.name}</h3>
+										<p>{pack.description}</p>
+										<div className="shop-pack-highlights">
+											<div>
+												<strong>{chanceFormat.format(rarePlus(pack.dropRates))} %</strong>
+												<span>Rare ou mieux</span>
+											</div>
+											<div>
+												<strong>{pack.cardsPerPack}</strong>
+												<span>Cartes par pack</span>
+											</div>
+										</div>
+										<div className="shop-pack-availability">
+											<Package size={14} />
+											<span>{pack.owned} dans ta réserve</span>
+											<i />
+											<span>
+												{pack.remaining24h} / {pack.purchaseLimit24h} achats restants aujourd’hui
+											</span>
+										</div>
+									</div>
+								</div>
+								<div className="shop-pack-purchase">
+									<div className="shop-pack-price">
+										<span>PRIX UNITAIRE</span>
+										<strong>
+											<Coins size={19} /> {creditFormat.format(pack.price)} <small>C</small>
+										</strong>
+										{quantity > 1 && <em>Total : {creditFormat.format(total)} C</em>}
 									</div>
 									<div className="shop-buy-row">
 										{maxQuantity > 1 && (
 											<label>
-												Qté
+												Quantité
 												<select
+													aria-label={`Quantité de ${pack.name}`}
 													value={quantity}
 													onChange={(event) => setQuantities((current) => ({ ...current, [pack.sku]: Number(event.target.value) }))}>
-													{Array.from({ length: maxQuantity }, (_, index) => index + 1).map((value) => <option key={value}>{value}</option>)}
+													{Array.from({ length: maxQuantity }, (_, optionIndex) => optionIndex + 1).map((value) => (
+														<option key={value}>{value}</option>
+													))}
 												</select>
 											</label>
 										)}
-										<Button disabled={disabled} onClick={() => purchase.mutate({ sku: pack.sku, quantity })}>
-											<Coins size={15} /> {total} C <ArrowRight size={15} />
+										<Button
+											disabled={disabled}
+											onClick={() => purchase.mutate({ sku: pack.sku, quantity })}
+											aria-label={`Acheter ${quantity} ${pack.name} pour ${creditFormat.format(total)} crédits`}>
+											{maxQuantity === 0 ? "Limite atteinte" : balance < total ? "Solde insuffisant" : purchase.isPending ? "Achat en cours…" : "Acheter"}{" "}
+											<ArrowRight size={17} />
 										</Button>
 									</div>
 								</div>
@@ -149,13 +203,14 @@ export function ShopPage() {
 				</div>
 			</section>
 
-			<section className="shop-section">
+			<section className="shop-section shop-upgrades-section" aria-labelledby="shop-upgrades-title">
 				<div className="shop-section-head">
 					<div>
-						<span className="eyebrow">AMÉLIORATIONS</span>
-						<h2>Améliore ta réserve</h2>
+						<span className="eyebrow">02 / PROGRESSION</span>
+						<h2 id="shop-upgrades-title">Améliore ta réserve</h2>
+						<p>Des avantages permanents pour tes prochains tirages.</p>
 					</div>
-					<Boxes size={21} />
+					<span className="shop-section-index">{String(data.upgrades.length).padStart(2, "0")} AMÉLIORATIONS</span>
 				</div>
 				<div className="shop-upgrade-grid">
 					{data.upgrades.map((upgrade) => {
@@ -163,28 +218,52 @@ export function ShopPage() {
 						const next = upgrade.nextLevel;
 						return (
 							<Panel className="shop-upgrade-card" key={upgrade.sku}>
-								<div className="shop-upgrade-icon">{storage ? <Boxes size={20} /> : <Gauge size={20} />}</div>
+								<div className="shop-upgrade-icon">{storage ? <Boxes size={24} /> : <Gauge size={24} />}</div>
 								<div className="shop-upgrade-copy">
-									<span className="shop-level">NIV. {upgrade.level} / {upgrade.maxLevel}</span>
+									<span className="shop-level">AMÉLIORATION PERMANENTE</span>
 									<h3>{upgrade.name}</h3>
 									<p>{upgrade.description}</p>
-									<div className="shop-effect">
-										<span>Actuel</span>
-										<strong>{storage ? "+" + upgrade.currentValue + " packs" : "−" + upgrade.currentValue + "% de temps"}</strong>
+									<div className="shop-upgrade-progress-head">
+										<span>PROGRESSION</span>
+										<strong>
+											NIVEAU {upgrade.level} / {upgrade.maxLevel}
+										</strong>
 									</div>
-									{next ? (
-										<>
-											<div className="shop-effect next">
-												<span>Prochain niveau</span>
-												<strong>{storage ? "+" + next.value + " packs" : "−" + next.value + "% de temps"}</strong>
-											</div>
-											<Button disabled={balance < next.price || purchase.isPending} onClick={() => purchase.mutate({ sku: upgrade.sku, quantity: 1 })}>
-												<Coins size={15} /> {next.price} C <ArrowRight size={15} />
-											</Button>
-										</>
-									) : (
-										<span className="shop-maxed">NIVEAU MAXIMUM</span>
-									)}
+									<div
+										className="shop-upgrade-progress"
+										role="progressbar"
+										aria-label={`Niveau de ${upgrade.name}`}
+										aria-valuemin={0}
+										aria-valuemax={upgrade.maxLevel}
+										aria-valuenow={upgrade.level}>
+										{Array.from({ length: upgrade.maxLevel }, (_, levelIndex) => (
+											<span key={levelIndex} className={levelIndex < upgrade.level ? "is-filled" : ""} />
+										))}
+									</div>
+									<div className="shop-upgrade-values">
+										<div>
+											<span>ACTUEL</span>
+											<strong>{storage ? "+" + upgrade.currentValue + " packs" : "−" + upgrade.currentValue + "% de temps"}</strong>
+										</div>
+										<div>
+											<span>PROCHAIN NIVEAU</span>
+											<strong>{next ? (storage ? "+" + next.value + " packs" : "−" + next.value + "% de temps") : "Maximum atteint"}</strong>
+										</div>
+									</div>
+									<div className="shop-upgrade-purchase">
+										{next ? (
+											<>
+												<span>
+													<Coins size={16} /> {creditFormat.format(next.price)} C
+												</span>
+												<Button disabled={balance < next.price || purchase.isPending} onClick={() => purchase.mutate({ sku: upgrade.sku, quantity: 1 })}>
+													{balance < next.price ? "Solde insuffisant" : "Améliorer"} <ArrowRight size={16} />
+												</Button>
+											</>
+										) : (
+											<span className="shop-maxed">NIVEAU MAXIMUM ATTEINT</span>
+										)}
+									</div>
 								</div>
 							</Panel>
 						);

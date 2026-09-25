@@ -87,10 +87,7 @@ function scoreIncrement(type: GuildActivityType, points: number) {
 	return { communityPoints: { increment: points }, communityCount: { increment: 1 }, totalPoints: { increment: points } };
 }
 
-export async function recordGuildActivityTx(
-	tx: Prisma.TransactionClient,
-	input: { userId: string; type: GuildActivityType; idempotencyKey: string; now?: Date }
-) {
+export async function recordGuildActivityTx(tx: Prisma.TransactionClient, input: { userId: string; type: GuildActivityType; idempotencyKey: string; now?: Date }) {
 	const membership = await tx.guildMember.findUnique({ where: { userId: input.userId }, select: { guildId: true } });
 	if (!membership) return null;
 
@@ -187,7 +184,7 @@ export async function recordGuildBattleWin(input: { winnerUserId: string; loserU
 		if (!activity) return { counted: false as const, reason: "winner-has-no-guild" as const };
 		return {
 			counted: !activity.duplicate,
-			reason: activity.duplicate ? "duplicate" as const : "counted" as const,
+			reason: activity.duplicate ? ("duplicate" as const) : ("counted" as const),
 			guildId: winnerMembership.guildId,
 		};
 	});

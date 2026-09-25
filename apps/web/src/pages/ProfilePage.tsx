@@ -5,7 +5,16 @@ import { browserSupportsWebAuthn, startRegistration } from "@simplewebauthn/brow
 import type { PublicKeyCredentialCreationOptionsJSON } from "@simplewebauthn/browser";
 import { BellOff, BellRing, Download, Eye, KeyRound, ShieldCheck, Smartphone, Trash2, UserRound } from "lucide-react";
 import { api } from "../lib/api";
-import { disablePushNotifications, enablePushNotifications, getPushNotificationState, getPwaInstallState, promptPwaInstall, subscribePushState, subscribePwaInstall, type PushNotificationState } from "../lib/pwa";
+import {
+	disablePushNotifications,
+	enablePushNotifications,
+	getPushNotificationState,
+	getPwaInstallState,
+	promptPwaInstall,
+	subscribePushState,
+	subscribePwaInstall,
+	type PushNotificationState,
+} from "../lib/pwa";
 import "./profile.css";
 import { ProfileShowcaseEditor } from "../components/ProfileShowcaseEditor";
 
@@ -34,7 +43,10 @@ export function ProfilePage() {
 
 	useEffect(() => subscribePwaInstall(() => setPwaState(getPwaInstallState())), []);
 	useEffect(() => {
-		const refresh = () => void getPushNotificationState().then(setPushState).catch(() => setPushState("unsupported"));
+		const refresh = () =>
+			void getPushNotificationState()
+				.then(setPushState)
+				.catch(() => setPushState("unsupported"));
 		refresh();
 		return subscribePushState(refresh);
 	}, []);
@@ -196,7 +208,9 @@ export function ProfilePage() {
 					</form>
 				</section>
 				<section className="wc-panel profile-section profile-privacy">
-					<h2><Eye size={22} /> Confidentialité</h2>
+					<h2>
+						<Eye size={22} /> Confidentialité
+					</h2>
 					<p>Choisissez les informations visibles par les autres joueurs.</p>
 					<label className="profile-privacy-option">
 						<span>
@@ -292,7 +306,9 @@ export function ProfilePage() {
 						<Smartphone size={22} /> Application WikiCard
 					</h2>
 					{pwaState === "installed" ? (
-						<p>WikiCard est installée sur cet appareil. Le jeu reste connecté au serveur ; seule votre collection déjà enregistrée peut être consultée sans connexion.</p>
+						<p>
+							WikiCard est installée sur cet appareil. Le jeu reste connecté au serveur ; seule votre collection déjà enregistrée peut être consultée sans connexion.
+						</p>
 					) : (
 						<p>Installez WikiCard comme une application depuis votre navigateur. Une banderole discrète peut aussi proposer l’installation et se masque en un clic.</p>
 					)}
@@ -300,9 +316,10 @@ export function ProfilePage() {
 						<button type="button" className="wc-button profile-install-button" onClick={installPwa} disabled={busy}>
 							<Download size={17} /> Installer WikiCard
 						</button>
-
 					) : pwaState === "browser" ? (
-						<p className="profile-auth-note">L’installation est gérée par votre navigateur. Utilisez son menu « Installer l’application » ou « Ajouter à l’écran d’accueil » lorsqu’il le propose.</p>
+						<p className="profile-auth-note">
+							L’installation est gérée par votre navigateur. Utilisez son menu « Installer l’application » ou « Ajouter à l’écran d’accueil » lorsqu’il le propose.
+						</p>
 					) : (
 						<p className="profile-auth-note">Mode application actif. Hors connexion, WikiCard vous ramène uniquement vers votre collection enregistrée.</p>
 					)}

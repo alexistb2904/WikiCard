@@ -59,6 +59,8 @@ export async function recycleCard(input: { userId: string; cardInstanceId: strin
 			throw conflict("Card is linked to another feature and cannot be recycled");
 		}
 
+		await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${input.userId}::uuid FOR UPDATE`;
+		await tx.wallet.upsert({ where: { userId: input.userId }, create: { userId: input.userId }, update: {} });
 		await tx.$queryRaw`SELECT id FROM "Wallet" WHERE "userId" = ${input.userId}::uuid FOR UPDATE`;
 		const replayAfterWalletLock = await replayResult(tx, input.userId, input.cardInstanceId, input.idempotencyKey);
 		if (replayAfterWalletLock) return replayAfterWalletLock;

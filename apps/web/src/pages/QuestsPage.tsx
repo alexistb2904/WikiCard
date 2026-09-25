@@ -59,8 +59,16 @@ export function QuestsPage() {
 			</header>
 
 			{query.isLoading && <Panel>Chargement des quêtes…</Panel>}
-			{query.isError && <Panel><p className="form-error">Impossible de charger les quêtes.</p></Panel>}
-			{claim.isError && <Panel><p className="form-error">Impossible de récupérer cette récompense.</p></Panel>}
+			{query.isError && (
+				<Panel>
+					<p className="form-error">Impossible de charger les quêtes.</p>
+				</Panel>
+			)}
+			{claim.isError && (
+				<Panel>
+					<p className="form-error">Impossible de récupérer cette récompense.</p>
+				</Panel>
+			)}
 
 			<div className="quest-sections">
 				{groups.map(({ key, title, caption, icon: Icon }) => {
@@ -69,12 +77,16 @@ export function QuestsPage() {
 					return (
 						<section className="quest-section" key={key}>
 							<div className="quest-section-title">
-								<div className="quest-section-icon"><Icon size={18} /></div>
+								<div className="quest-section-icon">
+									<Icon size={18} />
+								</div>
 								<div>
 									<h2>{title}</h2>
 									<p>{caption}</p>
 								</div>
-								<span>{quests.filter((quest) => quest.progress?.[0]?.status === "CLAIMED").length}/{quests.length} récupérées</span>
+								<span>
+									{quests.filter((quest) => quest.progress?.[0]?.status === "CLAIMED").length}/{quests.length} récupérées
+								</span>
 							</div>
 							<div className="quest-list">
 								{quests.map((quest) => {
@@ -91,21 +103,39 @@ export function QuestsPage() {
 														<h3>{quest.title}</h3>
 														<p>{quest.description}</p>
 													</div>
-													<strong>{value}/{quest.target}</strong>
+													<strong>
+														{value}/{quest.target}
+													</strong>
 												</div>
 												<Progress value={value} max={quest.target} label={`${value} sur ${quest.target}`} />
 												<div className="quest-ticket-bottom">
 													<div className="quest-reward-chips" aria-label="Récompenses">
-														{BigInt(quest.creditReward) > 0n && <span><Coins size={13} /> {quest.creditReward} crédits</span>}
-														{quest.xpReward > 0 && <span><Star size={13} /> {quest.xpReward} XP</span>}
-														{quest.packReward > 0 && <span><Package size={13} /> {quest.packReward} pack{quest.packReward > 1 ? "s" : ""}</span>}
+														{BigInt(quest.creditReward) > 0n && (
+															<span>
+																<Coins size={13} /> {quest.creditReward} crédits
+															</span>
+														)}
+														{quest.xpReward > 0 && (
+															<span>
+																<Star size={13} /> {quest.xpReward} XP
+															</span>
+														)}
+														{quest.packReward > 0 && (
+															<span>
+																<Package size={13} /> {quest.packReward} pack{quest.packReward > 1 ? "s" : ""}
+															</span>
+														)}
 													</div>
 													{status === "COMPLETED" && progress && (
 														<Button disabled={claim.isPending} onClick={() => claim.mutate(progress.id)}>
 															Récupérer
 														</Button>
 													)}
-													{status === "CLAIMED" && <span className="quest-claimed-label"><Check size={14} /> Récompense récupérée</span>}
+													{status === "CLAIMED" && (
+														<span className="quest-claimed-label">
+															<Check size={14} /> Récompense récupérée
+														</span>
+													)}
 												</div>
 											</div>
 										</article>

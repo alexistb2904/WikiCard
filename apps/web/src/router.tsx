@@ -4,6 +4,7 @@ import { lazy, Suspense } from "react";
 import { api, ApiError } from "./lib/api";
 import { SeoManager } from "./components/SeoManager";
 import { LoginPage } from "./pages/LoginPage";
+import { PasswordResetPage } from "./pages/PasswordResetPage";
 
 const AppShell = lazy(() => import("./components/AppShell").then((module) => ({ default: module.AppShell })));
 const HomePage = lazy(() => import("./pages/HomePage").then((module) => ({ default: module.HomePage })));
@@ -45,6 +46,8 @@ const rootRoute = createRootRouteWithContext<RouterContext>()({
 });
 
 const landingRoute = createRoute({ getParentRoute: () => rootRoute, path: "/", component: LoginPage });
+const forgotPasswordRoute = createRoute({ getParentRoute: () => rootRoute, path: "/forgot-password", component: () => <PasswordResetPage mode="request" /> });
+const resetPasswordRoute = createRoute({ getParentRoute: () => rootRoute, path: "/reset-password", component: () => <PasswordResetPage mode="reset" /> });
 const loginRoute = createRoute({
 	getParentRoute: () => rootRoute,
 	path: "/login",
@@ -115,6 +118,8 @@ const adminRoute = createRoute({
 const routeTree = rootRoute.addChildren([
 	landingRoute,
 	loginRoute,
+	forgotPasswordRoute,
+	resetPasswordRoute,
 	privacyRoute,
 	dataRightsRoute,
 	cookiesRoute,

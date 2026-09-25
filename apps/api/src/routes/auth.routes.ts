@@ -12,6 +12,8 @@ import { disconnectSessionSockets, disconnectUserSockets } from "../lib/realtime
 import { createSession, hashPassword, invalidateUserSessionCache, requireUser, revokeCurrentSession, rotateSession, verifyPassword } from "../services/auth.service.js";
 import { createCaptchaChallenge, verifyCaptchaChallenge, type CaptchaPurpose } from "../services/captcha.service.js";
 import { withRegistrationCapacity } from "../services/registration-guard.service.js";
+import { sendPasswordResetEmail } from "../services/password-reset-mail.service.js";
+import { consumePasswordResetToken } from "../services/password-reset.service.js";
 import {
 	buildOAuthAuthorizationUrl,
 	fetchOAuthIdentity,
@@ -54,10 +56,7 @@ const passkeyResponse = <T>() =>
 			typeof value.response === "object"
 	);
 
-async function verifyHuman(
-	input: { captchaId?: string | undefined; captchaAnswer?: string | undefined; website?: string | undefined },
-	purpose: CaptchaPurpose,
-): Promise<void> {
+async function verifyHuman(input: { captchaId?: string | undefined; captchaAnswer?: string | undefined; website?: string | undefined }, purpose: CaptchaPurpose): Promise<void> {
 	if (input.website) throw Object.assign(new Error("Requête invalide"), { statusCode: 400 });
 	if (!input.captchaId || !input.captchaAnswer) throw Object.assign(new Error("Veuillez compléter la vérification anti-bot."), { statusCode: 400 });
 	await verifyCaptchaChallenge({ id: input.captchaId, answer: input.captchaAnswer, purpose });
@@ -118,7 +117,7 @@ export async function authRoutes(app: FastifyInstance) {
 				rememberMe: query.rememberMe === "1",
 				ageConfirmed: query.ageConfirmed === "1",
 				codeVerifier,
-			}),
+			})
 		);
 		return reply.redirect(buildOAuthAuthorizationUrl(provider, state, codeChallenge));
 	});
@@ -185,9 +184,7 @@ export async function authRoutes(app: FastifyInstance) {
 			where: { id: auth.id },
 			data: {
 				...(input.publicAvatarVisible !== undefined ? { publicAvatarVisible: input.publicAvatarVisible } : {}),
-				...(auth.role === "ADMIN" && input.adminLeaderboardVisible !== undefined
-					? { adminLeaderboardVisible: input.adminLeaderboardVisible }
-					: {}),
+				...(auth.role === "ADMIN" && input.adminLeaderboardVisible !== undefined ? { adminLeaderboardVisible: input.adminLeaderboardVisible } : {}),
 			},
 			select: { publicAvatarVisible: true, adminLeaderboardVisible: true },
 		});
@@ -195,9 +192,7 @@ export async function authRoutes(app: FastifyInstance) {
 
 	app.patch("/me/password", { config: { rateLimit: { max: 5, timeWindow: "10 minutes" } } }, async (request) => {
 		const auth = await requireUser(request);
-		const { currentPassword, newPassword } = z
-			.object({ currentPassword: z.string().optional().default(""), newPassword: credentials.shape.password })
-			.parse(request.body);
+		const { currentPassword, newPassword } = z.object({ currentPassword: z.string().optional().default(""), newPassword: credentials.shape.password }).parse(request.body);
 		const user = await prisma.user.findUniqueOrThrow({ where: { id: auth.id }, select: { passwordHash: true, passwordEnabled: true } });
 		if (user.passwordEnabled && !(await verifyPassword(user.passwordHash, currentPassword))) {
 			throw Object.assign(new Error("Mot de passe actuel incorrect"), { statusCode: 403 });
@@ -307,33 +302,35 @@ export async function authRoutes(app: FastifyInstance) {
 		const registrationIpHash = hashIp(request.ip);
 		const id = randomUUID();
 		const passwordHash = await hashPassword(input.password);
-		const user = await withRegistrationCapacity(registrationIpHash, () => prisma.user.create({
-			data: {
-				id,
-				email: input.email.toLocaleLowerCase("fr-FR"),
-				username: input.username,
-				passwordHash,
-				registrationIpHash,
-				wallet: {
-					create: {
-						balance: 1000n,
-						entries: {
-							create: {
-								amount: 1000n,
-								balanceBefore: 0n,
-								balanceAfter: 1000n,
-								type: "SYSTEM_REWARD",
-								originType: "Registration",
-								originId: id,
-								idempotencyKey: `welcome:${id}`,
-								metadata: { reason: "starting_balance" },
+		const user = await withRegistrationCapacity(registrationIpHash, () =>
+			prisma.user.create({
+				data: {
+					id,
+					email: input.email.toLocaleLowerCase("fr-FR"),
+					username: input.username,
+					passwordHash,
+					registrationIpHash,
+					wallet: {
+						create: {
+							balance: 0,
+							entries: {
+								create: {
+									amount: 0,
+									balanceBefore: 0n,
+									balanceAfter: 0n,
+									type: "SYSTEM_REWARD",
+									originType: "Registration",
+									originId: id,
+									idempotencyKey: `welcome:${id}`,
+									metadata: { reason: "starting_balance" },
+								},
 							},
 						},
 					},
 				},
-			},
-			select: { id: true, email: true, username: true, role: true, level: true, xp: true },
-		}));
+				select: { id: true, email: true, username: true, role: true, level: true, xp: true },
+			})
+		);
 		await createSession(user.id, request, reply, { rememberMe: input.rememberMe });
 		reply.code(201).send(user);
 	});
@@ -370,29 +367,28 @@ export async function authRoutes(app: FastifyInstance) {
 	});
 
 	app.post("/auth/request-password-reset", { config: { rateLimit: { max: 5, timeWindow: "1 hour" } } }, async (request) => {
-		const { email } = z.object({ email: z.string().email() }).parse(request.body);
-		const user = await prisma.user.findUnique({ where: { email: email.toLocaleLowerCase("fr-FR") } });
+		const { email } = z.object({ email: z.string().trim().email().max(255) }).parse(request.body);
+		const user = await prisma.user.findUnique({ where: { email: email.toLowerCase() }, select: { id: true, email: true, username: true, status: true } });
 		if (user && user.status === "ACTIVE") {
-			const raw = secureToken(32);
-			await prisma.passwordResetToken.create({ data: { userId: user.id, tokenHash: hashToken(raw), expiresAt: new Date(Date.now() + 30 * 60_000) } });
-			// Email transport is intentionally external; never expose the raw token in production responses.
-			request.log.info({ userId: user.id, resetToken: process.env.NODE_ENV === "development" ? raw : "[redacted]" }, "password reset requested");
+			let tokenId: string | undefined;
+			try {
+				const raw = secureToken(32);
+				const token = await prisma.passwordResetToken.create({ data: { userId: user.id, tokenHash: hashToken(raw), expiresAt: new Date(Date.now() + 30 * 60_000) } });
+				tokenId = token.id;
+				await sendPasswordResetEmail({ email: user.email, username: user.username, token: raw });
+			} catch {
+				if (tokenId) await prisma.passwordResetToken.deleteMany({ where: { id: tokenId } }).catch(() => undefined);
+				request.log.error("password reset email delivery failed");
+			}
 		}
 		return { ok: true, message: "Si ce compte existe, un lien de réinitialisation sera envoyé." };
 	});
 
-	app.post("/auth/reset-password", async (request) => {
+	app.post("/auth/reset-password", { config: { rateLimit: { max: 10, timeWindow: "1 hour" } } }, async (request) => {
 		const input = z.object({ token: z.string().min(20), password: z.string().min(10).max(128) }).parse(request.body);
-		const token = await prisma.passwordResetToken.findUnique({ where: { tokenHash: hashToken(input.token) } });
-		if (!token || token.usedAt || token.expiresAt <= new Date()) throw Object.assign(new Error("Reset token is invalid or expired"), { statusCode: 400 });
-		const passwordHash = await hashPassword(input.password);
-		await prisma.$transaction([
-			prisma.user.update({ where: { id: token.userId }, data: { passwordHash, passwordEnabled: true } }),
-			prisma.passwordResetToken.update({ where: { id: token.id }, data: { usedAt: new Date() } }),
-			prisma.session.updateMany({ where: { userId: token.userId, revokedAt: null }, data: { revokedAt: new Date() } }),
-		]);
-		await invalidateUserSessionCache(token.userId);
-		disconnectUserSockets(token.userId);
+		const userId = await consumePasswordResetToken(input.token, input.password);
+		await invalidateUserSessionCache(userId);
+		disconnectUserSockets(userId);
 		return { ok: true };
 	});
 

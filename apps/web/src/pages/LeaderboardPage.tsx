@@ -105,7 +105,9 @@ export function LeaderboardPage() {
 							: `Classement hebdomadaire des guildes par points collectifs. La première guilde reçoit ${q.data?.guildPeriod.rewardPacksPerMember ?? 20} packs par membre une seule fois.`}
 					</p>
 				</div>
-				<div className="leaderboard-trophy"><Trophy /></div>
+				<div className="leaderboard-trophy">
+					<Trophy />
+				</div>
 			</header>
 
 			<div className="leaderboard-switch">
@@ -124,7 +126,11 @@ export function LeaderboardPage() {
 			</div>
 
 			{q.isPending && <Panel>Chargement du classement…</Panel>}
-			{q.isError && <Panel><p className="form-error">{q.error.message}</p></Panel>}
+			{q.isError && (
+				<Panel>
+					<p className="form-error">{q.error.message}</p>
+				</Panel>
+			)}
 
 			{podium.length > 0 && (
 				<section className="leader-podium" aria-label="Podium">
@@ -133,17 +139,14 @@ export function LeaderboardPage() {
 						if (tab === "players") {
 							const player = row as PlayerRow;
 							return (
-								<button
-									type="button"
-									className={`podium-card place-${rank}`}
-									data-rank={rank}
-									key={player.id}
-									onClick={() => setSelectedPlayer(player.username)}>
+								<button type="button" className={`podium-card place-${rank}`} data-rank={rank} key={player.id} onClick={() => setSelectedPlayer(player.username)}>
 									<span className="podium-rank">{rank === 1 ? <Crown /> : <Medal />}</span>
 									<PlayerAvatar player={player} large />
 									<div>
 										<strong>@{player.username}</strong>
-										<small>Niveau {player.level} · {player.wins} V / {player.losses} D</small>
+										<small>
+											Niveau {player.level} · {player.wins} V / {player.losses} D
+										</small>
 									</div>
 									<b>{player.wins} victoires</b>
 									<span className="leader-open-profile">Voir le profil</span>
@@ -156,14 +159,24 @@ export function LeaderboardPage() {
 								<span className="podium-rank">{rank === 1 ? <Crown /> : <Medal />}</span>
 								<GuildAvatar guild={guild} large />
 								<div>
-									<strong>[{guild.tag}] {guild.name}</strong>
-									<small>{guild._count.members} membres · niveau {guild.level}</small>
+									<strong>
+										[{guild.tag}] {guild.name}
+									</strong>
+									<small>
+										{guild._count.members} membres · niveau {guild.level}
+									</small>
 								</div>
 								<b>{guild.weeklyScore.totalPoints.toLocaleString("fr-FR")} pts</b>
 								<div className="guild-score-mini">
-									<span><Swords size={12} /> {guild.weeklyScore.victoryPoints}</span>
-									<span><ShoppingBag size={12} /> {guild.weeklyScore.salePoints}</span>
-									<span><Gift size={12} /> {guild.weeklyScore.communityPoints}</span>
+									<span>
+										<Swords size={12} /> {guild.weeklyScore.victoryPoints}
+									</span>
+									<span>
+										<ShoppingBag size={12} /> {guild.weeklyScore.salePoints}
+									</span>
+									<span>
+										<Gift size={12} /> {guild.weeklyScore.communityPoints}
+									</span>
 								</div>
 							</article>
 						);
@@ -187,9 +200,14 @@ export function LeaderboardPage() {
 								<strong>#{rank}</strong>
 								<div className="leader-identity">
 									<PlayerAvatar player={player} />
-									<div><b>@{player.username}</b><small>Niveau {player.level} · voir le profil</small></div>
+									<div>
+										<b>@{player.username}</b>
+										<small>Niveau {player.level} · voir le profil</small>
+									</div>
 								</div>
-								<span className="leader-stat"><Trophy size={15} /> {player.wins} <small>/ {player.losses} déf.</small></span>
+								<span className="leader-stat">
+									<Trophy size={15} /> {player.wins} <small>/ {player.losses} déf.</small>
+								</span>
 								<b>{player.xp.toLocaleString("fr-FR")} XP</b>
 							</button>
 						);
@@ -200,12 +218,24 @@ export function LeaderboardPage() {
 							<strong>#{rank}</strong>
 							<div className="leader-identity">
 								<GuildAvatar guild={guild} />
-								<div><b>[{guild.tag}] {guild.name}</b><small>Niveau {guild.level} · {Math.round(guild.power)} puissance</small></div>
+								<div>
+									<b>
+										[{guild.tag}] {guild.name}
+									</b>
+									<small>
+										Niveau {guild.level} · {Math.round(guild.power)} puissance
+									</small>
+								</div>
 							</div>
-							<span className="leader-stat"><Users size={15} /> {guild._count.members}</span>
+							<span className="leader-stat">
+								<Users size={15} /> {guild._count.members}
+							</span>
 							<div className="leader-guild-points">
 								<b>{guild.weeklyScore.totalPoints.toLocaleString("fr-FR")} pts</b>
-								<small>{guild.weeklyScore.victoryPoints} combat · {guild.weeklyScore.salePoints} vente · {guild.weeklyScore.communityPoints} entraide · {guild.weeklyScore.questPoints} quêtes</small>
+								<small>
+									{guild.weeklyScore.victoryPoints} combat · {guild.weeklyScore.salePoints} vente · {guild.weeklyScore.communityPoints} entraide ·{" "}
+									{guild.weeklyScore.questPoints} quêtes
+								</small>
 							</div>
 						</div>
 					);
@@ -213,7 +243,11 @@ export function LeaderboardPage() {
 				{rows.length === 0 && !q.isPending && <Panel>Aucun classement disponible pour le moment.</Panel>}
 			</section>
 
-			<Modal open={Boolean(selectedPlayer)} onClose={() => setSelectedPlayer(null)} title={selectedPlayer ? `Profil de @${selectedPlayer}` : "Profil"} className="leader-profile-modal">
+			<Modal
+				open={Boolean(selectedPlayer)}
+				onClose={() => setSelectedPlayer(null)}
+				title={selectedPlayer ? `Profil de @${selectedPlayer}` : "Profil"}
+				className="leader-profile-modal">
 				{profile.isPending && <p>Chargement du profil…</p>}
 				{profile.isError && <p className="form-error">{profile.error.message}</p>}
 				{profile.data && (
@@ -221,20 +255,45 @@ export function LeaderboardPage() {
 						<div className="leader-profile-hero">
 							<PlayerAvatar player={profile.data} large />
 							<div>
-								<span className="eyebrow">{profile.data.guildMemberships[0] ? `[${profile.data.guildMemberships[0].guild.tag}] ${profile.data.guildMemberships[0].guild.name}` : "SANS GUILDE"}</span>
+								<span className="eyebrow">
+									{profile.data.guildMemberships[0]
+										? `[${profile.data.guildMemberships[0].guild.tag}] ${profile.data.guildMemberships[0].guild.name}`
+										: "SANS GUILDE"}
+								</span>
 								<h2>@{profile.data.username}</h2>
-								<p>Niveau {profile.data.level} · {profile.data.xp.toLocaleString("fr-FR")} XP</p>
+								<p>
+									Niveau {profile.data.level} · {profile.data.xp.toLocaleString("fr-FR")} XP
+								</p>
 							</div>
 						</div>
 						<div className="leader-profile-stats">
-							<span><Trophy size={17} /><b>{profile.data.wins}</b><small>Victoires</small></span>
-							<span><Swords size={17} /><b>{profile.data.losses}</b><small>Défaites</small></span>
-							<span><Crown size={17} /><b>{profile.data.collection.discovered}</b><small>Cartes découvertes</small></span>
-							<span><Shield size={17} /><b>{profile.data.collection.copies}</b><small>Cartes au total</small></span>
+							<span>
+								<Trophy size={17} />
+								<b>{profile.data.wins}</b>
+								<small>Victoires</small>
+							</span>
+							<span>
+								<Swords size={17} />
+								<b>{profile.data.losses}</b>
+								<small>Défaites</small>
+							</span>
+							<span>
+								<Crown size={17} />
+								<b>{profile.data.collection.discovered}</b>
+								<small>Cartes découvertes</small>
+							</span>
+							<span>
+								<Shield size={17} />
+								<b>{profile.data.collection.copies}</b>
+								<small>Cartes au total</small>
+							</span>
 						</div>
 						<section className="leader-profile-showcase">
 							<div className="leader-profile-showcase-head">
-								<div><span className="eyebrow">VITRINE</span><strong>Ses cartes en vedette</strong></div>
+								<div>
+									<span className="eyebrow">VITRINE</span>
+									<strong>Ses cartes en vedette</strong>
+								</div>
 								<small>{profile.data.showcase.length}/5</small>
 							</div>
 							<div className="friend-showcase-row leader-profile-showcase-grid">

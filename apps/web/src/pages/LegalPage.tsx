@@ -82,7 +82,10 @@ const content: Record<
 							<li>les sessions ouvertes</li>
 							<li>la date de création et de dernière utilisation d’une session</li>
 							<li>la date d’expiration ou de révocation d’une session</li>
-							<li>une empreinte cryptographique de l’adresse IP utilisée lors de la création d’un compte ou d’une session, à des fins de sécurité et de prévention des abus</li>
+							<li>
+								une empreinte cryptographique de l’adresse IP utilisée lors de la création d’un compte ou d’une session, à des fins de sécurité et de prévention des
+								abus
+							</li>
 							<li>le user-agent du navigateur</li>
 							<li>
 								lorsque les notifications PWA sont activées, l’identifiant d’abonnement push de l’appareil ainsi que les clés techniques nécessaires au chiffrement
@@ -218,7 +221,8 @@ const content: Record<
 						<p>Ces ressources ne sont pas utilisées par WikiCard pour réaliser de la publicité ciblée ou établir un profil commercial des utilisateurs.</p>
 						<p>
 							Lorsque les notifications PWA sont activées, la livraison technique passe également par le service push fourni par le navigateur ou le système de
-							l’appareil. Ce prestataire reçoit l’identifiant d’abonnement nécessaire à l’acheminement ; le contenu du message est transmis au moyen du protocole Web Push.
+							l’appareil. Ce prestataire reçoit l’identifiant d’abonnement nécessaire à l’acheminement ; le contenu du message est transmis au moyen du protocole Web
+							Push.
 						</p>
 					</>
 				),
@@ -244,12 +248,10 @@ const content: Record<
 							Les données directement nécessaires au fonctionnement du compte et à la progression sont conservées pendant la durée d’existence du compte, sous réserve
 							des données devant être conservées plus longtemps pour assurer l’intégrité d’un historique ou répondre à une obligation légale.
 						</p>
+						<p>Par défaut, une session WikiCard et les cookies d’authentification nécessaires associés expirent au plus tard dix heures après la connexion.</p>
 						<p>
-							Par défaut, une session WikiCard et les cookies d’authentification nécessaires associés expirent au plus tard dix heures après la connexion.
-						</p>
-						<p>
-							Lorsque « Rester connecté » est activé, la session peut être maintenue jusqu’à trente jours sur l’appareil concerné. Une session peut être révoquée
-							plus tôt en cas de déconnexion, de changement de mot de passe, de suppression ou suspension du compte, ou pour des raisons de sécurité.
+							Lorsque « Rester connecté » est activé, la session peut être maintenue jusqu’à trente jours sur l’appareil concerné. Une session peut être révoquée plus
+							tôt en cas de déconnexion, de changement de mot de passe, de suppression ou suspension du compte, ou pour des raisons de sécurité.
 						</p>
 						<p>Les demandes de réinitialisation de mot de passe expirent après trente minutes.</p>
 						<p>
@@ -257,12 +259,14 @@ const content: Record<
 							d’une déconnexion sur cet appareil, de la suppression du compte ou automatiquement lorsque le fournisseur push signale que l’abonnement a expiré.
 						</p>
 						<p>
-							Les messages de la messagerie entre amis sont éphémères : ils deviennent inaccessibles au bout de sept jours et sont supprimés automatiquement. La suppression
-							d’une relation d’amitié entraîne également la suppression de la conversation correspondante. Les messages optionnels joints à une proposition ou à une réponse
-							d’échange font partie du reçu d’échange et peuvent être conservés avec cet historique.
+							Les messages de la messagerie entre amis sont éphémères : ils deviennent inaccessibles au bout de sept jours et sont supprimés automatiquement. La
+							suppression d’une relation d’amitié entraîne également la suppression de la conversation correspondante. Les messages optionnels joints à une
+							proposition ou à une réponse d’échange font partie du reçu d’échange et peuvent être conservés avec cet historique.
 						</p>
 						<p>
-							Lorsqu’un message est signalé depuis la messagerie, une copie du message concerné et du contexte précédent de cette conversation sur une durée maximale de vingt-quatre heures peut être conservée dans le dossier de modération afin de permettre son examen, y compris si les messages ordinaires expirent ensuite.
+							Lorsqu’un message est signalé depuis la messagerie, une copie du message concerné et du contexte précédent de cette conversation sur une durée maximale
+							de vingt-quatre heures peut être conservée dans le dossier de modération afin de permettre son examen, y compris si les messages ordinaires expirent
+							ensuite.
 						</p>
 						<p>
 							Les données de jeu historiques peuvent rester associées à un identifiant technique après anonymisation lorsqu’elles sont nécessaires à la cohérence des
@@ -349,8 +353,8 @@ const content: Record<
 							l’heure de génération. Le défi est à usage unique et expire après quelques minutes.
 						</p>
 						<p>
-							Ce traitement, associé aux limitations de débit et à un champ anti-spam invisible, répond à l’intérêt légitime de protéger les comptes et l’infrastructure
-							contre l’automatisation abusive, le credential stuffing et la création automatisée de comptes.
+							Ce traitement, associé aux limitations de débit et à un champ anti-spam invisible, répond à l’intérêt légitime de protéger les comptes et
+							l’infrastructure contre l’automatisation abusive, le credential stuffing et la création automatisée de comptes.
 						</p>
 					</>
 				),
@@ -653,8 +657,8 @@ const content: Record<
 				body: (
 					<>
 						<p>
-							Les formulaires de connexion et d’inscription par mot de passe utilisent une vérification visuelle générée directement par l’API WikiCard au moyen
-							d’une bibliothèque locale. Aucun appel à Google reCAPTCHA, hCaptcha, Turnstile ou autre fournisseur de captcha tiers n’est effectué.
+							Les formulaires de connexion et d’inscription par mot de passe utilisent une vérification visuelle générée directement par l’API WikiCard au moyen d’une
+							bibliothèque locale. Aucun appel à Google reCAPTCHA, hCaptcha, Turnstile ou autre fournisseur de captcha tiers n’est effectué.
 						</p>
 						<p>
 							Le défi est conservé temporairement côté serveur dans Redis, à usage unique, puis supprimé lors de sa vérification ou automatiquement après expiration.
@@ -720,8 +724,8 @@ const content: Record<
 							inspirées de contenus encyclopédiques, constituer des decks, participer à des combats, rejoindre des guildes et utiliser un marché virtuel.
 						</p>
 						<p>
-							La création d’un compte ou l’utilisation du service implique l’acceptation des présentes conditions, des <Link to="/community-rules">règles de la
-							communauté</Link> et la prise de connaissance de la <Link to="/privacy">politique de confidentialité</Link>.
+							La création d’un compte ou l’utilisation du service implique l’acceptation des présentes conditions, des{" "}
+							<Link to="/community-rules">règles de la communauté</Link> et la prise de connaissance de la <Link to="/privacy">politique de confidentialité</Link>.
 						</p>
 					</>
 				),
@@ -739,8 +743,8 @@ const content: Record<
 							accumuler des récompenses, manipuler le marché, les combats ou les classements, ou éviter une sanction.
 						</p>
 						<p>
-							L’utilisateur doit fournir des informations exactes, conserver ses moyens d’authentification confidentiels et signaler rapidement toute utilisation
-							non autorisée de son compte.
+							L’utilisateur doit fournir des informations exactes, conserver ses moyens d’authentification confidentiels et signaler rapidement toute utilisation non
+							autorisée de son compte.
 						</p>
 					</>
 				),
@@ -774,8 +778,8 @@ const content: Record<
 						</p>
 						<p>
 							Une connexion standard peut rester active jusqu’à dix heures. L’option « Rester connecté » peut prolonger cette durée jusqu’à trente jours sur
-							l’appareil concerné. Un redéploiement technique du service n’a pas vocation à invalider une session encore valable, sous réserve des mesures de
-							sécurité ou de révocation mentionnées ci-dessus.
+							l’appareil concerné. Un redéploiement technique du service n’a pas vocation à invalider une session encore valable, sous réserve des mesures de sécurité
+							ou de révocation mentionnées ci-dessus.
 						</p>
 					</>
 				),
@@ -839,8 +843,8 @@ const content: Record<
 							officiel qui serait expressément prévu à cet effet.
 						</p>
 						<p>
-							La version actuelle du service ne propose pas d’achat d’objets virtuels contre de l’argent réel. Si cette situation évolue, les conditions et informations
-							requises seront mises à jour avant la mise en service concernée.
+							La version actuelle du service ne propose pas d’achat d’objets virtuels contre de l’argent réel. Si cette situation évolue, les conditions et
+							informations requises seront mises à jour avant la mise en service concernée.
 						</p>
 					</>
 				),
@@ -886,8 +890,8 @@ const content: Record<
 							annuler des gains obtenus en violation des règles.
 						</p>
 						<p>
-							Une mesure peut être temporaire ou définitive. Lorsque les circonstances le permettent, elle est prise de manière proportionnée au comportement constaté,
-							à sa répétition et à son impact sur le service ou les autres utilisateurs.
+							Une mesure peut être temporaire ou définitive. Lorsque les circonstances le permettent, elle est prise de manière proportionnée au comportement
+							constaté, à sa répétition et à son impact sur le service ou les autres utilisateurs.
 						</p>
 					</>
 				),
@@ -902,8 +906,8 @@ const content: Record<
 						</p>
 						<p>
 							La suppression entraîne la perte définitive de l’accès au compte et à la progression correspondante. Certaines données peuvent rester conservées ou
-							anonymisées lorsqu’elles sont nécessaires à la sécurité, à l’intégrité des historiques partagés, à la constatation de droits ou au respect d’une obligation
-							légale.
+							anonymisées lorsqu’elles sont nécessaires à la sécurité, à l’intégrité des historiques partagés, à la constatation de droits ou au respect d’une
+							obligation légale.
 						</p>
 					</>
 				),
@@ -917,8 +921,8 @@ const content: Record<
 							service tiers.
 						</p>
 						<p>
-							Les règles de jeu, probabilités, raretés, statistiques, récompenses, limites de packs, mécaniques de combat, fonctions sociales et équilibres économiques
-							peuvent évoluer afin de maintenir l’intérêt, la sécurité et l’intégrité du jeu.
+							Les règles de jeu, probabilités, raretés, statistiques, récompenses, limites de packs, mécaniques de combat, fonctions sociales et équilibres
+							économiques peuvent évoluer afin de maintenir l’intérêt, la sécurité et l’intégrité du jeu.
 						</p>
 					</>
 				),
@@ -943,8 +947,9 @@ const content: Record<
 				title: "Modification des conditions",
 				body: (
 					<p>
-						Les présentes conditions peuvent être mises à jour pour tenir compte des évolutions du service, de la sécurité ou de la réglementation. En cas de modification
-						substantielle, une information appropriée sera fournie. La date de version affichée sur cette page permet d’identifier les conditions applicables.
+						Les présentes conditions peuvent être mises à jour pour tenir compte des évolutions du service, de la sécurité ou de la réglementation. En cas de
+						modification substantielle, une information appropriée sera fournie. La date de version affichée sur cette page permet d’identifier les conditions
+						applicables.
 					</p>
 				),
 			},
@@ -953,8 +958,8 @@ const content: Record<
 				body: (
 					<>
 						<p>
-							Le service est exploité depuis la France. Sous réserve des dispositions impératives applicables à l’utilisateur, les présentes conditions sont soumises au
-							droit français.
+							Le service est exploité depuis la France. Sous réserve des dispositions impératives applicables à l’utilisateur, les présentes conditions sont soumises
+							au droit français.
 						</p>
 						<p>
 							Pour une question relative aux présentes conditions, à la sécurité, à une sanction ou à un contenu, vous pouvez contacter
@@ -1019,8 +1024,8 @@ const content: Record<
 				body: (
 					<>
 						<p>
-							La création de plusieurs comptes pour accumuler des récompenses, se transférer des objets, manipuler des enchères ou classements, contourner une sanction
-							ou fausser des combats est interdite.
+							La création de plusieurs comptes pour accumuler des récompenses, se transférer des objets, manipuler des enchères ou classements, contourner une
+							sanction ou fausser des combats est interdite.
 						</p>
 						<p>Il est également interdit de vendre, acheter ou louer un compte WikiCard.</p>
 					</>
@@ -1055,8 +1060,8 @@ const content: Record<
 				title: "Combats, classements & récompenses",
 				body: (
 					<p>
-						Le boosting, les défaites organisées, la collusion, le partage de comptes et toute pratique destinée à fausser un classement, une quête, une récompense ou un
-						résultat de combat sont interdits.
+						Le boosting, les défaites organisées, la collusion, le partage de comptes et toute pratique destinée à fausser un classement, une quête, une récompense ou
+						un résultat de combat sont interdits.
 					</p>
 				),
 			},
@@ -1085,11 +1090,12 @@ const content: Record<
 					<>
 						<p>
 							Les comportements contraires à ces règles peuvent être signalés via les moyens disponibles dans le service ou à
-							<strong> {DATA_PROTECTION_CONTACT}</strong>. Ne lancez pas de campagne publique contre un utilisateur : fournissez les informations utiles au signalement.
+							<strong> {DATA_PROTECTION_CONTACT}</strong>. Ne lancez pas de campagne publique contre un utilisateur : fournissez les informations utiles au
+							signalement.
 						</p>
 						<p>
-							En fonction de la gravité et de la répétition, WikiCard peut appliquer un avertissement, une restriction, une révocation de session, une suspension ou un
-							bannissement définitif, retirer un contenu ou annuler les gains obtenus en violation des règles.
+							En fonction de la gravité et de la répétition, WikiCard peut appliquer un avertissement, une restriction, une révocation de session, une suspension ou
+							un bannissement définitif, retirer un contenu ou annuler les gains obtenus en violation des règles.
 						</p>
 					</>
 				),

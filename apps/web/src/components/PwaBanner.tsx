@@ -47,7 +47,10 @@ export function PwaBanner() {
 	useEffect(() => subscribePwaInstall(() => setInstallState(getPwaInstallState())), []);
 
 	useEffect(() => {
-		const refresh = () => void getPushNotificationState().then(setPushState).catch(() => setPushState("unsupported"));
+		const refresh = () =>
+			void getPushNotificationState()
+				.then(setPushState)
+				.catch(() => setPushState("unsupported"));
 		refresh();
 		return subscribePushState(refresh);
 	}, []);
@@ -86,7 +89,9 @@ export function PwaBanner() {
 
 	return (
 		<aside className="pwa-banner" data-kind={kind} aria-label={kind === "install" ? "Installer WikiCard" : "Activer les notifications"}>
-			<span className="pwa-banner-icon" aria-hidden="true">{kind === "install" ? <Download size={15} /> : <BellRing size={15} />}</span>
+			<span className="pwa-banner-icon" aria-hidden="true">
+				{kind === "install" ? <Download size={15} /> : <BellRing size={15} />}
+			</span>
 			<span className="pwa-banner-copy">
 				<strong>{kind === "install" ? "Installer WikiCard" : "Notifications WikiCard"}</strong>
 				<small>{kind === "install" ? "Accès rapide en plein écran." : "Défis, échanges et enchères, même app fermée."}</small>

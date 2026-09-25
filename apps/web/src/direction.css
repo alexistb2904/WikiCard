@@ -3730,6 +3730,7 @@ textarea:focus-visible {
 		justify-content: center;
 		padding: 0;
 	}
+
 	.admin-nav button.active {
 		font-size: 0;
 	}
@@ -3770,6 +3771,10 @@ textarea:focus-visible {
 	.admin-nav button:not(.active) {
 		min-width: 48px;
 		font-size: 0;
+	}
+
+	.admin-nav button#text {
+		display: none;
 	}
 	.admin-content {
 		padding: 12px 8px;

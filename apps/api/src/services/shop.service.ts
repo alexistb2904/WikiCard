@@ -14,45 +14,68 @@ const rateSchema = z
 	})
 	.refine((rates) => Math.abs(Object.values(rates).reduce((sum, value) => sum + value, 0) - 100) < 0.001, "La somme des probabilités doit être égale à 100.");
 
-const packProductSchema = z.object({
-	sku: z.string().trim().min(2).max(64).regex(/^[a-z0-9-]+$/),
-	packKey: z.string().trim().min(2).max(32).regex(/^[A-Z0-9_]+$/),
-	name: z.string().trim().min(2).max(80),
-	description: z.string().trim().min(2).max(240),
-	price: z.number().int().min(1).max(1_000_000_000),
-	purchaseLimit24h: z.number().int().min(1).max(10_000),
-	maxPerPurchase: z.number().int().min(1).max(100),
-	cardsPerPack: z.number().int().min(1).max(20),
-	dropRates: rateSchema,
-	enabled: z.boolean(),
-	featured: z.boolean().default(false),
-})
+const packProductSchema = z
+	.object({
+		sku: z
+			.string()
+			.trim()
+			.min(2)
+			.max(64)
+			.regex(/^[a-z0-9-]+$/),
+		packKey: z
+			.string()
+			.trim()
+			.min(2)
+			.max(32)
+			.regex(/^[A-Z0-9_]+$/),
+		name: z.string().trim().min(2).max(80),
+		description: z.string().trim().min(2).max(240),
+		price: z.number().int().min(1).max(1_000_000_000),
+		purchaseLimit24h: z.number().int().min(1).max(10_000),
+		maxPerPurchase: z.number().int().min(1).max(100),
+		cardsPerPack: z.number().int().min(1).max(20),
+		dropRates: rateSchema,
+		enabled: z.boolean(),
+		featured: z.boolean().default(false),
+	})
 	.refine((product) => product.packKey !== "STANDARD", "STANDARD est réservé au pack régénéré gratuitement.")
 	.refine((product) => product.maxPerPurchase <= product.purchaseLimit24h, "Le maximum par achat ne peut pas dépasser la limite sur 24 h.");
 
-const upgradeProductSchema = z.object({
-	sku: z.string().trim().min(2).max(64).regex(/^[a-z0-9-]+$/),
-	key: z.string().trim().min(2).max(64).regex(/^[A-Z0-9_]+$/),
-	name: z.string().trim().min(2).max(80),
-	description: z.string().trim().min(2).max(240),
-	effect: z.enum(["PACK_STORAGE_ADD", "PACK_REGEN_PERCENT"]),
-	enabled: z.boolean(),
-	levels: z
-		.array(
-			z.object({
-				price: z.number().int().min(1).max(1_000_000_000),
-				value: z.number().min(0).max(1000),
-			}),
-		)
-		.min(1)
-		.max(20),
-}).superRefine((product, ctx) => {
-	for (let index = 1; index < product.levels.length; index += 1) {
-		if (product.levels[index]!.value < product.levels[index - 1]!.value) {
-			ctx.addIssue({ code: "custom", path: ["levels", index, "value"], message: "La puissance d’un niveau ne peut pas diminuer." });
+const upgradeProductSchema = z
+	.object({
+		sku: z
+			.string()
+			.trim()
+			.min(2)
+			.max(64)
+			.regex(/^[a-z0-9-]+$/),
+		key: z
+			.string()
+			.trim()
+			.min(2)
+			.max(64)
+			.regex(/^[A-Z0-9_]+$/),
+		name: z.string().trim().min(2).max(80),
+		description: z.string().trim().min(2).max(240),
+		effect: z.enum(["PACK_STORAGE_ADD", "PACK_REGEN_PERCENT"]),
+		enabled: z.boolean(),
+		levels: z
+			.array(
+				z.object({
+					price: z.number().int().min(1).max(1_000_000_000),
+					value: z.number().min(0).max(1000),
+				})
+			)
+			.min(1)
+			.max(20),
+	})
+	.superRefine((product, ctx) => {
+		for (let index = 1; index < product.levels.length; index += 1) {
+			if (product.levels[index]!.value < product.levels[index - 1]!.value) {
+				ctx.addIssue({ code: "custom", path: ["levels", index, "value"], message: "La puissance d’un niveau ne peut pas diminuer." });
+			}
 		}
-	}
-});
+	});
 
 export const shopCatalogSchema = z
 	.object({
@@ -79,7 +102,7 @@ export const DEFAULT_SHOP_CATALOG: ShopCatalog = {
 			sku: "pack-chanceux",
 			packKey: "LUCKY",
 			name: "Pack chanceux",
-			description: "Un tirage plus généreux en cartes rares, sans garantie artificielle.",
+			description: "Un tirage plus généreux en cartes rares.",
 			price: 120,
 			purchaseLimit24h: 5,
 			maxPerPurchase: 5,
@@ -191,23 +214,27 @@ export async function getShopState(userId: string) {
 	return {
 		balance: wallet?.balance ?? 0n,
 		effects,
-		packs: catalog.packs.filter((item) => item.enabled).map((item) => ({
-			...item,
-			owned: inventoryByKey[item.packKey] ?? 0,
-			purchased24h: boughtBySku[item.sku] ?? 0,
-			remaining24h: Math.max(0, item.purchaseLimit24h - (boughtBySku[item.sku] ?? 0)),
-		})),
-		upgrades: catalog.upgrades.filter((item) => item.enabled).map((item) => {
-			const level = upgradeByKey[item.key] ?? 0;
-			const next = item.levels[level] ?? null;
-			return {
+		packs: catalog.packs
+			.filter((item) => item.enabled)
+			.map((item) => ({
 				...item,
-				level,
-				maxLevel: item.levels.length,
-				currentValue: level > 0 ? item.levels[level - 1]?.value ?? 0 : 0,
-				nextLevel: next ? { level: level + 1, price: next.price, value: next.value } : null,
-			};
-		}),
+				owned: inventoryByKey[item.packKey] ?? 0,
+				purchased24h: boughtBySku[item.sku] ?? 0,
+				remaining24h: Math.max(0, item.purchaseLimit24h - (boughtBySku[item.sku] ?? 0)),
+			})),
+		upgrades: catalog.upgrades
+			.filter((item) => item.enabled)
+			.map((item) => {
+				const level = upgradeByKey[item.key] ?? 0;
+				const next = item.levels[level] ?? null;
+				return {
+					...item,
+					level,
+					maxLevel: item.levels.length,
+					currentValue: level > 0 ? (item.levels[level - 1]?.value ?? 0) : 0,
+					nextLevel: next ? { level: level + 1, price: next.price, value: next.value } : null,
+				};
+			}),
 	};
 }
 

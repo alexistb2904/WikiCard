@@ -91,8 +91,7 @@
 	overflow: hidden;
 	border: 1px solid #3b514a;
 	border-radius: 21px;
-	background:
-		linear-gradient(180deg, rgba(29, 49, 43, 0.985) 0%, rgba(16, 30, 27, 0.995) 48%, rgba(13, 25, 22, 0.998) 100%);
+	background: linear-gradient(180deg, rgba(29, 49, 43, 0.985) 0%, rgba(16, 30, 27, 0.995) 48%, rgba(13, 25, 22, 0.998) 100%);
 	box-shadow:
 		0 7px 0 #07110f,
 		0 26px 70px rgba(0, 0, 0, 0.48),
@@ -123,9 +122,7 @@
 	gap: 12px;
 	padding: 13px 14px 12px;
 	border-bottom: 1px solid rgba(255, 242, 215, 0.09);
-	background:
-		radial-gradient(circle at 17% -35%, rgba(245, 184, 78, 0.11), transparent 54%),
-		rgba(23, 41, 36, 0.72);
+	background: radial-gradient(circle at 17% -35%, rgba(245, 184, 78, 0.11), transparent 54%), rgba(23, 41, 36, 0.72);
 }
 
 .notification-title {
@@ -185,7 +182,7 @@
 	border: 1px solid #40574f;
 	border-radius: 11px;
 	background: #1c302a;
-	color: #9dadA7;
+	color: #9dada7;
 	cursor: pointer;
 	transition:
 		background 0.15s ease,
@@ -554,10 +551,11 @@
 	border: 1px solid rgba(255, 255, 255, 0.09);
 	border-radius: 30px;
 	background:
-		radial-gradient(circle at 12% -10%, rgba(245, 184, 78, 0.12), transparent 38%),
-		radial-gradient(circle at 90% 105%, rgba(101, 213, 165, 0.10), transparent 36%),
+		radial-gradient(circle at 12% -10%, rgba(245, 184, 78, 0.12), transparent 38%), radial-gradient(circle at 90% 105%, rgba(101, 213, 165, 0.1), transparent 36%),
 		linear-gradient(135deg, rgba(22, 39, 36, 0.96), rgba(9, 18, 17, 0.97));
-	box-shadow: inset 0 1px rgba(255, 255, 255, 0.045), 0 18px 55px rgba(0, 0, 0, 0.22);
+	box-shadow:
+		inset 0 1px rgba(255, 255, 255, 0.045),
+		0 18px 55px rgba(0, 0, 0, 0.22);
 }
 
 .social-hero::after {
@@ -756,10 +754,10 @@
 	padding: 18px;
 	border-radius: 23px;
 	border: 1px solid rgba(255, 255, 255, 0.085);
-	background:
-		radial-gradient(circle at 100% 0%, rgba(101, 213, 165, 0.08), transparent 34%),
-		linear-gradient(145deg, rgba(22, 39, 36, 0.9), rgba(9, 18, 17, 0.94));
-	transition: transform 180ms ease, border-color 180ms ease;
+	background: radial-gradient(circle at 100% 0%, rgba(101, 213, 165, 0.08), transparent 34%), linear-gradient(145deg, rgba(22, 39, 36, 0.9), rgba(9, 18, 17, 0.94));
+	transition:
+		transform 180ms ease,
+		border-color 180ms ease;
 }
 
 .friend-card:hover {
@@ -1012,9 +1010,7 @@
 	overflow: hidden;
 	border: 1px solid rgba(255, 255, 255, 0.085);
 	border-radius: 22px;
-	background:
-		radial-gradient(circle at 0% 0%, rgba(101, 213, 165, 0.07), transparent 32%),
-		linear-gradient(135deg, rgba(22, 39, 36, 0.92), rgba(9, 18, 17, 0.96));
+	background: radial-gradient(circle at 0% 0%, rgba(101, 213, 165, 0.07), transparent 32%), linear-gradient(135deg, rgba(22, 39, 36, 0.92), rgba(9, 18, 17, 0.96));
 }
 
 .trade-active-wrap > .trade-receipt {
@@ -1474,8 +1470,7 @@
 	border: 1px solid rgba(255, 255, 255, 0.09);
 	border-radius: 28px;
 	background:
-		radial-gradient(circle at 0% 10%, rgba(245, 184, 78, 0.11), transparent 34%),
-		radial-gradient(circle at 100% 100%, rgba(101, 213, 165, 0.09), transparent 35%),
+		radial-gradient(circle at 0% 10%, rgba(245, 184, 78, 0.11), transparent 34%), radial-gradient(circle at 100% 100%, rgba(101, 213, 165, 0.09), transparent 35%),
 		linear-gradient(145deg, rgba(22, 39, 36, 0.95), rgba(9, 18, 17, 0.97));
 }
 
@@ -1959,7 +1954,9 @@
 
 	.atlas-mobile-dock .notification-trigger-label {
 		display: block;
-		font: 600 7px "IBM Plex Mono", monospace;
+		font:
+			600 7px "IBM Plex Mono",
+			monospace;
 	}
 
 	.atlas-mobile-dock .notification-badge {
@@ -2084,7 +2081,6 @@
 	}
 }
 
-
 /* -------------------------------------------------------------------------- */
 /* Social design-system alignment                                              */
 /* Friends, friend profiles, trades, receipts and showcase now use the same    */
@@ -2109,8 +2105,7 @@
 .social-hero {
 	border-color: #395148;
 	background:
-		radial-gradient(circle at 88% -16%, rgba(245, 184, 78, 0.12), transparent 37%),
-		radial-gradient(circle at 8% 115%, rgba(101, 213, 165, 0.075), transparent 34%),
+		radial-gradient(circle at 88% -16%, rgba(245, 184, 78, 0.12), transparent 37%), radial-gradient(circle at 8% 115%, rgba(101, 213, 165, 0.075), transparent 34%),
 		linear-gradient(135deg, #1a302a 0%, #142722 45%, #0f1f1b 100%);
 	box-shadow: var(--arcade-depth-soft);
 }
@@ -2128,14 +2123,12 @@
 }
 
 .social-hero p {
-	color: #9cabA5;
+	color: #9caba5;
 }
 
 .social-hero-mark {
 	border-color: rgba(245, 184, 78, 0.22);
-	background:
-		linear-gradient(145deg, rgba(245, 184, 78, 0.09), rgba(101, 213, 165, 0.055)),
-		#1a302a;
+	background: linear-gradient(145deg, rgba(245, 184, 78, 0.09), rgba(101, 213, 165, 0.055)), #1a302a;
 	color: var(--arcade-gold);
 	box-shadow:
 		0 4px 0 #08110f,
@@ -2204,17 +2197,13 @@
 .profile-showcase-editor,
 .showcase-card {
 	border-color: #30483f;
-	background:
-		radial-gradient(circle at 100% 0%, rgba(245, 184, 78, 0.035), transparent 32%),
-		linear-gradient(145deg, #162a25, #10211d);
+	background: radial-gradient(circle at 100% 0%, rgba(245, 184, 78, 0.035), transparent 32%), linear-gradient(145deg, #162a25, #10211d);
 	box-shadow: var(--arcade-depth-soft);
 }
 
 .friend-card:hover {
 	border-color: #557365;
-	background:
-		radial-gradient(circle at 100% 0%, rgba(245, 184, 78, 0.055), transparent 34%),
-		linear-gradient(145deg, #192f29, #12241f);
+	background: radial-gradient(circle at 100% 0%, rgba(245, 184, 78, 0.055), transparent 34%), linear-gradient(145deg, #192f29, #12241f);
 }
 
 .friend-avatar,
@@ -2265,8 +2254,7 @@
 
 .social-empty {
 	border-color: #30483f;
-	background:
-		linear-gradient(180deg, rgba(23, 45, 39, 0.96), rgba(16, 30, 27, 0.98));
+	background: linear-gradient(180deg, rgba(23, 45, 39, 0.96), rgba(16, 30, 27, 0.98));
 	box-shadow: var(--arcade-depth-soft);
 }
 
@@ -2368,8 +2356,7 @@
 
 .friend-profile-hero {
 	background:
-		radial-gradient(circle at 0% 10%, rgba(101, 213, 165, 0.055), transparent 34%),
-		radial-gradient(circle at 100% 100%, rgba(245, 184, 78, 0.06), transparent 35%),
+		radial-gradient(circle at 0% 10%, rgba(101, 213, 165, 0.055), transparent 34%), radial-gradient(circle at 100% 100%, rgba(245, 184, 78, 0.06), transparent 35%),
 		linear-gradient(145deg, #172b25, #0f201b);
 }
 
@@ -2434,7 +2421,6 @@
 .admin-trades .trade-receipt {
 	border-left-color: rgba(245, 184, 78, 0.36);
 }
-
 
 /* -------------------------------------------------------------------------- */
 /* Minimal friend messaging + exchange notes                                   */
@@ -2676,7 +2662,6 @@
 	}
 }
 
-
 /* -------------------------------------------------------------------------- */
 /* Guild weekly competition + community wishlist                              */
 /* -------------------------------------------------------------------------- */
@@ -2687,9 +2672,7 @@
 	padding: 20px;
 	border: 1px solid #314a41;
 	border-radius: 24px;
-	background:
-		radial-gradient(circle at 100% 0%, rgba(245, 184, 78, 0.075), transparent 30%),
-		linear-gradient(145deg, #12241f, #0d1c18);
+	background: radial-gradient(circle at 100% 0%, rgba(245, 184, 78, 0.075), transparent 30%), linear-gradient(145deg, #12241f, #0d1c18);
 	box-shadow: 0 6px 0 #07100e;
 }
 
@@ -2738,7 +2721,9 @@
 
 .guild-score-total strong {
 	color: var(--arcade-cream);
-	font: 900 21px "Bricolage Grotesque", sans-serif;
+	font:
+		900 21px "Bricolage Grotesque",
+		sans-serif;
 	line-height: 1;
 }
 
@@ -2805,7 +2790,7 @@
 	font-size: 7px;
 	font-weight: 800;
 	text-transform: uppercase;
-	letter-spacing: .08em;
+	letter-spacing: 0.08em;
 }
 
 .guild-score-card strong {
@@ -2865,7 +2850,9 @@
 	border-radius: 999px;
 	background: rgba(245, 184, 78, 0.055);
 	color: var(--arcade-gold);
-	font: 750 8px "IBM Plex Mono", monospace;
+	font:
+		750 8px "IBM Plex Mono",
+		monospace;
 }
 
 .guild-quest-grid {
@@ -2882,8 +2869,8 @@
 }
 
 .guild-quest-card.complete {
-	border-color: rgba(101, 213, 165, .25);
-	background: rgba(101, 213, 165, .045);
+	border-color: rgba(101, 213, 165, 0.25);
+	background: rgba(101, 213, 165, 0.045);
 }
 
 .guild-quest-card > div {
@@ -2899,7 +2886,9 @@
 
 .guild-quest-card strong {
 	color: var(--arcade-gold);
-	font: 800 8px "IBM Plex Mono", monospace;
+	font:
+		800 8px "IBM Plex Mono",
+		monospace;
 }
 
 .guild-quest-card p {
@@ -2940,9 +2929,9 @@
 	gap: 10px;
 	margin-bottom: 12px;
 	padding: 10px 12px;
-	border: 1px solid rgba(101, 213, 165, .16);
+	border: 1px solid rgba(101, 213, 165, 0.16);
 	border-radius: 14px;
-	background: rgba(101, 213, 165, .045);
+	background: rgba(101, 213, 165, 0.045);
 }
 
 .guild-gift-rule > svg {
@@ -3016,7 +3005,9 @@
 
 .wishlist-card-copy span {
 	color: var(--arcade-gold);
-	font: 750 7px "IBM Plex Mono", monospace;
+	font:
+		750 7px "IBM Plex Mono",
+		monospace;
 	text-transform: uppercase;
 }
 
@@ -3039,7 +3030,9 @@
 	border-radius: 999px;
 	background: #192f28;
 	color: #a8b8b0;
-	font: 750 8px "IBM Plex Mono", monospace;
+	font:
+		750 8px "IBM Plex Mono",
+		monospace;
 	white-space: nowrap;
 }
 
@@ -3050,7 +3043,7 @@
 	place-items: center;
 	border: 1px solid #4a3938;
 	border-radius: 11px;
-	background: rgba(206, 83, 75, .06);
+	background: rgba(206, 83, 75, 0.06);
 	color: #d8837e;
 }
 
@@ -3088,8 +3081,8 @@
 }
 
 .wishlist-search input:focus {
-	border-color: rgba(245, 184, 78, .42);
-	box-shadow: 0 0 0 3px rgba(245, 184, 78, .06);
+	border-color: rgba(245, 184, 78, 0.42);
+	box-shadow: 0 0 0 3px rgba(245, 184, 78, 0.06);
 }
 
 .wishlist-search > small {
@@ -3151,12 +3144,16 @@
 
 .guild-roster-meta span {
 	color: #7f9189;
-	font: 700 8px "IBM Plex Mono", monospace;
+	font:
+		700 8px "IBM Plex Mono",
+		monospace;
 }
 
 .guild-roster-meta b {
 	color: var(--arcade-gold);
-	font: 800 8px "IBM Plex Mono", monospace;
+	font:
+		800 8px "IBM Plex Mono",
+		monospace;
 }
 
 .guild-member-avatar.has-image,
@@ -3197,8 +3194,10 @@ button.podium-card:hover,
 	content: "#" attr(data-rank);
 	right: 12px;
 	bottom: -9px;
-	color: rgba(255, 255, 255, .035);
-	font: 900 48px "Bricolage Grotesque", sans-serif;
+	color: rgba(255, 255, 255, 0.035);
+	font:
+		900 48px "Bricolage Grotesque",
+		sans-serif;
 }
 
 .leader-avatar {
@@ -3249,7 +3248,7 @@ button.podium-card:hover,
 	gap: 3px;
 	padding: 3px 6px;
 	border-radius: 999px;
-	background: rgba(255, 255, 255, .035);
+	background: rgba(255, 255, 255, 0.035);
 	color: #8da198;
 	font-size: 7px;
 }
@@ -3379,7 +3378,9 @@ button.podium-card:hover,
 
 .leader-profile-showcase-head > small {
 	color: #7d9188;
-	font: 700 8px "IBM Plex Mono", monospace;
+	font:
+		700 8px "IBM Plex Mono",
+		monospace;
 }
 
 .leader-profile-showcase-grid {
@@ -3489,7 +3490,6 @@ button.podium-card:hover,
 		grid-template-columns: 1fr 1fr;
 	}
 }
-
 
 /* Guild page — flatter, denser and more product-like */
 .guild-hall {
@@ -3863,7 +3863,7 @@ button.podium-card:hover,
 		border-right: 0;
 	}
 
-	.guild-score-card:nth-child(-n+2) {
+	.guild-score-card:nth-child(-n + 2) {
 		border-bottom: 1px solid #2a4038;
 	}
 
@@ -3964,7 +3964,6 @@ button.podium-card:hover,
 	}
 }
 
-
 /* Public player profile, used from market seller links. */
 .public-profile-page .friend-profile-stats {
 	grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
@@ -3997,7 +3996,6 @@ button.podium-card:hover,
 	}
 }
 
-
 /* Guild invitations, member showcase and owner management */
 .guild-invitations {
 	margin: 0 0 30px;
@@ -4027,7 +4025,9 @@ button.podium-card:hover,
 	border: 1px solid #334a41;
 	border-radius: 999px;
 	color: #9aaba3;
-	font: 700 8px "IBM Plex Mono", monospace;
+	font:
+		700 8px "IBM Plex Mono",
+		monospace;
 	white-space: nowrap;
 }
 
@@ -4058,7 +4058,9 @@ button.podium-card:hover,
 	border-radius: 12px;
 	background: rgba(224, 181, 83, 0.09);
 	color: #e8c46e;
-	font: 800 11px "IBM Plex Mono", monospace;
+	font:
+		800 11px "IBM Plex Mono",
+		monospace;
 	letter-spacing: 0.04em;
 }
 
@@ -4075,7 +4077,9 @@ button.podium-card:hover,
 
 .guild-invite-copy > div span {
 	color: #d7b75f;
-	font: 800 8px "IBM Plex Mono", monospace;
+	font:
+		800 8px "IBM Plex Mono",
+		monospace;
 }
 
 .guild-invite-copy strong {
@@ -4167,7 +4171,9 @@ button.podium-card:hover,
 	border-radius: 7px;
 	background: rgba(8, 18, 15, 0.82);
 	color: #e1c06e;
-	font: 800 7px "IBM Plex Mono", monospace;
+	font:
+		800 7px "IBM Plex Mono",
+		monospace;
 	pointer-events: none;
 }
 
@@ -4390,7 +4396,6 @@ button.podium-card:hover,
 	}
 }
 
-
 @media (max-width: 680px) {
 	.leader-profile-modal {
 		width: min(100%, calc(100vw - 20px));
@@ -4404,7 +4409,6 @@ button.podium-card:hover,
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 	}
 }
-
 
 @media (min-width: 681px) and (max-width: 860px) {
 	.atlas-mobile-dock .notification-popover {
@@ -4442,7 +4446,6 @@ button.podium-card:hover,
 	}
 }
 
-
 /* Mobile notification sheet is portalled to body so the dock cannot become
    its fixed-position containing block through backdrop-filter. */
 @media (max-width: 860px) {
@@ -4473,7 +4476,6 @@ button.podium-card:hover,
 		white-space: normal;
 	}
 }
-
 
 .showcase-library-toolbar {
 	display: grid;

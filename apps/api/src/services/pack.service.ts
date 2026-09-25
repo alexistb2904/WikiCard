@@ -80,11 +80,7 @@ async function chooseCard(rarity: Rarity, rng: SeededRandom, selected: ChosenCar
 	throw Object.assign(new Error("No active cards are available yet. Run the Wikipedia hydration worker."), { statusCode: 503 });
 }
 
-function effectivePackRule(
-	base: { maxPacks: number; packEveryMinutes: number },
-	catalog: ShopCatalog,
-	upgrades: Array<{ key: string; level: number }>,
-) {
+function effectivePackRule(base: { maxPacks: number; packEveryMinutes: number }, catalog: ShopCatalog, upgrades: Array<{ key: string; level: number }>) {
 	const effects = computeShopEffects(catalog, upgrades);
 	return {
 		maxPacks: Math.min(2000, base.maxPacks + effects.storageBonus),
@@ -93,7 +89,11 @@ function effectivePackRule(
 	};
 }
 
-function resolvePackProfile(config: Awaited<ReturnType<typeof getRuntimeGameConfig>>, catalog: ShopCatalog, packKey: string): {
+function resolvePackProfile(
+	config: Awaited<ReturnType<typeof getRuntimeGameConfig>>,
+	catalog: ShopCatalog,
+	packKey: string
+): {
 	key: string;
 	name: string;
 	cardsPerPack: number;
@@ -272,8 +272,8 @@ export async function openPack(userId: string, idempotencyKey: string, packKey =
 					eventType: "OBTAIN_CARD",
 					idempotencyKey: `card-obtained:${card.cardInstanceId}`,
 					metadata: { rarity: card.rarity },
-				}),
-			),
+				})
+			)
 		);
 		await synchronizeCollectionQuests(userId);
 	}

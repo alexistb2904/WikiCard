@@ -271,7 +271,7 @@ export function LoginPage() {
 								Créer ma collection <ArrowRight size={17} />
 							</button>
 							<button type="button" className="landing-hero-demo-action" onClick={() => setDemoOpeningVisible(true)} disabled={!demoReady}>
-								<Sparkles size={16} /> {demoPack.isLoading ? "Chargement du pack…" : demoPack.isError ? "Pack indisponible" : "Ouvrir un pack d’exemple"}
+								{demoPack.isLoading ? "Chargement du pack…" : demoPack.isError ? "Pack indisponible" : "Ouvrir un pack d’exemple"}
 							</button>
 						</div>
 						<div className="landing-card-scene landing-demo-hero-scene">
@@ -279,9 +279,7 @@ export function LoginPage() {
 							{demoOpening ? (
 								<div className="landing-hero-demo-card-shell">
 									<WikiCard card={demoOpening.cards[0]!.definition} onClick={() => setDemoOpeningVisible(true)} />
-									<span className="landing-hero-demo-hint">
-										Clique sur la carte pour une surprise
-									</span>
+									<span className="landing-hero-demo-hint">Clique sur la carte pour une surprise</span>
 								</div>
 							) : (
 								<div className="landing-hero-demo-loading" aria-live="polite">
@@ -414,6 +412,11 @@ export function LoginPage() {
 							</label>
 						</div>
 						<input className="auth-honeypot" name="website" type="text" tabIndex={-1} autoComplete="off" aria-hidden="true" />
+						{mode === "login" && (
+							<Link className="landing-forgot-password" to="/forgot-password">
+								Mot de passe oublié ?
+							</Link>
+						)}
 						<div className={`landing-captcha ${captchaError ? "has-error" : ""}`} aria-label="Vérification anti-bot">
 							<div className="landing-captcha-intro">
 								<span className="landing-captcha-shield">

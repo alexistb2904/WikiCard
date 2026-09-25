@@ -66,7 +66,7 @@ export async function sendPushNotification(userId: string, payload: PushPayload)
 						keys: { p256dh: subscription.p256dh, auth: subscription.auth },
 					},
 					JSON.stringify(payload),
-					{ TTL: 60 * 60 * 6, urgency: "normal" },
+					{ TTL: 60 * 60 * 6, urgency: "normal" }
 				);
 				sent += 1;
 			} catch (cause) {
@@ -77,7 +77,7 @@ export async function sendPushNotification(userId: string, payload: PushPayload)
 				}
 				throw cause;
 			}
-		}),
+		})
 	);
 	return { sent };
 }

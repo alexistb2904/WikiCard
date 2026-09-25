@@ -85,13 +85,7 @@ function reportTitle(report: QueueReport) {
 	return `${typeLabels[report.targetType]} · ${report.targetId.slice(0, 8)}`;
 }
 
-export function AdminModerationPanel({
-	onOpenUser,
-	onOpenCard,
-}: {
-	onOpenUser(id: string): void;
-	onOpenCard(id: string): void;
-}) {
+export function AdminModerationPanel({ onOpenUser, onOpenCard }: { onOpenUser(id: string): void; onOpenCard(id: string): void }) {
 	const qc = useQueryClient();
 	const [status, setStatus] = useState<ReportStatus | "">("OPEN");
 	const [targetType, setTargetType] = useState<ReportTarget | "">("");
@@ -170,14 +164,22 @@ export function AdminModerationPanel({
 					<Search size={15} />
 					<input
 						value={search}
-						onChange={(event) => { setSearch(event.target.value); setPage(1); }}
+						onChange={(event) => {
+							setSearch(event.target.value);
+							setPage(1);
+						}}
 						placeholder="Pseudo ou identifiant"
 						aria-label="Rechercher un signalement"
 					/>
 				</label>
 				<label>
 					Statut
-					<select value={status} onChange={(event) => { setStatus(event.target.value as ReportStatus | ""); setPage(1); }}>
+					<select
+						value={status}
+						onChange={(event) => {
+							setStatus(event.target.value as ReportStatus | "");
+							setPage(1);
+						}}>
 						<option value="">Tous</option>
 						<option value="OPEN">À traiter</option>
 						<option value="IN_REVIEW">En cours</option>
@@ -187,7 +189,12 @@ export function AdminModerationPanel({
 				</label>
 				<label>
 					Type
-					<select value={targetType} onChange={(event) => { setTargetType(event.target.value as ReportTarget | ""); setPage(1); }}>
+					<select
+						value={targetType}
+						onChange={(event) => {
+							setTargetType(event.target.value as ReportTarget | "");
+							setPage(1);
+						}}>
 						<option value="">Tous</option>
 						<option value="PROFILE">Profils</option>
 						<option value="MESSAGE">Messages</option>
@@ -196,7 +203,12 @@ export function AdminModerationPanel({
 				</label>
 				<label>
 					Attribution
-					<select value={assignment} onChange={(event) => { setAssignment(event.target.value as typeof assignment); setPage(1); }}>
+					<select
+						value={assignment}
+						onChange={(event) => {
+							setAssignment(event.target.value as typeof assignment);
+							setPage(1);
+						}}>
 						<option value="all">Toute l’équipe</option>
 						<option value="mine">Mes dossiers</option>
 						<option value="unassigned">Non assignés</option>
@@ -206,15 +218,29 @@ export function AdminModerationPanel({
 
 			<div className="moderation-kpis">
 				{(["OPEN", "IN_REVIEW", "RESOLVED", "DISMISSED"] as const).map((key) => (
-					<button key={key} className={status === key ? "active" : ""} onClick={() => { setStatus(key); setPage(1); }}>
+					<button
+						key={key}
+						className={status === key ? "active" : ""}
+						onClick={() => {
+							setStatus(key);
+							setPage(1);
+						}}>
 						<span>{statusLabels[key]}</span>
 						<strong>{reports.data?.stats.byStatus.find((item) => item.status === key)?._count._all ?? 0}</strong>
 					</button>
 				))}
 			</div>
 
-			{notice && <p className="admin-notice" role="status">{notice}</p>}
-			{mutation.isError && <p className="form-error" role="alert">{mutation.error.message}</p>}
+			{notice && (
+				<p className="admin-notice" role="status">
+					{notice}
+				</p>
+			)}
+			{mutation.isError && (
+				<p className="form-error" role="alert">
+					{mutation.error.message}
+				</p>
+			)}
 
 			<div className={`moderation-workspace ${selectedId ? "has-detail" : ""}`}>
 				<section className="moderation-queue" aria-label="File de signalements">
@@ -226,48 +252,77 @@ export function AdminModerationPanel({
 						<Inbox size={20} />
 					</div>
 					{reports.isLoading && <Panel>Chargement de la file…</Panel>}
-					{reports.isError && <Panel><p className="form-error">{reports.error.message}</p></Panel>}
+					{reports.isError && (
+						<Panel>
+							<p className="form-error">{reports.error.message}</p>
+						</Panel>
+					)}
 					{!reports.isLoading && !rows.length && (
-						<Panel className="moderation-empty"><CheckCircle2 size={23} /><b>Aucun dossier dans cette vue</b></Panel>
+						<Panel className="moderation-empty">
+							<CheckCircle2 size={23} />
+							<b>Aucun dossier dans cette vue</b>
+						</Panel>
 					)}
 					<div className="moderation-report-list">
 						{rows.map((report) => (
-							<button
-								key={report.id}
-								className={`moderation-report-row ${selectedId === report.id ? "selected" : ""}`}
-								onClick={() => setSelectedId(report.id)}>
+							<button key={report.id} className={`moderation-report-row ${selectedId === report.id ? "selected" : ""}`} onClick={() => setSelectedId(report.id)}>
 								<span className={`moderation-target-icon type-${report.targetType.toLowerCase()}`}>
-									{report.targetType === "PROFILE" ? <User size={16} /> : report.targetType === "MESSAGE" ? <MessageCircle size={16} /> : <CreditCard size={16} />}
+									{report.targetType === "PROFILE" ? (
+										<User size={16} />
+									) : report.targetType === "MESSAGE" ? (
+										<MessageCircle size={16} />
+									) : (
+										<CreditCard size={16} />
+									)}
 								</span>
 								<span className="moderation-row-copy">
-									<span><b>{reasonLabels[report.reason] ?? report.reason}</b><small>{reportTitle(report)}</small></span>
+									<span>
+										<b>{reasonLabels[report.reason] ?? report.reason}</b>
+										<small>{reportTitle(report)}</small>
+									</span>
 									<small>{report.details || `Signalé par @${report.reporter.username}`}</small>
-									<em>{relativeDate(report.createdAt)} · {report.assignedAdmin ? `@${report.assignedAdmin.username}` : "non assigné"}</em>
+									<em>
+										{relativeDate(report.createdAt)} · {report.assignedAdmin ? `@${report.assignedAdmin.username}` : "non assigné"}
+									</em>
 								</span>
 								<span className={`moderation-priority p${report.priority}`}>P{report.priority}</span>
 							</button>
 						))}
 					</div>
 					<div className="moderation-pagination">
-						<button disabled={page <= 1} onClick={() => setPage((value) => Math.max(1, value - 1))}><ChevronLeft size={15} /></button>
-						<span>{page} / {totalPages}</span>
-						<button disabled={page >= totalPages} onClick={() => setPage((value) => Math.min(totalPages, value + 1))}><ChevronRight size={15} /></button>
+						<button disabled={page <= 1} onClick={() => setPage((value) => Math.max(1, value - 1))}>
+							<ChevronLeft size={15} />
+						</button>
+						<span>
+							{page} / {totalPages}
+						</span>
+						<button disabled={page >= totalPages} onClick={() => setPage((value) => Math.min(totalPages, value + 1))}>
+							<ChevronRight size={15} />
+						</button>
 					</div>
 				</section>
 
 				{selectedId && (
 					<aside className="moderation-case">
 						{detail.isLoading && <Panel>Ouverture du dossier…</Panel>}
-						{detail.isError && <Panel><p className="form-error">{detail.error.message}</p></Panel>}
+						{detail.isError && (
+							<Panel>
+								<p className="form-error">{detail.error.message}</p>
+							</Panel>
+						)}
 						{current && (
 							<>
 								<header className="moderation-case-head">
 									<div>
 										<span className="eyebrow">DOSSIER {current.id.slice(0, 8)}</span>
 										<h3>{reasonLabels[current.reason] ?? current.reason}</h3>
-										<p>{typeLabels[current.targetType]} · signalé par <b>@{current.reporter.username}</b> · {relativeDate(current.createdAt)}</p>
+										<p>
+											{typeLabels[current.targetType]} · signalé par <b>@{current.reporter.username}</b> · {relativeDate(current.createdAt)}
+										</p>
 									</div>
-									<button onClick={() => setSelectedId(null)} aria-label="Fermer le dossier"><XCircle size={19} /></button>
+									<button onClick={() => setSelectedId(null)} aria-label="Fermer le dossier">
+										<XCircle size={19} />
+									</button>
 								</header>
 
 								<div className="moderation-case-status">
@@ -284,7 +339,9 @@ export function AdminModerationPanel({
 										</select>
 									</label>
 									{!current.assignedAdminId && current.status !== "RESOLVED" && current.status !== "DISMISSED" && (
-										<Button onClick={() => void run(`/admin/reports/${current.id}/claim`, "POST")}><UserCheck size={15} /> Prendre en charge</Button>
+										<Button onClick={() => void run(`/admin/reports/${current.id}/claim`, "POST")}>
+											<UserCheck size={15} /> Prendre en charge
+										</Button>
 									)}
 									{current.assignedAdmin && <span className="moderation-assignee">Assigné à @{current.assignedAdmin.username}</span>}
 								</div>
@@ -292,10 +349,18 @@ export function AdminModerationPanel({
 								{current.details && <blockquote className="moderation-reporter-note">{current.details}</blockquote>}
 
 								<section className="moderation-evidence">
-									<div className="moderation-section-title"><ShieldAlert size={16} /><b>Éléments signalés</b></div>
+									<div className="moderation-section-title">
+										<ShieldAlert size={16} />
+										<b>Éléments signalés</b>
+									</div>
 									{current.targetType === "PROFILE" && snapshot?.user && (
 										<div className="moderation-profile-evidence">
-											<div><b>@{snapshot.user.username}</b><span>{snapshot.user.role} · {snapshot.user.status} · niv. {snapshot.user.level}</span></div>
+											<div>
+												<b>@{snapshot.user.username}</b>
+												<span>
+													{snapshot.user.role} · {snapshot.user.status} · niv. {snapshot.user.level}
+												</span>
+											</div>
 											{snapshot.user.avatarUrl && <img src={snapshot.user.avatarUrl} alt="" />}
 											<small>{snapshot.user.showcase?.length ?? 0} carte(s) dans la vitrine au moment du signalement</small>
 										</div>
@@ -304,13 +369,17 @@ export function AdminModerationPanel({
 										<div className="moderation-card-evidence">
 											<b>{snapshot.card.title}</b>
 											<p>{snapshot.card.description || "Sans description"}</p>
-											<span>{snapshot.card.rarity} · PWR {snapshot.card.power}</span>
+											<span>
+												{snapshot.card.rarity} · PWR {snapshot.card.power}
+											</span>
 										</div>
 									)}
 									{current.targetType === "MESSAGE" && snapshot?.message && (
 										<>
 											<div className="moderation-reported-message">
-												<span>@{snapshot.message.senderUsername} → @{snapshot.message.recipientUsername}</span>
+												<span>
+													@{snapshot.message.senderUsername} → @{snapshot.message.recipientUsername}
+												</span>
 												<p>{snapshot.message.body}</p>
 												<time>{new Date(snapshot.message.createdAt).toLocaleString("fr-FR")}</time>
 											</div>
@@ -331,7 +400,10 @@ export function AdminModerationPanel({
 								</section>
 
 								<section className="moderation-actions">
-									<div className="moderation-section-title"><Flag size={16} /><b>Actions de modération</b></div>
+									<div className="moderation-section-title">
+										<Flag size={16} />
+										<b>Actions de modération</b>
+									</div>
 									<label>
 										Motif journalisé
 										<input maxLength={500} value={actionReason} onChange={(event) => setActionReason(event.target.value)} />
@@ -339,18 +411,36 @@ export function AdminModerationPanel({
 
 									{current.targetType === "PROFILE" && current.targetOwnerId && (
 										<div className="moderation-action-stack">
-											<button onClick={() => onOpenUser(current.targetOwnerId!)}><User size={15} /> Ouvrir la fiche complète</button>
+											<button onClick={() => onOpenUser(current.targetOwnerId!)}>
+												<User size={15} /> Ouvrir la fiche complète
+											</button>
 											<div className="moderation-inline-action">
 												<input value={renameValue} onChange={(event) => setRenameValue(event.target.value)} maxLength={24} aria-label="Nouveau pseudo" />
-												<button disabled={!reasonReady || renameValue.trim().length < 3} onClick={() => void run(`/admin/users/${current.targetOwnerId}`, "PATCH", { username: renameValue.trim(), reason: actionReason.trim() })}>Renommer</button>
+												<button
+													disabled={!reasonReady || renameValue.trim().length < 3}
+													onClick={() =>
+														void run(`/admin/users/${current.targetOwnerId}`, "PATCH", { username: renameValue.trim(), reason: actionReason.trim() })
+													}>
+													Renommer
+												</button>
 											</div>
-											<button disabled={!reasonReady} onClick={() => void run(`/admin/users/${current.targetOwnerId}`, "PATCH", { avatarUrl: null, reason: actionReason.trim() })}>Retirer la photo de profil</button>
-											<button disabled={!reasonReady} onClick={() => void run(`/admin/users/${current.targetOwnerId}/reset-showcase`, "POST", { reason: actionReason.trim() })}>Réinitialiser la vitrine</button>
+											<button
+												disabled={!reasonReady}
+												onClick={() => void run(`/admin/users/${current.targetOwnerId}`, "PATCH", { avatarUrl: null, reason: actionReason.trim() })}>
+												Retirer la photo de profil
+											</button>
+											<button
+												disabled={!reasonReady}
+												onClick={() => void run(`/admin/users/${current.targetOwnerId}/reset-showcase`, "POST", { reason: actionReason.trim() })}>
+												Réinitialiser la vitrine
+											</button>
 										</div>
 									)}
 									{current.targetType === "CARD" && (
 										<div className="moderation-action-stack">
-											<button onClick={() => onOpenCard(current.targetId)}><CreditCard size={15} /> Ouvrir et modifier la carte</button>
+											<button onClick={() => onOpenCard(current.targetId)}>
+												<CreditCard size={15} /> Ouvrir et modifier la carte
+											</button>
 										</div>
 									)}
 									{current.targetType === "MESSAGE" && snapshot?.message && (
@@ -359,7 +449,12 @@ export function AdminModerationPanel({
 												<button onClick={() => onOpenUser(snapshot.message.senderId)}>Profil de @{snapshot.message.senderUsername}</button>
 												<button onClick={() => onOpenUser(snapshot.message.recipientId)}>Profil de @{snapshot.message.recipientUsername}</button>
 											</div>
-											<button className="danger" disabled={!reasonReady} onClick={() => void run(`/admin/messages/${snapshot.message.id}`, "DELETE", { reason: actionReason.trim() })}>Supprimer le message encore présent</button>
+											<button
+												className="danger"
+												disabled={!reasonReady}
+												onClick={() => void run(`/admin/messages/${snapshot.message.id}`, "DELETE", { reason: actionReason.trim() })}>
+												Supprimer le message encore présent
+											</button>
 										</div>
 									)}
 								</section>
@@ -368,15 +463,27 @@ export function AdminModerationPanel({
 									<label>
 										Note de résolution
 										<small className="moderation-resolution-help">Cette réponse sera envoyée à l’auteur du signalement lors de la clôture.</small>
-										<textarea maxLength={1000} rows={3} value={resolution} onChange={(event) => setResolution(event.target.value)} placeholder="Réponse à envoyer au joueur, action prise, justification…" />
+										<textarea
+											maxLength={1000}
+											rows={3}
+											value={resolution}
+											onChange={(event) => setResolution(event.target.value)}
+											placeholder="Réponse à envoyer au joueur, action prise, justification…"
+										/>
 									</label>
 									<div>
 										{current.status === "RESOLVED" || current.status === "DISMISSED" ? (
-											<Button onClick={() => void run(`/admin/reports/${current.id}`, "PATCH", { status: "OPEN", resolution: null })}>Réouvrir le dossier</Button>
+											<Button onClick={() => void run(`/admin/reports/${current.id}`, "PATCH", { status: "OPEN", resolution: null })}>
+												Réouvrir le dossier
+											</Button>
 										) : (
 											<>
-												<button onClick={() => void closeReport("DISMISSED")}><XCircle size={15} /> Classer sans action</button>
-												<Button onClick={() => void closeReport("RESOLVED")}><CheckCircle2 size={15} /> Marquer traité</Button>
+												<button onClick={() => void closeReport("DISMISSED")}>
+													<XCircle size={15} /> Classer sans action
+												</button>
+												<Button onClick={() => void closeReport("RESOLVED")}>
+													<CheckCircle2 size={15} /> Marquer traité
+												</Button>
 											</>
 										)}
 									</div>

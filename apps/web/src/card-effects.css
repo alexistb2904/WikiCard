@@ -1,9 +1,3 @@
-/* ==========================================================================
-   WikiCard spatial material system
-   Centralized 3D/parallax, pointer lighting and rarity finishes.
-   Expensive work is opt-in while a fine pointer is actively hovering a card.
-   ========================================================================== */
-
 .wiki-card {
 	--art-x: 0px;
 	--art-y: 0px;
@@ -18,12 +12,7 @@
 	--card-opening-holo: var(--card-holo-active);
 	--card-summary-holo: var(--card-holo-idle);
 	--card-accent-rgb: 151, 164, 158;
-	transform:
-		perspective(var(--card-perspective))
-		rotateX(var(--rx))
-		rotateY(var(--ry))
-		scale(var(--press-scale))
-		translate3d(0, 0, 0);
+	transform: perspective(var(--card-perspective)) rotateX(var(--rx)) rotateY(var(--ry)) scale(var(--press-scale)) translate3d(0, 0, 0);
 	transform-origin: 50% 50%;
 	transform-style: preserve-3d;
 	backface-visibility: hidden;
@@ -73,19 +62,8 @@
 	z-index: 7;
 	opacity: 0;
 	background:
-		radial-gradient(
-			circle at var(--mx) var(--my),
-			rgba(255, 255, 255, var(--card-hotspot)) 0%,
-			rgba(var(--card-accent-rgb), 0.16) 12%,
-			transparent 34%
-		),
-		linear-gradient(
-			115deg,
-			transparent 20%,
-			rgba(255, 255, 255, 0.05) 39%,
-			rgba(255, 255, 255, 0.18) 47%,
-			transparent 61%
-		);
+		radial-gradient(circle at var(--mx) var(--my), rgba(255, 255, 255, var(--card-hotspot)) 0%, rgba(var(--card-accent-rgb), 0.16) 12%, transparent 34%),
+		linear-gradient(115deg, transparent 20%, rgba(255, 255, 255, 0.05) 39%, rgba(255, 255, 255, 0.18) 47%, transparent 61%);
 	mix-blend-mode: screen;
 	transform: translateZ(calc(var(--card-depth) + 8px));
 	transition: opacity 180ms ease;
@@ -442,8 +420,6 @@
 		opacity: var(--card-holo-idle);
 	}
 }
-
-
 
 @media (prefers-contrast: more), (forced-colors: active) {
 	.wiki-card::before {

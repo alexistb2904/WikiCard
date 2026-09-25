@@ -39,12 +39,7 @@ export function CardDetailModal({ card, onClose, contextLabel, className }: Card
 	const resolvedOwnedCount = card?._count?.instances;
 
 	return (
-		<Modal
-			open={Boolean(card)}
-			onClose={onClose}
-			className={`card-detail-modal${className ? ` ${className}` : ""}`}
-			hideTitle
-			{...(card ? { title: card.article.title } : {})}>
+		<Modal open={Boolean(card)} onClose={onClose} className={`card-detail-modal${className ? ` ${className}` : ""}`} hideTitle {...(card ? { title: card.article.title } : {})}>
 			{card && (
 				<div className="card-detail player-card-detail">
 					<div className="card-detail-art">
@@ -54,11 +49,7 @@ export function CardDetailModal({ card, onClose, contextLabel, className }: Card
 							{contextLabel ? (
 								<span>{contextLabel}</span>
 							) : resolvedOwnedCount !== undefined ? (
-								<span>
-									{resolvedOwnedCount > 0
-										? `×${resolvedOwnedCount} possédée${resolvedOwnedCount > 1 ? "s" : ""}`
-										: "Pas encore obtenue"}
-								</span>
+								<span>{resolvedOwnedCount > 0 ? `×${resolvedOwnedCount} possédée${resolvedOwnedCount > 1 ? "s" : ""}` : "Pas encore obtenue"}</span>
 							) : null}
 						</div>
 					</div>
@@ -165,8 +156,8 @@ export function CardDetailModal({ card, onClose, contextLabel, className }: Card
 								</summary>
 								<div className="rarity-debug-body">
 									<p>
-										{card.rarityFactors.pageviewsAvailable ? "Vues disponibles pour ce calcul." : "Classement estimé sans données de vues."} Ces signaux
-										servent au moteur interne de rareté et ne sont pas affichés aux joueurs.
+										{card.rarityFactors.pageviewsAvailable ? "Vues disponibles pour ce calcul." : "Classement estimé sans données de vues."} Ces signaux servent
+										au moteur interne de rareté et ne sont pas affichés aux joueurs.
 									</p>
 									{Object.entries(card.rarityFactors)
 										.filter(([name]) => name !== "pageviewsAvailable")

@@ -20,7 +20,6 @@ function isStandalone() {
 	return window.matchMedia("(display-mode: standalone)").matches || Boolean((navigator as Navigator & { standalone?: boolean }).standalone);
 }
 
-
 export function registerWikiCardPwa() {
 	if (initialized || typeof window === "undefined") return;
 	initialized = true;

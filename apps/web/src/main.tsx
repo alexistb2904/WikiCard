@@ -26,6 +26,7 @@ import "./moderation.css";
 import "./admin-moderation.css";
 import "./card-effects.css";
 import "./shop.css";
+import "./admin-selects.css";
 
 const CHUNK_RELOAD_KEY = "wikicard:chunk-recovery";
 
