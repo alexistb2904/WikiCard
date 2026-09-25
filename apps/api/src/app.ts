@@ -9,7 +9,6 @@ import { createAdapter } from "@socket.io/redis-adapter";
 import { ZodError } from "zod";
 import { env } from "./lib/config.js";
 import { prisma } from "./lib/prisma.js";
-import { hashToken } from "./lib/security.js";
 import { bullConnection, redis } from "./lib/redis.js";
 import { closeApiQueues } from "./lib/queues.js";
 import { authRoutes } from "./routes/auth.routes.js";
@@ -26,6 +25,7 @@ import { socialRoutes } from "./routes/social.routes.js";
 import { leaderboardRoutes } from "./routes/leaderboard.routes.js";
 import { adminRoutes } from "./routes/admin.routes.js";
 import { submitBattleAction } from "./services/battle.service.js";
+import { authenticateAccessToken } from "./services/auth.service.js";
 import { bindRealtimeServer } from "./lib/realtime.js";
 
 function parseCookie(header: string | undefined): Record<string, string> {
@@ -96,7 +96,7 @@ export async function buildApp(options: { enableRealtime?: boolean } = {}) {
 	let sub: ReturnType<typeof redis.duplicate> | undefined;
 
 	if (enableRealtime) {
-		io = new SocketIOServer(app.server, { cors: { origin: env.WEB_ORIGIN, credentials: true }, transports: ["websocket", "polling"], pingTimeout: 20_000 });
+		io = new SocketIOServer(app.server, { cors: { origin: env.WEB_ORIGIN, credentials: true }, transports: ["websocket"], pingTimeout: 20_000 });
 		bindRealtimeServer(io);
 		pub = redis.duplicate();
 		sub = redis.duplicate();
@@ -108,12 +108,11 @@ export async function buildApp(options: { enableRealtime?: boolean } = {}) {
 				const cookies = parseCookie(socket.request.headers.cookie);
 				const raw = cookies[env.SESSION_COOKIE_NAME];
 				if (!raw) return next(new Error("unauthorized"));
-				const session = await prisma.session.findUnique({ where: { accessTokenHash: hashToken(raw) }, include: { user: { select: { id: true, status: true } } } });
-				if (!session || session.revokedAt || session.expiresAt <= new Date() || session.user.status !== "ACTIVE") return next(new Error("unauthorized"));
-				socket.data.userId = session.userId;
+				const authenticated = await authenticateAccessToken(raw);
+				socket.data.userId = authenticated.user.id;
 				next();
-			} catch (error) {
-				next(error as Error);
+			} catch {
+				next(new Error("unauthorized"));
 			}
 		});
 
@@ -125,6 +124,10 @@ export async function buildApp(options: { enableRealtime?: boolean } = {}) {
 				if (!battle || (battle.challengerId !== userId && battle.opponentId !== userId)) return ack?.({ ok: false });
 				await socket.join(`battle:${battleId}`);
 				ack?.({ ok: true });
+			});
+			socket.on("battle:leave", async (battleId: string) => {
+				if (typeof battleId !== "string") return;
+				await socket.leave(`battle:${battleId}`);
 			});
 			socket.on("battle:action", async (payload: { battleId: string; cardInstanceId: string }, ack?: (payload: unknown) => void) => {
 				try {
