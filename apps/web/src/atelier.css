@@ -1050,3 +1050,17 @@ h3 {
 		animation: none !important;
 	}
 }
+
+.collection-offline-status {
+	display: inline-flex;
+	align-items: center;
+	gap: 7px;
+	margin-top: 10px;
+	padding: 7px 10px;
+	border: 1px solid rgba(216, 189, 134, 0.28);
+	border-radius: 999px;
+	background: rgba(216, 189, 134, 0.08);
+	color: #dbcfad;
+	font-size: 12px;
+	font-weight: 700;
+}
