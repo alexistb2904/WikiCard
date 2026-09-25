@@ -59,9 +59,11 @@ export function createApiClient(baseUrl: string, fetcher: typeof fetch, onSessio
 
   async function refresh(): Promise<boolean> {
     if (!refreshPromise) {
-      const execute = () => performRefresh();
       const locks = typeof navigator !== "undefined" ? navigator.locks : undefined;
-      refreshPromise = (locks ? locks.request(SESSION_REFRESH_LOCK, execute) : execute()).finally(() => {
+      const pendingRefresh: Promise<boolean> = locks
+        ? locks.request<boolean>(SESSION_REFRESH_LOCK, async () => performRefresh())
+        : performRefresh();
+      refreshPromise = pendingRefresh.finally(() => {
         refreshPromise = undefined;
       });
     }
