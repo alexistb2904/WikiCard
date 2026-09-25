@@ -23,6 +23,7 @@ import {
 	X,
 } from "lucide-react";
 import { api } from "../lib/api";
+import { acquireRealtimeSocket, releaseRealtimeSocket } from "../lib/realtime";
 import type { CardDefinition, CardInstance } from "../lib/types";
 import { WikiCard } from "../components/WikiCard";
 import { Button, Modal, Panel, Tabs } from "../components/ui";
@@ -244,7 +245,8 @@ export function FriendsPage() {
 		queryKey: ["social", "messages", chatTarget?.id],
 		queryFn: () => api<FriendMessagesPayload>(`/friends/${chatTarget!.id}/messages`),
 		enabled: Boolean(chatTarget),
-		refetchInterval: chatTarget ? 8_000 : false,
+		refetchInterval: chatTarget ? 30_000 : false,
+		staleTime: 5_000,
 	});
 	const trades = useQuery({ queryKey: ["social", "trades"], queryFn: () => api<Trade[]>("/trades"), refetchInterval: 20_000 });
 	const collection = useQuery({
@@ -266,6 +268,31 @@ export function FriendsPage() {
 		if (!chatTarget) return;
 		chatEndRef.current?.scrollIntoView({ block: "end" });
 	}, [chatTarget, chat.data?.messages.length]);
+
+	useEffect(() => {
+		if (!chatTarget || !me.data?.id) return;
+		const friendId = chatTarget.id;
+		const meId = me.data.id;
+		const socket = acquireRealtimeSocket();
+		const onFriendMessage = (message: FriendMessage) => {
+			const belongsToConversation =
+				(message.senderId === meId && message.recipientId === friendId) ||
+				(message.senderId === friendId && message.recipientId === meId);
+			if (!belongsToConversation) return;
+			qc.setQueryData<FriendMessagesPayload>(["social", "messages", friendId], (current) => {
+				if (current?.messages.some((item) => item.id === message.id)) return current;
+				return {
+					retentionDays: current?.retentionDays ?? 7,
+					messages: [...(current?.messages ?? []), message].slice(-100),
+				};
+			});
+		};
+		socket.on("friend-message:new", onFriendMessage);
+		return () => {
+			socket.off("friend-message:new", onFriendMessage);
+			releaseRealtimeSocket();
+		};
+	}, [chatTarget, me.data?.id, qc]);
 
 	function toggleCard(id: string) {
 		setSelectedCards((current) => (current.includes(id) ? current.filter((item) => item !== id) : current.length >= 20 ? current : [...current, id]));
@@ -323,10 +350,22 @@ export function FriendsPage() {
 		if (!chatTarget) return;
 		const body = chatDraft.trim();
 		if (!body) return;
-		void action(async () => {
-			await api(`/friends/${chatTarget.id}/messages`, { method: "POST", body: JSON.stringify({ body }) });
-			setChatDraft("");
-		});
+		const friendId = chatTarget.id;
+		setBusy(true);
+		setError("");
+		void api<FriendMessage>(`/friends/${friendId}/messages`, { method: "POST", body: JSON.stringify({ body }) })
+			.then((message) => {
+				setChatDraft("");
+				qc.setQueryData<FriendMessagesPayload>(["social", "messages", friendId], (current) => {
+					if (current?.messages.some((item) => item.id === message.id)) return current;
+					return {
+						retentionDays: current?.retentionDays ?? 7,
+						messages: [...(current?.messages ?? []), message].slice(-100),
+					};
+				});
+			})
+			.catch((cause) => setError(cause instanceof Error ? cause.message : "Impossible d’envoyer le message."))
+			.finally(() => setBusy(false));
 	}
 
 	function beginTrade(user: SocialUser) {
