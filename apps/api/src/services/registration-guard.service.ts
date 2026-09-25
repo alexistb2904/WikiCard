@@ -16,7 +16,7 @@ export async function withRegistrationCapacity<T>(registrationIpHash: string, wo
 	if (acquired !== "OK") throw unavailable();
 
 	try {
-		const existing = await prisma.user.count({ where: { registrationIpHash, status: { not: "DELETED" } } });
+		const existing = await prisma.user.count({ where: { registrationIpHash } });
 		if (existing >= REGISTRATION_LIMIT) throw unavailable();
 		return await work();
 	} finally {
