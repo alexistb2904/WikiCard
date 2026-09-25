@@ -92,9 +92,16 @@ export async function recordGameEvents(inputs: GameEventInput[]) {
 			string,
 			{ quest: (typeof quests)[number]; userId: string; periodKey: string; amount: number }
 		>();
+		const existingKeys = new Set(
+			(
+				await tx.gameEvent.findMany({
+					where: { idempotencyKey: { in: inputs.map((input) => input.idempotencyKey) } },
+					select: { idempotencyKey: true },
+				})
+			).map((event) => event.idempotencyKey),
+		);
 		for (const input of inputs) {
-			const exists = await tx.gameEvent.findUnique({ where: { idempotencyKey: input.idempotencyKey }, select: { id: true } });
-			if (exists) continue;
+			if (existingKeys.has(input.idempotencyKey)) continue;
 			const amount = input.amount ?? 1;
 			await tx.gameEvent.create({
 				data: {
@@ -116,6 +123,7 @@ export async function recordGameEvents(inputs: GameEventInput[]) {
 		}
 
 		const completed: string[] = [];
+		const notifications: Array<{ userId: string; type: string; title: string; body: string; metadata: Prisma.InputJsonValue }> = [];
 		for (const { quest, userId, periodKey: key, amount } of increments.values()) {
 			const current = await tx.questProgress.upsert({
 				where: { userId_questId_periodKey: { userId, questId: quest.id, periodKey: key } },
@@ -125,14 +133,19 @@ export async function recordGameEvents(inputs: GameEventInput[]) {
 			const progress = Math.min(quest.target, current.progress);
 			if (progress >= quest.target && current.status === "ACTIVE") {
 				await tx.questProgress.update({ where: { id: current.id }, data: { progress: quest.target, status: "COMPLETED" } });
-				await tx.notification.create({
-					data: { userId, type: "QUEST_COMPLETE", title: "Quête terminée", body: quest.title, metadata: { questId: quest.id } },
+				notifications.push({
+					userId,
+					type: "QUEST_COMPLETE",
+					title: "Quête terminée",
+					body: quest.title,
+					metadata: { questId: quest.id },
 				});
 				completed.push(quest.id);
 			} else if (current.progress > quest.target) {
 				await tx.questProgress.update({ where: { id: current.id }, data: { progress: quest.target } });
 			}
 		}
+		if (notifications.length) await tx.notification.createMany({ data: notifications });
 		return completed;
 	});
 }
