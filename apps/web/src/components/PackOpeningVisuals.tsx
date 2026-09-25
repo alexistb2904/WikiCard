@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import { packArtworkFor } from "../lib/pack-assets";
 
 type StackStyle = CSSProperties & Record<`--${string}`, string | number>;
@@ -54,25 +55,80 @@ export function PackOpeningBooster({
 	);
 }
 
-export function OpeningCardStack({ remaining, children }: { remaining: number; children: ReactNode }) {
-	const backs = Math.min(Math.max(remaining, 0), 4);
+export function OpeningCardStack({
+	cardKeys,
+	currentIndex,
+	quickMode,
+	reduceMotion,
+	onRevealComplete,
+	children,
+}: {
+	cardKeys: string[];
+	currentIndex: number;
+	quickMode: boolean;
+	reduceMotion: boolean | null;
+	onRevealComplete(): void;
+	children: ReactNode;
+}) {
+	const visibleCards = cardKeys.slice(currentIndex, currentIndex + 5);
+
 	return (
 		<div className="opening-hand-stack">
-			{Array.from({ length: backs }, (_, index) => {
-				const depth = backs - index;
-				const style: StackStyle = {
-					"--stack-x": `${depth * 7}px`,
-					"--stack-y": `${depth * -5}px`,
-					"--stack-rot": `${depth * 1.15}deg`,
-					"--stack-scale": String(1 - depth * 0.012),
-				};
-				return (
-					<span className="opening-hand-back" key={index} style={style} aria-hidden="true">
-						<span>W</span>
-					</span>
-				);
-			})}
-			<div className="opening-hand-front">{children}</div>
+			<AnimatePresence initial>
+				{visibleCards.map((cardKey, position) => {
+					const current = position === 0;
+					const depth = position;
+					const target = current
+						? { opacity: 1, x: 0, y: 0, rotate: 0, scale: 1 }
+						: {
+								opacity: 1,
+								x: depth * 7,
+								y: depth * -5,
+								rotate: depth * 1.15,
+								scale: 1 - depth * 0.012,
+							};
+
+					return (
+						<motion.div
+							className={`opening-stack-card ${current ? "is-current" : "is-back"}`}
+							key={cardKey}
+							style={{ zIndex: 20 - position }}
+							initial={
+								reduceMotion
+									? false
+									: current
+										? { opacity: 0.98, x: quickMode ? 26 : 58, y: 10, rotate: quickMode ? 1.2 : 3.2, scale: 0.965 }
+										: { opacity: 0, x: (depth + 1) * 7, y: (depth + 1) * -5, rotate: (depth + 1) * 1.15, scale: 1 - (depth + 1) * 0.012 }
+							}
+							animate={target}
+							exit={
+								reduceMotion
+									? { opacity: 0 }
+									: {
+											opacity: 0,
+											x: quickMode ? -82 : -175,
+											y: quickMode ? 8 : 22,
+											rotate: quickMode ? -5 : -12,
+											scale: 0.96,
+										}
+							}
+							transition={
+								reduceMotion
+									? { duration: 0 }
+									: { duration: quickMode ? 0.1 : 0.28, ease: [0.16, 1, 0.3, 1] }
+							}
+							onAnimationComplete={current ? onRevealComplete : undefined}>
+							{current ? (
+								<div className="opening-hand-front">{children}</div>
+							) : (
+								<div className="opening-hand-back-surface" aria-hidden="true">
+									<span>W</span>
+								</div>
+							)}
+						</motion.div>
+					);
+				})}
+			</AnimatePresence>
 		</div>
 	);
 }

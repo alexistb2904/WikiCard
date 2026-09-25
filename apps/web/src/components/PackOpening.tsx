@@ -450,17 +450,10 @@ export function PackOpening({
 					<div className={`opening-reveal-shell ${flow.gathering ? "is-gathering" : ""}`}>
 						<motion.div
 							className={`reveal-card-stage ${flow.gathering ? "is-final-card" : ""}`}
-							key={current.id}
 							{...(flow.gathering && sharedLastId ? { layoutId: sharedLastId } : {})}
 							data-rarity={rarity}
-							initial={reduceMotion ? false : { opacity: 0.98, x: quickMode ? 26 : 58, y: 10, rotateZ: quickMode ? 1.2 : 3.2, scale: 0.965, filter: "brightness(1.08)" }}
-							animate={reduceMotion ? { opacity: 1 } : { opacity: 1, x: 0, y: 0, rotateZ: 0, scale: 1, filter: "brightness(1)" }}
-							transition={
-								reduceMotion
-									? { duration: 0 }
-									: { duration: quickMode ? 0.1 : reveal === "jackpot" ? 0.34 : reveal === "epic" ? 0.29 : 0.22, ease: [0.16, 1, 0.3, 1] }
-							}
-							onAnimationComplete={revealFinished}>
+							initial={false}
+							animate={{ opacity: 1 }}>
 							<div className="reveal-card-meta">
 								<span>
 									{String(revealedCount).padStart(2, "0")} / {String(cards.length).padStart(2, "0")}
@@ -493,7 +486,12 @@ export function PackOpening({
 										</div>
 									</>
 								)}
-								<OpeningCardStack remaining={remaining}>
+								<OpeningCardStack
+									cardKeys={cards.map((entry) => entry.id)}
+									currentIndex={flow.index}
+									quickMode={quickMode}
+									reduceMotion={reduceMotion}
+									onRevealComplete={revealFinished}>
 									<WikiCard card={current.definition} effect="opening" />
 								</OpeningCardStack>
 							</div>

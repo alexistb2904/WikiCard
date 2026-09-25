@@ -29,7 +29,12 @@ test("pack opening tears image pieces then reveals cards from an overlapped stac
 	assert.match(opening, /setTearing\(true\)/);
 	assert.match(visuals, /pack-cut-piece-4/);
 	assert.match(visuals, /pack-emerging-stack/);
-	assert.match(visuals, /opening-hand-back/);
+	assert.match(visuals, /AnimatePresence/);
+	assert.match(visuals, /cardKeys\.slice\(currentIndex, currentIndex \+ 5\)/);
+	assert.match(visuals, /key={cardKey}/);
+	assert.match(visuals, /x: quickMode \? -82 : -175/);
+	assert.doesNotMatch(opening, /key={current\.id}/);
+	assert.match(css, /\.opening-stack-card/);
 	assert.match(css, /@keyframes image-pack-tear-4/);
 	assert.match(css, /@keyframes image-pack-card-emerge/);
 	assert.match(main, /pack-opening-image\.css/);
