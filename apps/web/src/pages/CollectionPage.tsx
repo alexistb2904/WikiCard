@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BookOpen, ChevronLeft, ChevronRight, Grid3X3, List, Search, Sparkles, Trash2, WifiOff } from "lucide-react";
+import { ArrowDown, ArrowUp, BookOpen, CheckSquare2, ChevronLeft, ChevronRight, Grid3X3, List, Search, Trash2, WifiOff, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { API_URL, api, idempotencyKey } from "../lib/api";
 import { cacheCollectionForOffline } from "../lib/pwa";
@@ -47,7 +47,12 @@ export function CollectionPage({ library = false }: { library?: boolean }) {
 	const [owned, setOwned] = useState<"all" | "true" | "false">("all");
 	const [page, setPage] = useState(1);
 	const [sort, setSort] = useState("rarity");
+	const [direction, setDirection] = useState<"asc" | "desc">("desc");
 	const [view, setView] = useState("grid");
+	const [selectionMode, setSelectionMode] = useState(false);
+	const [bulkSelection, setBulkSelection] = useState<string[]>([]);
+	const [bulkConfirmOpen, setBulkConfirmOpen] = useState(false);
+	const [bulkRecycleKey, setBulkRecycleKey] = useState(() => idempotencyKey());
 	const [selected, setSelected] = useState<CardDefinition | null>(null);
 	const [recycleTarget, setRecycleTarget] = useState<RecycleTarget | null>(null);
 	const [recycleNotice, setRecycleNotice] = useState("");
@@ -72,6 +77,29 @@ export function CollectionPage({ library = false }: { library?: boolean }) {
 			playTone("coin");
 			setRecycleNotice(`${target.card.article.title} recyclée · +${result.reward} C`);
 			setRecycleTarget(null);
+			await Promise.all([
+				qc.invalidateQueries({ queryKey: ["cards"] }),
+				qc.invalidateQueries({ queryKey: ["me"] }),
+				qc.invalidateQueries({ queryKey: ["market-sellable"] }),
+			]);
+		},
+	});
+
+	const bulkRecycle = useMutation({
+		mutationFn: ({ definitionIds, key }: { definitionIds: string[]; key: string }) =>
+			api<{ ok: boolean; recycledCount: number; skippedDefinitionIds: string[]; reward: string; balance: string; replayed: boolean }>("/collection/recycle/bulk", {
+				method: "POST",
+				headers: { "idempotency-key": key },
+				body: JSON.stringify({ definitionIds }),
+			}),
+		onSuccess: async (result) => {
+			playTone("coin");
+			const skipped = result.skippedDefinitionIds.length ? ` · ${result.skippedDefinitionIds.length} ignorée(s)` : "";
+			setRecycleNotice(`${result.recycledCount} carte(s) recyclée(s) · +${result.reward} C${skipped}`);
+			setBulkConfirmOpen(false);
+			setBulkSelection([]);
+			setSelectionMode(false);
+			setBulkRecycleKey(idempotencyKey());
 			await Promise.all([
 				qc.invalidateQueries({ queryKey: ["cards"] }),
 				qc.invalidateQueries({ queryKey: ["me"] }),
@@ -111,10 +139,11 @@ export function CollectionPage({ library = false }: { library?: boolean }) {
 				...(rarity !== "ALL" ? { rarity } : {}),
 				...(!library || owned !== "all" ? { owned: library ? owned : "true" } : {}),
 				sort,
+				direction,
 				page: String(page),
 				limit: "24",
 			}).toString(),
-		[debouncedQ, rarity, owned, library, sort, page]
+		[debouncedQ, rarity, owned, library, sort, direction, page]
 	);
 
 	const query = useQuery({
@@ -146,6 +175,28 @@ export function CollectionPage({ library = false }: { library?: boolean }) {
 		setSelected(card);
 	};
 
+	const toggleBulkCard = (card: CardDefinition) => {
+		if (library || !online || (card._count?.instances ?? 0) <= 0) return;
+		setBulkSelection((current) => {
+			if (current.includes(card.id)) return current.filter((id) => id !== card.id);
+			if (current.length >= 50) {
+				playTone("error");
+				return current;
+			}
+			playTone("cardFlip");
+			return [...current, card.id];
+		});
+	};
+
+	const togglePageSelection = () => {
+		const visibleIds = (query.data?.items ?? []).filter((card) => (card._count?.instances ?? 0) > 0).map((card) => card.id);
+		const allVisibleSelected = visibleIds.length > 0 && visibleIds.every((id) => bulkSelection.includes(id));
+		setBulkSelection((current) => {
+			if (allVisibleSelected) return current.filter((id) => !visibleIds.includes(id));
+			return [...new Set([...current, ...visibleIds])].slice(0, 50);
+		});
+	};
+
 	return (
 		<div className="page collection-page">
 			<header className="page-header">
@@ -162,7 +213,7 @@ export function CollectionPage({ library = false }: { library?: boolean }) {
 						</div>
 					)}
 				</div>
-				<div className="header-spark">{library ? <BookOpen /> : <Sparkles />}</div>
+				{library && <div className="header-spark"><BookOpen /></div>}
 			</header>
 
 
@@ -225,6 +276,15 @@ export function CollectionPage({ library = false }: { library?: boolean }) {
 						<option value="value">Valeur</option>
 					</select>
 				</label>
+				<button
+					type="button"
+					className="collection-sort-direction"
+					aria-label={direction === "desc" ? "Passer au tri ascendant" : "Passer au tri descendant"}
+					title={direction === "desc" ? "Tri descendant" : "Tri ascendant"}
+					onClick={() => changeFilter(() => setDirection((current) => (current === "desc" ? "asc" : "desc")))}>
+					{direction === "desc" ? <ArrowDown size={16} /> : <ArrowUp size={16} />}
+					<span>{direction === "desc" ? "Desc." : "Asc."}</span>
+				</button>
 				<Tabs
 					value={view}
 					onChange={setView}
@@ -249,7 +309,41 @@ export function CollectionPage({ library = false }: { library?: boolean }) {
 						},
 					]}
 				/>
+				{!library && online && (
+					<button
+						type="button"
+						className={`collection-selection-toggle ${selectionMode ? "active" : ""}`}
+						onClick={() => {
+							setSelectionMode((current) => !current);
+							setBulkSelection([]);
+						}}>
+						{selectionMode ? <X size={16} /> : <CheckSquare2 size={16} />}
+						{selectionMode ? "Quitter" : "Sélection"}
+					</button>
+				)}
 			</Panel>
+
+			{selectionMode && !library && (
+				<div className="collection-bulk-bar" role="region" aria-label="Actions de sélection">
+					<div>
+						<CheckSquare2 size={16} />
+						<strong>{bulkSelection.length} sélectionnée{bulkSelection.length > 1 ? "s" : ""}</strong>
+						<span>Un exemplaire libre sera recyclé par carte sélectionnée.</span>
+					</div>
+					<div>
+						<button type="button" onClick={togglePageSelection}>Sélectionner la page</button>
+						<Button
+							disabled={!bulkSelection.length || bulkRecycle.isPending}
+							onClick={() => {
+								setBulkRecycleKey(idempotencyKey());
+								setBulkConfirmOpen(true);
+							}}>
+							<Trash2 size={15} />
+							Recycler {bulkSelection.length || ""}
+						</Button>
+					</div>
+				</div>
+			)}
 
 			{query.isError && (
 				<Panel>
@@ -262,8 +356,18 @@ export function CollectionPage({ library = false }: { library?: boolean }) {
 			<div className={view === "grid" ? "collection-grid" : "collection-list"}>
 				{query.data?.items.map((card) =>
 					view === "grid" ? (
-						<div className="owned-card-wrap" key={card.id}>
-							<WikiCard card={card} compact onClick={() => openCard(card)} />
+						<div className={`owned-card-wrap ${selectionMode && bulkSelection.includes(card.id) ? "bulk-selected" : ""}`} key={card.id}>
+							<WikiCard card={card} compact onClick={() => (selectionMode ? toggleBulkCard(card) : openCard(card))} />
+							{selectionMode && (
+								<button
+									type="button"
+									className="collection-card-selector"
+									aria-pressed={bulkSelection.includes(card.id)}
+									aria-label={`${bulkSelection.includes(card.id) ? "Retirer" : "Sélectionner"} ${card.article.title}`}
+									onClick={() => toggleBulkCard(card)}>
+									<CheckSquare2 size={15} />
+								</button>
+							)}
 							{(card._count?.instances ?? 0) > 0 ? (
 								<span className="copy-count">×{card._count?.instances}</span>
 							) : (
@@ -271,7 +375,7 @@ export function CollectionPage({ library = false }: { library?: boolean }) {
 							)}
 						</div>
 					) : (
-						<button className="collection-list-row" key={card.id} onClick={() => openCard(card)}>
+						<button className={`collection-list-row ${selectionMode && bulkSelection.includes(card.id) ? "bulk-selected" : ""}`} key={card.id} onClick={() => (selectionMode ? toggleBulkCard(card) : openCard(card))}>
 							{(card.imageOverrideUrl ?? card.article.imageUrl) ? (
 								<img src={card.imageOverrideUrl ?? card.article.imageUrl ?? ""} alt="" />
 							) : (
@@ -326,6 +430,33 @@ export function CollectionPage({ library = false }: { library?: boolean }) {
 			)}
 
 
+
+			<Modal
+				open={bulkConfirmOpen}
+				onClose={() => {
+					if (!bulkRecycle.isPending) setBulkConfirmOpen(false);
+				}}
+				title="Recycler la sélection">
+				<div className="collection-recycle-confirm">
+					<span className="opening-kicker">RECYCLAGE GROUPÉ</span>
+					<h3>{bulkSelection.length} carte{bulkSelection.length > 1 ? "s" : ""} sélectionnée{bulkSelection.length > 1 ? "s" : ""}</h3>
+					<p>WikiCard supprimera un exemplaire libre de chaque carte sélectionnée et créditera la récompense totale en une seule transaction.</p>
+					<p className="pack-trash-warning">Les exemplaires utilisés dans un deck, une enchère ou un échange seront ignorés. Cette action est irréversible.</p>
+					{bulkRecycle.isError && <p className="form-error">{bulkRecycle.error.message}</p>}
+					<div className="collection-recycle-actions">
+						<button type="button" className="summary-exit" disabled={bulkRecycle.isPending} onClick={() => setBulkConfirmOpen(false)}>
+							Annuler
+						</button>
+						<Button
+							disabled={!bulkSelection.length || bulkRecycle.isPending}
+							onClick={() => bulkRecycle.mutate({ definitionIds: bulkSelection, key: bulkRecycleKey })}>
+							<Trash2 size={16} />
+							{bulkRecycle.isPending ? "Recyclage…" : "Recycler la sélection"}
+						</Button>
+					</div>
+				</div>
+			</Modal>
+
 			<CardDetailModal
 				card={selected}
 				onClose={() => {
@@ -346,7 +477,7 @@ export function CollectionPage({ library = false }: { library?: boolean }) {
 								<Trash2 size={15} />
 								{prepareRecycle.isPending ? "Calcul…" : "Poubelle"}
 							</button>
-							{prepareRecycle.isError && <small className="form-error">Aucun exemplaire libre de cette carte ne peut être recyclé.</small>}
+							{prepareRecycle.isError && <small className="form-error">{prepareRecycle.error.message}</small>}
 						</div>
 					) : undefined
 				}
