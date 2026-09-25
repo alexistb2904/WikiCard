@@ -126,6 +126,10 @@ export async function buildApp(options: { enableRealtime?: boolean } = {}) {
 				await socket.join(`battle:${battleId}`);
 				ack?.({ ok: true });
 			});
+			socket.on("battle:leave", async (battleId: string) => {
+				if (typeof battleId !== "string" || !battleId) return;
+				await socket.leave(`battle:${battleId}`);
+			});
 			socket.on("battle:action", async (payload: { battleId: string; cardInstanceId: string }, ack?: (payload: unknown) => void) => {
 				try {
 					const result = await submitBattleAction({ battleId: payload.battleId, userId, cardInstanceId: payload.cardInstanceId });
