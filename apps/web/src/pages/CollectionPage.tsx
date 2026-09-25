@@ -476,7 +476,7 @@ export function CollectionPage({ library = false }: { library?: boolean }) {
 								<Trash2 size={15} />
 								{prepareRecycle.isPending ? "Calcul…" : "Poubelle"}
 							</button>
-							{prepareRecycle.isError && <small className="form-error">Aucun exemplaire libre de cette carte ne peut être recyclé.</small>}
+							{prepareRecycle.isError && <small className="form-error">{prepareRecycle.error.message}</small>}
 						</div>
 					) : undefined
 				}
