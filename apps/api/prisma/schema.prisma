@@ -391,6 +391,7 @@ model CardInstance {
   ownerId          String             @db.Uuid
   status           CardInstanceStatus @default(AVAILABLE)
   favorite         Boolean            @default(false)
+  recycledAt       DateTime?
   mintedAt         DateTime           @default(now())
   definition       CardDefinition     @relation(fields: [cardDefinitionId], references: [id], onDelete: Restrict)
   owner            User               @relation(fields: [ownerId], references: [id], onDelete: Cascade)
@@ -403,6 +404,7 @@ model CardInstance {
   @@index([ownerId, cardDefinitionId])
   @@index([ownerId, status])
   @@index([ownerId, status, mintedAt(sort: Desc)])
+  @@index([ownerId, recycledAt])
 }
 
 model PackOpening {
