@@ -1,9 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useParams } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { io } from "socket.io-client";
 import { Check, Clock3, Crown, Eye, Shield, Sparkles, Swords, Trophy, UserRound, X } from "lucide-react";
-import { api, SOCKET_URL } from "../lib/api";
+import { api } from "../lib/api";
+import { BACKGROUND_RESYNC_MS, getRealtimeSocket } from "../lib/realtime";
 import type { CardDefinition } from "../lib/types";
 import { WikiCard } from "../components/WikiCard";
 import { CardDetailModal } from "../components/CardDetailModal";
@@ -117,7 +117,7 @@ export function BattleDetailPage() {
 	const qc = useQueryClient();
 	const [showcaseOpen, setShowcaseOpen] = useState<"challenger" | "opponent" | null>(null);
 	const me = useQuery({ queryKey: ["me"], queryFn: () => api<any>("/me") });
-	const battle = useQuery({ queryKey: ["battle", id], queryFn: () => api<any>(`/battles/${id}`), refetchInterval: 30_000 });
+	const battle = useQuery({ queryKey: ["battle", id], queryFn: () => api<any>(`/battles/${id}`), refetchInterval: BACKGROUND_RESYNC_MS, refetchOnWindowFocus: true });
 	const decks = useQuery({ queryKey: ["decks"], queryFn: () => api<any[]>("/decks") });
 
 	const accept = useMutation({
@@ -137,11 +137,16 @@ export function BattleDetailPage() {
 	});
 
 	useEffect(() => {
-		const socket = io(SOCKET_URL, { withCredentials: true });
-		socket.emit("battle:join", id);
-		socket.on("battle:update", () => qc.invalidateQueries({ queryKey: ["battle", id] }));
+		const socket = getRealtimeSocket();
+		const joinBattle = () => socket.emit("battle:join", id);
+		const onBattleUpdate = () => void qc.invalidateQueries({ queryKey: ["battle", id] });
+		if (socket.connected) joinBattle();
+		socket.on("connect", joinBattle);
+		socket.on("battle:update", onBattleUpdate);
 		return () => {
-			socket.disconnect();
+			socket.off("connect", joinBattle);
+			socket.off("battle:update", onBattleUpdate);
+			if (socket.connected) socket.emit("battle:leave", id);
 		};
 	}, [id, qc]);
 
