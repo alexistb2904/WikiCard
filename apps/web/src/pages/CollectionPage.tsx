@@ -258,19 +258,12 @@ export function CollectionPage({ library = false }: { library?: boolean }) {
 			</header>
 			{!library && online && serverSale.data && (
 				<Panel className={`collection-sale-intro${serverSale.data.enabled ? "" : " is-disabled"}`}>
-					<div className="collection-sale-icon">
-						<Coins size={23} />
-					</div>
-					<div>
-						<span className="eyebrow">VENTE DIRECTE</span>
-						<strong>{serverSale.data.enabled ? "Vos cartes ont une valeur immédiate" : "Vente au serveur temporairement fermée"}</strong>
-						<p>
-							{serverSale.data.enabled
-								? `Le serveur rachète un exemplaire libre à ${serverSale.data.payoutPercent} % de sa cote. Choisissez une carte pour voir le montant exact avant de confirmer.`
-								: "La collection reste consultable. La vente directe reviendra dès sa réactivation par l’administration."}
-						</p>
-					</div>
-					<span className="collection-sale-status">{serverSale.data.enabled ? "Disponible" : "Indisponible"}</span>
+					<strong>{serverSale.data.enabled ? "Vente au serveur temporaire" : "Vente au serveur indisponible"}</strong>
+					<p>
+						{serverSale.data.enabled
+							? "La vente au serveur est activée temporairement afin de lancer l’économie de WikiCard. Elle restera disponible tant que cela sera jugé nécessaire, selon le nombre de joueurs et l’activité du marché."
+							: "Le dispositif temporaire de vente au serveur est actuellement désactivé."}
+					</p>
 				</Panel>
 			)}
 
