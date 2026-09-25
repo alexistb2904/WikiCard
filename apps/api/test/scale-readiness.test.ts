@@ -6,6 +6,8 @@ const authUrl = new URL("../src/services/auth.service.ts", import.meta.url);
 const appUrl = new URL("../src/app.ts", import.meta.url);
 const marketUrl = new URL("../src/services/market.service.ts", import.meta.url);
 const realtimeUrl = new URL("../src/lib/realtime.ts", import.meta.url);
+const packUrl = new URL("../src/services/pack.service.ts", import.meta.url);
+const marketRoutesUrl = new URL("../src/routes/market.routes.ts", import.meta.url);
 
 test("authenticated hot paths use redis before PostgreSQL and throttle lastSeen writes", async () => {
 	const source = await readFile(authUrl, "utf8");
@@ -42,4 +44,23 @@ test("worker-originated realtime events bridge through redis without global sock
 	assert.match(app, /subscribe\(REALTIME_REDIS_CHANNEL\)/);
 	assert.match(app, /market:join/);
 	assert.match(app, /market:leave/);
+});
+
+test("pack balance reads do not lock or mutate the user row", async () => {
+	const source = await readFile(packUrl, "utf8");
+	const start = source.indexOf("export async function getPackBalance");
+	const end = source.indexOf("export async function openPack", start);
+	const block = source.slice(start, end);
+	assert.doesNotMatch(block, /\$transaction/);
+	assert.doesNotMatch(block, /FOR UPDATE/);
+	assert.doesNotMatch(block, /user\.update/);
+	assert.match(block, /computePackState/);
+});
+
+test("sellable market cards are paginated in PostgreSQL and cap loaded instances", async () => {
+	const source = await readFile(marketRoutesUrl, "utf8");
+	assert.match(source, /COUNT\(DISTINCT "cardDefinitionId"\)/);
+	assert.match(source, /LIMIT \$\{query\.limit\} OFFSET \$\{offset\}/);
+	assert.match(source, /take: 20/);
+	assert.doesNotMatch(source, /grouped\.sort/);
 });
