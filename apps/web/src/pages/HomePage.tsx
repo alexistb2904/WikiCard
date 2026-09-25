@@ -18,6 +18,15 @@ interface PackBalance {
 	cardsPerPack?: number;
 }
 
+type PackOpeningResult = PackOpeningData & {
+	packBalance: {
+		count: number;
+		max: number;
+		nextPackAt: string | null;
+		packEveryMinutes: number;
+	};
+};
+
 function displayBalance(balance: PackBalance, now: number) {
 	const perMinute = balance.packsPerMinute ?? 2;
 	const interval = 60_000 / perMinute;
@@ -38,10 +47,22 @@ export function HomePage() {
 	const [now, setNow] = useState(() => Date.now());
 	const packsQuery = useQuery({ queryKey: ["packs"], queryFn: async () => ({ ...(await api<PackBalance>("/packs")), syncedAt: Date.now() }), refetchInterval: 60_000, staleTime: 10_000 });
 	const open = useMutation({
-		mutationFn: () => api<PackOpeningData>("/packs/open", { method: "POST", headers: { "idempotency-key": idempotencyKey() } }),
+		mutationFn: () => api<PackOpeningResult>("/packs/open", { method: "POST", headers: { "idempotency-key": idempotencyKey() } }),
 		onSuccess: async (data) => {
 			setOpening(data);
-			await Promise.all([queryClient.invalidateQueries({ queryKey: ["packs"] }), queryClient.invalidateQueries({ queryKey: ["cards"] })]);
+			const syncedAt = Date.now();
+			queryClient.setQueryData<PackBalance>(["packs"], (current) =>
+				current
+					? {
+							...current,
+							...data.packBalance,
+							serverNow: new Date(syncedAt).toISOString(),
+							syncedAt,
+							packsPerMinute: 1 / data.packBalance.packEveryMinutes,
+						}
+					: current,
+			);
+			await queryClient.invalidateQueries({ queryKey: ["cards"] });
 		},
 	});
 
