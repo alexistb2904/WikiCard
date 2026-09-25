@@ -49,4 +49,6 @@ test("daily quests stay medium value while weekly quests are harder and more rew
 	assert.ok(daily.every((quest) => quest.creditReward >= 70n && quest.creditReward <= 120n));
 	assert.ok(weekly.every((quest) => quest.creditReward >= 300n && quest.creditReward <= 500n));
 	assert.ok(weekly.every((quest) => quest.target >= 6));
+	assert.equal(new Set(daily.map((quest) => quest.eventType)).size, 5, "daily selection should favor distinct activities");
+	assert.equal(new Set(weekly.map((quest) => quest.eventType)).size, 3, "weekly selection should favor distinct activities");
 });
