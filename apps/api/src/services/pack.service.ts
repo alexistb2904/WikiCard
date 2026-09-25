@@ -2,7 +2,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { RARITY_RANK, RARITIES, SeededRandom, drawRarity, type Rarity } from "@wikicard/shared";
 import type { Prisma } from "../../generated/prisma/client.js";
 import { prisma } from "../lib/prisma.js";
-import { getRuntimeGameConfig } from "./config.service.js";
+import { getRuntimeGameConfig, type RuntimeGameConfig } from "./config.service.js";
 import { recordGameEvents, synchronizeCollectionQuests } from "./quest.service.js";
 
 function bestRarity(rarities: Rarity[]): Rarity {
@@ -112,8 +112,8 @@ async function chooseCard(rarity: Rarity, rng: SeededRandom, selected: ChosenCar
 	throw Object.assign(new Error("No active cards are available yet. Run the Wikipedia hydration worker."), { statusCode: 503 });
 }
 
-export async function getPackBalance(userId: string) {
-	const config = await getRuntimeGameConfig();
+export async function getPackBalance(userId: string, runtimeConfig?: RuntimeGameConfig) {
+	const config = runtimeConfig ?? (await getRuntimeGameConfig());
 	for (let attempt = 0; attempt < 2; attempt += 1) {
 		const now = new Date();
 		const user = await prisma.user.findUniqueOrThrow({
