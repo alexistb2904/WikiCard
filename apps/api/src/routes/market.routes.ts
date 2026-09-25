@@ -95,7 +95,7 @@ export async function marketRoutes(app: FastifyInstance) {
 		});
 	});
 
-	app.post("/market/auctions", async (request) => {
+	app.post("/market/auctions", { config: { rateLimit: { max: 30, timeWindow: "1 minute" } } }, async (request) => {
 		const user = await requireUser(request);
 		const input = z
 			.object({ cardInstanceId: z.string().uuid(), startingPrice: z.coerce.bigint().positive(), durationMinutes: z.coerce.number().int().min(5).max(10080).default(1440) })
