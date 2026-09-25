@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { Bell, CheckCheck, Swords, Users, X } from "lucide-react";
@@ -41,16 +41,27 @@ export function NotificationCenter() {
 		refetchInterval: 30_000,
 		staleTime: 5_000,
 	});
+	const unreadQuery = useQuery({
+		queryKey: ["notifications", "unread-count"],
+		queryFn: () => api<{ count: number }>("/notifications/unread-count"),
+		refetchInterval: 30_000,
+		staleTime: 5_000,
+	});
 	const notifications = query.data ?? [];
-	const unread = useMemo(() => notifications.filter((notification) => !notification.readAt).length, [notifications]);
+	const unread = unreadQuery.data?.count ?? notifications.filter((notification) => !notification.readAt).length;
 
 	useEffect(() => {
 		const socket = io(SOCKET_URL, { withCredentials: true });
 		socket.on("notification:new", (notification: WikiNotification) => {
+			let inserted = false;
 			qc.setQueryData<WikiNotification[]>(["notifications"], (current = []) => {
 				if (current.some((item) => item.id === notification.id)) return current;
+				inserted = true;
 				return [notification, ...current].slice(0, 100);
 			});
+			if (inserted && !notification.readAt) {
+				qc.setQueryData<{ count: number }>(["notifications", "unread-count"], (current) => ({ count: (current?.count ?? 0) + 1 }));
+			}
 			void qc.invalidateQueries({ queryKey: ["social"] });
 			playTone("tap");
 		});
@@ -58,10 +69,14 @@ export function NotificationCenter() {
 	}, [qc]);
 
 	async function markRead(id: string) {
+		const wasUnread = qc.getQueryData<WikiNotification[]>(["notifications"])?.some((notification) => notification.id === id && !notification.readAt) ?? false;
 		await api(`/notifications/${id}/read`, { method: "POST", body: "{}" });
 		qc.setQueryData<WikiNotification[]>(["notifications"], (current = []) =>
 			current.map((notification) => (notification.id === id ? { ...notification, readAt: notification.readAt ?? new Date().toISOString() } : notification))
 		);
+		if (wasUnread) {
+			qc.setQueryData<{ count: number }>(["notifications", "unread-count"], (current) => ({ count: Math.max(0, (current?.count ?? 1) - 1) }));
+		}
 	}
 
 	async function markAllRead() {
@@ -70,6 +85,7 @@ export function NotificationCenter() {
 		qc.setQueryData<WikiNotification[]>(["notifications"], (current = []) =>
 			current.map((notification) => ({ ...notification, readAt: notification.readAt ?? now }))
 		);
+		qc.setQueryData(["notifications", "unread-count"], { count: 0 });
 	}
 
 	async function openNotification(notification: WikiNotification) {
