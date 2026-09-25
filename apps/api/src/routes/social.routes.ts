@@ -3,6 +3,7 @@ import type { Prisma } from "../../generated/prisma/client.js";
 import { z } from "zod";
 import { prisma } from "../lib/prisma.js";
 import { jsonSafe } from "../lib/json.js";
+import { emitToUser } from "../lib/realtime.js";
 import { requireAdmin, requireUser } from "../services/auth.service.js";
 import { getCollectionCounts } from "../services/collection.service.js";
 import { createNotification } from "../services/notification.service.js";
@@ -292,6 +293,8 @@ export async function socialRoutes(app: FastifyInstance) {
 			data: { senderId: user.id, recipientId: friendId, body },
 			select: { id: true, senderId: true, recipientId: true, body: true, createdAt: true },
 		});
+		emitToUser(user.id, "friend-message:new", message);
+		emitToUser(friendId, "friend-message:new", message);
 		reply.code(201).send(message);
 	});
 
