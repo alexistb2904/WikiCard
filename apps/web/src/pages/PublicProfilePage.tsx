@@ -1,9 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
 import { Link, useParams } from "@tanstack/react-router";
 import { Crown, ShieldCheck, Sparkles, Swords, Users } from "lucide-react";
 import { api } from "../lib/api";
 import type { CardDefinition } from "../lib/types";
 import { WikiCard } from "../components/WikiCard";
+import { CardDetailModal } from "../components/CardDetailModal";
 import { Panel } from "../components/ui";
 
 type PublicPlayer = {
@@ -39,6 +41,7 @@ function avatar(player: PublicPlayer) {
 
 export function PublicProfilePage() {
 	const { username } = useParams({ strict: false }) as { username: string };
+	const [detailCard, setDetailCard] = useState<CardDefinition | null>(null);
 	const query = useQuery({
 		queryKey: ["public-profile", username],
 		queryFn: () => api<PublicPlayer>(`/user/${encodeURIComponent(username)}`),
@@ -105,7 +108,7 @@ export function PublicProfilePage() {
 					{player.showcase.map((slot) => (
 						<div key={slot.id} className="showcase-card">
 							<span>#{slot.slot + 1}</span>
-							<WikiCard card={slot.cardInstance.definition} compact />
+							<WikiCard card={slot.cardInstance.definition} compact onClick={() => setDetailCard(slot.cardInstance.definition)} />
 						</div>
 					))}
 					{Array.from({ length: Math.max(0, 5 - player.showcase.length) }).map((_, index) => (
@@ -116,6 +119,7 @@ export function PublicProfilePage() {
 					))}
 				</div>
 			</section>
+			<CardDetailModal card={detailCard} onClose={() => setDetailCard(null)} contextLabel={`Vitrine de @${player.username}`} />
 		</div>
 	);
 }
