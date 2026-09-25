@@ -106,6 +106,7 @@ export function OpeningCardStack({
 									? { opacity: 0 }
 									: {
 											opacity: 0,
+											zIndex: 40,
 											x: quickMode ? -82 : -175,
 											y: quickMode ? 8 : 22,
 											rotate: quickMode ? -5 : -12,
