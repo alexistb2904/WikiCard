@@ -42,3 +42,12 @@ test("notifications and battles share one browser realtime connection", async ()
 	assert.match(realtime, /let consumers = 0/);
 	assert.match(realtime, /socket\.disconnect\(\)/);
 });
+
+test("friend chat rides the shared realtime socket with a sparse polling fallback", async () => {
+	const source = await readFile(friendsUrl, "utf8");
+	assert.match(source, /friend-message:new/);
+	assert.match(source, /acquireRealtimeSocket/);
+	assert.match(source, /refetchInterval: chatTarget \? 30_000 : false/);
+	assert.match(source, /setQueryData<FriendMessagesPayload>/);
+	assert.doesNotMatch(source, /refetchInterval: chatTarget \? 8_000 : false/);
+});
