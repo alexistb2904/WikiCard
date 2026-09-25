@@ -228,7 +228,7 @@ export function ProfilePage() {
 						<p className="profile-auth-note">Mode application actif. Hors connexion, WikiCard vous ramène uniquement vers votre collection enregistrée.</p>
 					)}
 				</section>
-								<section className="wc-panel profile-section profile-danger">
+				<section className="wc-panel profile-section profile-danger">
 					<h2>
 						<Trash2 size={22} /> Supprimer le compte
 					</h2>
