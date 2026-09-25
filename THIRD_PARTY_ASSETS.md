@@ -11,7 +11,14 @@ Les artworks de cartes sont chargés à partir des URLs retournées par les APIs
 
 ## Audio
 
-Les SFX MVP sont synthétisés localement à l'exécution avec la Web Audio API (`apps/web/src/stores/audio.ts`). Aucun fichier audio tiers n'est distribué.
+Les SFX de gameplay sont servis localement depuis `apps/web/public/audio/` et déclarés dans `apps/web/src/stores/audio.ts`.
+Les variantes fournies pour l'ouverture de paquet, le glissement et la sortie des cartes doivent conserver leurs noms d'origine :
+
+- `cards-pack-open-1.ogg` et `cards-pack-open-2.ogg`
+- `card-slide-1.ogg` à `card-slide-8.ogg`
+- `cards-pack-take-out-1.ogg` et `cards-pack-take-out-2.ogg`
+
+Les autres effets restent chargés depuis les sources externes déjà utilisées par le MVP, avec leurs licences respectives.
 
 ## Icônes et bibliothèques
 

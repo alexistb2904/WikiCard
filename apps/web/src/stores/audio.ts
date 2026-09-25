@@ -93,24 +93,32 @@ export const useAudioStore = create<AudioState>()(
 );
 
 const OGA = "https://opengameart.org/sites/default/files";
+const BASE_URL = "https://github.com/romainsimon/uisfx/raw/refs/heads/main/packages/uisfx/sounds/cinematic";
+const AUDIO_URL = "/audio";
 
-const SOUND_FILES: Record<SoundCue, string> = {
+const LOCAL_VARIANTS = {
+	packOpen: [1, 2].map((index) => `${AUDIO_URL}/cards-pack-open-${index}.ogg`),
+	cardSlide: Array.from({ length: 8 }, (_, index) => `${AUDIO_URL}/card-slide-${index + 1}.ogg`),
+	cardTakeOut: [1, 2].map((index) => `${AUDIO_URL}/cards-pack-take-out-${index}.ogg`),
+} as const;
+
+const SOUND_FILES: Record<SoundCue, string | readonly string[]> = {
 	tap: `${OGA}/click.wav`,
 	nav: `${OGA}/click.wav`,
 	drawer: `${OGA}/paper_sound_-_4.mp3`,
-	packTear: `${OGA}/paper_ripped_-_1.mp3`,
-	cardSlide: `${OGA}/paper_sound_-_1.mp3`,
-	cardFlip: `${OGA}/contact1.wav`,
-	cardPlay: `${OGA}/contact1.wav`,
-	rare: `${OGA}/completetask_0.mp3`,
-	legendary: `${OGA}/completetask_0.mp3`,
-	mythic: `${OGA}/completetask_0.mp3`,
+	packTear: LOCAL_VARIANTS.packOpen,
+	cardSlide: LOCAL_VARIANTS.cardSlide,
+	cardFlip: LOCAL_VARIANTS.cardTakeOut,
+	cardPlay: LOCAL_VARIANTS.cardTakeOut,
+	rare: `${BASE_URL}/bonus.mp3`,
+	legendary: `${BASE_URL}/achievement.mp3`,
+	mythic: `${BASE_URL}/level-up.mp3`,
 	coin: `${OGA}/coin_drop_0.mp3`,
-	battle: `${OGA}/attack_hit.mp3`,
+	battle: `${BASE_URL}/reaction.mp3`,
 	reward: `${OGA}/completetask_0.mp3`,
 	success: `${OGA}/completetask_0.mp3`,
 	complete: `${OGA}/completetask_0.mp3`,
-	error: `${OGA}/playerhit.mp3`,
+	error: `${BASE_URL}/error.mp3`,
 };
 
 const CUE_MIX: Record<SoundCue, { volume: number; rate: number }> = {
@@ -133,6 +141,7 @@ const CUE_MIX: Record<SoundCue, { volume: number; rate: number }> = {
 };
 
 const templates = new Map<string, HTMLAudioElement>();
+const lastVariant = new Map<SoundCue, string>();
 
 function clamp(value: number, min = 0, max = 1) {
 	return Math.max(min, Math.min(max, value));
@@ -152,6 +161,18 @@ function templateFor(src: string) {
 	return audio;
 }
 
+function sourceFor(kind: SoundCue) {
+	const sources = SOUND_FILES[kind];
+	if (typeof sources === "string") return sources;
+	if (sources.length === 1) return sources[0] ?? "";
+
+	const previous = lastVariant.get(kind);
+	const available = sources.filter((source) => source !== previous);
+	const source = available[Math.floor(Math.random() * available.length)] ?? sources[0] ?? "";
+	lastVariant.set(kind, source);
+	return source;
+}
+
 function cueAllowed(kind: SoundCue) {
 	const state = useAudioStore.getState();
 	return !state.muted && state.sfxEnabled && state.master > 0 && state.sfx > 0 && state.sounds[kind] !== false;
@@ -164,7 +185,7 @@ function sfxVolume(kind: SoundCue) {
 
 function playSample(kind: SoundCue, delay = 0) {
 	if (!cueAllowed(kind)) return;
-	const template = templateFor(SOUND_FILES[kind]);
+	const template = templateFor(sourceFor(kind));
 	if (!template) return;
 
 	const start = () => {
@@ -183,7 +204,7 @@ function playSample(kind: SoundCue, delay = 0) {
 export function playTone(kind: SoundCue) {
 	if (kind === "cardPlay") {
 		playSample("cardSlide");
-		playSample("cardPlay", 72);
+		playSample("cardFlip", 72);
 		return;
 	}
 
@@ -219,7 +240,10 @@ export function playCardReveal(rarity: Rarity, firstInPack = false) {
 
 function preloadAssets() {
 	if (!canUseAudio()) return;
-	for (const src of new Set(Object.values(SOUND_FILES))) templateFor(src)?.load();
+	for (const source of Object.values(SOUND_FILES)) {
+		const sources = typeof source === "string" ? [source] : source;
+		for (const src of sources) templateFor(src)?.load();
+	}
 }
 
 export async function unlockAudio() {
