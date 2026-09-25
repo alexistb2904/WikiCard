@@ -34,13 +34,15 @@ function effectiveImage(opening: PackOpeningData | null, index: number) {
   return definition ? definition.imageOverrideUrl ?? definition.article.imageUrl : null;
 }
 
-export function PackOpening({ opening, onClose, onContinue, canContinue, continuePending, continueError }: {
+export function PackOpening({ opening, onClose, onContinue, canContinue, continuePending, continueError, demoMode = false, onCreateAccount }: {
   opening: PackOpeningData | null;
   onClose(): void;
   onContinue(): void;
   canContinue: boolean;
   continuePending: boolean;
   continueError?: string | undefined;
+  demoMode?: boolean;
+  onCreateAccount?: () => void;
 }) {
   const [flow, setFlow] = useState<OpeningState>(() => initialOpeningState());
   const [transitioning, setTransitioning] = useState(false);
@@ -337,7 +339,7 @@ export function PackOpening({ opening, onClose, onContinue, canContinue, continu
   >
     <div className="opening-stage-lines" aria-hidden="true"><span/><span/><span/></div>
     <div className="opening-topline">
-      <span>WIKICARD <i/> DROP {opening.id.slice(0, 6).toUpperCase()}</span>
+      <span>{demoMode ? <>WIKICARD <i/> PACK DÉMO</> : <>WIKICARD <i/> DROP {opening.id.slice(0, 6).toUpperCase()}</>}</span>
       <span>{quickMode ? "OUVERTURE RAPIDE" : flow.phase === "summary" ? "PACK COMPLET" : `${revealedCount} / ${cards.length}`}</span>
     </div>
     <button
@@ -433,11 +435,11 @@ export function PackOpening({ opening, onClose, onContinue, canContinue, continu
             card={entry.definition}
             compact
             onClick={() => {
-              if (quickMode || actionState) return;
+              if (demoMode || quickMode || actionState) return;
               setMobileActionCardId((current) => current === entry.cardInstanceId ? null : entry.cardInstanceId);
             }}
           />
-          {actionState ? (
+          {!demoMode && (actionState ? (
             <div className="pack-card-action-done" role="status">
               <Check size={14}/>
               {actionState === "auctioned" ? "Mise aux enchères" : "Recyclée · +1 C"}
@@ -472,25 +474,33 @@ export function PackOpening({ opening, onClose, onContinue, canContinue, continu
                 </button>
               </div>
             </>
-          )}
+          ))}
         </motion.div>;
       })}</div>
-      <motion.div className="summary-actions" initial={reduceMotion ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: reduceMotion ? 0 : quickMode ? .04 : .28 }}>
-        <Button onClick={onContinue} disabled={!canContinue || quickMode}>{continuePending ? "PRÉPARATION…" : canContinue ? <>AUTRE PACK <PackageOpen size={18}/></> : "PLUS DE PACK"}</Button>
-        <Button
-          onClick={() => setQuickMode((active) => !active)}
-          disabled={!quickMode && (!canContinue || continuePending)}
-          aria-pressed={quickMode}
-          title={quickMode ? "Arrêter après ce pack" : "Ouvrir automatiquement tous les packs restants"}
-        >
-          {quickMode ? <>ARRÊTER RAPIDE <X size={18}/></> : canContinue ? <>OUVERTURE RAPIDE <Zap size={18}/></> : "RAPIDE INDISPONIBLE"}
-        </Button>
-        <button className="summary-exit" onClick={closeOpening} type="button">Retour à l’accueil</button>
+      <motion.div className={`summary-actions ${demoMode ? "summary-actions-demo" : ""}`} initial={reduceMotion ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: reduceMotion ? 0 : quickMode ? .04 : .28 }}>
+        {demoMode ? (
+          <Button onClick={onCreateAccount ?? closeOpening}>
+            CRÉER UN COMPTE <ArrowRight size={18}/>
+          </Button>
+        ) : (
+          <>
+            <Button onClick={onContinue} disabled={!canContinue || quickMode}>{continuePending ? "PRÉPARATION…" : canContinue ? <>AUTRE PACK <PackageOpen size={18}/></> : "PLUS DE PACK"}</Button>
+            <Button
+              onClick={() => setQuickMode((active) => !active)}
+              disabled={!quickMode && (!canContinue || continuePending)}
+              aria-pressed={quickMode}
+              title={quickMode ? "Arrêter après ce pack" : "Ouvrir automatiquement tous les packs restants"}
+            >
+              {quickMode ? <>ARRÊTER RAPIDE <X size={18}/></> : canContinue ? <>OUVERTURE RAPIDE <Zap size={18}/></> : "RAPIDE INDISPONIBLE"}
+            </Button>
+            <button className="summary-exit" onClick={closeOpening} type="button">Retour à l’accueil</button>
+          </>
+        )}
       </motion.div>
-      {continueError && <span className="form-error" role="alert">{continueError}</span>}
+      {!demoMode && continueError && <span className="form-error" role="alert">{continueError}</span>}
     </motion.div>}
 
-    {auctionCard && <div className="pack-action-backdrop" onMouseDown={(event) => event.currentTarget === event.target && !createAuction.isPending && setAuctionCardId(null)}>
+    {!demoMode && auctionCard && <div className="pack-action-backdrop" onMouseDown={(event) => event.currentTarget === event.target && !createAuction.isPending && setAuctionCardId(null)}>
       <motion.div className="pack-action-modal" role="dialog" aria-modal="true" aria-label={`Mettre ${auctionCard.definition.article.title} aux enchères`} initial={{ opacity: 0, y: 14, scale: .98 }} animate={{ opacity: 1, y: 0, scale: 1 }}>
         <button className="pack-action-modal-close" type="button" onClick={() => setAuctionCardId(null)} disabled={createAuction.isPending} aria-label="Fermer"><X size={18}/></button>
         <span className="opening-kicker">MISE AUX ENCHÈRES</span>
@@ -520,7 +530,7 @@ export function PackOpening({ opening, onClose, onContinue, canContinue, continu
       </motion.div>
     </div>}
 
-    {trashCard && <div className="pack-action-backdrop" onMouseDown={(event) => event.currentTarget === event.target && !recycleCard.isPending && setTrashCardId(null)}>
+    {!demoMode && trashCard && <div className="pack-action-backdrop" onMouseDown={(event) => event.currentTarget === event.target && !recycleCard.isPending && setTrashCardId(null)}>
       <motion.div className="pack-action-modal pack-trash-modal" role="dialog" aria-modal="true" aria-label={`Recycler ${trashCard.definition.article.title}`} initial={{ opacity: 0, y: 14, scale: .98 }} animate={{ opacity: 1, y: 0, scale: 1 }}>
         <button className="pack-action-modal-close" type="button" onClick={() => setTrashCardId(null)} disabled={recycleCard.isPending} aria-label="Fermer"><X size={18}/></button>
         <span className="opening-kicker">POUBELLE</span>

@@ -1200,3 +1200,22 @@ h3,
 		animation: none !important;
 	}
 }
+
+
+.summary-actions-demo {
+	gap: 0;
+}
+
+.summary-actions-demo .wc-button {
+	min-width: min(360px, 100%);
+}
+
+@media (max-width: 760px) {
+	.summary-actions-demo {
+		width: 100%;
+	}
+
+	.summary-actions-demo .wc-button {
+		width: 100%;
+	}
+}

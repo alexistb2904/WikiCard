@@ -2353,3 +2353,75 @@
 .landing-demo-card-art > svg {
 	z-index: 2;
 }
+
+
+/* Login demo: the teaser uses the same physical pack component as gameplay. */
+.landing-pack-demo-real {
+	grid-template-columns: minmax(320px, 0.8fr) minmax(300px, 1.2fr);
+}
+
+.landing-demo-real-pack {
+	appearance: none;
+	width: min(280px, 72vw);
+	height: 390px;
+	justify-self: center;
+	padding: 0;
+	border: 0;
+	background: transparent;
+	color: inherit;
+	cursor: pointer;
+	transform: rotate(2deg);
+	filter: drop-shadow(0 26px 38px rgba(0, 0, 0, 0.34));
+	transition:
+		transform 180ms ease,
+		filter 180ms ease;
+}
+
+.landing-demo-real-pack:hover:not(:disabled),
+.landing-demo-real-pack:focus-visible:not(:disabled) {
+	transform: rotate(0deg) translateY(-7px);
+	filter: drop-shadow(0 32px 46px rgba(0, 0, 0, 0.42));
+}
+
+.landing-demo-real-pack:focus-visible {
+	outline: 2px solid var(--arcade-gold);
+	outline-offset: 8px;
+	border-radius: 16px;
+}
+
+.landing-demo-real-pack:disabled {
+	opacity: 0.55;
+	cursor: default;
+}
+
+.landing-demo-real-pack .pack-visual {
+	width: 100%;
+	height: 100%;
+}
+
+@media (max-width: 1050px) {
+	.landing-pack-demo-real {
+		grid-template-columns: 1fr 1fr;
+	}
+}
+
+@media (max-width: 760px) {
+	.landing-pack-demo-real {
+		grid-template-columns: 1fr;
+		text-align: center;
+	}
+
+	.landing-pack-demo-real .landing-pack-demo-copy {
+		margin-inline: auto;
+	}
+
+	.landing-pack-demo-real .landing-pack-demo-copy > p {
+		margin-inline: auto;
+	}
+
+	.landing-demo-real-pack {
+		width: min(240px, 68vw);
+		height: 335px;
+		margin-top: 8px;
+	}
+}
