@@ -4,17 +4,7 @@ import { packArtworkFor } from "../lib/pack-assets";
 
 type StackStyle = CSSProperties & Record<`--${string}`, string | number>;
 
-export function PackOpeningBooster({
-	packKey,
-	opening,
-	cardCount,
-	quickMode,
-}: {
-	packKey: string;
-	opening: boolean;
-	cardCount: number;
-	quickMode: boolean;
-}) {
+export function PackOpeningBooster({ packKey, opening, cardCount, quickMode }: { packKey: string; opening: boolean; cardCount: number; quickMode: boolean }) {
 	const artwork = packArtworkFor(packKey);
 	const visibleCards = Math.min(Math.max(cardCount, 1), 5);
 
@@ -40,14 +30,7 @@ export function PackOpeningBooster({
 			</span>
 			<img className="pack-cut-body" src={artwork.original} alt="" draggable={false} decoding="async" />
 			{Array.from({ length: 4 }, (_, index) => (
-				<img
-					className={`pack-cut-piece pack-cut-piece-${index + 1}`}
-					src={artwork.original}
-					alt=""
-					key={index}
-					draggable={false}
-					decoding="async"
-				/>
+				<img className={`pack-cut-piece pack-cut-piece-${index + 1}`} src={artwork.original} alt="" key={index} draggable={false} decoding="async" />
 			))}
 			<span className="pack-cut-line" />
 			<span className="pack-cut-flare" />
@@ -113,11 +96,7 @@ export function OpeningCardStack({
 											scale: 0.96,
 										}
 							}
-							transition={
-								reduceMotion
-									? { duration: 0 }
-									: { duration: quickMode ? 0.1 : 0.28, ease: [0.16, 1, 0.3, 1] }
-							}
+							transition={reduceMotion ? { duration: 0 } : { duration: quickMode ? 0.1 : 0.28, ease: [0.16, 1, 0.3, 1] }}
 							{...(current ? { onAnimationComplete: () => onRevealComplete() } : {})}>
 							{current ? (
 								<div className="opening-hand-front">{children}</div>
