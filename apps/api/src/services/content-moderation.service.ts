@@ -28,6 +28,14 @@ function normalize(value: string): string {
 		.replace(/[7]/g, "t");
 }
 
+function confusableSkeleton(value: string): string {
+	const table: Record<string, string> = {
+		"а": "a", "е": "e", "о": "o", "р": "p", "с": "c", "х": "x", "у": "y", "к": "k", "м": "m", "т": "t", "і": "i", "ј": "j",
+		"Α": "a", "α": "a", "Ε": "e", "ε": "e", "Ι": "i", "ι": "i", "Κ": "k", "κ": "k", "Μ": "m", "Ν": "n", "ν": "v", "Ο": "o", "ο": "o", "Ρ": "p", "ρ": "p", "Τ": "t", "τ": "t", "Χ": "x", "χ": "x", "Υ": "y", "υ": "y",
+	};
+	return [...value].map((char) => table[char] ?? char).join("");
+}
+
 function tokenise(value: string): string[] {
 	return normalize(value)
 		.split(/\s+/)
@@ -46,15 +54,10 @@ export function assertSafeFreeText(value: string): void {
 }
 
 export function isSafeUsername(username: string): boolean {
-	const normalized = normalize(username);
+	const normalized = confusableSkeleton(normalize(username));
 	if (containsBlockedLanguage(username)) return false;
-	const tokens = normalized
-		.split(/[_\-\s]+/)
-		.map((token) => token.replace(/[^a-z0-9]/g, ""))
-		.filter(Boolean);
-	return !tokens.some((token) =>
-		RESERVED_USERNAME_TOKENS.some((reserved) => token.includes(reserved)),
-	);
+	const compact = normalized.replace(/[^a-z0-9]/g, "");
+	return !RESERVED_USERNAME_TOKENS.some((reserved) => compact.includes(reserved));
 }
 
 export function assertSafeUsername(username: string): void {
