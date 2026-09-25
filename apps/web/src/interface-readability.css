@@ -382,22 +382,70 @@
 	position: sticky;
 	bottom: 0;
 	z-index: 3;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 16px;
+	min-height: 72px;
 	padding: 12px 20px max(12px, env(safe-area-inset-bottom));
 	border-top: 1px solid #30493e;
-	background: #101b17;
+	margin-top: 12px;
 }
-.card-detail-actions-footer .card-detail-recycle-wrap {
+.card-detail-report-action {
+	display: flex;
+	align-items: center;
+	min-width: 0;
+}
+.card-detail-report-action .report-action-trigger {
+	min-height: 42px;
+	padding-inline: 14px;
+}
+.card-detail-owner-actions {
+	display: flex;
+	align-items: center;
+	justify-content: flex-end;
+	min-width: 0;
+}
+.card-detail-owner-actions .card-detail-recycle-wrap {
 	justify-content: flex-end;
 	gap: 10px;
 }
-.card-detail-actions-footer .card-detail-server-sale-action,
-.card-detail-actions-footer .card-detail-recycle-action {
+.card-detail-owner-actions .card-detail-server-sale-action,
+.card-detail-owner-actions .card-detail-recycle-action {
 	min-height: 44px;
 	padding-inline: 15px;
 	font-size: 12px;
 }
-.card-detail-actions-footer .form-error {
+.card-detail-owner-actions .form-error {
 	flex-basis: 100%;
+}
+
+/* La navigation et la section active défilent indépendamment côte à côte. */
+.admin-control-center .admin-layout {
+	min-height: 0;
+	align-items: start;
+}
+.admin-control-center .admin-content {
+	min-height: 0;
+	max-height: calc(100dvh - 112px);
+	overflow-x: hidden;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	padding-right: 8px;
+	scrollbar-color: #71877c #101615;
+	scrollbar-width: thin;
+}
+.admin-control-center .admin-content::-webkit-scrollbar {
+	width: 9px;
+}
+.admin-control-center .admin-content::-webkit-scrollbar-track {
+	border-radius: 8px;
+	background: #101615;
+}
+.admin-control-center .admin-content::-webkit-scrollbar-thumb {
+	border: 2px solid #101615;
+	border-radius: 8px;
+	background: #71877c;
 }
 
 /* Admin navigation stays usable when the section list exceeds the viewport. */
@@ -427,7 +475,10 @@
 .admin-control-center .admin-action-form select,
 .admin-control-center .admin-field input,
 .admin-control-center .admin-field select,
-.admin-control-center .admin-field textarea {
+.admin-control-center .admin-field textarea,
+.admin-control-center .admin-content input,
+.admin-control-center .admin-content select,
+.admin-control-center .admin-content textarea {
 	min-height: 50px;
 	padding: 12px 14px;
 	font-size: 15px;
@@ -514,13 +565,20 @@
 		padding-inline: 10px;
 	}
 	.card-detail-modal .wc-modal-body > .card-detail-actions-footer {
+		align-items: stretch;
+		flex-direction: column;
+		gap: 10px;
 		padding-inline: 14px;
 	}
-	.card-detail-actions-footer .card-detail-recycle-wrap {
+	.card-detail-owner-actions {
+		width: 100%;
+	}
+	.card-detail-owner-actions .card-detail-recycle-wrap {
+		width: 100%;
 		justify-content: stretch;
 	}
-	.card-detail-actions-footer .card-detail-server-sale-action,
-	.card-detail-actions-footer .card-detail-recycle-action {
+	.card-detail-owner-actions .card-detail-server-sale-action,
+	.card-detail-owner-actions .card-detail-recycle-action {
 		flex: 1;
 		justify-content: center;
 		padding-inline: 8px;
