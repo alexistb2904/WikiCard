@@ -3,7 +3,7 @@ import { RARITY_RANK, RARITIES, SeededRandom, drawRarity, type Rarity } from "@w
 import type { Prisma } from "../../generated/prisma/client.js";
 import { prisma } from "../lib/prisma.js";
 import { getRuntimeGameConfig } from "./config.service.js";
-import { recordGameEvent, synchronizeCollectionQuests } from "./quest.service.js";
+import { recordGameEvents, synchronizeCollectionQuests } from "./quest.service.js";
 
 function bestRarity(rarities: Rarity[]): Rarity {
 	return rarities.reduce((best, current) => (RARITY_RANK[current] > RARITY_RANK[best] ? current : best), "BASIC" as Rarity);
@@ -33,6 +33,43 @@ export function computePackState(packCount: number, lastPackGenerationAt: Date, 
 }
 
 type ChosenCard = { id: string; rarity: Rarity };
+
+
+const packOpeningInclude = {
+	cards: {
+		orderBy: { position: "asc" as const },
+		select: {
+			id: true,
+			position: true,
+			rarity: true,
+			cardInstanceId: true,
+			definition: {
+				select: {
+					id: true,
+					rarity: true,
+					attack: true,
+					defense: true,
+					power: true,
+					baseValue: true,
+					marketValue: true,
+					imageOverrideUrl: true,
+					article: {
+						select: {
+							id: true,
+							title: true,
+							description: true,
+							imageUrl: true,
+							url: true,
+							tags: true,
+							avgDailyViews90d: true,
+							avgDailyViews365d: true,
+						},
+					},
+				},
+			},
+		},
+	},
+} as const;
 
 function playableArticle(article: { description: string | null; extract: string | null; articleLength: number }): boolean {
 	return article.articleLength >= 500 && !!article.description && !!article.extract;
@@ -77,17 +114,37 @@ async function chooseCard(rarity: Rarity, rng: SeededRandom, selected: ChosenCar
 
 export async function getPackBalance(userId: string) {
 	const config = await getRuntimeGameConfig();
-	const now = new Date();
-	return prisma.$transaction(async (tx) => {
-		await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId}::uuid FOR UPDATE`;
-		const user = await tx.user.findUniqueOrThrow({ where: { id: userId }, select: { packCount: true, lastPackGenerationAt: true, role: true } });
+	for (let attempt = 0; attempt < 2; attempt += 1) {
+		const now = new Date();
+		const user = await prisma.user.findUniqueOrThrow({
+			where: { id: userId },
+			select: { packCount: true, lastPackGenerationAt: true, role: true },
+		});
 		const rule = config.packRulesByRole[user.role];
-		const state = computePackState(user.packCount, user.lastPackGenerationAt, now, rule.maxPacks, 1 / Math.max(0.01, rule.packEveryMinutes));
-		if (state.packCount !== user.packCount || state.lastPackGenerationAt.getTime() !== user.lastPackGenerationAt.getTime()) {
-			await tx.user.update({ where: { id: userId }, data: { packCount: state.packCount, lastPackGenerationAt: state.lastPackGenerationAt } });
+		if (user.packCount >= rule.maxPacks) {
+			return { count: rule.maxPacks, max: rule.maxPacks, nextPackAt: null, packEveryMinutes: rule.packEveryMinutes };
 		}
-		return { count: state.packCount, max: rule.maxPacks, nextPackAt: state.nextPackAt, packEveryMinutes: rule.packEveryMinutes };
+		const state = computePackState(user.packCount, user.lastPackGenerationAt, now, rule.maxPacks, 1 / Math.max(0.01, rule.packEveryMinutes));
+		const changed = state.packCount !== user.packCount || state.lastPackGenerationAt.getTime() !== user.lastPackGenerationAt.getTime();
+		if (!changed) return { count: state.packCount, max: rule.maxPacks, nextPackAt: state.nextPackAt, packEveryMinutes: rule.packEveryMinutes };
+
+		const materialized = await prisma.user.updateMany({
+			where: { id: userId, packCount: user.packCount, lastPackGenerationAt: user.lastPackGenerationAt },
+			data: { packCount: state.packCount, lastPackGenerationAt: state.lastPackGenerationAt },
+		});
+		if (materialized.count === 1) {
+			return { count: state.packCount, max: rule.maxPacks, nextPackAt: state.nextPackAt, packEveryMinutes: rule.packEveryMinutes };
+		}
+	}
+
+	const now = new Date();
+	const user = await prisma.user.findUniqueOrThrow({
+		where: { id: userId },
+		select: { packCount: true, lastPackGenerationAt: true, role: true },
 	});
+	const rule = config.packRulesByRole[user.role];
+	const state = computePackState(user.packCount, user.lastPackGenerationAt, now, rule.maxPacks, 1 / Math.max(0.01, rule.packEveryMinutes));
+	return { count: state.packCount, max: rule.maxPacks, nextPackAt: state.nextPackAt, packEveryMinutes: rule.packEveryMinutes };
 }
 
 export async function openPack(userId: string, idempotencyKey: string) {
@@ -95,7 +152,7 @@ export async function openPack(userId: string, idempotencyKey: string) {
 	const now = new Date();
 	const existing = await prisma.packOpening.findUnique({
 		where: { idempotencyKey },
-		include: { cards: { orderBy: { position: "asc" }, include: { definition: { include: { article: true } } } } },
+		include: packOpeningInclude,
 	});
 	if (existing) {
 		if (existing.userId !== userId) throw Object.assign(new Error("Idempotency key already used"), { statusCode: 409 });
@@ -170,20 +227,18 @@ export async function openPack(userId: string, idempotencyKey: string) {
 	});
 	const result = await prisma.packOpening.findUniqueOrThrow({
 		where: { id: openingResult.id },
-		include: { cards: { orderBy: { position: "asc" }, include: { definition: { include: { article: true } } } } },
+		include: packOpeningInclude,
 	});
 	if (openingResult.created) {
-		await recordGameEvent({ userId, eventType: "OPEN_PACK", idempotencyKey: `pack-open:${result.id}` });
-		await Promise.all(
-			result.cards.map((card) =>
-				recordGameEvent({
-					userId,
-					eventType: "OBTAIN_CARD",
-					idempotencyKey: `card-obtained:${card.cardInstanceId}`,
-					metadata: { rarity: card.rarity },
-				})
-			)
-		);
+		await recordGameEvents([
+			{ userId, eventType: "OPEN_PACK", idempotencyKey: `pack-open:${result.id}` },
+			...result.cards.map((card) => ({
+				userId,
+				eventType: "OBTAIN_CARD",
+				idempotencyKey: `card-obtained:${card.cardInstanceId}`,
+				metadata: { rarity: card.rarity },
+			})),
+		]);
 		await synchronizeCollectionQuests(userId);
 	}
 	return result;
