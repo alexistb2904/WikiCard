@@ -20,6 +20,7 @@ const GuildsPage = lazy(() => import("./pages/GuildsPage").then((module) => ({ d
 const LeaderboardPage = lazy(() => import("./pages/LeaderboardPage").then((module) => ({ default: module.LeaderboardPage })));
 const AdminPage = lazy(() => import("./pages/AdminPage").then((module) => ({ default: module.AdminPage })));
 const LegalPage = lazy(() => import("./pages/LegalPage").then((module) => ({ default: module.LegalPage })));
+const WikiMasterVsWikiCardPage = lazy(() => import("./pages/WikiMasterVsWikiCardPage").then((module) => ({ default: module.WikiMasterVsWikiCardPage })));
 
 export interface RouterContext {
 	queryClient: QueryClient;
@@ -56,6 +57,7 @@ const cookiesRoute = createRoute({ getParentRoute: () => rootRoute, path: "/cook
 const termsRoute = createRoute({ getParentRoute: () => rootRoute, path: "/terms", component: () => <LegalPage kind="terms" /> });
 const communityRulesRoute = createRoute({ getParentRoute: () => rootRoute, path: "/community-rules", component: () => <LegalPage kind="community" /> });
 const legalRoute = createRoute({ getParentRoute: () => rootRoute, path: "/legal", component: () => <LegalPage kind="legal" /> });
+const wikiMasterComparisonRoute = createRoute({ getParentRoute: () => rootRoute, path: "/wikimaster-vs-wikicard", component: WikiMasterVsWikiCardPage });
 
 const authenticated = createRoute({
 	getParentRoute: () => rootRoute,
@@ -107,6 +109,7 @@ const routeTree = rootRoute.addChildren([
 	termsRoute,
 	communityRulesRoute,
 	legalRoute,
+	wikiMasterComparisonRoute,
 	authenticated.addChildren([
 		homeRoute,
 		collectionRoute,
