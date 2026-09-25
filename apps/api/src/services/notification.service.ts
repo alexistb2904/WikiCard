@@ -15,7 +15,7 @@ export async function createNotification(input: {
 			type: input.type,
 			title: input.title,
 			body: input.body,
-			metadata: input.metadata,
+			...(input.metadata !== undefined ? { metadata: input.metadata } : {}),
 		},
 	});
 	emitToUser(input.userId, "notification:new", notification);
