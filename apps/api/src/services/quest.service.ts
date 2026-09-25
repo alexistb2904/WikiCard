@@ -52,7 +52,7 @@ export async function synchronizeCollectionQuests(userId: string): Promise<strin
 			const definitionIds = starterDefinitionIds(quest.metadata);
 			if (!definitionIds.length) continue;
 			const owned = await tx.cardInstance.findMany({
-				where: { ownerId: userId, cardDefinitionId: { in: definitionIds } },
+				where: { ownerId: userId, recycledAt: null, cardDefinitionId: { in: definitionIds } },
 				distinct: ["cardDefinitionId"],
 				select: { cardDefinitionId: true },
 			});

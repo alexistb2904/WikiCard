@@ -438,6 +438,9 @@ export async function adminRoutes(app: FastifyInstance) {
 		const { id } = z.object({ id: z.string().uuid() }).parse(request.params);
 		const body = z.object({ locked: z.boolean(), reason: z.string().trim().min(5).max(500) }).parse(request.body);
 		const before = await prisma.cardInstance.findUniqueOrThrow({ where: { id }, include: { deckCard: true, auction: true } });
+		if (before.recycledAt) {
+			throw Object.assign(new Error("Recycled cards cannot be locked or unlocked administratively"), { statusCode: 409 });
+		}
 		if (before.deckCard || before.auction || before.status === "IN_DECK" || before.status === "IN_AUCTION") {
 			throw Object.assign(new Error("Cards used by a deck or auction cannot be locked or unlocked administratively"), { statusCode: 409 });
 		}

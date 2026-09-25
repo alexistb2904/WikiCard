@@ -104,7 +104,12 @@ test("recycling a card is atomic and concurrent idempotent", async () => {
 
 		const after = await prisma.wallet.findUniqueOrThrow({ where: { userId: player.user.id } });
 		assert.equal(after.balance, before.balance + 1n);
-		assert.equal(await prisma.cardInstance.count({ where: { id: owned.instance.id } }), 0);
+		const recycled = await prisma.cardInstance.findUniqueOrThrow({ where: { id: owned.instance.id } });
+		assert.equal(recycled.status, "LOCKED");
+		assert.ok(recycled.recycledAt);
+		const collection = await app.inject({ method: "GET", url: "/collection/instances", headers: { cookie: player.cookie } });
+		assert.equal(collection.statusCode, 200, collection.body);
+		assert.equal(collection.json().items.some((item: { id: string }) => item.id === owned.instance.id), false);
 		assert.equal(
 			await prisma.walletTransaction.count({ where: { originType: "CardRecycle", originId: owned.instance.id } }),
 			1,
@@ -121,7 +126,7 @@ test("recycling a card is atomic and concurrent idempotent", async () => {
 			url: `/collection/${owned.instance.id}/recycle`,
 			headers: { cookie: player.cookie, "idempotency-key": randomUUID() },
 		});
-		assert.equal(differentKey.statusCode, 404, differentKey.body);
+		assert.equal(differentKey.statusCode, 409, differentKey.body);
 		assert.equal((await prisma.wallet.findUniqueOrThrow({ where: { userId: player.user.id } })).balance, before.balance + 1n);
 	} finally {
 		await cleanupUser(player.user.id);
@@ -138,10 +143,102 @@ test("recycling credits an existing player whose wallet is missing", async () =>
 		const result = await recycleCard({ userId, cardInstanceId: owned.instance.id, idempotencyKey: randomUUID() });
 		assert.equal(result.balance, 1n);
 		assert.equal((await prisma.wallet.findUniqueOrThrow({ where: { userId } })).balance, 1n);
-		assert.equal(await prisma.cardInstance.count({ where: { id: owned.instance.id } }), 0);
+		const recycled = await prisma.cardInstance.findUniqueOrThrow({ where: { id: owned.instance.id } });
+		assert.equal(recycled.status, "LOCKED");
+		assert.ok(recycled.recycledAt);
 	} finally {
 		await prisma.cardInstance.deleteMany({ where: { id: owned.instance.id } });
 		await cleanupUser(userId);
+		await prisma.cardDefinition.delete({ where: { id: owned.definition.id } }).catch(() => undefined);
+		await prisma.wikipediaArticle.delete({ where: { id: owned.article.id } }).catch(() => undefined);
+	}
+});
+
+test("showcase and historical auction links do not block recycling", async () => {
+	const player = await register(app, "recyclehistory");
+	const owned = await createOwnedCard(player.user.id, "history");
+	const auction = await prisma.auction.create({
+		data: {
+			sellerId: player.user.id,
+			cardInstanceId: owned.instance.id,
+			startingPrice: 10n,
+			currentPrice: 10n,
+			minimumIncrement: 1n,
+			status: "SETTLED",
+			endsAt: new Date(Date.now() - 60_000),
+			settledAt: new Date(),
+		},
+	});
+	await prisma.profileShowcaseSlot.create({ data: { userId: player.user.id, cardInstanceId: owned.instance.id, slot: 0 } });
+
+	try {
+		const preview = await app.inject({
+			method: "GET",
+			url: `/collection/recycle-preview/${owned.definition.id}`,
+			headers: { cookie: player.cookie },
+		});
+		assert.equal(preview.statusCode, 200, preview.body);
+		assert.equal(preview.json().cardInstanceId, owned.instance.id);
+
+		const response = await app.inject({
+			method: "POST",
+			url: `/collection/${owned.instance.id}/recycle`,
+			headers: { cookie: player.cookie, "idempotency-key": randomUUID() },
+		});
+		assert.equal(response.statusCode, 200, response.body);
+		assert.equal(await prisma.profileShowcaseSlot.count({ where: { cardInstanceId: owned.instance.id } }), 0);
+		assert.equal(await prisma.auction.count({ where: { id: auction.id } }), 1, "historical auction must be preserved");
+		const recycled = await prisma.cardInstance.findUniqueOrThrow({ where: { id: owned.instance.id } });
+		assert.ok(recycled.recycledAt);
+	} finally {
+		await prisma.auctionBid.deleteMany({ where: { auctionId: auction.id } });
+		await prisma.auction.deleteMany({ where: { id: auction.id } });
+		await cleanupUser(player.user.id);
+		await prisma.cardDefinition.delete({ where: { id: owned.definition.id } }).catch(() => undefined);
+		await prisma.wikipediaArticle.delete({ where: { id: owned.article.id } }).catch(() => undefined);
+	}
+});
+
+test("completed trade history does not block recycling", async () => {
+	const player = await register(app, "recycletrade");
+	const other = await register(app, "recycletradeother");
+	const owned = await createOwnedCard(player.user.id, "trade-history");
+	const trade = await prisma.trade.create({
+		data: {
+			initiatorId: player.user.id,
+			recipientId: other.user.id,
+			status: "COMPLETED",
+			completedAt: new Date(),
+			items: {
+				create: {
+					offeredById: player.user.id,
+					cardInstanceId: owned.instance.id,
+					side: "INITIATOR",
+					snapshot: { title: owned.article.title, serialNumber: owned.instance.serialNumber.toString() },
+				},
+			},
+		},
+	});
+
+	try {
+		const preview = await app.inject({
+			method: "GET",
+			url: `/collection/recycle-preview/${owned.definition.id}`,
+			headers: { cookie: player.cookie },
+		});
+		assert.equal(preview.statusCode, 200, preview.body);
+
+		const response = await app.inject({
+			method: "POST",
+			url: `/collection/${owned.instance.id}/recycle`,
+			headers: { cookie: player.cookie, "idempotency-key": randomUUID() },
+		});
+		assert.equal(response.statusCode, 200, response.body);
+		assert.equal(await prisma.tradeItem.count({ where: { tradeId: trade.id, cardInstanceId: owned.instance.id } }), 1);
+		assert.ok((await prisma.cardInstance.findUniqueOrThrow({ where: { id: owned.instance.id } })).recycledAt);
+	} finally {
+		await prisma.trade.deleteMany({ where: { id: trade.id } });
+		await Promise.all([cleanupUser(player.user.id), cleanupUser(other.user.id)]);
 		await prisma.cardDefinition.delete({ where: { id: owned.definition.id } }).catch(() => undefined);
 		await prisma.wikipediaArticle.delete({ where: { id: owned.article.id } }).catch(() => undefined);
 	}

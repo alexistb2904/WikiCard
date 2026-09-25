@@ -7,11 +7,9 @@ type Tx = Prisma.TransactionClient;
 type RecycleStats = { attack: number; defense: number; power: number };
 type RecycleRewardConfig = { minCredits: number; maxCredits: number; statDivisor: number };
 type RecycleLinks = {
-	auction: { id: string } | null;
+	auction: { id: string; status: "ACTIVE" | "ENDED" | "CANCELLED" | "SETTLED" } | null;
 	deckCard: { id: string } | null;
-	showcaseSlot: { id: string } | null;
-	tradeItems: Array<{ id: string }>;
-	guildCardGifts: Array<{ id: string }>;
+	tradeItems: Array<{ id: string; trade: { status: "PENDING_RECIPIENT" | "PENDING_FINAL_CONFIRMATION" | "COMPLETED" | "DECLINED" | "CANCELLED" } }>;
 };
 
 export function calculateRecycleReward(stats: RecycleStats, config: RecycleRewardConfig): bigint {
@@ -25,7 +23,11 @@ export function calculateRecycleReward(stats: RecycleStats, config: RecycleRewar
 }
 
 function isRecycleEligible(card: RecycleLinks) {
-	return !card.auction && !card.deckCard && !card.showcaseSlot && card.tradeItems.length === 0 && card.guildCardGifts.length === 0;
+	const auctionBlocksRecycle = card.auction?.status === "ACTIVE" || card.auction?.status === "ENDED";
+	const tradeBlocksRecycle = card.tradeItems.some(
+		(item) => item.trade.status === "PENDING_RECIPIENT" || item.trade.status === "PENDING_FINAL_CONFIRMATION"
+	);
+	return !auctionBlocksRecycle && !card.deckCard && !tradeBlocksRecycle;
 }
 
 function conflict(message: string, statusCode = 409) {
@@ -57,11 +59,15 @@ export async function getRecyclePreview(input: { userId: string; cardDefinitionI
 			ownerId: input.userId,
 			cardDefinitionId: input.cardDefinitionId,
 			status: "AVAILABLE",
-			auction: { is: null },
+			recycledAt: null,
 			deckCard: { is: null },
-			showcaseSlot: { is: null },
-			tradeItems: { none: {} },
-			guildCardGifts: { none: {} },
+			OR: [
+				{ auction: { is: null } },
+				{ auction: { is: { status: { in: ["CANCELLED", "SETTLED"] } } } },
+			],
+			tradeItems: {
+				none: { trade: { status: { in: ["PENDING_RECIPIENT", "PENDING_FINAL_CONFIRMATION"] } } },
+			},
 		},
 		orderBy: [{ mintedAt: "desc" }, { id: "desc" }],
 		select: {
@@ -99,17 +105,15 @@ export async function recycleCard(input: { userId: string; cardInstanceId: strin
 		const card = await tx.cardInstance.findUnique({
 			where: { id: input.cardInstanceId },
 			include: {
-				auction: { select: { id: true } },
+				auction: { select: { id: true, status: true } },
 				deckCard: { select: { id: true } },
-				showcaseSlot: { select: { id: true } },
-				tradeItems: { select: { id: true }, take: 1 },
-				guildCardGifts: { select: { id: true }, take: 1 },
+				tradeItems: { select: { id: true, trade: { select: { status: true } } } },
 				definition: { select: { attack: true, defense: true, power: true } },
 			},
 		});
 		if (!card) throw conflict("Card not found", 404);
 		if (card.ownerId !== input.userId) throw conflict("Card does not belong to you", 403);
-		if (card.status !== "AVAILABLE") throw conflict("Card is not available for recycling");
+		if (card.status !== "AVAILABLE" || card.recycledAt) throw conflict("Card is not available for recycling");
 		if (!isRecycleEligible(card)) {
 			throw conflict("Card is linked to another feature and cannot be recycled");
 		}
@@ -147,7 +151,11 @@ export async function recycleCard(input: { userId: string; cardInstanceId: strin
 				},
 			},
 		});
-		await tx.cardInstance.delete({ where: { id: card.id } });
+		await tx.profileShowcaseSlot.deleteMany({ where: { cardInstanceId: card.id } });
+		await tx.cardInstance.update({
+			where: { id: card.id },
+			data: { status: "LOCKED", favorite: false, recycledAt: new Date() },
+		});
 
 		return {
 			ok: true as const,
