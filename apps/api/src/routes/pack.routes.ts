@@ -8,7 +8,8 @@ import { getRuntimeGameConfig } from "../services/config.service.js";
 export async function packRoutes(app: FastifyInstance) {
 	app.get("/packs", async (request) => {
 		const user = await requireUser(request);
-		const [balance, config] = await Promise.all([getPackBalance(user.id), getRuntimeGameConfig()]);
+		const config = await getRuntimeGameConfig();
+		const balance = await getPackBalance(user.id, config);
 		return {
 			...balance,
 			serverNow: new Date(),
