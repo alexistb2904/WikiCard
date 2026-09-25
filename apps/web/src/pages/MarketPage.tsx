@@ -32,10 +32,7 @@ interface MarketPayload {
 	total: number;
 }
 
-type MarketUpdate =
-	| { kind: "bid"; auctionId: string; currentPrice: string; endsAt: string }
-	| { kind: "listed"; auctionIds: string[] }
-	| { kind: "removed"; auctionId: string };
+type MarketUpdate = { kind: "bid"; auctionId: string; currentPrice: string; endsAt: string } | { kind: "listed"; auctionIds: string[] } | { kind: "removed"; auctionId: string };
 
 const MARKET_RESYNC_MS = 120_000;
 const MARKET_PAGE_SIZE = 24;
@@ -115,12 +112,12 @@ export function MarketPage() {
 				setSelected((current) =>
 					current?.id === update.auctionId
 						? {
-							...current,
-							currentPrice: update.currentPrice,
-							endsAt: update.endsAt,
-							_count: { bids: current._count.bids + 1 },
-						}
-						: current,
+								...current,
+								currentPrice: update.currentPrice,
+								endsAt: update.endsAt,
+								_count: { bids: current._count.bids + 1 },
+							}
+						: current
 				);
 			} else if (update.kind === "removed") {
 				setSelected((current) => (current?.id === update.auctionId ? null : current));
@@ -206,7 +203,7 @@ export function MarketPage() {
 	const marketBidCount = useMemo(() => (query.data?.items ?? []).reduce((sum, auction) => sum + auction._count.bids, 0), [query.data?.items]);
 	const endingSoonCount = useMemo(
 		() => (query.data?.items ?? []).filter((auction) => remainingMs(auction.endsAt) > 0 && remainingMs(auction.endsAt) <= 60 * 60_000).length,
-		[query.data?.items],
+		[query.data?.items]
 	);
 	const hottestAuctionId = useMemo(() => {
 		const hottest = [...(query.data?.items ?? [])].sort((a, b) => b._count.bids - a._count.bids)[0];
@@ -251,16 +248,31 @@ export function MarketPage() {
 			)}
 			<section className="market-ticker" aria-label="Activité du marché">
 				<div>
-					<span className="market-ticker-icon"><Sparkles size={17} /></span>
-					<p><small>LOTS ACTIFS</small><strong>{query.data?.total ?? 0}</strong></p>
+					<span className="market-ticker-icon">
+						<Sparkles size={17} />
+					</span>
+					<p>
+						<small>LOTS ACTIFS</small>
+						<strong>{query.data?.total ?? 0}</strong>
+					</p>
 				</div>
 				<div>
-					<span className="market-ticker-icon"><TrendingUp size={17} /></span>
-					<p><small>OFFRES SUR CETTE PAGE</small><strong>{marketBidCount}</strong></p>
+					<span className="market-ticker-icon">
+						<TrendingUp size={17} />
+					</span>
+					<p>
+						<small>OFFRES SUR CETTE PAGE</small>
+						<strong>{marketBidCount}</strong>
+					</p>
 				</div>
 				<div>
-					<span className="market-ticker-icon"><Flame size={17} /></span>
-					<p><small>FIN &lt; 1 HEURE</small><strong>{endingSoonCount}</strong></p>
+					<span className="market-ticker-icon">
+						<Flame size={17} />
+					</span>
+					<p>
+						<small>FIN &lt; 1 HEURE</small>
+						<strong>{endingSoonCount}</strong>
+					</p>
 				</div>
 				<div className="market-ticker-copy">
 					<small>LA SALLE DES VENTES</small>
@@ -274,9 +286,15 @@ export function MarketPage() {
 					<input value={marketSearch} onChange={(event) => setMarketSearch(event.target.value)} placeholder="Carte, vendeur ou rareté…" />
 				</label>
 				<div className="market-view-tabs" role="group" aria-label="Filtrer les enchères">
-					<button className={marketView === "all" ? "active" : ""} onClick={() => setMarketView("all")} type="button">Tout</button>
-					<button className={marketView === "ending" ? "active" : ""} onClick={() => setMarketView("ending")} type="button"><Clock3 size={13} /> Fin bientôt</button>
-					<button className={marketView === "mine" ? "active" : ""} onClick={() => setMarketView("mine")} type="button"><UserRound size={13} /> Mes ventes</button>
+					<button className={marketView === "all" ? "active" : ""} onClick={() => setMarketView("all")} type="button">
+						Tout
+					</button>
+					<button className={marketView === "ending" ? "active" : ""} onClick={() => setMarketView("ending")} type="button">
+						<Clock3 size={13} /> Fin bientôt
+					</button>
+					<button className={marketView === "mine" ? "active" : ""} onClick={() => setMarketView("mine")} type="button">
+						<UserRound size={13} /> Mes ventes
+					</button>
 				</div>
 				<label className="market-sort">
 					<span>Trier</span>
@@ -313,15 +331,25 @@ export function MarketPage() {
 										<h2>{auction.cardInstance.definition.article.title}</h2>
 									</div>
 									<div className="auction-lot-badges">
-										{hot && <span className="hot"><Flame size={12} /> Disputée</span>}
-										{endingSoon && <span className="ending"><Clock3 size={12} /> Dernière chance</span>}
+										{hot && (
+											<span className="hot">
+												<Flame size={12} /> Disputée
+											</span>
+										)}
+										{endingSoon && (
+											<span className="ending">
+												<Clock3 size={12} /> Dernière chance
+											</span>
+										)}
 										{own && <span className="own">Votre lot</span>}
 									</div>
 								</div>
 								<div className="auction-lot-stats">
 									<div>
 										<small>ENCHÈRE ACTUELLE</small>
-										<strong><Coins size={15} /> {auction.currentPrice} C</strong>
+										<strong>
+											<Coins size={15} /> {auction.currentPrice} C
+										</strong>
 									</div>
 									<div>
 										<small>OFFRES</small>
@@ -329,7 +357,9 @@ export function MarketPage() {
 									</div>
 									<div>
 										<small>FIN</small>
-										<strong><Clock3 size={14} /> {remaining(auction.endsAt)}</strong>
+										<strong>
+											<Clock3 size={14} /> {remaining(auction.endsAt)}
+										</strong>
 									</div>
 								</div>
 								<div className="auction-lot-footer">
@@ -337,8 +367,7 @@ export function MarketPage() {
 										to="/user/$username"
 										params={{ username: auction.seller.username }}
 										className="auction-seller-link"
-										aria-label={`Voir le profil de @${auction.seller.username}`}
-									>
+										aria-label={`Voir le profil de @${auction.seller.username}`}>
 										<span className="auction-seller-avatar">
 											{auction.seller.avatarUrl ? <img src={auction.seller.avatarUrl} alt="" /> : auction.seller.username.slice(0, 1).toUpperCase()}
 										</span>
@@ -366,7 +395,14 @@ export function MarketPage() {
 				<div className="market-no-results">
 					<Search size={22} />
 					<strong>Aucun lot ne correspond à ce filtre.</strong>
-					<button type="button" onClick={() => { setMarketSearch(""); setMarketView("all"); }}>Réinitialiser</button>
+					<button
+						type="button"
+						onClick={() => {
+							setMarketSearch("");
+							setMarketView("all");
+						}}>
+						Réinitialiser
+					</button>
 				</div>
 			)}
 
@@ -500,9 +536,7 @@ export function MarketPage() {
 
 						{selectedGroup ? (
 							<div className="sell-selection-summary">
-								<div className="sell-selection-art">
-									{selectedImage ? <img src={selectedImage} alt="" /> : <BookOpen size={24} />}
-								</div>
+								<div className="sell-selection-art">{selectedImage ? <img src={selectedImage} alt="" /> : <BookOpen size={24} />}</div>
 								<div>
 									<small>CARTE SÉLECTIONNÉE</small>
 									<strong>{selectedGroup.definition.article.title}</strong>
@@ -533,15 +567,25 @@ export function MarketPage() {
 								<span>{selectedGroup ? `${selectedGroup.count} disponible${selectedGroup.count > 1 ? "s" : ""}` : "—"}</span>
 							</div>
 							<div className="sell-quantity">
-								<button type="button" aria-label="Retirer un exemplaire" disabled={!selectedGroup || quantity <= 1} onClick={() => setQuantity((value) => Math.max(1, value - 1))}>
+								<button
+									type="button"
+									aria-label="Retirer un exemplaire"
+									disabled={!selectedGroup || quantity <= 1}
+									onClick={() => setQuantity((value) => Math.max(1, value - 1))}>
 									<Minus size={16} />
 								</button>
 								<strong>{selectedGroup ? quantity : "—"}</strong>
-								<button type="button" aria-label="Ajouter un exemplaire" disabled={!selectedGroup || quantity >= quantityMax} onClick={() => setQuantity((value) => Math.min(quantityMax, value + 1))}>
+								<button
+									type="button"
+									aria-label="Ajouter un exemplaire"
+									disabled={!selectedGroup || quantity >= quantityMax}
+									onClick={() => setQuantity((value) => Math.min(quantityMax, value + 1))}>
 									<Plus size={16} />
 								</button>
 							</div>
-							<small className="sell-field-note">{selectedGroup ? `Maximum ${quantityMax} exemplaire${quantityMax > 1 ? "s" : ""} par mise en vente.` : "Sélectionnez d’abord une carte."}</small>
+							<small className="sell-field-note">
+								{selectedGroup ? `Maximum ${quantityMax} exemplaire${quantityMax > 1 ? "s" : ""} par mise en vente.` : "Sélectionnez d’abord une carte."}
+							</small>
 						</div>
 
 						<div className="sell-field-group">

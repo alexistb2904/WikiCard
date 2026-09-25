@@ -29,8 +29,7 @@ export async function getRuntimeGameConfig(): Promise<RuntimeGameConfig> {
 				role,
 				{
 					maxPacks: Number.isFinite(maxPacks) && maxPacks > 0 ? Math.min(1000, Math.max(1, Math.floor(maxPacks))) : fallback.maxPacks,
-					packEveryMinutes:
-						Number.isFinite(packEveryMinutes) && packEveryMinutes > 0 ? Math.min(10080, Math.max(0.05, packEveryMinutes)) : fallback.packEveryMinutes,
+					packEveryMinutes: Number.isFinite(packEveryMinutes) && packEveryMinutes > 0 ? Math.min(10080, Math.max(0.05, packEveryMinutes)) : fallback.packEveryMinutes,
 				},
 			];
 		})

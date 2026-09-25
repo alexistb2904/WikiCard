@@ -7,6 +7,8 @@ const schema = z.object({
 	NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
 	PORT: z.coerce.number().int().positive().default(3001),
 	WEB_ORIGIN: z.string().url().default("http://localhost:5173"),
+	RESEND_API_KEY: z.string().optional().default(""),
+	RESEND_PASSWORD_RESET_TEMPLATE_ID: z.string().optional().default(""),
 	DATABASE_URL: z.string().min(1),
 	REDIS_URL: z.string().min(1),
 	SESSION_COOKIE_NAME: z.string().default("wikicard_session"),

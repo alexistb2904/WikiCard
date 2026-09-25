@@ -50,14 +50,7 @@ async function readCache<T>(key: string): Promise<T | null> {
 }
 
 async function releaseLock(lockKey: string, token: string): Promise<void> {
-	await redis
-		.eval(
-			'if redis.call("get", KEYS[1]) == ARGV[1] then return redis.call("del", KEYS[1]) else return 0 end',
-			1,
-			lockKey,
-			token,
-		)
-		.catch(() => undefined);
+	await redis.eval('if redis.call("get", KEYS[1]) == ARGV[1] then return redis.call("del", KEYS[1]) else return 0 end', 1, lockKey, token).catch(() => undefined);
 }
 
 async function readVersionedCache<T>(key: string, version: string): Promise<T | null> {
@@ -159,13 +152,7 @@ export function libraryPageCacheSegment(input: {
 		return null;
 	}
 
-	return [
-		input.admin ? "admin" : "player",
-		input.rarity ?? "ALL",
-		input.sort,
-		`p${input.page}`,
-		`l${input.limit}`,
-	].join(":");
+	return [input.admin ? "admin" : "player", input.rarity ?? "ALL", input.sort, `p${input.page}`, `l${input.limit}`].join(":");
 }
 
 export async function getCachedLibraryPage<T>(segment: string | null, loader: () => Promise<T>): Promise<T> {

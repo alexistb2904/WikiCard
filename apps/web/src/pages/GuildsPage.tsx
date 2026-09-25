@@ -1,5 +1,25 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, Check, Crown, Eye, Gift, Heart, Mail, Plus, Search, Shield, ShoppingBag, Sparkles, Swords, Target, Trash2, Trophy, UserMinus, Users, X } from "lucide-react";
+import {
+	AlertTriangle,
+	Check,
+	Crown,
+	Eye,
+	Gift,
+	Heart,
+	Mail,
+	Plus,
+	Search,
+	Shield,
+	ShoppingBag,
+	Sparkles,
+	Swords,
+	Target,
+	Trash2,
+	Trophy,
+	UserMinus,
+	Users,
+	X,
+} from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { api } from "../lib/api";
 import type { CardDefinition } from "../lib/types";
@@ -141,16 +161,16 @@ type GuildConfirmAction =
 	| null;
 
 function GuildAvatar({ src, label, large = false }: { src?: string | null; label: string; large?: boolean }) {
-	return (
-		<span className={`guild-member-avatar ${large ? "big" : ""} ${src ? "has-image" : ""}`}>
-			{src ? <img src={src} alt="" /> : label.slice(0, 1).toUpperCase()}
-		</span>
-	);
+	return <span className={`guild-member-avatar ${large ? "big" : ""} ${src ? "has-image" : ""}`}>{src ? <img src={src} alt="" /> : label.slice(0, 1).toUpperCase()}</span>;
 }
 
 function ProgressBar({ value, max }: { value: number; max: number }) {
 	const percent = Math.max(0, Math.min(100, max ? (value / max) * 100 : 0));
-	return <span className="guild-progress-track"><i style={{ width: `${percent}%` }} /></span>;
+	return (
+		<span className="guild-progress-track">
+			<i style={{ width: `${percent}%` }} />
+		</span>
+	);
 }
 
 export function GuildsPage() {
@@ -261,8 +281,7 @@ export function GuildsPage() {
 		},
 	});
 	const transferOwner = useMutation({
-		mutationFn: (memberId: string) =>
-			api(`/guilds/${mine.data?.guild.id}/owner`, { method: "POST", body: JSON.stringify({ memberId }) }),
+		mutationFn: (memberId: string) => api(`/guilds/${mine.data?.guild.id}/owner`, { method: "POST", body: JSON.stringify({ memberId }) }),
 		onSuccess: async () => {
 			setConfirmAction(null);
 			setSelectedMember(null);
@@ -279,8 +298,7 @@ export function GuildsPage() {
 		},
 	});
 	const addWish = useMutation({
-		mutationFn: (cardDefinitionId: string) =>
-			api(`/guilds/${mine.data?.guild.id}/wishlist`, { method: "POST", body: JSON.stringify({ cardDefinitionId }) }),
+		mutationFn: (cardDefinitionId: string) => api(`/guilds/${mine.data?.guild.id}/wishlist`, { method: "POST", body: JSON.stringify({ cardDefinitionId }) }),
 		onSuccess: async () => {
 			setWishlistOpen(false);
 			setWishSearch("");
@@ -327,7 +345,11 @@ export function GuildsPage() {
 			{!mine.data && Boolean(invitations.data?.length) && (
 				<section className="guild-invitations">
 					<div className="section-heading">
-						<div><span className="eyebrow">INVITATIONS</span><h2>On vous attend</h2><p>Choisissez la guilde que vous souhaitez rejoindre.</p></div>
+						<div>
+							<span className="eyebrow">INVITATIONS</span>
+							<h2>On vous attend</h2>
+							<p>Choisissez la guilde que vous souhaitez rejoindre.</p>
+						</div>
 						<span className="guild-invite-count">{invitations.data?.length} en attente</span>
 					</div>
 					<div className="guild-invite-list">
@@ -335,12 +357,21 @@ export function GuildsPage() {
 							<article key={item.id} className="guild-invite-card">
 								<div className="guild-invite-emblem">{item.guild.tag.slice(0, 2)}</div>
 								<div className="guild-invite-copy">
-									<div><span>[{item.guild.tag}]</span><strong>{item.guild.name}</strong></div>
-									<small><Mail size={13} /> Invitation envoyée par <b>@{item.inviter.username}</b></small>
+									<div>
+										<span>[{item.guild.tag}]</span>
+										<strong>{item.guild.name}</strong>
+									</div>
+									<small>
+										<Mail size={13} /> Invitation envoyée par <b>@{item.inviter.username}</b>
+									</small>
 								</div>
 								<div className="guild-invite-actions">
-									<Button disabled={respond.isPending} onClick={() => respond.mutate({ id: item.id, accept: true })}><Check size={15} /> Rejoindre</Button>
-									<button type="button" disabled={respond.isPending} onClick={() => respond.mutate({ id: item.id, accept: false })}><X size={15} /> Décliner</button>
+									<Button disabled={respond.isPending} onClick={() => respond.mutate({ id: item.id, accept: true })}>
+										<Check size={15} /> Rejoindre
+									</Button>
+									<button type="button" disabled={respond.isPending} onClick={() => respond.mutate({ id: item.id, accept: false })}>
+										<X size={15} /> Décliner
+									</button>
 								</div>
 							</article>
 						))}
@@ -354,22 +385,42 @@ export function GuildsPage() {
 						<div className="guild-emblem large">{mine.data.guild.tag.slice(0, 2)}</div>
 						<div className="my-guild-copy">
 							<span className="eyebrow">VOTRE GUILDE · {mine.data.role}</span>
-							<h2>[{mine.data.guild.tag}] {mine.data.guild.name}</h2>
+							<h2>
+								[{mine.data.guild.tag}] {mine.data.guild.name}
+							</h2>
 							<p>{mine.data.guild.description || "Votre quartier général WikiCard."}</p>
 						</div>
 						<div className="my-guild-stats">
-							<span><Shield size={16} /><b>{Math.round(mine.data.guild.power)}</b><small>Puissance</small></span>
-							<span><Crown size={16} /><b>{mine.data.guild.level}</b><small>Niveau</small></span>
+							<span>
+								<Shield size={16} />
+								<b>{Math.round(mine.data.guild.power)}</b>
+								<small>Puissance</small>
+							</span>
+							<span>
+								<Crown size={16} />
+								<b>{mine.data.guild.level}</b>
+								<small>Niveau</small>
+							</span>
 						</div>
 						<div className="guild-home-actions">
-							<Button onClick={() => setSelectedGuildId(mine.data!.guild.id)}><Eye size={16} /> Membres</Button>
-							{["OWNER", "OFFICER"].includes(mine.data.role) && <Button onClick={() => setInviteOpen(true)}><Mail size={16} /> Inviter</Button>}
+							<Button onClick={() => setSelectedGuildId(mine.data!.guild.id)}>
+								<Eye size={16} /> Membres
+							</Button>
+							{["OWNER", "OFFICER"].includes(mine.data.role) && (
+								<Button onClick={() => setInviteOpen(true)}>
+									<Mail size={16} /> Inviter
+								</Button>
+							)}
 							{mine.data.role === "OWNER" && (
 								<button type="button" className="guild-danger-link" onClick={() => setConfirmAction({ type: "dissolve", guildName: mine.data!.guild.name })}>
 									<Trash2 size={15} /> Dissoudre la guilde
 								</button>
 							)}
-							{mine.data.role !== "OWNER" && <button onClick={() => leave.mutate()} disabled={leave.isPending}>Quitter</button>}
+							{mine.data.role !== "OWNER" && (
+								<button onClick={() => leave.mutate()} disabled={leave.isPending}>
+									Quitter
+								</button>
+							)}
 						</div>
 					</Panel>
 
@@ -392,35 +443,71 @@ export function GuildsPage() {
 
 						<div className="guild-score-grid">
 							<article className="guild-score-card victory">
-								<span><Swords size={18} /></span>
-								<div><small>Victoires</small><strong>{ownCompetition?.points.victory ?? 0} pts</strong><p>{ownCompetition?.points.victoryCount ?? 0} combat(s) gagné(s) · +10 pts</p></div>
+								<span>
+									<Swords size={18} />
+								</span>
+								<div>
+									<small>Victoires</small>
+									<strong>{ownCompetition?.points.victory ?? 0} pts</strong>
+									<p>{ownCompetition?.points.victoryCount ?? 0} combat(s) gagné(s) · +10 pts</p>
+								</div>
 							</article>
 							<article className="guild-score-card sales">
-								<span><ShoppingBag size={18} /></span>
-								<div><small>Ventes</small><strong>{ownCompetition?.points.sales ?? 0} pts</strong><p>{ownCompetition?.points.saleCount ?? 0} carte(s) vendue(s) · +5 pts</p></div>
+								<span>
+									<ShoppingBag size={18} />
+								</span>
+								<div>
+									<small>Ventes</small>
+									<strong>{ownCompetition?.points.sales ?? 0} pts</strong>
+									<p>{ownCompetition?.points.saleCount ?? 0} carte(s) vendue(s) · +5 pts</p>
+								</div>
 							</article>
 							<article className="guild-score-card community">
-								<span><Gift size={18} /></span>
-								<div><small>Communauté</small><strong>{ownCompetition?.points.community ?? 0} pts</strong><p>{ownCompetition?.points.communityCount ?? 0} souhait(s) exaucé(s) · +10 pts</p></div>
+								<span>
+									<Gift size={18} />
+								</span>
+								<div>
+									<small>Communauté</small>
+									<strong>{ownCompetition?.points.community ?? 0} pts</strong>
+									<p>{ownCompetition?.points.communityCount ?? 0} souhait(s) exaucé(s) · +10 pts</p>
+								</div>
 							</article>
 							<article className="guild-score-card quests">
-								<span><Sparkles size={18} /></span>
-								<div><small>Quêtes</small><strong>{ownCompetition?.points.quests ?? 0} pts</strong><p>Bonus des objectifs communs de la semaine.</p></div>
+								<span>
+									<Sparkles size={18} />
+								</span>
+								<div>
+									<small>Quêtes</small>
+									<strong>{ownCompetition?.points.quests ?? 0} pts</strong>
+									<p>Bonus des objectifs communs de la semaine.</p>
+								</div>
 							</article>
 						</div>
 
 						<div className="guild-weekly-quests">
 							<div className="guild-subheading">
-								<div><Target size={17} /><div><b>Objectifs communs</b><small>Les mêmes objectifs pour toutes les guildes</small></div></div>
+								<div>
+									<Target size={17} />
+									<div>
+										<b>Objectifs communs</b>
+										<small>Les mêmes objectifs pour toutes les guildes</small>
+									</div>
+								</div>
 								<span>Guilde n°1 · 20 packs par membre</span>
 							</div>
 							<div className="guild-quest-grid">
 								{ownCompetition?.quests.map((quest) => (
 									<article key={quest.key} className={`guild-quest-card ${quest.completed ? "complete" : ""}`}>
-										<div><b>{quest.title}</b><strong>+{quest.pointsReward} pts</strong></div>
+										<div>
+											<b>{quest.title}</b>
+											<strong>+{quest.pointsReward} pts</strong>
+										</div>
 										<p>{quest.description}</p>
 										<ProgressBar value={quest.progress} max={quest.target} />
-										<small>{Math.min(quest.progress, quest.target)} / {quest.target}{quest.completed ? " · terminé" : ""}</small>
+										<small>
+											{Math.min(quest.progress, quest.target)} / {quest.target}
+											{quest.completed ? " · terminé" : ""}
+										</small>
 									</article>
 								))}
 								{ownCompetitionQuery.isPending && <p className="muted">Chargement des objectifs…</p>}
@@ -435,7 +522,9 @@ export function GuildsPage() {
 								<h2>Liste de souhaits</h2>
 								<p>Ajoutez une carte à la liste. Si un membre en possède un exemplaire disponible, il peut vous l'offrir.</p>
 							</div>
-							<Button onClick={() => setWishlistOpen(true)}><Heart size={16} /> Ajouter un souhait</Button>
+							<Button onClick={() => setWishlistOpen(true)}>
+								<Heart size={16} /> Ajouter un souhait
+							</Button>
 						</div>
 						<div className="guild-gift-rule">
 							<Gift size={16} />
@@ -453,11 +542,15 @@ export function GuildsPage() {
 									<div className="wishlist-card-copy">
 										<span>{wish.definition.rarity.replaceAll("_", " ")}</span>
 										<b>{wish.definition.article.title}</b>
-										<small>Demandée par @{wish.requester.username} · niv. {wish.requester.level}</small>
+										<small>
+											Demandée par @{wish.requester.username} · niv. {wish.requester.level}
+										</small>
 									</div>
 									<div className="wishlist-power">PWR {wish.definition.power}</div>
 									{wish.mine ? (
-										<button className="wishlist-remove" title="Retirer le souhait" onClick={() => removeWish.mutate(wish.id)} disabled={removeWish.isPending}><X size={16} /></button>
+										<button className="wishlist-remove" title="Retirer le souhait" onClick={() => removeWish.mutate(wish.id)} disabled={removeWish.isPending}>
+											<X size={16} />
+										</button>
 									) : (
 										<Button disabled={!wish.canGift || giftWish.isPending} onClick={() => giftWish.mutate(wish.id)}>
 											<Gift size={15} /> {wish.canGift ? "Offrir" : "Indisponible"}
@@ -466,7 +559,11 @@ export function GuildsPage() {
 								</article>
 							))}
 							{wishlist.isPending && <Panel>Chargement des souhaits…</Panel>}
-							{wishlist.data?.items.length === 0 && <Panel><p className="muted">Aucune demande pour le moment.</p></Panel>}
+							{wishlist.data?.items.length === 0 && (
+								<Panel>
+									<p className="muted">Aucune demande pour le moment.</p>
+								</Panel>
+							)}
 							{giftWish.isError && <p className="form-error">{giftWish.error.message}</p>}
 						</div>
 					</section>
@@ -476,12 +573,21 @@ export function GuildsPage() {
 			<div className="guild-browser">
 				<section>
 					<div className="section-heading">
-						<div><span className="eyebrow">EXPLORER</span><h2>Autres guildes</h2></div>
-						<span className="muted">{guilds.data?.length ?? 0} {(guilds.data?.length ?? 0) > 1 ? "guildes" : "guilde"}</span>
+						<div>
+							<span className="eyebrow">EXPLORER</span>
+							<h2>Autres guildes</h2>
+						</div>
+						<span className="muted">
+							{guilds.data?.length ?? 0} {(guilds.data?.length ?? 0) > 1 ? "guildes" : "guilde"}
+						</span>
 					</div>
 					<div className="guild-grid compact">
 						{guilds.data?.map((guild) => (
-							<button type="button" className={`guild-card-button ${selectedGuildId === guild.id ? "active" : ""}`} key={guild.id} onClick={() => setSelectedGuildId(guild.id)}>
+							<button
+								type="button"
+								className={`guild-card-button ${selectedGuildId === guild.id ? "active" : ""}`}
+								key={guild.id}
+								onClick={() => setSelectedGuildId(guild.id)}>
 								<div className="guild-emblem">{guild.tag.slice(0, 2)}</div>
 								<div className="guild-card-copy">
 									<span>[{guild.tag}]</span>
@@ -490,8 +596,12 @@ export function GuildsPage() {
 									<small>Chef @{guild.owner.username}</small>
 								</div>
 								<div className="guild-card-numbers">
-									<span><Users size={14} /> {guild._count.members}</span>
-									<span><Shield size={14} /> {Math.round(guild.power)}</span>
+									<span>
+										<Users size={14} /> {guild._count.members}
+									</span>
+									<span>
+										<Shield size={14} /> {Math.round(guild.power)}
+									</span>
 								</div>
 							</button>
 						))}
@@ -499,63 +609,107 @@ export function GuildsPage() {
 				</section>
 
 				<aside className="guild-roster-panel">
-					{!selectedGuildId && <Panel><p className="muted">Choisissez une guilde pour voir son équipe.</p></Panel>}
+					{!selectedGuildId && (
+						<Panel>
+							<p className="muted">Choisissez une guilde pour voir son équipe.</p>
+						</Panel>
+					)}
 					{guildDetail.isPending && selectedGuildId && <Panel>Chargement de la guilde…</Panel>}
 					{guildDetail.data && (
 						<Panel>
 							<div className="guild-roster-head">
-								<div><span className="eyebrow">[{guildDetail.data.tag}]</span><h2>{guildDetail.data.name}</h2></div>
+								<div>
+									<span className="eyebrow">[{guildDetail.data.tag}]</span>
+									<h2>{guildDetail.data.name}</h2>
+								</div>
 								<div className="guild-roster-meta">
-									<span>{guildDetail.data.members.length} {guildDetail.data.members.length > 1 ? "membres" : "membre"}</span>
+									<span>
+										{guildDetail.data.members.length} {guildDetail.data.members.length > 1 ? "membres" : "membre"}
+									</span>
 									<b>{competition.data?.points.total ?? 0} pts semaine</b>
 								</div>
 							</div>
 							<div className="guild-member-list">
 								{guildDetail.data.members.map((member) => (
-									<button
-										type="button"
-										key={member.id}
-										title="Voir le profil"
-										onClick={() => setSelectedMember(member.user.username)}>
+									<button type="button" key={member.id} title="Voir le profil" onClick={() => setSelectedMember(member.user.username)}>
 										<GuildAvatar src={member.user.avatarUrl} label={member.user.username} />
 										<div>
 											<b>@{member.user.username}</b>
-											<small>Niv. {member.user.level} · {member.role}</small>
+											<small>
+												Niv. {member.user.level} · {member.role}
+											</small>
 										</div>
-										<div className="guild-member-record"><Swords size={14} /> {member.user.wins}-{member.user.losses}</div>
+										<div className="guild-member-record">
+											<Swords size={14} /> {member.user.wins}-{member.user.losses}
+										</div>
 										<Eye size={15} />
 									</button>
 								))}
 							</div>
-							{!isOwnGuild && <p className="guild-private-note">Le profil public est accessible ici. Les decks et la collection détaillée restent réservés aux membres de la même guilde.</p>}
+							{!isOwnGuild && (
+								<p className="guild-private-note">
+									Le profil public est accessible ici. Les decks et la collection détaillée restent réservés aux membres de la même guilde.
+								</p>
+							)}
 						</Panel>
 					)}
 				</aside>
 			</div>
 
 			<Modal open={createOpen} onClose={() => setCreateOpen(false)} title="Créer une guilde">
-				<form className="stack-form" onSubmit={(event: FormEvent<HTMLFormElement>) => { event.preventDefault(); create.mutate(new FormData(event.currentTarget)); }}>
-					<label>Nom<input name="name" required minLength={3} maxLength={40} /></label>
-					<label>Tag<input name="tag" required minLength={2} maxLength={6} pattern="[A-Za-z0-9]+" placeholder="ATB" /></label>
-					<label>Description<textarea name="description" maxLength={500} /></label>
+				<form
+					className="stack-form"
+					onSubmit={(event: FormEvent<HTMLFormElement>) => {
+						event.preventDefault();
+						create.mutate(new FormData(event.currentTarget));
+					}}>
+					<label>
+						Nom
+						<input name="name" required minLength={3} maxLength={40} />
+					</label>
+					<label>
+						Tag
+						<input name="tag" required minLength={2} maxLength={6} pattern="[A-Za-z0-9]+" placeholder="ATB" />
+					</label>
+					<label>
+						Description
+						<textarea name="description" maxLength={500} />
+					</label>
 					{create.isError && <p className="form-error">{create.error.message}</p>}
 					<Button disabled={create.isPending}>Fonder la guilde</Button>
 				</form>
 			</Modal>
 
 			<Modal open={inviteOpen} onClose={() => setInviteOpen(false)} title="Inviter un joueur">
-				<form className="stack-form" onSubmit={(event: FormEvent<HTMLFormElement>) => { event.preventDefault(); invite.mutate(String(new FormData(event.currentTarget).get("username")).trim()); }}>
-					<label>Pseudo du joueur<input name="username" minLength={3} maxLength={24} required /></label>
+				<form
+					className="stack-form"
+					onSubmit={(event: FormEvent<HTMLFormElement>) => {
+						event.preventDefault();
+						invite.mutate(String(new FormData(event.currentTarget).get("username")).trim());
+					}}>
+					<label>
+						Pseudo du joueur
+						<input name="username" minLength={3} maxLength={24} required />
+					</label>
 					<p className="muted">Le joueur doit ne faire partie d'aucune autre guilde.</p>
 					{invite.isError && <p className="form-error">{invite.error.message}</p>}
 					<Button disabled={invite.isPending}>Envoyer l'invitation</Button>
 				</form>
 			</Modal>
 
-			<Modal open={wishlistOpen} onClose={() => { setWishlistOpen(false); setWishSearch(""); }} title="Ajouter un souhait" className="guild-wishlist-modal">
+			<Modal
+				open={wishlistOpen}
+				onClose={() => {
+					setWishlistOpen(false);
+					setWishSearch("");
+				}}
+				title="Ajouter un souhait"
+				className="guild-wishlist-modal">
 				<div className="wishlist-search">
 					<label>
-						<span><Search size={15} /> Rechercher une carte</span>
+						<span>
+							<Search size={15} /> Rechercher une carte
+						</span>
 						<input value={wishSearch} onChange={(event) => setWishSearch(event.target.value)} placeholder="Ex. Tour Eiffel, Ada Lovelace…" autoFocus />
 					</label>
 					<small>Entrez au moins 2 caractères. Le souhait est visible uniquement par les membres de votre guilde.</small>
@@ -565,7 +719,12 @@ export function GuildsPage() {
 					{wishlistCatalog.data?.map((card) => (
 						<button key={card.id} type="button" onClick={() => addWish.mutate(card.id)} disabled={addWish.isPending}>
 							<span className="wishlist-card-thumb">{card.article.imageUrl ? <img src={card.article.imageUrl} alt="" /> : <Heart size={17} />}</span>
-							<span><b>{card.article.title}</b><small>{card.rarity.replaceAll("_", " ")} · PWR {card.power}</small></span>
+							<span>
+								<b>{card.article.title}</b>
+								<small>
+									{card.rarity.replaceAll("_", " ")} · PWR {card.power}
+								</small>
+							</span>
 							<Plus size={16} />
 						</button>
 					))}
@@ -590,20 +749,37 @@ export function GuildsPage() {
 								<h2>@{publicProfile.data.username}</h2>
 								<p>
 									Niveau {publicProfile.data.level} · {publicProfile.data.xp.toLocaleString("fr-FR")} XP
-									{publicProfile.data.guildMemberships[0] ? ` · [${publicProfile.data.guildMemberships[0].guild.tag}] ${publicProfile.data.guildMemberships[0].guild.name}` : ""}
+									{publicProfile.data.guildMemberships[0]
+										? ` · [${publicProfile.data.guildMemberships[0].guild.tag}] ${publicProfile.data.guildMemberships[0].guild.name}`
+										: ""}
 								</p>
 							</div>
 							<div className="guild-member-kpis">
-								<span><b>{publicProfile.data.wins}</b><small>Victoires</small></span>
-								<span><b>{publicProfile.data.losses}</b><small>Défaites</small></span>
-								<span><b>{publicProfile.data.collection.discovered}</b><small>Découvertes</small></span>
-								<span><b>{publicProfile.data.collection.copies}</b><small>Cartes</small></span>
+								<span>
+									<b>{publicProfile.data.wins}</b>
+									<small>Victoires</small>
+								</span>
+								<span>
+									<b>{publicProfile.data.losses}</b>
+									<small>Défaites</small>
+								</span>
+								<span>
+									<b>{publicProfile.data.collection.discovered}</b>
+									<small>Découvertes</small>
+								</span>
+								<span>
+									<b>{publicProfile.data.collection.copies}</b>
+									<small>Cartes</small>
+								</span>
 							</div>
 						</div>
 
 						<section className="guild-member-showcase">
 							<div className="guild-dossier-title">
-								<div><span className="eyebrow">VITRINE</span><h3>Cartes mises en avant</h3></div>
+								<div>
+									<span className="eyebrow">VITRINE</span>
+									<h3>Cartes mises en avant</h3>
+								</div>
 								<span>{publicProfile.data.showcase.length}/5</span>
 							</div>
 							<div className="guild-member-showcase-grid">
@@ -615,7 +791,10 @@ export function GuildsPage() {
 											<WikiCard card={slot.cardInstance.definition} compact onClick={() => setDetailCard(slot.cardInstance.definition)} />
 										</div>
 									) : (
-										<div className="guild-member-showcase-empty" key={slotIndex}><Sparkles size={18} /><small>Emplacement {slotIndex + 1}</small></div>
+										<div className="guild-member-showcase-empty" key={slotIndex}>
+											<Sparkles size={18} />
+											<small>Emplacement {slotIndex + 1}</small>
+										</div>
 									);
 								})}
 							</div>
@@ -631,7 +810,10 @@ export function GuildsPage() {
 									<Button onClick={() => setConfirmAction({ type: "transfer", memberId: selectedMembership.id, username: selectedMembership.user.username })}>
 										<Crown size={15} /> Nommer chef
 									</Button>
-									<button type="button" className="guild-danger-button" onClick={() => setConfirmAction({ type: "kick", memberId: selectedMembership.id, username: selectedMembership.user.username })}>
+									<button
+										type="button"
+										className="guild-danger-button"
+										onClick={() => setConfirmAction({ type: "kick", memberId: selectedMembership.id, username: selectedMembership.user.username })}>
 										<UserMinus size={15} /> Exclure
 									</button>
 								</div>
@@ -642,12 +824,24 @@ export function GuildsPage() {
 						{isOwnGuild && memberDetail.data && (
 							<>
 								<section>
-									<div className="guild-dossier-title"><h3>Decks</h3><span>{memberDetail.data.decks.length}</span></div>
+									<div className="guild-dossier-title">
+										<h3>Decks</h3>
+										<span>{memberDetail.data.decks.length}</span>
+									</div>
 									<div className="guild-deck-list">
 										{memberDetail.data.decks.map((deck) => (
 											<div key={deck.id} className="guild-deck-card">
-												<div><b>{deck.name}</b>{deck.active && <span>Actif</span>}</div>
-												<div>{deck.cards.map((entry) => <small key={entry.cardInstance.id}>{entry.slot + 1}. {entry.cardInstance.definition.article.title} · PWR {entry.cardInstance.definition.power}</small>)}</div>
+												<div>
+													<b>{deck.name}</b>
+													{deck.active && <span>Actif</span>}
+												</div>
+												<div>
+													{deck.cards.map((entry) => (
+														<small key={entry.cardInstance.id}>
+															{entry.slot + 1}. {entry.cardInstance.definition.article.title} · PWR {entry.cardInstance.definition.power}
+														</small>
+													))}
+												</div>
 											</div>
 										))}
 										{memberDetail.data.decks.length === 0 && <p className="muted">Aucun deck créé.</p>}
@@ -655,9 +849,14 @@ export function GuildsPage() {
 								</section>
 
 								<section>
-									<div className="guild-dossier-title"><h3>Collection récente</h3><span>{memberDetail.data.cards.total} cartes</span></div>
+									<div className="guild-dossier-title">
+										<h3>Collection récente</h3>
+										<span>{memberDetail.data.cards.total} cartes</span>
+									</div>
 									<div className="guild-card-gallery">
-										{memberDetail.data.cards.items.map((card) => <WikiCard key={card.id} card={card.definition} compact onClick={() => setDetailCard(card.definition)} />)}
+										{memberDetail.data.cards.items.map((card) => (
+											<WikiCard key={card.id} card={card.definition} compact onClick={() => setDetailCard(card.definition)} />
+										))}
 									</div>
 								</section>
 							</>
@@ -673,7 +872,9 @@ export function GuildsPage() {
 				className="guild-confirm-modal">
 				{confirmAction && (
 					<div className="guild-confirm-content">
-						<div className="guild-confirm-icon"><AlertTriangle size={22} /></div>
+						<div className="guild-confirm-icon">
+							<AlertTriangle size={22} />
+						</div>
 						<div>
 							<h3>
 								{confirmAction.type === "kick" && `Exclure @${confirmAction.username}`}
@@ -683,17 +884,23 @@ export function GuildsPage() {
 							<p>
 								{confirmAction.type === "kick" && "Le membre quittera immédiatement la guilde et ses souhaits en attente seront retirés."}
 								{confirmAction.type === "transfer" && "Cette personne deviendra l'unique chef de la guilde. Vous serez conservé comme officier."}
-								{confirmAction.type === "dissolve" && "Tous les membres seront libérés de la guilde. Cette action désactive définitivement la guilde et ne peut pas être annulée depuis l'interface."}
+								{confirmAction.type === "dissolve" &&
+									"Tous les membres seront libérés de la guilde. Cette action désactive définitivement la guilde et ne peut pas être annulée depuis l'interface."}
 							</p>
 						</div>
 						{confirmError && <p className="form-error">{confirmError.message}</p>}
 						<div className="guild-confirm-actions">
-							<button type="button" onClick={() => setConfirmAction(null)} disabled={confirmPending}>Annuler</button>
-							<Button
-								className={confirmAction.type === "transfer" ? "" : "guild-confirm-danger"}
-								disabled={confirmPending}
-								onClick={runConfirmedAction}>
-								{confirmPending ? "Traitement…" : confirmAction.type === "kick" ? "Confirmer l'exclusion" : confirmAction.type === "transfer" ? "Confirmer le transfert" : "Dissoudre définitivement"}
+							<button type="button" onClick={() => setConfirmAction(null)} disabled={confirmPending}>
+								Annuler
+							</button>
+							<Button className={confirmAction.type === "transfer" ? "" : "guild-confirm-danger"} disabled={confirmPending} onClick={runConfirmedAction}>
+								{confirmPending
+									? "Traitement…"
+									: confirmAction.type === "kick"
+										? "Confirmer l'exclusion"
+										: confirmAction.type === "transfer"
+											? "Confirmer le transfert"
+											: "Dissoudre définitivement"}
 							</Button>
 						</div>
 					</div>

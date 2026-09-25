@@ -1,17 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import {
-	ArrowLeft,
-	ArrowRight,
-	BookOpen,
-	Check,
-	Coins,
-	ExternalLink,
-	Gamepad2,
-	Layers3,
-	ShieldCheck,
-	Sparkles,
-	Swords,
-} from "lucide-react";
+import { ArrowLeft, ArrowRight, BookOpen, Check, Coins, ExternalLink, Gamepad2, Layers3, ShieldCheck, Sparkles, Swords } from "lucide-react";
 import { BrandMark } from "../components/BrandMark";
 import { SiteFooter } from "../components/SiteFooter";
 
@@ -19,35 +7,28 @@ const comparison = [
 	{
 		icon: Coins,
 		title: "Un jeu sans achat d’objets virtuels en argent réel",
-		wikicard:
-			"La version actuelle de WikiCard ne vend ni cartes, ni packs, ni crédits contre de l’argent réel. La progression reste entièrement dans le jeu.",
-		wikimasters:
-			"Les CGU de WikiMasters indiquent que le service peut proposer des achats de paquets ou d’objets virtuels, avec Stripe sur le web et les stores sur mobile.",
+		wikicard: "La version actuelle de WikiCard ne vend ni cartes, ni packs, ni crédits contre de l’argent réel. La progression reste entièrement dans le jeu.",
+		wikimasters: "Les CGU de WikiMasters indiquent que le service peut proposer des achats de paquets ou d’objets virtuels, avec Stripe sur le web et les stores sur mobile.",
 		why: "Si vous cherchez surtout un jeu de collection sans boutique payante, c’est l’un des choix les plus visibles de WikiCard.",
 	},
 	{
 		icon: Sparkles,
 		title: "Des ouvertures de packs pensées comme un moment de jeu",
-		wikicard:
-			"Les cartes rares déclenchent une mise en scène dédiée : révélation progressive, effets de rareté, particules et transitions adaptées au niveau de la carte.",
-		wikimasters:
-			"WikiMasters propose lui aussi l’ouverture de paquets. WikiCard pousse volontairement plus loin la mise en scène de chaque révélation.",
+		wikicard: "Les cartes rares déclenchent une mise en scène dédiée : révélation progressive, effets de rareté, particules et transitions adaptées au niveau de la carte.",
+		wikimasters: "WikiMasters propose lui aussi l’ouverture de paquets. WikiCard pousse volontairement plus loin la mise en scène de chaque révélation.",
 		why: "Le but est que tirer une carte rare se ressente immédiatement, et pas seulement dans une ligne de statistiques.",
 	},
 	{
 		icon: Swords,
 		title: "Des decks de 5 cartes et des combats plus proches d’un TCG",
-		wikicard:
-			"Vous construisez un deck de cinq cartes, puis jouez des combats au tour par tour. Le profil et la vitrine de l’adversaire restent accessibles pendant le duel.",
-		wikimasters:
-			"WikiMasters présente ses duels comme un quiz tiré de vos propres cartes, où l’attaque marque et la défense encaisse.",
+		wikicard: "Vous construisez un deck de cinq cartes, puis jouez des combats au tour par tour. Le profil et la vitrine de l’adversaire restent accessibles pendant le duel.",
+		wikimasters: "WikiMasters présente ses duels comme un quiz tiré de vos propres cartes, où l’attaque marque et la défense encaisse.",
 		why: "WikiCard prend une direction plus proche d’un jeu de cartes à collectionner classique, avec un deck préparé avant le combat.",
 	},
 	{
 		icon: Gamepad2,
 		title: "Une direction artistique assumée : un jeu avant d’être un catalogue",
-		wikicard:
-			"Navigation, cartes, decks, marché, combats et ouvertures partagent le même langage visuel, avec animations, états interactifs et responsive mobile.",
+		wikicard: "Navigation, cartes, decks, marché, combats et ouvertures partagent le même langage visuel, avec animations, états interactifs et responsive mobile.",
 		wikimasters:
 			"WikiMasters couvre déjà beaucoup de fonctions de jeu. WikiCard se différencie surtout par une direction visuelle plus démonstrative et plus proche d’un jeu vidéo.",
 		why: "C’est subjectif, mais c’est aussi le parti pris central du projet : rendre chaque action plus lisible, plus tactile et plus mémorable.",
@@ -105,9 +86,9 @@ export function WikiMasterVsWikiCardPage() {
 							<span>découvrez WikiCard.</span>
 						</h1>
 						<p className="compare-lead">
-							Vous cherchez une <strong>alternative à WikiMaster</strong>, <strong>WikiMasters</strong> ou <strong>Wiki Masters</strong> ? WikiCard est un jeu indépendant
-							qui transforme lui aussi Wikipédia en cartes à collectionner, avec sa propre interface, ses propres combats et une expérience pensée comme un véritable jeu
-							de cartes. Voici ce qui change concrètement avant de choisir où commencer votre collection.
+							Vous cherchez une <strong>alternative à WikiMaster</strong>, <strong>WikiMasters</strong> ou <strong>Wiki Masters</strong> ? WikiCard est un jeu
+							indépendant qui transforme lui aussi Wikipédia en cartes à collectionner, avec sa propre interface, ses propres combats et une expérience pensée comme
+							un véritable jeu de cartes. Voici ce qui change concrètement avant de choisir où commencer votre collection.
 						</p>
 						<div className="compare-actions">
 							<a className="compare-primary" href="/#auth-entry">
@@ -119,8 +100,14 @@ export function WikiMasterVsWikiCardPage() {
 						</div>
 						<p className="compare-disclaimer">
 							Comparatif éditorial fondé sur les fonctions publiquement visibles de WikiMasters et sur la version actuelle de WikiCard. Sources WikiMasters :{" "}
-							<a href="https://www.wiki-masters.com/signup" target="_blank" rel="noreferrer">présentation du service</a> et{" "}
-							<a href="https://www.wiki-masters.com/terms" target="_blank" rel="noreferrer">conditions d’utilisation</a>. WikiCard n’est pas affilié à WikiMasters.
+							<a href="https://www.wiki-masters.com/signup" target="_blank" rel="noreferrer">
+								présentation du service
+							</a>{" "}
+							et{" "}
+							<a href="https://www.wiki-masters.com/terms" target="_blank" rel="noreferrer">
+								conditions d’utilisation
+							</a>
+							. WikiCard n’est pas affilié à WikiMasters.
 						</p>
 					</div>
 
@@ -152,8 +139,9 @@ export function WikiMasterVsWikiCardPage() {
 						<h2 id="same-start-title">Une alternative à WikiMasters, sans prétendre que WikiMasters ne fait rien.</h2>
 					</div>
 					<p>
-						WikiMasters propose déjà des packs, une collection, des duels, des échanges, des enchères, des guildes, des amis, une messagerie et des classements. WikiCard
-						ne prétend donc pas avoir inventé chacune de ces briques. Le projet essaie plutôt de les assembler avec une expérience plus proche d’un vrai TCG moderne.
+						WikiMasters propose déjà des packs, une collection, des duels, des échanges, des enchères, des guildes, des amis, une messagerie et des classements.
+						WikiCard ne prétend donc pas avoir inventé chacune de ces briques. Le projet essaie plutôt de les assembler avec une expérience plus proche d’un vrai TCG
+						moderne.
 					</p>
 				</section>
 
@@ -196,8 +184,8 @@ export function WikiMasterVsWikiCardPage() {
 						<span className="compare-section-index">03 / CE QUI CHANGE AU QUOTIDIEN</span>
 						<h2 id="feature-band-title">Une collection qui ressemble moins à une base de données, plus à un jeu.</h2>
 						<p>
-							Le meilleur moyen de comprendre la différence reste de jouer quelques minutes : ouvrir un pack, regarder une rareté apparaître, composer un deck, visiter
-							le profil d’un ami puis lancer un combat.
+							Le meilleur moyen de comprendre la différence reste de jouer quelques minutes : ouvrir un pack, regarder une rareté apparaître, composer un deck,
+							visiter le profil d’un ami puis lancer un combat.
 						</p>
 					</div>
 					<div className="compare-mini-grid">

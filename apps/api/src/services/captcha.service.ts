@@ -30,7 +30,7 @@ export async function createCaptchaChallenge(purpose: CaptchaPurpose) {
 			answerHash: hashToken(normalizeAnswer(captcha.text)),
 			purpose,
 			issuedAt: Date.now(),
-		}),
+		})
 	);
 	return {
 		id,

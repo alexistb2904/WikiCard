@@ -23,35 +23,37 @@ function BattleShowcase({ user, onClose }: { user: any; onClose(): void }) {
 	const [detailCard, setDetailCard] = useState<CardDefinition | null>(null);
 	return (
 		<>
-		<section className="battle-showcase-popover" aria-label={`Vitrine de ${user?.username ?? "l’adversaire"}`}>
-			<header>
-				<div>
-					<span className="eyebrow">VITRINE JOUEUR</span>
-					<strong>@{user?.username}</strong>
-					<small>Niv. {user?.level ?? 1} · {user?.wins ?? 0} victoire{user?.wins === 1 ? "" : "s"}</small>
-				</div>
-				<button type="button" onClick={onClose} aria-label="Fermer la vitrine">
-					<X size={15} />
-				</button>
-			</header>
-			{slots.length ? (
-				<div className="battle-showcase-grid">
-					{slots.map((slot: any) => (
-						<div className="battle-showcase-card" key={slot.id}>
-							<span>#{slot.slot + 1}</span>
-							<WikiCard card={slot.cardInstance.definition} compact onClick={() => setDetailCard(slot.cardInstance.definition)} />
-						</div>
-					))}
-				</div>
-			) : (
-				<div className="battle-showcase-empty">
-					<UserRound size={20} />
-					<b>Vitrine vide</b>
-					<span>Ce joueur n’a pas encore choisi ses cartes en vedette.</span>
-				</div>
-			)}
-		</section>
-		<CardDetailModal card={detailCard} onClose={() => setDetailCard(null)} contextLabel={`Vitrine de @${user?.username ?? "joueur"}`} />
+			<section className="battle-showcase-popover" aria-label={`Vitrine de ${user?.username ?? "l’adversaire"}`}>
+				<header>
+					<div>
+						<span className="eyebrow">VITRINE JOUEUR</span>
+						<strong>@{user?.username}</strong>
+						<small>
+							Niv. {user?.level ?? 1} · {user?.wins ?? 0} victoire{user?.wins === 1 ? "" : "s"}
+						</small>
+					</div>
+					<button type="button" onClick={onClose} aria-label="Fermer la vitrine">
+						<X size={15} />
+					</button>
+				</header>
+				{slots.length ? (
+					<div className="battle-showcase-grid">
+						{slots.map((slot: any) => (
+							<div className="battle-showcase-card" key={slot.id}>
+								<span>#{slot.slot + 1}</span>
+								<WikiCard card={slot.cardInstance.definition} compact onClick={() => setDetailCard(slot.cardInstance.definition)} />
+							</div>
+						))}
+					</div>
+				) : (
+					<div className="battle-showcase-empty">
+						<UserRound size={20} />
+						<b>Vitrine vide</b>
+						<span>Ce joueur n’a pas encore choisi ses cartes en vedette.</span>
+					</div>
+				)}
+			</section>
+			<CardDetailModal card={detailCard} onClose={() => setDetailCard(null)} contextLabel={`Vitrine de @${user?.username ?? "joueur"}`} />
 		</>
 	);
 }
@@ -187,8 +189,7 @@ export function BattleDetailPage() {
 	const challengerIsSelf = data.challengerId === me.data?.id;
 	const opponentIsSelf = data.opponentId === me.data?.id;
 	const resultState = !data.winnerId ? "draw" : !me.data?.id ? "pending" : data.winnerId === me.data.id ? "win" : "loss";
-	const resultTitle =
-		resultState === "win" ? "Vous avez gagné !" : resultState === "loss" ? "Vous avez perdu" : resultState === "draw" ? "Égalité parfaite" : "Combat terminé";
+	const resultTitle = resultState === "win" ? "Vous avez gagné !" : resultState === "loss" ? "Vous avez perdu" : resultState === "draw" ? "Égalité parfaite" : "Combat terminé";
 
 	return (
 		<div className="page battle-detail-page">
@@ -317,16 +318,8 @@ export function BattleDetailPage() {
 										<span>{String(entry.slot + 1).padStart(2, "0")}</span>
 										{isLocked ? <b>CHOIX DU TOUR</b> : wasUsed ? <b>JOUÉE</b> : <small>DISPONIBLE</small>}
 									</div>
-									<WikiCard
-										card={entry.cardInstance.definition}
-										compact
-										{...(canPlay ? { onClick: () => playCard(entry.cardInstance.id) } : {})}
-									/>
-									<button
-										type="button"
-										className="battle-play-card-button"
-										disabled={!canPlay}
-										onClick={() => canPlay && playCard(entry.cardInstance.id)}>
+									<WikiCard card={entry.cardInstance.definition} compact {...(canPlay ? { onClick: () => playCard(entry.cardInstance.id) } : {})} />
+									<button type="button" className="battle-play-card-button" disabled={!canPlay} onClick={() => canPlay && playCard(entry.cardInstance.id)}>
 										{wasUsed ? (
 											<>
 												<Check size={15} /> Déjà jouée
@@ -355,9 +348,7 @@ export function BattleDetailPage() {
 
 			{data.status === "COMPLETED" && (
 				<Panel className={`battle-result battle-result-${resultState}`}>
-					<span className="battle-result-trophy">
-						{resultState === "loss" ? <Swords /> : <Trophy />}
-					</span>
+					<span className="battle-result-trophy">{resultState === "loss" ? <Swords /> : <Trophy />}</span>
 					<span className="eyebrow">COMBAT TERMINÉ</span>
 					<h2>{resultTitle}</h2>
 					<p>

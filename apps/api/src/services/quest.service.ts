@@ -138,6 +138,8 @@ export async function claimQuest(userId: string, progressId: string) {
 		const quest = progress.quest;
 
 		if (quest.creditReward > 0n) {
+			await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId}::uuid FOR UPDATE`;
+			await tx.wallet.upsert({ where: { userId }, create: { userId }, update: {} });
 			await tx.$queryRaw`SELECT id FROM "Wallet" WHERE "userId" = ${userId}::uuid FOR UPDATE`;
 			const wallet = await tx.wallet.findUniqueOrThrow({ where: { userId } });
 			const after = wallet.balance + quest.creditReward;

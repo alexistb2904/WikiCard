@@ -4,12 +4,14 @@ import { lazy, Suspense } from "react";
 import { api, ApiError } from "./lib/api";
 import { SeoManager } from "./components/SeoManager";
 import { LoginPage } from "./pages/LoginPage";
+import { PasswordResetPage } from "./pages/PasswordResetPage";
 
 const AppShell = lazy(() => import("./components/AppShell").then((module) => ({ default: module.AppShell })));
 const HomePage = lazy(() => import("./pages/HomePage").then((module) => ({ default: module.HomePage })));
 const CollectionPage = lazy(() => import("./pages/CollectionPage").then((module) => ({ default: module.CollectionPage })));
 const LibraryPage = lazy(() => import("./pages/CollectionPage").then((module) => ({ default: module.LibraryPage })));
 const MarketPage = lazy(() => import("./pages/MarketPage").then((module) => ({ default: module.MarketPage })));
+const ShopPage = lazy(() => import("./pages/ShopPage").then((module) => ({ default: module.ShopPage })));
 const QuestsPage = lazy(() => import("./pages/QuestsPage").then((module) => ({ default: module.QuestsPage })));
 const ProfilePage = lazy(() => import("./pages/ProfilePage").then((module) => ({ default: module.ProfilePage })));
 const PublicProfilePage = lazy(() => import("./pages/PublicProfilePage").then((module) => ({ default: module.PublicProfilePage })));
@@ -44,6 +46,8 @@ const rootRoute = createRootRouteWithContext<RouterContext>()({
 });
 
 const landingRoute = createRoute({ getParentRoute: () => rootRoute, path: "/", component: LoginPage });
+const forgotPasswordRoute = createRoute({ getParentRoute: () => rootRoute, path: "/forgot-password", component: () => <PasswordResetPage mode="request" /> });
+const resetPasswordRoute = createRoute({ getParentRoute: () => rootRoute, path: "/reset-password", component: () => <PasswordResetPage mode="reset" /> });
 const loginRoute = createRoute({
 	getParentRoute: () => rootRoute,
 	path: "/login",
@@ -87,6 +91,7 @@ const homeRoute = createRoute({ getParentRoute: () => authenticated, path: "/pla
 const collectionRoute = createRoute({ getParentRoute: () => authenticated, path: "/collection", component: CollectionPage });
 const libraryRoute = createRoute({ getParentRoute: () => authenticated, path: "/library", component: LibraryPage });
 const marketRoute = createRoute({ getParentRoute: () => authenticated, path: "/market", component: MarketPage });
+const shopRoute = createRoute({ getParentRoute: () => authenticated, path: "/shop", component: ShopPage });
 const questsRoute = createRoute({ getParentRoute: () => authenticated, path: "/quests", component: QuestsPage });
 const profileRoute = createRoute({ getParentRoute: () => authenticated, path: "/profile", component: ProfilePage });
 const publicProfileRoute = createRoute({ getParentRoute: () => authenticated, path: "/user/$username", component: PublicProfilePage });
@@ -113,6 +118,8 @@ const adminRoute = createRoute({
 const routeTree = rootRoute.addChildren([
 	landingRoute,
 	loginRoute,
+	forgotPasswordRoute,
+	resetPasswordRoute,
 	privacyRoute,
 	dataRightsRoute,
 	cookiesRoute,
@@ -126,6 +133,7 @@ const routeTree = rootRoute.addChildren([
 		collectionRoute,
 		libraryRoute,
 		marketRoute,
+		shopRoute,
 		questsRoute,
 		profileRoute,
 		publicProfileRoute,

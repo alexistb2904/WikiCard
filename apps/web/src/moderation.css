@@ -9,17 +9,17 @@
 	background: transparent;
 	color: var(--arcade-muted, #95a59f);
 	font: inherit;
-	font-size: .78rem;
+	font-size: 0.78rem;
 	font-weight: 650;
 	padding: 7px 9px;
 	border-radius: 11px;
 	cursor: pointer;
 	opacity: 1;
 	transition:
-		color .15s ease,
-		background .15s ease,
-		border-color .15s ease,
-		translate .15s ease;
+		color 0.15s ease,
+		background 0.15s ease,
+		border-color 0.15s ease,
+		translate 0.15s ease;
 }
 .report-action-trigger:hover,
 .report-action-trigger:focus-visible {
@@ -49,7 +49,7 @@
 	color: var(--arcade-cream, #fff2d7);
 	box-shadow:
 		0 8px 0 #07100f,
-		0 34px 84px rgba(0, 0, 0, .52);
+		0 34px 84px rgba(0, 0, 0, 0.52);
 }
 .report-modal .wc-modal-head {
 	min-height: 62px;
@@ -60,7 +60,7 @@
 .report-modal .wc-modal-head strong {
 	color: var(--arcade-cream, #fff2d7);
 	font-size: 1rem;
-	letter-spacing: -.01em;
+	letter-spacing: -0.01em;
 }
 .report-modal .wc-modal-head .icon-button {
 	width: 40px;
@@ -71,9 +71,9 @@
 	color: #cdd7d2;
 	box-shadow: 0 4px 0 #091411;
 	transition:
-		background .15s ease,
-		color .15s ease,
-		translate .15s ease;
+		background 0.15s ease,
+		color 0.15s ease,
+		translate 0.15s ease;
 }
 .report-modal .wc-modal-head .icon-button:hover {
 	background: #274139;
@@ -82,9 +82,7 @@
 }
 .report-modal .wc-modal-body {
 	padding: 20px;
-	background:
-		linear-gradient(180deg, rgba(255, 255, 255, .014), transparent 36%),
-		#14231f;
+	background: linear-gradient(180deg, rgba(255, 255, 255, 0.014), transparent 36%), #14231f;
 }
 .report-form {
 	display: grid;
@@ -97,16 +95,16 @@
 	border-radius: 13px;
 	background: #101d1a;
 	color: #aab7b2;
-	font-size: .82rem;
+	font-size: 0.82rem;
 	line-height: 1.55;
 }
 .report-form label {
 	display: grid;
 	gap: 7px;
 	color: var(--arcade-cream, #fff2d7);
-	font-size: .8rem;
+	font-size: 0.8rem;
 	font-weight: 780;
-	letter-spacing: .01em;
+	letter-spacing: 0.01em;
 }
 .report-form label small {
 	font-weight: 550;
@@ -120,7 +118,7 @@
 	border-radius: 13px;
 	background: #0f1c19;
 	color: var(--arcade-cream, #fff2d7);
-	box-shadow: inset 0 2px 0 rgba(0, 0, 0, .18);
+	box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.18);
 }
 .report-form select {
 	min-height: 44px;
@@ -139,7 +137,7 @@
 .report-form select:focus,
 .report-form textarea:focus {
 	border-color: #c99544;
-	box-shadow: 0 0 0 3px rgba(245, 184, 78, .1);
+	box-shadow: 0 0 0 3px rgba(245, 184, 78, 0.1);
 	outline: 0;
 }
 .report-form textarea::placeholder {
@@ -148,7 +146,7 @@
 .report-counter {
 	justify-self: end;
 	color: #7f8f89 !important;
-	font-size: .7rem;
+	font-size: 0.7rem;
 	font-variant-numeric: tabular-nums;
 }
 .report-form-actions {
@@ -215,11 +213,11 @@
 	align-items: flex-start;
 	margin-top: 6px;
 	padding: 7px 9px;
-	border: 1px solid rgba(245, 184, 78, .22);
+	border: 1px solid rgba(245, 184, 78, 0.22);
 	border-radius: 9px;
-	background: rgba(245, 184, 78, .08);
+	background: rgba(245, 184, 78, 0.08);
 	color: #e8c887;
-	font-size: .7rem;
+	font-size: 0.7rem;
 	line-height: 1.4;
 }
 .friend-message-tools {
@@ -251,8 +249,8 @@
 .card-detail-report-row .report-action-trigger:hover,
 .card-detail-report-row .report-action-trigger:focus-visible {
 	color: var(--arcade-gold, #f5b84e);
-	background: rgba(245, 184, 78, .09);
-	border-color: rgba(245, 184, 78, .24);
+	background: rgba(245, 184, 78, 0.09);
+	border-color: rgba(245, 184, 78, 0.24);
 }
 
 @media (max-width: 700px) {
@@ -279,9 +277,7 @@
 		bottom: -16px;
 		z-index: 3;
 		margin: 0 -16px -16px;
-		padding:
-			12px 16px
-			max(14px, env(safe-area-inset-bottom));
+		padding: 12px 16px max(14px, env(safe-area-inset-bottom));
 		background: #12201d;
 	}
 	.report-form-actions .wc-button {

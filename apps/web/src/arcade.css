@@ -3546,7 +3546,6 @@ select option:disabled {
 	}
 }
 
-
 .admin-ops-auction-row.selected {
 	border-color: #4b6a60;
 	background: #132722;
@@ -3623,4 +3622,3 @@ select option:disabled {
 		text-align: left;
 	}
 }
-

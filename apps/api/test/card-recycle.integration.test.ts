@@ -4,6 +4,7 @@ import test from "node:test";
 import { buildApp } from "../src/app.js";
 import { prisma } from "../src/lib/prisma.js";
 import { createAuction } from "../src/services/market.service.js";
+import { recycleCard } from "../src/services/card-recycle.service.js";
 import { captchaProof } from "./auth-test-helpers.js";
 
 function cookieHeader(setCookie: string | string[] | undefined): string {
@@ -108,6 +109,23 @@ test("recycling a card is atomic and concurrent idempotent", async () => {
 		assert.equal((await prisma.wallet.findUniqueOrThrow({ where: { userId: player.user.id } })).balance, before.balance + 1n);
 	} finally {
 		await cleanupUser(player.user.id);
+		await prisma.cardDefinition.delete({ where: { id: owned.definition.id } }).catch(() => undefined);
+		await prisma.wikipediaArticle.delete({ where: { id: owned.article.id } }).catch(() => undefined);
+	}
+});
+
+test("recycling credits an existing player whose wallet is missing", async () => {
+	const userId = randomUUID();
+	await prisma.user.create({ data: { id: userId, email: `recycle-${userId}@example.com`, username: `recycle_${userId.slice(0, 8)}`, passwordHash: "unused" } });
+	const owned = await createOwnedCard(userId, "wallet");
+	try {
+		const result = await recycleCard({ userId, cardInstanceId: owned.instance.id, idempotencyKey: randomUUID() });
+		assert.equal(result.balance, 1n);
+		assert.equal((await prisma.wallet.findUniqueOrThrow({ where: { userId } })).balance, 1n);
+		assert.equal(await prisma.cardInstance.count({ where: { id: owned.instance.id } }), 0);
+	} finally {
+		await prisma.cardInstance.deleteMany({ where: { id: owned.instance.id } });
+		await cleanupUser(userId);
 		await prisma.cardDefinition.delete({ where: { id: owned.definition.id } }).catch(() => undefined);
 		await prisma.wikipediaArticle.delete({ where: { id: owned.article.id } }).catch(() => undefined);
 	}

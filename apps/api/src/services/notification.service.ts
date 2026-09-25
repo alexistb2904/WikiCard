@@ -17,9 +17,7 @@ type PersistedNotification = {
 export function publishNotification(notification: PersistedNotification) {
 	emitToUser(notification.userId, "notification:new", notification);
 	const metadata =
-		notification.metadata && typeof notification.metadata === "object" && !Array.isArray(notification.metadata)
-			? (notification.metadata as Record<string, unknown>)
-			: null;
+		notification.metadata && typeof notification.metadata === "object" && !Array.isArray(notification.metadata) ? (notification.metadata as Record<string, unknown>) : null;
 	void sendNotificationPush({
 		userId: notification.userId,
 		type: notification.type,
@@ -30,13 +28,7 @@ export function publishNotification(notification: PersistedNotification) {
 	}).catch(() => undefined);
 }
 
-export async function createNotification(input: {
-	userId: string;
-	type: string;
-	title: string;
-	body: string;
-	metadata?: Prisma.InputJsonValue;
-}) {
+export async function createNotification(input: { userId: string; type: string; title: string; body: string; metadata?: Prisma.InputJsonValue }) {
 	const notification = await prisma.notification.create({
 		data: {
 			userId: input.userId,

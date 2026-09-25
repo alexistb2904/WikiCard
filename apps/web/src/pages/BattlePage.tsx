@@ -1,21 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import {
-	BookOpen,
-	Check,
-	ChevronLeft,
-	ChevronRight,
-	Eye,
-	Layers3,
-	Pencil,
-	Plus,
-	RotateCcw,
-	Search,
-	Swords,
-	UserRoundSearch,
-	X,
-	Zap,
-} from "lucide-react";
+import { BookOpen, Check, ChevronLeft, ChevronRight, Eye, Layers3, Pencil, Plus, RotateCcw, Search, Swords, UserRoundSearch, X, Zap } from "lucide-react";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { api } from "../lib/api";
 import { BACKGROUND_RESYNC_MS } from "../lib/realtime";
@@ -180,9 +165,9 @@ export function BattlePage() {
 					attack: totals.attack + entry.cardInstance.definition.attack,
 					defense: totals.defense + entry.cardInstance.definition.defense,
 				}),
-				{ power: 0, attack: 0, defense: 0 },
+				{ power: 0, attack: 0, defense: 0 }
 			),
-		[inspectedDeck.data],
+		[inspectedDeck.data]
 	);
 	const selectedDeckStats = useMemo(
 		() =>
@@ -192,9 +177,9 @@ export function BattlePage() {
 					attack: totals.attack + card.definition.attack,
 					defense: totals.defense + card.definition.defense,
 				}),
-				{ power: 0, attack: 0, defense: 0 },
+				{ power: 0, attack: 0, defense: 0 }
 			),
-		[selectedCards],
+		[selectedCards]
 	);
 
 	const challenge = useMutation({
@@ -222,10 +207,7 @@ export function BattlePage() {
 			if (deck === id) setDeck("");
 			setRemove(null);
 			setInspectDeckId(null);
-			await Promise.all([
-				qc.invalidateQueries({ queryKey: ["decks"] }),
-				qc.invalidateQueries({ queryKey: ["deck-inventory"] }),
-			]);
+			await Promise.all([qc.invalidateQueries({ queryKey: ["decks"] }), qc.invalidateQueries({ queryKey: ["deck-inventory"] })]);
 		},
 	});
 
@@ -518,11 +500,7 @@ export function BattlePage() {
 				)}
 			</Modal>
 
-			<Modal
-				open={buildOpen}
-				onClose={() => setBuildOpen(false)}
-				title={editingDeckId ? "Modifier le deck" : "Atelier de deck"}
-				className="deck-builder-modal">
+			<Modal open={buildOpen} onClose={() => setBuildOpen(false)} title={editingDeckId ? "Modifier le deck" : "Atelier de deck"} className="deck-builder-modal">
 				<form
 					className="deck-builder-form"
 					onSubmit={(event: FormEvent<HTMLFormElement>) => {
@@ -572,15 +550,24 @@ export function BattlePage() {
 							</div>
 
 							<div className="deck-loadout-stats" aria-label="Statistiques de la sélection">
-								<span><small>PWR</small><b>{selectedDeckStats.power.toLocaleString("fr-FR")}</b></span>
-								<span><small>ATK</small><b>{selectedDeckStats.attack.toLocaleString("fr-FR")}</b></span>
-								<span><small>DEF</small><b>{selectedDeckStats.defense.toLocaleString("fr-FR")}</b></span>
+								<span>
+									<small>PWR</small>
+									<b>{selectedDeckStats.power.toLocaleString("fr-FR")}</b>
+								</span>
+								<span>
+									<small>ATK</small>
+									<b>{selectedDeckStats.attack.toLocaleString("fr-FR")}</b>
+								</span>
+								<span>
+									<small>DEF</small>
+									<b>{selectedDeckStats.defense.toLocaleString("fr-FR")}</b>
+								</span>
 							</div>
 
 							<div className="deck-builder-slots">
 								{Array.from({ length: 5 }).map((_, index) => {
 									const card = selectedCards[index];
-									const image = card ? card.definition.imageOverrideUrl ?? card.definition.article.imageUrl : null;
+									const image = card ? (card.definition.imageOverrideUrl ?? card.definition.article.imageUrl) : null;
 									return card ? (
 										<button type="button" className="deck-slot filled" key={card.id} onClick={() => toggle(card)}>
 											<span className="deck-slot-number">{String(index + 1).padStart(2, "0")}</span>

@@ -43,9 +43,7 @@
 	gap: 16px;
 	padding: 20px;
 	border-right: 1px solid #2c443b;
-	background:
-		radial-gradient(circle at 12% 0%, rgba(245, 184, 78, 0.045), transparent 28%),
-		#10211d;
+	background: radial-gradient(circle at 12% 0%, rgba(245, 184, 78, 0.045), transparent 28%), #10211d;
 }
 
 .sell-step-heading {
@@ -73,7 +71,9 @@
 	background: var(--arcade-gold);
 	color: #17221e;
 	box-shadow: 0 3px 0 #916629;
-	font: 900 11px "IBM Plex Mono", monospace;
+	font:
+		900 11px "IBM Plex Mono",
+		monospace;
 }
 
 .sell-step-heading b,
@@ -101,7 +101,9 @@
 	border-radius: 999px;
 	background: #142a24;
 	color: #8fa198;
-	font: 700 8px "IBM Plex Mono", monospace;
+	font:
+		700 8px "IBM Plex Mono",
+		monospace;
 }
 
 .sell-card-catalog {
@@ -308,7 +310,9 @@
 .sell-pagination > span {
 	justify-self: center;
 	color: #73877e;
-	font: 700 8px "IBM Plex Mono", monospace;
+	font:
+		700 8px "IBM Plex Mono",
+		monospace;
 }
 
 .sell-pagination > span strong {
@@ -350,9 +354,7 @@
 	overflow: auto;
 	border: 0;
 	border-radius: 0;
-	background:
-		linear-gradient(180deg, rgba(245, 184, 78, 0.04), transparent 24%),
-		#0f211d;
+	background: linear-gradient(180deg, rgba(245, 184, 78, 0.04), transparent 24%), #0f211d;
 }
 
 .sell-card-config:not(.ready) {
@@ -407,7 +409,9 @@
 
 .sell-selection-summary small {
 	color: var(--arcade-gold);
-	font: 700 7px "IBM Plex Mono", monospace;
+	font:
+		700 7px "IBM Plex Mono",
+		monospace;
 	letter-spacing: 0.05em;
 }
 
@@ -457,7 +461,9 @@
 
 .sell-field-heading > span {
 	color: #70857b;
-	font: 700 7px "IBM Plex Mono", monospace;
+	font:
+		700 7px "IBM Plex Mono",
+		monospace;
 }
 
 .sell-field-note {
@@ -502,7 +508,9 @@
 .sell-quantity > strong {
 	text-align: center;
 	color: var(--arcade-cream);
-	font: 800 23px/1 "Bricolage Grotesque", sans-serif;
+	font:
+		800 23px/1 "Bricolage Grotesque",
+		sans-serif;
 }
 
 .sell-field-group .input-with-icon {
@@ -613,7 +621,9 @@
 .sell-total > strong {
 	flex: 0 0 auto;
 	color: var(--arcade-gold);
-	font: 800 18px/1 "Bricolage Grotesque", sans-serif;
+	font:
+		800 18px/1 "Bricolage Grotesque",
+		sans-serif;
 }
 
 .sell-card-config .form-error {

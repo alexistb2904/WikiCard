@@ -193,77 +193,75 @@ export function NotificationCenter({ realtime = true, variant = "desktop" }: Not
 
 	const popover = open ? (
 		<section
-				ref={popoverRef}
-				className={variant === "mobile" ? "notification-popover notification-popover-mobile" : "notification-popover"}
-				aria-label="Centre de notifications">
-							<div className="notification-popover-cap" aria-hidden="true" />
-							<header className="notification-header">
-								<div className="notification-title">
-									<span className="notification-title-icon">
-										<Bell size={17} />
+			ref={popoverRef}
+			className={variant === "mobile" ? "notification-popover notification-popover-mobile" : "notification-popover"}
+			aria-label="Centre de notifications">
+			<div className="notification-popover-cap" aria-hidden="true" />
+			<header className="notification-header">
+				<div className="notification-title">
+					<span className="notification-title-icon">
+						<Bell size={17} />
+					</span>
+					<div>
+						<small>ACTIVITÉ</small>
+						<h2>Notifications</h2>
+					</div>
+				</div>
+				<div className="notification-head-actions">
+					{unread > 0 && (
+						<button type="button" className="notification-mark-all" onClick={() => void clearAllNotifications()} title="Effacer toutes les notifications">
+							<CheckCheck size={15} />
+							<span>Tout effacer</span>
+						</button>
+					)}
+					<button type="button" className="notification-close" onClick={() => setOpen(false)} aria-label="Fermer">
+						<X size={16} />
+					</button>
+				</div>
+			</header>
+
+			<div className="notification-toolbar notification-toolbar-simple">
+				<strong>{unread > 0 ? `${unread} notification${unread > 1 ? "s" : ""} à consulter` : "Vous êtes à jour"}</strong>
+				<p>Une notification disparaît après consultation.</p>
+			</div>
+
+			<div className="notification-list">
+				{notifications.length ? (
+					notifications.slice(0, 50).map((notification) => {
+						const kind = notificationKind(notification.type);
+						return (
+							<button type="button" key={notification.id} className={`notification-item unread kind-${kind}`} onClick={() => void openNotification(notification)}>
+								<span className="notification-icon">
+									<NotificationGlyph type={notification.type} />
+								</span>
+								<span className="notification-copy">
+									<span className="notification-item-title">
+										<strong>{notification.title}</strong>
+										<i>Nouvelle</i>
 									</span>
-									<div>
-										<small>ACTIVITÉ</small>
-										<h2>Notifications</h2>
-									</div>
-								</div>
-								<div className="notification-head-actions">
-									{unread > 0 && (
-										<button type="button" className="notification-mark-all" onClick={() => void clearAllNotifications()} title="Effacer toutes les notifications">
-											<CheckCheck size={15} />
-											<span>Tout effacer</span>
-										</button>
-									)}
-									<button type="button" className="notification-close" onClick={() => setOpen(false)} aria-label="Fermer">
-										<X size={16} />
-									</button>
-								</div>
-							</header>
-		
-							<div className="notification-toolbar notification-toolbar-simple">
-								<strong>{unread > 0 ? `${unread} notification${unread > 1 ? "s" : ""} à consulter` : "Vous êtes à jour"}</strong>
-								<p>Une notification disparaît après consultation.</p>
-							</div>
-		
-							<div className="notification-list">
-								{notifications.length ? (
-									notifications.slice(0, 50).map((notification) => {
-										const kind = notificationKind(notification.type);
-										return (
-											<button
-												type="button"
-												key={notification.id}
-												className={`notification-item unread kind-${kind}`}
-												onClick={() => void openNotification(notification)}>
-												<span className="notification-icon">
-													<NotificationGlyph type={notification.type} />
-												</span>
-												<span className="notification-copy">
-													<span className="notification-item-title">
-														<strong>{notification.title}</strong>
-														<i>Nouvelle</i>
-													</span>
-													<small>{notification.body}</small>
-													<time>{relativeDate(notification.createdAt)}</time>
-												</span>
-												<span className="notification-item-edge" aria-hidden="true" />
-											</button>
-										);
-									})
-								) : (
-									<div className="notification-empty">
-										<span><CheckCheck size={21} /></span>
-										<strong>Aucune notification</strong>
-										<p>Les demandes, échanges, quêtes et combats apparaîtront ici jusqu’à leur consultation.</p>
-									</div>
-								)}
-							</div>
-		
-							<footer className="notification-footer">
-								<span>Les notifications consultées sont supprimées.</span>
-								<strong>{notifications.length} en attente</strong>
-							</footer>
-						</section>
+									<small>{notification.body}</small>
+									<time>{relativeDate(notification.createdAt)}</time>
+								</span>
+								<span className="notification-item-edge" aria-hidden="true" />
+							</button>
+						);
+					})
+				) : (
+					<div className="notification-empty">
+						<span>
+							<CheckCheck size={21} />
+						</span>
+						<strong>Aucune notification</strong>
+						<p>Les demandes, échanges, quêtes et combats apparaîtront ici jusqu’à leur consultation.</p>
+					</div>
+				)}
+			</div>
+
+			<footer className="notification-footer">
+				<span>Les notifications consultées sont supprimées.</span>
+				<strong>{notifications.length} en attente</strong>
+			</footer>
+		</section>
 	) : null;
 
 	return (

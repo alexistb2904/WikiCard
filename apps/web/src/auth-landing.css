@@ -1088,6 +1088,102 @@
 	color: #8de0b8;
 }
 
+.landing-page .landing-forgot-password {
+	align-self: flex-end;
+	margin-top: 12px;
+	color: #8de0b8;
+	font-size: 12px;
+	font-weight: 700;
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+
+.password-reset-page {
+	overflow: auto;
+}
+.password-reset-header {
+	grid-template-columns: 1fr auto;
+}
+.password-reset-back {
+	display: inline-flex;
+	align-items: center;
+	gap: 7px;
+	color: #b9d5c6;
+	font-size: 12px;
+	font-weight: 800;
+}
+.password-reset-back:hover,
+.password-reset-back:focus-visible {
+	color: #8de0b8;
+}
+.password-reset-main {
+	width: min(940px, calc(100% - 40px));
+	min-height: calc(100dvh - 94px);
+	margin: auto;
+	padding: 36px 0 80px;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(320px, 420px);
+	align-items: center;
+	gap: clamp(28px, 6vw, 80px);
+}
+.password-reset-intro h1 {
+	max-width: 10ch;
+	margin: 20px 0;
+	color: #f5f1e6;
+	font:
+		800 clamp(42px, 5vw, 67px)/0.95 "Bricolage Grotesque",
+		sans-serif;
+	letter-spacing: -0.06em;
+}
+.password-reset-intro p {
+	max-width: 38ch;
+	color: #aabcb2;
+	font-size: 15px;
+	line-height: 1.65;
+}
+.password-reset-eyebrow {
+	color: #8de0b8;
+	font:
+		700 11px "IBM Plex Mono",
+		monospace;
+	letter-spacing: 0.13em;
+}
+.landing-page .password-reset-form {
+	max-width: 420px;
+}
+.password-reset-success {
+	margin: 12px 0;
+	padding: 16px;
+	border: 1px solid #428766;
+	border-radius: 10px;
+	background: #234638;
+	color: #d9ffe7;
+	font-size: 13px;
+	line-height: 1.6;
+}
+@media (max-width: 760px) {
+	.password-reset-header {
+		width: calc(100% - 40px);
+		height: 74px;
+	}
+	.password-reset-main {
+		min-height: auto;
+		padding: 32px 0 72px;
+		grid-template-columns: 1fr;
+		gap: 28px;
+	}
+	.password-reset-intro h1 {
+		max-width: 15ch;
+		font-size: clamp(38px, 11vw, 55px);
+	}
+	.landing-page .password-reset-form {
+		max-width: none;
+	}
+	.landing-page .password-reset-form {
+		order: 0;
+	}
+}
+
 .landing-features {
 	color: var(--arcade-cream);
 }

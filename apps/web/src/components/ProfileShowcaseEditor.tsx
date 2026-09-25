@@ -104,7 +104,9 @@ export function ProfileShowcaseEditor() {
 		<Panel className="profile-showcase-editor">
 			<header>
 				<div className="profile-showcase-heading">
-					<span className="profile-showcase-icon"><Star size={20} /></span>
+					<span className="profile-showcase-icon">
+						<Star size={20} />
+					</span>
 					<div>
 						<span className="eyebrow">VITRINE PUBLIQUE</span>
 						<h2>Vos 5 cartes en vedette</h2>
@@ -114,8 +116,16 @@ export function ProfileShowcaseEditor() {
 				{!editing && <Button onClick={() => setEditing(true)}>Modifier la vitrine</Button>}
 			</header>
 
-			{feedback && <p className="social-feedback" role="status">{feedback}</p>}
-			{error && <p className="social-feedback error" role="alert">{error}</p>}
+			{feedback && (
+				<p className="social-feedback" role="status">
+					{feedback}
+				</p>
+			)}
+			{error && (
+				<p className="social-feedback error" role="alert">
+					{error}
+				</p>
+			)}
 
 			{!editing ? (
 				<div className="profile-showcase-preview">
@@ -136,37 +146,70 @@ export function ProfileShowcaseEditor() {
 				<div className="showcase-edit-layout">
 					<section className="showcase-order">
 						<div className="showcase-order-head">
-							<div><b>Ordre de la vitrine</b><small>{selected.length}/5 cartes</small></div>
+							<div>
+								<b>Ordre de la vitrine</b>
+								<small>{selected.length}/5 cartes</small>
+							</div>
 						</div>
-						{selected.length ? selected.map((card, index) => (
-							<article key={card.id} className="showcase-order-card">
-								<strong>{index + 1}</strong>
-								<span className="showcase-order-art">
-									{(card.definition.imageOverrideUrl ?? card.definition.article.imageUrl) ? (
-										<img src={card.definition.imageOverrideUrl ?? card.definition.article.imageUrl ?? ""} alt="" />
-									) : <Sparkles size={18} />}
-								</span>
-								<div><b>{card.definition.article.title}</b><small>{card.definition.rarity.replaceAll("_", " ")} · #{card.serialNumber}</small></div>
-								<span className="showcase-order-actions">
-									<button type="button" disabled={index === 0} onClick={() => move(index, -1)} aria-label="Monter"><ArrowUp size={15} /></button>
-									<button type="button" disabled={index === selected.length - 1} onClick={() => move(index, 1)} aria-label="Descendre"><ArrowDown size={15} /></button>
-									<button type="button" onClick={() => toggle(card)} aria-label="Retirer"><X size={15} /></button>
-								</span>
-							</article>
-						)) : <div className="showcase-order-empty">Sélectionnez des cartes dans votre collection.</div>}
+						{selected.length ? (
+							selected.map((card, index) => (
+								<article key={card.id} className="showcase-order-card">
+									<strong>{index + 1}</strong>
+									<span className="showcase-order-art">
+										{(card.definition.imageOverrideUrl ?? card.definition.article.imageUrl) ? (
+											<img src={card.definition.imageOverrideUrl ?? card.definition.article.imageUrl ?? ""} alt="" />
+										) : (
+											<Sparkles size={18} />
+										)}
+									</span>
+									<div>
+										<b>{card.definition.article.title}</b>
+										<small>
+											{card.definition.rarity.replaceAll("_", " ")} · #{card.serialNumber}
+										</small>
+									</div>
+									<span className="showcase-order-actions">
+										<button type="button" disabled={index === 0} onClick={() => move(index, -1)} aria-label="Monter">
+											<ArrowUp size={15} />
+										</button>
+										<button type="button" disabled={index === selected.length - 1} onClick={() => move(index, 1)} aria-label="Descendre">
+											<ArrowDown size={15} />
+										</button>
+										<button type="button" onClick={() => toggle(card)} aria-label="Retirer">
+											<X size={15} />
+										</button>
+									</span>
+								</article>
+							))
+						) : (
+							<div className="showcase-order-empty">Sélectionnez des cartes dans votre collection.</div>
+						)}
 					</section>
 
 					<section className="showcase-library">
 						<div className="showcase-order-head">
-							<div><b>Votre collection</b><small>{collection.data?.total ?? 0} carte{(collection.data?.total ?? 0) > 1 ? "s" : ""} · page {page}/{collection.data?.pages || 1}</small></div>
+							<div>
+								<b>Votre collection</b>
+								<small>
+									{collection.data?.total ?? 0} carte{(collection.data?.total ?? 0) > 1 ? "s" : ""} · page {page}/{collection.data?.pages || 1}
+								</small>
+							</div>
 							<div className="showcase-page-actions">
-								<button type="button" disabled={page <= 1 || collection.isFetching} onClick={() => setPage((value) => value - 1)}>Préc.</button>
-								<button type="button" disabled={page >= (collection.data?.pages ?? 1) || collection.isFetching} onClick={() => setPage((value) => value + 1)}>Suiv.</button>
+								<button type="button" disabled={page <= 1 || collection.isFetching} onClick={() => setPage((value) => value - 1)}>
+									Préc.
+								</button>
+								<button type="button" disabled={page >= (collection.data?.pages ?? 1) || collection.isFetching} onClick={() => setPage((value) => value + 1)}>
+									Suiv.
+								</button>
 							</div>
 						</div>
 						<div className="showcase-library-toolbar">
 							<select value={rarity} onChange={(event) => setRarity(event.currentTarget.value as RarityFilter)} aria-label="Filtrer la vitrine par rareté">
-								{rarityOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+								{rarityOptions.map((option) => (
+									<option key={option.value} value={option.value}>
+										{option.label}
+									</option>
+								))}
 							</select>
 							<label className="showcase-search">
 								<Search size={15} aria-hidden="true" />
@@ -184,13 +227,23 @@ export function ProfileShowcaseEditor() {
 							{collection.data?.items.map((card) => {
 								const isSelected = selectedIds.has(card.id);
 								return (
-									<button type="button" key={card.id} className={isSelected ? "selected" : ""} disabled={!isSelected && selected.length >= 5} onClick={() => toggle(card)}>
+									<button
+										type="button"
+										key={card.id}
+										className={isSelected ? "selected" : ""}
+										disabled={!isSelected && selected.length >= 5}
+										onClick={() => toggle(card)}>
 										<span>
 											{(card.definition.imageOverrideUrl ?? card.definition.article.imageUrl) ? (
 												<img src={card.definition.imageOverrideUrl ?? card.definition.article.imageUrl ?? ""} alt="" />
-											) : <Sparkles size={20} />}
+											) : (
+												<Sparkles size={20} />
+											)}
 										</span>
-										<div><b>{card.definition.article.title}</b><small>#{card.serialNumber}</small></div>
+										<div>
+											<b>{card.definition.article.title}</b>
+											<small>#{card.serialNumber}</small>
+										</div>
 										<i>{isSelected && <Check size={14} />}</i>
 									</button>
 								);
@@ -202,8 +255,12 @@ export function ProfileShowcaseEditor() {
 					</section>
 
 					<div className="showcase-edit-actions">
-						<button type="button" disabled={saving} onClick={() => setEditing(false)}>Annuler</button>
-						<Button disabled={saving} onClick={() => void save()}>{saving ? "Enregistrement…" : "Enregistrer la vitrine"}</Button>
+						<button type="button" disabled={saving} onClick={() => setEditing(false)}>
+							Annuler
+						</button>
+						<Button disabled={saving} onClick={() => void save()}>
+							{saving ? "Enregistrement…" : "Enregistrer la vitrine"}
+						</Button>
 					</div>
 				</div>
 			)}

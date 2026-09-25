@@ -1,7 +1,26 @@
 import { Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowRight, BookOpen, Boxes, Coins, Crown, Handshake, Home, LogOut, Menu, ShieldCheck, Swords, Trophy, UserRound, Users, Volume2, VolumeX, X } from "lucide-react";
+import {
+	ArrowRight,
+	BookOpen,
+	Boxes,
+	Coins,
+	Crown,
+	Handshake,
+	Home,
+	LogOut,
+	Menu,
+	ShieldCheck,
+	ShoppingBag,
+	Swords,
+	Trophy,
+	UserRound,
+	Users,
+	Volume2,
+	VolumeX,
+	X,
+} from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { api } from "../lib/api";
 import { disablePushNotifications } from "../lib/pwa";
@@ -27,6 +46,7 @@ const nav = [
 	["/collection", "Collection", Boxes],
 	["/library", "Librairie", BookOpen],
 	["/market", "Marché", Coins],
+	["/shop", "Boutique", ShoppingBag],
 	["/friends", "Amis", Handshake],
 	["/quests", "Quêtes", BookOpen],
 	["/profile", "Profil", UserRound],
@@ -154,9 +174,9 @@ export function AppShell() {
 					</Link>
 					{me?.wallet && (
 						<Link
-							to="/market"
+							to="/shop"
 							className="atlas-wallet"
-							aria-label={`${me.wallet.balance} crédits disponibles, ouvrir le marché`}
+							aria-label={`${me.wallet.balance} crédits disponibles, ouvrir la boutique`}
 							title="Mes crédits"
 							onClick={() => playTone("nav")}>
 							<Coins size={14} />
@@ -286,7 +306,7 @@ export function AppShell() {
 							</Link>
 
 							{me?.wallet && (
-								<Link to="/market" className="atlas-wallet atlas-wallet-menu" onClick={chooseAtlasPage}>
+								<Link to="/shop" className="atlas-wallet atlas-wallet-menu" onClick={chooseAtlasPage}>
 									<Coins size={16} />
 									<span>Mes crédits</span>
 									<strong>{me.wallet.balance} C</strong>
