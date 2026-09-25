@@ -1,0 +1,55 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import test from "node:test";
+
+const manifestUrl = new URL("../public/manifest.webmanifest", import.meta.url);
+const workerUrl = new URL("../public/sw.js", import.meta.url);
+const mainUrl = new URL("../src/main.tsx", import.meta.url);
+const profileUrl = new URL("../src/pages/ProfilePage.tsx", import.meta.url);
+const collectionUrl = new URL("../src/pages/CollectionPage.tsx", import.meta.url);
+const routerUrl = new URL("../src/router.tsx", import.meta.url);
+const shellUrl = new URL("../src/components/AppShell.tsx", import.meta.url);
+const nginxUrl = new URL("../../../infra/nginx/default.conf", import.meta.url);
+
+test("manifest exposes WikiCard as an installable standalone PWA", async () => {
+	const manifest = JSON.parse(await readFile(manifestUrl, "utf8"));
+	assert.equal(manifest.short_name, "WikiCard");
+	assert.equal(manifest.display, "standalone");
+	assert.equal(manifest.start_url, "/play");
+	assert.ok(manifest.icons.some((icon: { sizes?: string }) => icon.sizes === "192x192"));
+	assert.ok(manifest.icons.some((icon: { sizes?: string }) => icon.sizes === "512x512"));
+	assert.ok(manifest.shortcuts.some((shortcut: { url?: string }) => shortcut.url === "/collection"));
+});
+
+test("service worker keeps private offline data limited to owned collection requests", async () => {
+	const worker = await readFile(workerUrl, "utf8");
+	assert.match(worker, /url\.pathname === "\/api\/cards"/);
+	assert.match(worker, /url\.searchParams\.get\("owned"\) === "true"/);
+	assert.match(worker, /privateCacheName\(userId\)/);
+	assert.match(worker, /\/api\/auth\/logout/);
+	assert.match(worker, /clearActiveUser\(true\)/);
+	assert.doesNotMatch(worker, /\/api\/(?:market|battle|guilds|friends)/);
+});
+
+test("PWA registration has no global install banner and profile owns the install action", async () => {
+	const [main, profile] = await Promise.all([readFile(mainUrl, "utf8"), readFile(profileUrl, "utf8")]);
+	assert.match(main, /registerWikiCardPwa\(\)/);
+	assert.match(profile, /Installer WikiCard/);
+	assert.match(profile, /promptPwaInstall\(\)/);
+	assert.match(profile, /Aucun bandeau d’installation n’est affiché/);
+});
+
+test("offline navigation and data access are constrained to the collection", async () => {
+	const [collection, router, shell] = await Promise.all([readFile(collectionUrl, "utf8"), readFile(routerUrl, "utf8"), readFile(shellUrl, "utf8")]);
+	assert.match(collection, /networkMode: library \? "online" : "always"/);
+	assert.match(collection, /cacheCollectionForOffline/);
+	assert.match(router, /!navigator\.onLine && location\.pathname === "\/collection"/);
+	assert.match(shell, /!navigator\.onLine && pathname !== "\/collection"/);
+});
+
+test("nginx never pins a stale service worker", async () => {
+	const nginx = await readFile(nginxUrl, "utf8");
+	assert.match(nginx, /location = \/sw\.js/);
+	assert.match(nginx, /Cache-Control "no-cache, no-store, must-revalidate"/);
+	assert.match(nginx, /Service-Worker-Allowed "\/"/);
+});
