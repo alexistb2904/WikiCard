@@ -150,6 +150,15 @@
 		transform 220ms cubic-bezier(0.2, 0.75, 0.2, 1);
 }
 
+/*
+ * Legacy theme layers set rare-card holo opacity with a more specific selector.
+ * Match that specificity in the final effects layer so non-hover cards always
+ * return to their intended idle finish instead of freezing the last hotspot.
+ */
+.wiki-card[data-rarity] .card-holo {
+	opacity: var(--card-holo-idle);
+}
+
 .wiki-card .card-grain {
 	z-index: 5;
 	transform: translateZ(0);

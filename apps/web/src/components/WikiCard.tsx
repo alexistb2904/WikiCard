@@ -90,6 +90,8 @@ export function WikiCard({ card, compact = false, onClick, effect = compact ? "c
 		}
 		if (!node) return;
 		delete node.dataset.tilt;
+		node.style.setProperty("--mx", "50%");
+		node.style.setProperty("--my", "50%");
 		node.style.setProperty("--rx", "0deg");
 		node.style.setProperty("--ry", "0deg");
 		node.style.setProperty("--art-x", "0px");
