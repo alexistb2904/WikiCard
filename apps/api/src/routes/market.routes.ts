@@ -86,39 +86,32 @@ export async function marketRoutes(app: FastifyInstance) {
 		]);
 		const total = Number(totalRows[0]?.count ?? 0n);
 		const definitionIds = pageRows.map((row) => row.cardDefinitionId);
-		const [definitions, instances] = await Promise.all([
-			prisma.cardDefinition.findMany({
-				where: { id: { in: definitionIds } },
-				select: {
-					id: true,
-					rarity: true,
-					attack: true,
-					defense: true,
-					power: true,
-					baseValue: true,
-					marketValue: true,
-					imageOverrideUrl: true,
-					article: { select: { id: true, title: true, description: true, imageUrl: true, url: true, tags: true, avgDailyViews90d: true, avgDailyViews365d: true } },
+		const definitions = await prisma.cardDefinition.findMany({
+			where: { id: { in: definitionIds } },
+			select: {
+				id: true,
+				rarity: true,
+				attack: true,
+				defense: true,
+				power: true,
+				baseValue: true,
+				marketValue: true,
+				imageOverrideUrl: true,
+				article: { select: { id: true, title: true, description: true, imageUrl: true, url: true, tags: true, avgDailyViews90d: true, avgDailyViews365d: true } },
+				instances: {
+					where: { ownerId: user.id, status: "AVAILABLE" },
+					orderBy: [{ mintedAt: "asc" }, { id: "asc" }],
+					take: 20,
+					select: { id: true, serialNumber: true },
 				},
-			}),
-			prisma.cardInstance.findMany({
-				where: { ownerId: user.id, status: "AVAILABLE", cardDefinitionId: { in: definitionIds } },
-				orderBy: [{ mintedAt: "asc" }, { id: "asc" }],
-				select: { id: true, serialNumber: true, cardDefinitionId: true },
-			}),
-		]);
-		const definitionMap = new Map(definitions.map((definition) => [definition.id, definition]));
-		const instanceMap = new Map<string, Array<{ id: string; serialNumber: bigint }>>();
-		for (const instance of instances) {
-			const list = instanceMap.get(instance.cardDefinitionId) ?? [];
-			list.push({ id: instance.id, serialNumber: instance.serialNumber });
-			instanceMap.set(instance.cardDefinitionId, list);
-		}
+			},
+		});
+		const definitionMap = new Map(definitions.map(({ instances, ...definition }) => [definition.id, { definition, instances }]));
 		return jsonSafe({
 			items: pageRows.flatMap((row) => {
-				const definition = definitionMap.get(row.cardDefinitionId);
-				if (!definition) return [];
-				return [{ definition, count: row._count.cardDefinitionId, instances: instanceMap.get(row.cardDefinitionId) ?? [] }];
+				const item = definitionMap.get(row.cardDefinitionId);
+				if (!item) return [];
+				return [{ definition: item.definition, count: row._count.cardDefinitionId, instances: item.instances }];
 			}),
 			total,
 			page: query.page,
