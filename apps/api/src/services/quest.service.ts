@@ -2,6 +2,7 @@ import { levelFromXp } from "@wikicard/shared";
 import type { Prisma } from "../../generated/prisma/client.js";
 import { prisma } from "../lib/prisma.js";
 import { getRuntimeGameConfig } from "./config.service.js";
+import { sendNotificationPush } from "./push.service.js";
 import { ensureQuestCatalog, questPeriod } from "./quest-catalog.service.js";
 
 function periodKey(cadence: "DAILY" | "WEEKLY" | "ACHIEVEMENT", now = new Date()): string {
@@ -44,7 +45,7 @@ async function setCollectionProgress(
 }
 
 export async function synchronizeCollectionQuests(userId: string): Promise<string[]> {
-	return prisma.$transaction(async (tx) => {
+	const completed = await prisma.$transaction(async (tx) => {
 		const quests = await tx.quest.findMany({ where: { active: true, eventType: "COMPLETE_BASIC_STARTER_SET" } });
 		const completed: string[] = [];
 		for (const quest of quests) {
@@ -60,11 +61,24 @@ export async function synchronizeCollectionQuests(userId: string): Promise<strin
 		}
 		return completed;
 	});
+	if (completed.length) {
+		const quests = await prisma.quest.findMany({ where: { id: { in: completed } }, select: { id: true, title: true } });
+		for (const quest of quests) {
+			void sendNotificationPush({
+				userId,
+				type: "QUEST_COMPLETE",
+				title: "Quête terminée",
+				body: quest.title,
+				metadata: { questId: quest.id },
+			}).catch(() => undefined);
+		}
+	}
+	return completed;
 }
 
 export async function recordGameEvent(input: { userId: string; eventType: string; amount?: number; idempotencyKey: string; metadata?: Prisma.InputJsonValue }) {
 	await ensureQuestCatalog();
-	return prisma.$transaction(async (tx) => {
+	const completed = await prisma.$transaction(async (tx) => {
 		const exists = await tx.gameEvent.findUnique({ where: { idempotencyKey: input.idempotencyKey } });
 		if (exists) return [];
 		await tx.gameEvent.create({
@@ -99,6 +113,19 @@ export async function recordGameEvent(input: { userId: string; eventType: string
 		}
 		return completed;
 	});
+	if (completed.length) {
+		const quests = await prisma.quest.findMany({ where: { id: { in: completed } }, select: { id: true, title: true } });
+		for (const quest of quests) {
+			void sendNotificationPush({
+				userId: input.userId,
+				type: "QUEST_COMPLETE",
+				title: "Quête terminée",
+				body: quest.title,
+				metadata: { questId: quest.id },
+			}).catch(() => undefined);
+		}
+	}
+	return completed;
 }
 
 export async function claimQuest(userId: string, progressId: string) {
