@@ -168,6 +168,7 @@ model User {
   adminActions         AuditLog[]               @relation("AuditActor")
 
   @@index([status, createdAt])
+  @@index([status, wins(sort: Desc), xp(sort: Desc)])
   @@index([role])
 }
 
@@ -354,6 +355,7 @@ model CardInstance {
 
   @@index([ownerId, cardDefinitionId])
   @@index([ownerId, status])
+  @@index([ownerId, mintedAt(sort: Desc), id])
   @@index([ownerId, status, mintedAt(sort: Desc)])
 }
 
@@ -442,6 +444,7 @@ model QuestProgress {
 
   @@unique([userId, questId, periodKey])
   @@index([userId, status])
+  @@index([userId, status, updatedAt(sort: Desc)])
 }
 
 model Auction {
@@ -546,6 +549,7 @@ model Guild {
   invitations GuildInvitation[]
 
   @@index([power(sort: Desc)])
+  @@index([active, power(sort: Desc), xp(sort: Desc)])
 }
 
 model GuildMember {
@@ -668,6 +672,7 @@ model Notification {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, readAt, createdAt(sort: Desc)])
+  @@index([userId, createdAt(sort: Desc)])
 }
 
 
