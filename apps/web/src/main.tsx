@@ -18,6 +18,7 @@ import "./navbar-fix.css";
 import "./market-sell-fix.css";
 import "./market-grid-fix.css";
 import "./social.css";
+import "./battle-rework.css";
 
 const CHUNK_RELOAD_KEY = "wikicard:chunk-recovery";
 
