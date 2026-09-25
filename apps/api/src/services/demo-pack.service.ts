@@ -5,11 +5,11 @@ import { prisma } from "../lib/prisma.js";
 import { redis } from "../lib/redis.js";
 import { playableCardWhere } from "./pack.service.js";
 
-const DEMO_CARD_COUNT = 4;
+const DEMO_CARD_COUNT = 5;
 const HOUR_MS = 60 * 60 * 1000;
 const CACHE_TTL_SECONDS = 2 * 60 * 60;
 const LOCK_TTL_SECONDS = 10;
-const CACHE_PREFIX = "wikicard:public:demo-pack:v1";
+const CACHE_PREFIX = "wikicard:public:demo-pack:v2";
 
 const demoCardSchema = z.object({
 	rarity: z.literal("MYTHIC"),
