@@ -63,10 +63,10 @@ export function setup() {
 }
 
 export function browse(data) {
-  const home = http.get(`${base}/home`, { headers: data.headers });
-  check(home, { "home ok": (r) => r.status === 200 });
+  const packs = http.get(`${base}/packs`, { headers: data.headers, tags: { endpoint: "packs" } });
+  check(packs, { "packs ok": (r) => r.status === 200 });
 
-  const collection = http.get(`${base}/cards?page=1&limit=48&owned=true`, {
+  const collection = http.get(`${base}/collection/instances?page=1&limit=40`, {
     headers: data.headers,
     tags: { endpoint: "collection" },
   });
