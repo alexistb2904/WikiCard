@@ -415,18 +415,21 @@ export async function guildRoutes(app: FastifyInstance) {
 	app.delete("/guilds/:id/members/:memberId", async (request) => {
 		const user = await requireUser(request);
 		const { id, memberId } = z.object({ id: z.string().uuid(), memberId: z.string().uuid() }).parse(request.params);
-		const guild = await prisma.guild.findFirst({ where: { id, active: true }, select: { ownerId: true } });
-		if (!guild) throw Object.assign(new Error("Guild not found"), { statusCode: 404 });
-		if (guild.ownerId !== user.id) throw Object.assign(new Error("Guild owner permission required"), { statusCode: 403 });
-		const target = await prisma.guildMember.findFirst({ where: { id: memberId, guildId: id }, select: { id: true, userId: true, role: true } });
-		if (!target) throw Object.assign(new Error("Guild member not found"), { statusCode: 404 });
-		if (target.role === "OWNER" || target.userId === user.id) throw Object.assign(new Error("The guild owner cannot be removed"), { statusCode: 409 });
 
-		await prisma.$transaction([
-			prisma.guildWishlistItem.deleteMany({ where: { guildId: id, userId: target.userId, fulfilledAt: null } }),
-			prisma.guildMember.delete({ where: { id: target.id } }),
-		]);
-		return { ok: true };
+		return prisma.$transaction(async (tx) => {
+			await tx.$queryRaw`SELECT "id" FROM "Guild" WHERE "id" = ${id}::uuid FOR UPDATE`;
+			const guild = await tx.guild.findFirst({ where: { id, active: true }, select: { ownerId: true } });
+			if (!guild) throw Object.assign(new Error("Guild not found"), { statusCode: 404 });
+			if (guild.ownerId !== user.id) throw Object.assign(new Error("Guild owner permission required"), { statusCode: 403 });
+
+			const target = await tx.guildMember.findFirst({ where: { id: memberId, guildId: id }, select: { id: true, userId: true, role: true } });
+			if (!target) throw Object.assign(new Error("Guild member not found"), { statusCode: 404 });
+			if (target.role === "OWNER" || target.userId === user.id) throw Object.assign(new Error("The guild owner cannot be removed"), { statusCode: 409 });
+
+			await tx.guildWishlistItem.deleteMany({ where: { guildId: id, userId: target.userId, fulfilledAt: null } });
+			await tx.guildMember.delete({ where: { id: target.id } });
+			return { ok: true };
+		});
 	});
 
 	app.post("/guilds/:id/owner", async (request) => {
