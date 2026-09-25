@@ -21,10 +21,23 @@ export async function leaderboardRoutes(app: FastifyInstance) {
 
 		const [players, scoredGuilds] = await Promise.all([
 			prisma.user.findMany({
-				where: { status: "ACTIVE" },
+				where: {
+					status: "ACTIVE",
+					OR: [{ role: { not: "ADMIN" } }, { adminLeaderboardVisible: true }],
+				},
 				orderBy: [{ wins: "desc" }, { xp: "desc" }],
 				take: 100,
-				select: { id: true, username: true, avatarUrl: true, role: true, level: true, xp: true, wins: true, losses: true },
+				select: {
+					id: true,
+					username: true,
+					avatarUrl: true,
+					publicAvatarVisible: true,
+					role: true,
+					level: true,
+					xp: true,
+					wins: true,
+					losses: true,
+				},
 			}),
 			prisma.guildWeeklyScore.findMany({
 				where: { periodKey: period.key, guild: { active: true } },
@@ -44,6 +57,10 @@ export async function leaderboardRoutes(app: FastifyInstance) {
 			}),
 		]);
 
+		const publicPlayers = players.map(({ publicAvatarVisible, ...player }) => ({
+			...player,
+			avatarUrl: publicAvatarVisible ? player.avatarUrl : null,
+		}));
 		const guilds = scoredGuilds.map(({ guild, ...weeklyScore }) => ({ ...guild, weeklyScore }));
 		if (guilds.length < 100) {
 			const fallback = await prisma.guild.findMany({
@@ -70,7 +87,7 @@ export async function leaderboardRoutes(app: FastifyInstance) {
 		}
 
 		return jsonSafe({
-			players,
+			players: publicPlayers,
 			guilds,
 			guildPeriod: { key: period.key, startsAt: period.startsAt, endsAt: period.endsAt, rewardPacksPerMember: 20 },
 		});
