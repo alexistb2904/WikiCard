@@ -9,7 +9,7 @@ type RecycleStats = { attack: number; defense: number; power: number };
 type RecycleRewardConfig = { minCredits: number; maxCredits: number; statDivisor: number };
 type RecycleLinks = {
 	auction: { id: string; status: "ACTIVE" | "ENDED" | "CANCELLED" | "SETTLED" } | null;
-	deckCard: { id: string } | null;
+	deckCard: { id: string; deck: { name: string } } | null;
 	tradeItems: Array<{ id: string; trade: { status: "PENDING_RECIPIENT" | "PENDING_FINAL_CONFIRMATION" | "COMPLETED" | "DECLINED" | "CANCELLED" } }>;
 };
 
@@ -23,12 +23,26 @@ export function calculateRecycleReward(stats: RecycleStats, config: RecycleRewar
 	return BigInt(Math.min(maximum, Math.max(minimum, reward)));
 }
 
-function isRecycleEligible(card: RecycleLinks) {
-	const auctionBlocksRecycle = card.auction?.status === "ACTIVE" || card.auction?.status === "ENDED";
-	const tradeBlocksRecycle = card.tradeItems.some(
+function recycleBlockReason(card: RecycleLinks): string | null {
+	if (card.deckCard) {
+		return `Cette carte est actuellement utilisée dans le deck « ${card.deckCard.deck.name} ». Retirez-la du deck avant de la recycler.`;
+	}
+	if (card.auction?.status === "ACTIVE") {
+		return "Cette carte est actuellement en vente dans une enchère active. Annulez l’enchère avant de la recycler.";
+	}
+	if (card.auction?.status === "ENDED") {
+		return "Cette carte appartient à une enchère terminée qui n’a pas encore été réglée. Attendez le règlement de l’enchère avant de la recycler.";
+	}
+	const activeTrade = card.tradeItems.find(
 		(item) => item.trade.status === "PENDING_RECIPIENT" || item.trade.status === "PENDING_FINAL_CONFIRMATION"
 	);
-	return !auctionBlocksRecycle && !card.deckCard && !tradeBlocksRecycle;
+	if (activeTrade?.trade.status === "PENDING_RECIPIENT") {
+		return "Cette carte est engagée dans un échange en attente de réponse du destinataire. Annulez l’échange avant de la recycler.";
+	}
+	if (activeTrade?.trade.status === "PENDING_FINAL_CONFIRMATION") {
+		return "Cette carte est engagée dans un échange en attente de confirmation finale. Terminez ou annulez l’échange avant de la recycler.";
+	}
+	return null;
 }
 
 function conflict(message: string, statusCode = 409) {
@@ -77,7 +91,25 @@ export async function getRecyclePreview(input: { userId: string; cardDefinitionI
 			definition: { select: { attack: true, defense: true, power: true } },
 		},
 	});
-	if (!card) throw conflict("Aucun exemplaire libre de cette carte ne peut être recyclé");
+	if (!card) {
+		const blockedCards = await prisma.cardInstance.findMany({
+			where: {
+				ownerId: input.userId,
+				cardDefinitionId: input.cardDefinitionId,
+				recycledAt: null,
+			},
+			orderBy: [{ mintedAt: "desc" }, { id: "desc" }],
+			take: 100,
+			include: {
+				auction: { select: { id: true, status: true } },
+				deckCard: { select: { id: true, deck: { select: { name: true } } } },
+				tradeItems: { select: { id: true, trade: { select: { status: true } } } },
+			},
+		});
+		const reasons = [...new Set(blockedCards.map((item) => recycleBlockReason(item)).filter((reason): reason is string => Boolean(reason)))];
+		if (reasons.length) throw conflict(`Aucun exemplaire recyclable. ${reasons.join(" ")}`);
+		throw conflict("Aucun exemplaire disponible de cette carte ne peut être recyclé.");
+	}
 
 	return {
 		cardInstanceId: card.id,
@@ -134,7 +166,7 @@ export async function recycleCardsBulk(input: { userId: string; cardDefinitionId
 			orderBy: [{ mintedAt: "desc" }, { id: "desc" }],
 			include: {
 				auction: { select: { id: true, status: true } },
-				deckCard: { select: { id: true } },
+				deckCard: { select: { id: true, deck: { select: { name: true } } } },
 				tradeItems: { select: { id: true, trade: { select: { status: true } } } },
 				definition: { select: { attack: true, defense: true, power: true } },
 			},
@@ -142,7 +174,7 @@ export async function recycleCardsBulk(input: { userId: string; cardDefinitionId
 
 		const pickedByDefinition = new Map<string, (typeof candidates)[number]>();
 		for (const card of candidates) {
-			if (!pickedByDefinition.has(card.cardDefinitionId) && isRecycleEligible(card)) pickedByDefinition.set(card.cardDefinitionId, card);
+			if (!pickedByDefinition.has(card.cardDefinitionId) && !recycleBlockReason(card)) pickedByDefinition.set(card.cardDefinitionId, card);
 		}
 		const picked = [...pickedByDefinition.values()].sort((a, b) => a.id.localeCompare(b.id));
 		if (!picked.length) throw conflict("Aucun exemplaire libre parmi les cartes sélectionnées");
@@ -155,13 +187,13 @@ export async function recycleCardsBulk(input: { userId: string; cardDefinitionId
 			where: { id: { in: picked.map((card) => card.id) } },
 			include: {
 				auction: { select: { id: true, status: true } },
-				deckCard: { select: { id: true } },
+				deckCard: { select: { id: true, deck: { select: { name: true } } } },
 				tradeItems: { select: { id: true, trade: { select: { status: true } } } },
 				definition: { select: { attack: true, defense: true, power: true } },
 			},
 		});
 		const recyclable = lockedCards.filter(
-			(card) => card.ownerId === input.userId && card.status === "AVAILABLE" && !card.recycledAt && isRecycleEligible(card)
+			(card) => card.ownerId === input.userId && card.status === "AVAILABLE" && !card.recycledAt && !recycleBlockReason(card)
 		);
 		if (!recyclable.length) {
 			const concurrentReplay = await replayBulkResult(tx, input.userId, input.idempotencyKey);
@@ -243,17 +275,17 @@ export async function recycleCard(input: { userId: string; cardInstanceId: strin
 			where: { id: input.cardInstanceId },
 			include: {
 				auction: { select: { id: true, status: true } },
-				deckCard: { select: { id: true } },
+				deckCard: { select: { id: true, deck: { select: { name: true } } } },
 				tradeItems: { select: { id: true, trade: { select: { status: true } } } },
 				definition: { select: { attack: true, defense: true, power: true } },
 			},
 		});
 		if (!card) throw conflict("Card not found", 404);
 		if (card.ownerId !== input.userId) throw conflict("Card does not belong to you", 403);
-		if (card.status !== "AVAILABLE" || card.recycledAt) throw conflict("Card is not available for recycling");
-		if (!isRecycleEligible(card)) {
-			throw conflict("Card is linked to another feature and cannot be recycled");
-		}
+		if (card.recycledAt) throw conflict("Cette carte a déjà été recyclée.");
+		const blockReason = recycleBlockReason(card);
+		if (blockReason) throw conflict(blockReason);
+		if (card.status !== "AVAILABLE") throw conflict("Cette carte n’est actuellement pas disponible pour le recyclage.");
 		const reward = calculateRecycleReward(card.definition, config.recycleRewards);
 
 		await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${input.userId}::uuid FOR UPDATE`;
