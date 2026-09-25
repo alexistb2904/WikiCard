@@ -9,6 +9,7 @@ const friendsUrl = new URL("../src/pages/FriendsPage.tsx", import.meta.url);
 const battleDetailUrl = new URL("../src/pages/BattleDetailPage.tsx", import.meta.url);
 const guildsUrl = new URL("../src/pages/GuildsPage.tsx", import.meta.url);
 const showcaseUrl = new URL("../src/components/ProfileShowcaseEditor.tsx", import.meta.url);
+const publicProfileUrl = new URL("../src/pages/PublicProfilePage.tsx", import.meta.url);
 
 test("card details are rendered by one shared modal component", async () => {
 	const [shared, collection, market] = await Promise.all([
@@ -28,14 +29,15 @@ test("card details are rendered by one shared modal component", async () => {
 });
 
 test("player showcases and collections open the shared card detail modal", async () => {
-	const [friends, battleDetail, guilds, showcase] = await Promise.all([
+	const [friends, battleDetail, guilds, showcase, publicProfile] = await Promise.all([
 		readFile(friendsUrl, "utf8"),
 		readFile(battleDetailUrl, "utf8"),
 		readFile(guildsUrl, "utf8"),
 		readFile(showcaseUrl, "utf8"),
+		readFile(publicProfileUrl, "utf8"),
 	]);
 
-	for (const source of [friends, battleDetail, guilds, showcase]) {
+	for (const source of [friends, battleDetail, guilds, showcase, publicProfile]) {
 		assert.match(source, /CardDetailModal/);
 		assert.match(source, /setDetailCard/);
 	}
@@ -45,4 +47,5 @@ test("player showcases and collections open the shared card detail modal", async
 	assert.match(battleDetail, /onClick=\{\(\) => setDetailCard\(slot\.cardInstance\.definition\)\}/);
 	assert.match(guilds, /memberDetail\.data\.cards\.items[\s\S]*onClick=\{\(\) => setDetailCard\(card\.definition\)\}/);
 	assert.match(showcase, /onClick=\{\(\) => setDetailCard\(slot\.cardInstance\.definition\)\}/);
+	assert.match(publicProfile, /player\.showcase[\s\S]*onClick=\{\(\) => setDetailCard\(slot\.cardInstance\.definition\)\}/);
 });
