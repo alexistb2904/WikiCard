@@ -344,6 +344,7 @@ export async function moderationRoutes(app: FastifyInstance) {
 			let notification = null;
 			if (closingTransition) {
 				const isDismissed = input.status === "DISMISSED";
+				const closedStatus = isDismissed ? "DISMISSED" : "RESOLVED";
 				const response =
 					after.resolution?.trim() ||
 					(isDismissed
@@ -357,7 +358,7 @@ export async function moderationRoutes(app: FastifyInstance) {
 						body: after.resolution?.trim() ? `Réponse de la modération : ${response}` : response,
 						metadata: {
 							reportId: id,
-							status: input.status,
+							status: closedStatus,
 							targetType: before.targetType,
 							targetLabel: before.targetLabel,
 						},
