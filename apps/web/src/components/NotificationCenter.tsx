@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { Bell, CheckCheck, Gavel, Sparkles, Swords, Users, X } from "lucide-react";
+import { createPortal } from "react-dom";
 import { io } from "socket.io-client";
 import { api, SOCKET_URL } from "../lib/api";
 import { playTone } from "../stores/audio";
@@ -68,6 +69,7 @@ export function NotificationCenter({ realtime = true, variant = "desktop" }: Not
 	const qc = useQueryClient();
 	const navigate = useNavigate();
 	const rootRef = useRef<HTMLDivElement>(null);
+	const popoverRef = useRef<HTMLElement>(null);
 	const [open, setOpen] = useState(false);
 
 	const query = useQuery({
@@ -125,7 +127,9 @@ export function NotificationCenter({ realtime = true, variant = "desktop" }: Not
 	useEffect(() => {
 		if (!open) return;
 		const closeFromOutside = (event: PointerEvent) => {
-			if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
+			const target = event.target as Node;
+			if (rootRef.current?.contains(target) || popoverRef.current?.contains(target)) return;
+			setOpen(false);
 		};
 		const closeFromEscape = (event: KeyboardEvent) => {
 			if (event.key === "Escape") setOpen(false);
@@ -201,6 +205,81 @@ export function NotificationCenter({ realtime = true, variant = "desktop" }: Not
 		}
 	}
 
+	const popover = open ? (
+		<section
+				ref={popoverRef}
+				className={variant === "mobile" ? "notification-popover notification-popover-mobile" : "notification-popover"}
+				aria-label="Centre de notifications">
+							<div className="notification-popover-cap" aria-hidden="true" />
+							<header className="notification-header">
+								<div className="notification-title">
+									<span className="notification-title-icon">
+										<Bell size={17} />
+									</span>
+									<div>
+										<small>ACTIVITÉ</small>
+										<h2>Notifications</h2>
+									</div>
+								</div>
+								<div className="notification-head-actions">
+									{unread > 0 && (
+										<button type="button" className="notification-mark-all" onClick={() => void clearAllNotifications()} title="Effacer toutes les notifications">
+											<CheckCheck size={15} />
+											<span>Tout effacer</span>
+										</button>
+									)}
+									<button type="button" className="notification-close" onClick={() => setOpen(false)} aria-label="Fermer">
+										<X size={16} />
+									</button>
+								</div>
+							</header>
+		
+							<div className="notification-toolbar notification-toolbar-simple">
+								<strong>{unread > 0 ? `${unread} notification${unread > 1 ? "s" : ""} à consulter` : "Vous êtes à jour"}</strong>
+								<p>Une notification disparaît après consultation.</p>
+							</div>
+		
+							<div className="notification-list">
+								{notifications.length ? (
+									notifications.slice(0, 50).map((notification) => {
+										const kind = notificationKind(notification.type);
+										return (
+											<button
+												type="button"
+												key={notification.id}
+												className={`notification-item unread kind-${kind}`}
+												onClick={() => void openNotification(notification)}>
+												<span className="notification-icon">
+													<NotificationGlyph type={notification.type} />
+												</span>
+												<span className="notification-copy">
+													<span className="notification-item-title">
+														<strong>{notification.title}</strong>
+														<i>Nouvelle</i>
+													</span>
+													<small>{notification.body}</small>
+													<time>{relativeDate(notification.createdAt)}</time>
+												</span>
+												<span className="notification-item-edge" aria-hidden="true" />
+											</button>
+										);
+									})
+								) : (
+									<div className="notification-empty">
+										<span><CheckCheck size={21} /></span>
+										<strong>Aucune notification</strong>
+										<p>Les demandes, échanges, quêtes et combats apparaîtront ici jusqu’à leur consultation.</p>
+									</div>
+								)}
+							</div>
+		
+							<footer className="notification-footer">
+								<span>Les notifications consultées sont supprimées.</span>
+								<strong>{notifications.length} en attente</strong>
+							</footer>
+						</section>
+	) : null;
+
 	return (
 		<div className={`notification-center notification-center-${variant}`} ref={rootRef}>
 			<button
@@ -219,77 +298,7 @@ export function NotificationCenter({ realtime = true, variant = "desktop" }: Not
 				{unread > 0 && <span className="notification-badge">{unread > 99 ? "99+" : unread}</span>}
 			</button>
 
-			{open && (
-				<section className="notification-popover" aria-label="Centre de notifications">
-					<div className="notification-popover-cap" aria-hidden="true" />
-					<header className="notification-header">
-						<div className="notification-title">
-							<span className="notification-title-icon">
-								<Bell size={17} />
-							</span>
-							<div>
-								<small>ACTIVITÉ</small>
-								<h2>Notifications</h2>
-							</div>
-						</div>
-						<div className="notification-head-actions">
-							{unread > 0 && (
-								<button type="button" className="notification-mark-all" onClick={() => void clearAllNotifications()} title="Effacer toutes les notifications">
-									<CheckCheck size={15} />
-									<span>Tout effacer</span>
-								</button>
-							)}
-							<button type="button" className="notification-close" onClick={() => setOpen(false)} aria-label="Fermer">
-								<X size={16} />
-							</button>
-						</div>
-					</header>
-
-					<div className="notification-toolbar notification-toolbar-simple">
-						<strong>{unread > 0 ? `${unread} notification${unread > 1 ? "s" : ""} à consulter` : "Vous êtes à jour"}</strong>
-						<p>Une notification disparaît après consultation.</p>
-					</div>
-
-					<div className="notification-list">
-						{notifications.length ? (
-							notifications.slice(0, 50).map((notification) => {
-								const kind = notificationKind(notification.type);
-								return (
-									<button
-										type="button"
-										key={notification.id}
-										className={`notification-item unread kind-${kind}`}
-										onClick={() => void openNotification(notification)}>
-										<span className="notification-icon">
-											<NotificationGlyph type={notification.type} />
-										</span>
-										<span className="notification-copy">
-											<span className="notification-item-title">
-												<strong>{notification.title}</strong>
-												<i>Nouvelle</i>
-											</span>
-											<small>{notification.body}</small>
-											<time>{relativeDate(notification.createdAt)}</time>
-										</span>
-										<span className="notification-item-edge" aria-hidden="true" />
-									</button>
-								);
-							})
-						) : (
-							<div className="notification-empty">
-								<span><CheckCheck size={21} /></span>
-								<strong>Aucune notification</strong>
-								<p>Les demandes, échanges, quêtes et combats apparaîtront ici jusqu’à leur consultation.</p>
-							</div>
-						)}
-					</div>
-
-					<footer className="notification-footer">
-						<span>Les notifications consultées sont supprimées.</span>
-						<strong>{notifications.length} en attente</strong>
-					</footer>
-				</section>
-			)}
+			{variant === "mobile" && popover && typeof document !== "undefined" ? createPortal(popover, document.body) : popover}
 		</div>
 	);
 }
