@@ -111,22 +111,28 @@ test("auth UI only renders enabled OAuth providers and keeps a compact captcha",
 	assert.match(css, /background:\s*#0f211d|#0f211d/);
 });
 
-test("login landing reuses the real pack opening flow for its rotating mythic demo", async () => {
+test("login hero launches the real five-card demo opening without a separate demo section", async () => {
 	const [login, css] = await Promise.all([readFile(loginUrl, "utf8"), readFile(authCssUrl, "utf8")]);
 	assert.match(login, /api<DemoPackPayload>\("\/public\/demo-pack"\)/);
 	assert.match(login, /refetchInterval:\s*60 \* 60_000/);
+	assert.match(login, /demoPack\.data\?\.cards\.length === 5/);
 	assert.match(login, /toDemoOpening/);
-	assert.match(login, /<PackVisual cards=\{4\}/);
+	assert.match(login, /<WikiCard card=\{demoOpening\.cards\[0\]!\.definition\}/);
+	assert.match(login, /landing-hero-demo-card-shell/);
+	assert.match(login, /Ouvrir un pack d’exemple/);
+	assert.match(login, /setDemoOpeningVisible\(true\)/);
 	assert.match(login, /<PackOpening/);
 	assert.match(login, /demoMode/);
 	assert.match(login, /onCreateAccount/);
-	assert.match(login, /Tu veux essayer/);
-	assert.match(login, /un opening \?/);
-	assert.match(login, /Essayer l’ouverture/);
+	assert.doesNotMatch(login, /Tu veux essayer/);
+	assert.doesNotMatch(login, /un opening \?/);
+	assert.doesNotMatch(login, /landing-pack-demo-real/);
+	assert.doesNotMatch(login, /<PackVisual/);
 	assert.doesNotMatch(login, /ACCÈS AU JEU/);
 	assert.doesNotMatch(login, /L’ENCYCLOPÉDIE DEVIENT UN JEU DE CARTES/);
 	assert.doesNotMatch(login, /setDemoPackRun/);
-	assert.match(css, /\.landing-demo-real-pack/);
+	assert.match(css, /\.landing-hero-demo-card-shell/);
+	assert.match(css, /\.landing-hero-demo-action/);
 });
 
 test("legal pages include community rules and stronger fair-play terms", async () => {

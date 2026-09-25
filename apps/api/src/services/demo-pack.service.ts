@@ -5,11 +5,11 @@ import { prisma } from "../lib/prisma.js";
 import { redis } from "../lib/redis.js";
 import { playableCardWhere } from "./pack.service.js";
 
-const DEMO_CARD_COUNT = 4;
+const DEMO_CARD_COUNT = 5;
 const HOUR_MS = 60 * 60 * 1000;
 const CACHE_TTL_SECONDS = 2 * 60 * 60;
 const LOCK_TTL_SECONDS = 10;
-const CACHE_PREFIX = "wikicard:public:demo-pack:v1";
+const CACHE_PREFIX = "wikicard:public:demo-pack:v2";
 
 const demoCardSchema = z.object({
 	rarity: z.literal("MYTHIC"),
@@ -171,4 +171,36 @@ export async function getPublicDemoPack(now = Date.now()): Promise<PublicDemoPac
 	}
 
 	throw Object.assign(new Error("Demo pack is temporarily unavailable"), { statusCode: 503 });
+}
+
+
+export async function resetPublicDemoPack(now = Date.now()): Promise<PublicDemoPack> {
+	const bucket = bucketFor(now);
+	const key = cacheKey(bucket);
+	const guardKey = lockKey(bucket);
+	const previous = await readCached(key);
+	const previousSignature = previous?.cards.map((card) => card.title).sort().join("\n") ?? null;
+
+	for (let attempt = 0; attempt < 8; attempt += 1) {
+		const token = randomUUID();
+		const lock = await redis.set(guardKey, token, "EX", LOCK_TTL_SECONDS, "NX");
+		if (lock !== "OK") {
+			await sleep(50 + attempt * 25);
+			continue;
+		}
+
+		try {
+			let cards = await selectMythicCards();
+			for (let reroll = 0; reroll < 4 && previousSignature && cards.map((card) => card.article.title).sort().join("\n") === previousSignature; reroll += 1) {
+				cards = await selectMythicCards();
+			}
+			const payload = toPublicPayload(cards, now, bucket);
+			await redis.set(key, JSON.stringify(payload), "EX", CACHE_TTL_SECONDS);
+			return payload;
+		} finally {
+			await releaseLock(guardKey, token).catch(() => undefined);
+		}
+	}
+
+	throw Object.assign(new Error("Demo pack reset is temporarily unavailable"), { statusCode: 503 });
 }

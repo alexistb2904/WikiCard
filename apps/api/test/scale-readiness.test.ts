@@ -10,6 +10,7 @@ const packUrl = new URL("../src/services/pack.service.ts", import.meta.url);
 const marketRoutesUrl = new URL("../src/routes/market.routes.ts", import.meta.url);
 const demoPackServiceUrl = new URL("../src/services/demo-pack.service.ts", import.meta.url);
 const publicRoutesUrl = new URL("../src/routes/public.routes.ts", import.meta.url);
+const adminRoutesUrl = new URL("../src/routes/admin.routes.ts", import.meta.url);
 
 test("authenticated hot paths use redis before PostgreSQL and throttle lastSeen writes", async () => {
 	const source = await readFile(authUrl, "utf8");
@@ -68,18 +69,26 @@ test("sellable market cards are paginated in PostgreSQL and cap loaded instances
 });
 
 
-test("public demo pack is read-only, hourly cached and protected against cache stampedes", async () => {
-	const [service, routes] = await Promise.all([readFile(demoPackServiceUrl, "utf8"), readFile(publicRoutesUrl, "utf8")]);
+test("public demo pack uses five cards, stays read-only and can be rerolled by admins", async () => {
+	const [service, routes, adminRoutes] = await Promise.all([
+		readFile(demoPackServiceUrl, "utf8"),
+		readFile(publicRoutesUrl, "utf8"),
+		readFile(adminRoutesUrl, "utf8"),
+	]);
 	assert.match(routes, /"\/public\/demo-pack"/);
 	assert.match(routes, /rateLimit:\s*\{\s*max:\s*30,\s*timeWindow:\s*"1 minute"/);
 	assert.match(routes, /z\.object\(\{\}\)\.strict\(\)\.parse/);
-	assert.match(service, /CACHE_PREFIX = "wikicard:public:demo-pack:v1"/);
+	assert.match(service, /DEMO_CARD_COUNT = 5/);
+	assert.match(service, /CACHE_PREFIX = "wikicard:public:demo-pack:v2"/);
 	assert.match(service, /Math\.floor\(timestamp \/ HOUR_MS\)/);
 	assert.match(service, /redis\.set\(guardKey, token, "EX", LOCK_TTL_SECONDS, "NX"\)/);
+	assert.match(service, /export async function resetPublicDemoPack/);
 	assert.match(service, /rarity: "MYTHIC"/);
 	assert.match(service, /selectionKey: \{ gte: target \}/);
 	assert.match(service, /selectionKey: \{ lt: target \}/);
 	assert.match(service, /parsed\.protocol === "https:" \|\| parsed\.protocol === "http:"/);
+	assert.match(adminRoutes, /"\/admin\/demo-pack\/reset"/);
+	assert.match(adminRoutes, /DEMO_PACK_RESET/);
 	assert.doesNotMatch(service, /ORDER BY random\(\)/i);
 	assert.doesNotMatch(service, /cardInstance\.(?:create|update|delete)/);
 	assert.doesNotMatch(service, /wallet\.(?:create|update|delete)/);

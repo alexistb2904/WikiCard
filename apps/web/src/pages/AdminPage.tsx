@@ -131,8 +131,15 @@ export function AdminPage() {
 				setPage(1);
 			}
 			setAction(null);
-			setNotice(variables.path === "/admin/cards/purge" ? "Catalogue de cartes purgé. Les articles Wikipédia sont conservés." : "Modification enregistrée et journalisée.");
+			setNotice(
+				variables.path === "/admin/cards/purge"
+					? "Catalogue de cartes purgé. Les articles Wikipédia sont conservés."
+					: variables.path === "/admin/demo-pack/reset"
+						? "Pack démo réinitialisé avec une nouvelle sélection de 5 cartes."
+						: "Modification enregistrée et journalisée.",
+			);
 			await qc.invalidateQueries({ queryKey: ["admin"] });
+			if (variables.path === "/admin/demo-pack/reset") await qc.invalidateQueries({ queryKey: ["public-demo-pack"] });
 		},
 	});
 	const stopScan = useMutation({
@@ -675,6 +682,38 @@ export function AdminPage() {
 							)}
 							{section === "settings" && (
 								<div className="admin-settings-stack">
+									<Panel className="admin-pack-rules">
+										<div className="admin-pack-rules-head">
+											<div>
+												<span className="eyebrow">LANDING / PACK DÉMO</span>
+												<h3>Opening de démonstration</h3>
+												<p>
+													Le hero public utilise cette sélection de 5 cartes mythiques. Réinitialisez-la pour tirer immédiatement une nouvelle sélection.
+												</p>
+											</div>
+											<RefreshCw size={24} />
+										</div>
+										{data.demoPack ? (
+											<p className="muted">
+												Sélection actuelle : {data.demoPack.cards.map((card: any) => card.title).join(" · ")}
+											</p>
+										) : (
+											<p className="muted">La sélection actuelle n’a pas pu être chargée.</p>
+										)}
+										<Button
+											onClick={() =>
+												open({
+													title: "Réinitialiser le pack démo",
+													path: "/admin/demo-pack/reset",
+													method: "POST",
+													description: "Une nouvelle sélection de 5 cartes mythiques remplacera immédiatement celle affichée sur la landing page.",
+													fields: [reason],
+													payload: (form) => ({ reason: form.get("reason") }),
+												})
+											}>
+											<RefreshCw size={16} /> Réinitialiser les cartes du pack démo
+										</Button>
+									</Panel>
 									<Panel className="admin-pack-rules">
 										<div className="admin-pack-rules-head">
 											<div>
