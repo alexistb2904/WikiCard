@@ -285,3 +285,48 @@ self.addEventListener("fetch", (event) => {
 
 	if (request.destination === "image") event.respondWith(collectionImageStrategy(event, request));
 });
+
+
+self.addEventListener("push", (event) => {
+	event.waitUntil(
+		(async () => {
+			const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+			if (windows.some((client) => client.visibilityState === "visible")) return;
+			let payload = {};
+			try {
+				payload = event.data?.json() ?? {};
+			} catch {
+				payload = { body: event.data?.text() ?? "" };
+			}
+			const title = typeof payload.title === "string" && payload.title ? payload.title : "WikiCard";
+			const body = typeof payload.body === "string" ? payload.body : "";
+			const url = typeof payload.url === "string" && payload.url.startsWith("/") ? payload.url : "/play";
+			const tag = typeof payload.tag === "string" ? payload.tag : "wikicard";
+			await self.registration.showNotification(title, {
+				body,
+				icon: "/icon-192.png",
+				badge: "/favicon-32.png",
+				tag,
+				renotify: false,
+				data: { url },
+			});
+		})(),
+	);
+});
+
+self.addEventListener("notificationclick", (event) => {
+	event.notification.close();
+	event.waitUntil(
+		(async () => {
+			const rawUrl = event.notification.data?.url;
+			const target = new URL(typeof rawUrl === "string" ? rawUrl : "/play", self.location.origin);
+			const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+			for (const client of windows) {
+				if (new URL(client.url).origin !== self.location.origin) continue;
+				await client.navigate(target.href);
+				return client.focus();
+			}
+			return self.clients.openWindow(target.href);
+		})(),
+	);
+});
