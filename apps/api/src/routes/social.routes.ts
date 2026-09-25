@@ -153,7 +153,7 @@ export async function socialRoutes(app: FastifyInstance) {
 		return { friends, incoming, outgoing };
 	});
 
-	app.post("/friends/requests", async (request, reply) => {
+	app.post("/friends/requests", { config: { rateLimit: { max: 12, timeWindow: "10 minutes" } } }, async (request, reply) => {
 		const user = await requireUser(request);
 		const { identity } = z.object({ identity: z.string().trim().min(3).max(254) }).parse(request.body);
 		const target = await prisma.user.findFirst({
@@ -281,7 +281,7 @@ export async function socialRoutes(app: FastifyInstance) {
 		return { retentionDays: FRIEND_MESSAGE_RETENTION_DAYS, messages: latest.reverse() };
 	});
 
-	app.post("/friends/:friendId/messages", async (request, reply) => {
+	app.post("/friends/:friendId/messages", { config: { rateLimit: { max: 30, timeWindow: "1 minute" } } }, async (request, reply) => {
 		const user = await requireUser(request);
 		const { friendId } = z.object({ friendId: z.string().uuid() }).parse(request.params);
 		const { body } = z.object({ body: socialMessage }).parse(request.body);
