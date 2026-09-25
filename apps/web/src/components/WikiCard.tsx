@@ -1,5 +1,4 @@
-import { useEffect, useRef, type PointerEvent as ReactPointerEvent } from "react";
-import { motion, useReducedMotion } from "framer-motion";
+import { useRef, type PointerEvent as ReactPointerEvent } from "react";
 import { BookOpen, Shield, Sparkles, Swords } from "lucide-react";
 import type { CardDefinition, Rarity } from "../lib/types";
 
@@ -32,6 +31,7 @@ const effectIntensity: Record<CardEffectContext, number> = {
 
 function canUsePointerParallax(pointerType: string, effect: CardEffectContext) {
 	if (effect === "none" || pointerType !== "mouse" || typeof window === "undefined") return false;
+	if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return false;
 	return window.matchMedia("(hover: hover) and (pointer: fine) and (min-width: 761px)").matches;
 }
 
@@ -41,7 +41,6 @@ export function WikiCard({ card, compact = false, onClick, effect = compact ? "c
 	const frameRef = useRef<number | null>(null);
 	const pendingPointer = useRef<{ x: number; y: number } | null>(null);
 	const parallaxEnabled = useRef(false);
-	const reduceMotion = useReducedMotion();
 	const image = card.imageOverrideUrl ?? card.article.imageUrl;
 	const intensity = effectIntensity[effect];
 
@@ -75,7 +74,7 @@ export function WikiCard({ card, compact = false, onClick, effect = compact ? "c
 
 	function startParallax(event: ReactPointerEvent<HTMLButtonElement>) {
 		const node = ref.current;
-		parallaxEnabled.current = !reduceMotion && canUsePointerParallax(event.pointerType, effect);
+		parallaxEnabled.current = canUsePointerParallax(event.pointerType, effect);
 		if (!node || !parallaxEnabled.current) return;
 		rectRef.current = node.getBoundingClientRect();
 		node.dataset.tilt = "active";
@@ -101,27 +100,18 @@ export function WikiCard({ card, compact = false, onClick, effect = compact ? "c
 		node.style.setProperty("--art-y", "0px");
 	}
 
-	useEffect(
-		() => () => {
-			if (frameRef.current !== null) window.cancelAnimationFrame(frameRef.current);
-		},
-		[],
-	);
-
 	return (
-		<motion.button
+		<button
 			ref={ref}
 			type="button"
 			className={`wiki-card ${compact ? "compact" : ""}`}
 			data-rarity={card.rarity}
 			data-card-effect={effect}
-			data-motion={reduceMotion ? "reduced" : "full"}
 			onPointerEnter={startParallax}
 			onPointerMove={queuePointer}
 			onPointerLeave={resetParallax}
 			onPointerCancel={resetParallax}
 			{...(onClick ? { onClick } : {})}
-			{...(reduceMotion || effect === "none" ? {} : { whileTap: { scale: 0.985 } })}
 			aria-label={`${card.article.title}, ${rarityLabels[card.rarity]}. ${card.article.description ?? ""}`.trim()}>
 			<span className="card-holo" aria-hidden="true" />
 			<span className="card-grain" aria-hidden="true" />
@@ -161,6 +151,6 @@ export function WikiCard({ card, compact = false, onClick, effect = compact ? "c
 					</div>
 				</div>
 			</div>
-		</motion.button>
+		</button>
 	);
 }
