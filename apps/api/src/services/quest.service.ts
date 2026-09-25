@@ -168,6 +168,7 @@ export async function claimQuest(userId: string, progressId: string) {
 				},
 			});
 		}
+		await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId}::uuid FOR UPDATE`;
 		const user = await tx.user.findUniqueOrThrow({ where: { id: userId }, select: { packCount: true, xp: true, role: true } });
 		const nextXp = user.xp + quest.xpReward;
 		const packRule = config.packRulesByRole[user.role];
