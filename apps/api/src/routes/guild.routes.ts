@@ -3,6 +3,7 @@ import { z } from "zod";
 import { prisma } from "../lib/prisma.js";
 import { jsonSafe } from "../lib/json.js";
 import { requireUser } from "../services/auth.service.js";
+import { getCollectionCounts } from "../services/collection.service.js";
 import { createNotification } from "../services/notification.service.js";
 
 export async function guildRoutes(app: FastifyInstance) {
@@ -72,9 +73,8 @@ export async function guildRoutes(app: FastifyInstance) {
 			},
 		});
 		if (!target) throw Object.assign(new Error("Guild member not found"), { statusCode: 404 });
-		const [copies, distinct, decks, cards, cardTotal] = await Promise.all([
-			prisma.cardInstance.count({ where: { ownerId: target.user.id } }),
-			prisma.cardInstance.groupBy({ by: ["cardDefinitionId"], where: { ownerId: target.user.id }, _count: true }),
+		const [counts, decks, cards] = await Promise.all([
+			getCollectionCounts(target.user.id),
 			prisma.deck.findMany({
 				where: { userId: target.user.id },
 				orderBy: [{ active: "desc" }, { updatedAt: "desc" }],
@@ -120,13 +120,12 @@ export async function guildRoutes(app: FastifyInstance) {
 					},
 				},
 			}),
-			prisma.cardInstance.count({ where: { ownerId: target.user.id } }),
 		]);
 		return jsonSafe({
 			...target,
-			user: { ...target.user, collection: { copies, discovered: distinct.length }, winRatio: target.user.wins + target.user.losses === 0 ? 0 : target.user.wins / (target.user.wins + target.user.losses) },
+			user: { ...target.user, collection: counts, winRatio: target.user.wins + target.user.losses === 0 ? 0 : target.user.wins / (target.user.wins + target.user.losses) },
 			decks,
-			cards: { items: cards, total: cardTotal, page: query.page, pages: Math.ceil(cardTotal / query.limit) },
+			cards: { items: cards, total: counts.copies, page: query.page, pages: Math.ceil(counts.copies / query.limit) },
 		});
 	});
 
