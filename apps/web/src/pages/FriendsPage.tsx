@@ -25,6 +25,7 @@ import {
 import { api } from "../lib/api";
 import type { CardDefinition, CardInstance } from "../lib/types";
 import { WikiCard } from "../components/WikiCard";
+import { CardDetailModal } from "../components/CardDetailModal";
 import { Button, Modal, Panel, Tabs } from "../components/ui";
 
 type SocialUser = {
@@ -645,6 +646,7 @@ type FriendProfile = {
 
 export function FriendProfilePage() {
 	const { userId } = useParams({ strict: false }) as { userId: string };
+	const [detailCard, setDetailCard] = useState<CardDefinition | null>(null);
 	const query = useQuery({ queryKey: ["social", "profile", userId], queryFn: () => api<FriendProfile>(`/friends/${userId}/profile`) });
 	const profile = query.data;
 	const guild = profile?.user.guildMemberships[0]?.guild;
@@ -676,7 +678,7 @@ export function FriendProfilePage() {
 				<div className="section-heading"><div><span className="eyebrow">VITRINE</span><h2>Ses 5 cartes en vedette</h2></div></div>
 				<div className="friend-showcase-row">
 					{profile.showcase.map((slot) => (
-						<div key={slot.id} className="showcase-card"><span>#{slot.slot + 1}</span><WikiCard card={slot.cardInstance.definition} compact /></div>
+						<div key={slot.id} className="showcase-card"><span>#{slot.slot + 1}</span><WikiCard card={slot.cardInstance.definition} compact onClick={() => setDetailCard(slot.cardInstance.definition)} /></div>
 					))}
 					{Array.from({ length: Math.max(0, 5 - profile.showcase.length) }).map((_, index) => (
 						<div className="showcase-placeholder" key={index}><Sparkles size={24} /><span>Emplacement libre</span></div>
@@ -692,12 +694,13 @@ export function FriendProfilePage() {
 				<div className="collection-grid friend-collection-grid">
 					{profile.collection.items.map((card) => (
 						<div className="owned-card-wrap" key={card.id}>
-							<WikiCard card={card} compact />
+							<WikiCard card={card} compact onClick={() => setDetailCard(card)} />
 							{(card._count?.instances ?? 0) > 1 && <span className="copy-count">×{card._count?.instances}</span>}
 						</div>
 					))}
 				</div>
 			</section>
+			<CardDetailModal card={detailCard} onClose={() => setDetailCard(null)} contextLabel={`Profil de @${profile.user.username}`} />
 		</div>
 	);
 }
