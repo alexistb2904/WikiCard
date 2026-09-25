@@ -48,6 +48,7 @@ enum WalletTransactionType {
   ADMIN_REMOVE
   ACHIEVEMENT_REWARD
   SYSTEM_REWARD
+  SHOP_PURCHASE
 }
 
 enum AuctionStatus {
@@ -205,6 +206,9 @@ model User {
   filedReports         ModerationReport[]        @relation("ReportReporter")
   targetReports        ModerationReport[]        @relation("ReportTargetOwner")
   assignedReports      ModerationReport[]        @relation("ReportAssignee")
+  packInventory        UserPackInventory[]
+  shopUpgrades         UserShopUpgrade[]
+  shopPurchases        ShopPurchase[]
 
   @@index([status, createdAt])
   @@index([role])
@@ -406,6 +410,7 @@ model PackOpening {
   userId         String            @db.Uuid
   idempotencyKey String            @unique
   seed           Int
+  packKey        String            @default("STANDARD")
   bestRarity     Rarity
   status         PackOpeningStatus @default(OPENED)
   createdAt      DateTime          @default(now())
@@ -900,6 +905,47 @@ model ModerationReport {
   @@index([reporterId, createdAt(sort: Desc)])
   @@index([targetOwnerId, status, createdAt(sort: Desc)])
   @@index([assignedAdminId, status, updatedAt(sort: Desc)])
+}
+
+model UserPackInventory {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  packKey   String
+  quantity  Int      @default(0)
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, packKey])
+  @@index([userId])
+}
+
+model UserShopUpgrade {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  key       String
+  level     Int      @default(0)
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, key])
+  @@index([userId])
+}
+
+model ShopPurchase {
+  id             String   @id @default(uuid()) @db.Uuid
+  userId         String   @db.Uuid
+  sku            String
+  productType    String
+  quantity       Int
+  unitPrice      BigInt
+  totalPrice     BigInt
+  idempotencyKey String   @unique
+  metadata       Json?
+  createdAt      DateTime @default(now())
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, sku, createdAt(sort: Desc)])
+  @@index([createdAt(sort: Desc)])
 }
 
 model GameConfig {
