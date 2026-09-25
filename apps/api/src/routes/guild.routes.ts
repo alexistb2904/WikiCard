@@ -279,7 +279,7 @@ export async function guildRoutes(app: FastifyInstance) {
 				const membership = await tx.guildMember.findFirst({ where: { guildId: id, userId: user.id }, select: { id: true } });
 				if (!membership) throw Object.assign(new Error("Guild member access required"), { statusCode: 403 });
 
-				await tx.$queryRaw\`SELECT "id" FROM "GuildWishlistItem" WHERE "id" = \${wishlistId}::uuid FOR UPDATE\`;
+				await tx.$queryRaw`SELECT "id" FROM "GuildWishlistItem" WHERE "id" = ${wishlistId}::uuid FOR UPDATE`;
 				const wish = await tx.guildWishlistItem.findUnique({
 					where: { id: wishlistId },
 					include: {
@@ -324,14 +324,14 @@ export async function guildRoutes(app: FastifyInstance) {
 				await recordGuildActivityTx(tx, {
 					userId: user.id,
 					type: "GUILD_CARD_GIFT",
-					idempotencyKey: \`guild-card-gift:\${created.id}\`,
+					idempotencyKey: `guild-card-gift:${created.id}`,
 				});
 				await tx.notification.create({
 					data: {
 						userId: wish.userId,
 						type: "GUILD_WISH_FULFILLED",
 						title: "Souhait exaucé",
-						body: \`@\${user.username} vous a offert « \${wish.definition.article.title} » via votre guilde.\`,
+						body: `@${user.username} vous a offert « ${wish.definition.article.title} » via votre guilde.`,
 						metadata: { guildId: id, wishlistItemId: wish.id, giftId: created.id },
 					},
 				});
