@@ -101,7 +101,7 @@ async function cacheCollectionApi(apiUrl, userId) {
 	await setActiveUser(userId);
 	try {
 		const request = new Request(url.href, { credentials: "include" });
-		const response = await fetch(request);
+		const response = await fetch(request, { cache: "no-store" });
 		if (response.ok) {
 			const cacheName = privateCacheName(userId);
 			await (await caches.open(cacheName)).put(request, response.clone());
@@ -115,7 +115,7 @@ async function cacheCollectionApi(apiUrl, userId) {
 async function collectionDataStrategy(request) {
 	const userId = await getActiveUser();
 	try {
-		const response = await fetch(request);
+		const response = await fetch(request, { cache: "no-store" });
 		if (response.ok && userId) {
 			const cacheName = privateCacheName(userId);
 			await (await caches.open(cacheName)).put(request, response.clone());
@@ -131,7 +131,7 @@ async function collectionDataStrategy(request) {
 }
 
 async function trackCurrentUser(request) {
-	const response = await fetch(request);
+	const response = await fetch(request, { cache: "no-store" });
 	if (response.ok) {
 		try {
 			const user = await response.clone().json();
@@ -150,7 +150,7 @@ async function trackCurrentUser(request) {
 }
 
 async function clearSessionAfterMutation(request) {
-	const response = await fetch(request);
+	const response = await fetch(request, { cache: "no-store" });
 	if (response.ok) await clearActiveUser(true);
 	return response;
 }
@@ -158,7 +158,7 @@ async function clearSessionAfterMutation(request) {
 async function collectionNavigation(request) {
 	const cache = await caches.open(SHELL_CACHE);
 	try {
-		const response = await fetch(request);
+		const response = await fetch(request, { cache: "no-store" });
 		if (response.ok) await cache.put("/collection", response.clone());
 		return response;
 	} catch (error) {
@@ -170,7 +170,7 @@ async function collectionNavigation(request) {
 
 async function onlineNavigation(request, pathname) {
 	try {
-		return await fetch(request);
+		return await fetch(request, { cache: "no-store" });
 	} catch (error) {
 		if (pathname === "/" || pathname === "/play") {
 			const cached = await (await caches.open(SHELL_CACHE)).match("/collection");
@@ -267,7 +267,10 @@ self.addEventListener("fetch", (event) => {
 		return;
 	}
 
-	if (sameOrigin && url.pathname.startsWith("/api/")) return;
+	if (sameOrigin && url.pathname.startsWith("/api/")) {
+		event.respondWith(fetch(request, { cache: "no-store" }));
+		return;
+	}
 
 	if (request.mode === "navigate") {
 		if (url.pathname === "/collection") event.respondWith(collectionNavigation(request));
