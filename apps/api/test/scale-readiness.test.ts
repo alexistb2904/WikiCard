@@ -79,7 +79,10 @@ test("public demo pack is read-only, hourly cached and protected against cache s
 	assert.match(service, /rarity: "MYTHIC"/);
 	assert.match(service, /selectionKey: \{ gte: target \}/);
 	assert.match(service, /selectionKey: \{ lt: target \}/);
+	assert.match(service, /parsed\.protocol === "https:" \|\| parsed\.protocol === "http:"/);
 	assert.doesNotMatch(service, /ORDER BY random\(\)/i);
 	assert.doesNotMatch(service, /cardInstance\.(?:create|update|delete)/);
 	assert.doesNotMatch(service, /wallet\.(?:create|update|delete)/);
+	assert.doesNotMatch(service, /wikipediaArticleId/);
+	assert.doesNotMatch(service, /description:\s*card\.article\.description/);
 });
