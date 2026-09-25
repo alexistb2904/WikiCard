@@ -10,6 +10,8 @@ import { Button } from "../components/ui";
 
 interface PackBalance {
 	count: number;
+	regularCount?: number;
+	bonus?: number;
 	max: number;
 	nextPackAt: string | null;
 	serverNow?: string;
@@ -21,15 +23,17 @@ interface PackBalance {
 function displayBalance(balance: PackBalance, now: number) {
 	const perMinute = balance.packsPerMinute ?? 2;
 	const interval = 60_000 / perMinute;
+	const bonus = balance.bonus ?? 0;
+	const regularBase = balance.regularCount ?? Math.max(0, balance.count - bonus);
 	const serverOffset = balance.serverNow && balance.syncedAt ? Date.parse(balance.serverNow) - balance.syncedAt : 0;
 	const nextAt = balance.nextPackAt ? Date.parse(balance.nextPackAt) : NaN;
-	if (balance.count >= balance.max || !Number.isFinite(nextAt)) return { count: balance.count, remaining: 0 };
+	if (regularBase >= balance.max || !Number.isFinite(nextAt)) return { count: regularBase + bonus, regularCount: regularBase, bonus, remaining: 0 };
 	const serverTime = now + serverOffset;
 	const elapsed = Math.max(0, serverTime - nextAt);
 	const generated = serverTime >= nextAt ? 1 + Math.floor(elapsed / interval) : 0;
-	const count = Math.min(balance.max, balance.count + generated);
-	if (count >= balance.max) return { count, remaining: 0 };
-	return { count, remaining: Math.max(0, nextAt + generated * interval - serverTime) };
+	const regularCount = Math.min(balance.max, regularBase + generated);
+	if (regularCount >= balance.max) return { count: regularCount + bonus, regularCount, bonus, remaining: 0 };
+	return { count: regularCount + bonus, regularCount, bonus, remaining: Math.max(0, nextAt + generated * interval - serverTime) };
 }
 
 export function HomePage() {
@@ -51,7 +55,7 @@ export function HomePage() {
 	}, []);
 
 	const packs = packsQuery.data;
-	const live = packs ? displayBalance(packs, now) : { count: 0, remaining: 0 };
+	const live = packs ? displayBalance(packs, now) : { count: 0, regularCount: 0, bonus: 0, remaining: 0 };
 	const seconds = Math.ceil(live.remaining / 1000);
 	const countdown = `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
 	const canOpen = Boolean(packs && live.count > 0 && !open.isPending);
@@ -66,9 +70,9 @@ export function HomePage() {
 					<div className="home-pack-hud" aria-live="polite">
 						<div className="home-pack-count">
 							<strong>{packs ? live.count : "-"}</strong>
-							<span>/ {packs?.max ?? 20}</span>
+							<span>{live.bonus > 0 ? `/ ${packs?.max ?? 20} + ${live.bonus} bonus` : `/ ${packs?.max ?? 20}`}</span>
 						</div>
-						<div className="home-pack-countdown">{packs && live.count >= packs.max ? "MAX" : countdown}</div>
+						<div className="home-pack-countdown">{packs && live.regularCount >= packs.max ? "MAX" : countdown}</div>
 					</div>
 
 					<div className="home-pack-focus">
