@@ -13,28 +13,30 @@ type Template = {
 	metadata?: { rarity: "BASIC" };
 };
 
+// Economy v4: five daily quests should yield roughly 3k-4k credits when all are completed.
+// This keeps premium packs (15k-25k) aspirational without making the shop feel unreachable.
 const daily: Template[] = [
-	{ id: "pack-1", eventType: "OPEN_PACK", title: "Premier tirage", description: "Ouvrir 1 pack.", target: 1, credits: 70n, xp: 25 },
-	{ id: "pack-2", eventType: "OPEN_PACK", title: "Double ouverture", description: "Ouvrir 2 packs.", target: 2, credits: 105n, xp: 40 },
-	{ id: "cards-4", eventType: "OBTAIN_CARD", title: "Nouvel arrivage", description: "Obtenir 4 cartes.", target: 4, credits: 70n, xp: 30 },
-	{ id: "cards-7", eventType: "OBTAIN_CARD", title: "Remplir l’album", description: "Obtenir 7 cartes.", target: 7, credits: 100n, xp: 45 },
-	{ id: "basic-3", eventType: "OBTAIN_CARD", title: "Fondations", description: "Obtenir 3 cartes basiques.", target: 3, credits: 75n, xp: 35, metadata: { rarity: "BASIC" } },
-	{ id: "battle-1", eventType: "BATTLE_WIN", title: "Prendre l’avantage", description: "Gagner 1 combat.", target: 1, credits: 110n, xp: 50 },
-	{ id: "list-1", eventType: "LIST_CARD", title: "Mettre en vitrine", description: "Mettre 1 carte aux enchères.", target: 1, credits: 80n, xp: 30 },
-	{ id: "list-2", eventType: "LIST_CARD", title: "Marché actif", description: "Mettre 2 cartes aux enchères.", target: 2, credits: 110n, xp: 45 },
-	{ id: "sell-1", eventType: "SELL_CARD", title: "Première vente", description: "Vendre 1 carte.", target: 1, credits: 120n, xp: 50 },
-	{ id: "buy-1", eventType: "BUY_CARD", title: "Bonne pioche", description: "Acheter 1 carte aux enchères.", target: 1, credits: 95n, xp: 40 },
+	{ id: "pack-1", eventType: "OPEN_PACK", title: "Premier tirage", description: "Ouvrir 1 pack.", target: 1, credits: 450n, xp: 25 },
+	{ id: "pack-2", eventType: "OPEN_PACK", title: "Double ouverture", description: "Ouvrir 2 packs.", target: 2, credits: 700n, xp: 40 },
+	{ id: "cards-4", eventType: "OBTAIN_CARD", title: "Nouvel arrivage", description: "Obtenir 4 cartes.", target: 4, credits: 450n, xp: 30 },
+	{ id: "cards-7", eventType: "OBTAIN_CARD", title: "Remplir l’album", description: "Obtenir 7 cartes.", target: 7, credits: 650n, xp: 45 },
+	{ id: "basic-3", eventType: "OBTAIN_CARD", title: "Fondations", description: "Obtenir 3 cartes basiques.", target: 3, credits: 550n, xp: 35, metadata: { rarity: "BASIC" } },
+	{ id: "battle-1", eventType: "BATTLE_WIN", title: "Prendre l’avantage", description: "Gagner 1 combat.", target: 1, credits: 900n, xp: 50 },
+	{ id: "list-1", eventType: "LIST_CARD", title: "Mettre en vitrine", description: "Mettre 1 carte aux enchères.", target: 1, credits: 500n, xp: 30 },
+	{ id: "list-2", eventType: "LIST_CARD", title: "Marché actif", description: "Mettre 2 cartes aux enchères.", target: 2, credits: 750n, xp: 45 },
+	{ id: "sell-1", eventType: "SELL_CARD", title: "Première vente", description: "Vendre 1 carte.", target: 1, credits: 1000n, xp: 50 },
+	{ id: "buy-1", eventType: "BUY_CARD", title: "Bonne pioche", description: "Acheter 1 carte aux enchères.", target: 1, credits: 800n, xp: 40 },
 ];
 
 const weekly: Template[] = [
-	{ id: "pack-12", eventType: "OPEN_PACK", title: "Semaine d’ouverture", description: "Ouvrir 12 packs cette semaine.", target: 12, credits: 330n, xp: 150 },
-	{ id: "pack-18", eventType: "OPEN_PACK", title: "Marathon de packs", description: "Ouvrir 18 packs cette semaine.", target: 18, credits: 460n, xp: 210 },
-	{ id: "cards-35", eventType: "OBTAIN_CARD", title: "Collectionneur assidu", description: "Obtenir 35 cartes cette semaine.", target: 35, credits: 350n, xp: 170 },
-	{ id: "basic-20", eventType: "OBTAIN_CARD", title: "Archiviste", description: "Obtenir 20 cartes basiques cette semaine.", target: 20, credits: 300n, xp: 150, metadata: { rarity: "BASIC" } },
-	{ id: "battle-6", eventType: "BATTLE_WIN", title: "Dominer l’arène", description: "Gagner 6 combats cette semaine.", target: 6, credits: 500n, xp: 250 },
-	{ id: "sell-6", eventType: "SELL_CARD", title: "Marchand confirmé", description: "Vendre 6 cartes cette semaine.", target: 6, credits: 430n, xp: 210 },
-	{ id: "buy-6", eventType: "BUY_CARD", title: "Chasseur d’enchères", description: "Acheter 6 cartes cette semaine.", target: 6, credits: 420n, xp: 200 },
-	{ id: "list-10", eventType: "LIST_CARD", title: "Tenir l’étal", description: "Mettre 10 cartes aux enchères cette semaine.", target: 10, credits: 360n, xp: 180 },
+	{ id: "pack-12", eventType: "OPEN_PACK", title: "Semaine d’ouverture", description: "Ouvrir 12 packs cette semaine.", target: 12, credits: 3500n, xp: 150 },
+	{ id: "pack-18", eventType: "OPEN_PACK", title: "Marathon de packs", description: "Ouvrir 18 packs cette semaine.", target: 18, credits: 5000n, xp: 210 },
+	{ id: "cards-35", eventType: "OBTAIN_CARD", title: "Collectionneur assidu", description: "Obtenir 35 cartes cette semaine.", target: 35, credits: 3800n, xp: 170 },
+	{ id: "basic-20", eventType: "OBTAIN_CARD", title: "Archiviste", description: "Obtenir 20 cartes basiques cette semaine.", target: 20, credits: 3200n, xp: 150, metadata: { rarity: "BASIC" } },
+	{ id: "battle-6", eventType: "BATTLE_WIN", title: "Dominer l’arène", description: "Gagner 6 combats cette semaine.", target: 6, credits: 6000n, xp: 250 },
+	{ id: "sell-6", eventType: "SELL_CARD", title: "Marchand confirmé", description: "Vendre 6 cartes cette semaine.", target: 6, credits: 5200n, xp: 210 },
+	{ id: "buy-6", eventType: "BUY_CARD", title: "Chasseur d’enchères", description: "Acheter 6 cartes cette semaine.", target: 6, credits: 4800n, xp: 200 },
+	{ id: "list-10", eventType: "LIST_CARD", title: "Tenir l’étal", description: "Mettre 10 cartes aux enchères cette semaine.", target: 10, credits: 4000n, xp: 180 },
 ];
 
 export function questPeriod(cadence: Cadence, now = new Date()): string {
