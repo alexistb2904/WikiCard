@@ -2,22 +2,39 @@ import { createHash } from "node:crypto";
 import { prisma } from "../lib/prisma.js";
 
 type Cadence = "DAILY" | "WEEKLY";
-type Template = { eventType: string; title: string; target: number; credits: bigint; xp: number; metadata?: { rarity: "BASIC" } };
+type Template = {
+	id: string;
+	eventType: string;
+	title: string;
+	description: string;
+	target: number;
+	credits: bigint;
+	xp: number;
+	metadata?: { rarity: "BASIC" };
+};
 
 const daily: Template[] = [
-	{ eventType: "OPEN_PACK", title: "Ouvrir un pack", target: 1, credits: 40n, xp: 15 },
-	{ eventType: "OBTAIN_CARD", title: "Obtenir des cartes", target: 3, credits: 35n, xp: 15 },
-	{ eventType: "OBTAIN_CARD", title: "Obtenir des cartes basiques", target: 2, credits: 35n, xp: 20, metadata: { rarity: "BASIC" } },
-	{ eventType: "BATTLE_WIN", title: "Gagner un combat", target: 1, credits: 80n, xp: 35 },
-	{ eventType: "LIST_CARD", title: "Mettre une carte en vente", target: 1, credits: 50n, xp: 20 },
+	{ id: "pack-1", eventType: "OPEN_PACK", title: "Premier tirage", description: "Ouvrir 1 pack.", target: 1, credits: 70n, xp: 25 },
+	{ id: "pack-2", eventType: "OPEN_PACK", title: "Double ouverture", description: "Ouvrir 2 packs.", target: 2, credits: 105n, xp: 40 },
+	{ id: "cards-4", eventType: "OBTAIN_CARD", title: "Nouvel arrivage", description: "Obtenir 4 cartes.", target: 4, credits: 70n, xp: 30 },
+	{ id: "cards-7", eventType: "OBTAIN_CARD", title: "Remplir l’album", description: "Obtenir 7 cartes.", target: 7, credits: 100n, xp: 45 },
+	{ id: "basic-3", eventType: "OBTAIN_CARD", title: "Fondations", description: "Obtenir 3 cartes basiques.", target: 3, credits: 75n, xp: 35, metadata: { rarity: "BASIC" } },
+	{ id: "battle-1", eventType: "BATTLE_WIN", title: "Prendre l’avantage", description: "Gagner 1 combat.", target: 1, credits: 110n, xp: 50 },
+	{ id: "list-1", eventType: "LIST_CARD", title: "Mettre en vitrine", description: "Mettre 1 carte aux enchères.", target: 1, credits: 80n, xp: 30 },
+	{ id: "list-2", eventType: "LIST_CARD", title: "Marché actif", description: "Mettre 2 cartes aux enchères.", target: 2, credits: 110n, xp: 45 },
+	{ id: "sell-1", eventType: "SELL_CARD", title: "Première vente", description: "Vendre 1 carte.", target: 1, credits: 120n, xp: 50 },
+	{ id: "buy-1", eventType: "BUY_CARD", title: "Bonne pioche", description: "Acheter 1 carte aux enchères.", target: 1, credits: 95n, xp: 40 },
 ];
+
 const weekly: Template[] = [
-	{ eventType: "OPEN_PACK", title: "Ouvrir des packs", target: 5, credits: 110n, xp: 60 },
-	{ eventType: "OBTAIN_CARD", title: "Obtenir des cartes", target: 15, credits: 100n, xp: 55 },
-	{ eventType: "OBTAIN_CARD", title: "Obtenir des cartes basiques", target: 10, credits: 90n, xp: 50, metadata: { rarity: "BASIC" } },
-	{ eventType: "BATTLE_WIN", title: "Gagner des combats", target: 3, credits: 150n, xp: 90 },
-	{ eventType: "SELL_CARD", title: "Vendre des cartes", target: 3, credits: 120n, xp: 70 },
-	{ eventType: "BUY_CARD", title: "Acheter des cartes", target: 3, credits: 120n, xp: 70 },
+	{ id: "pack-12", eventType: "OPEN_PACK", title: "Semaine d’ouverture", description: "Ouvrir 12 packs cette semaine.", target: 12, credits: 330n, xp: 150 },
+	{ id: "pack-18", eventType: "OPEN_PACK", title: "Marathon de packs", description: "Ouvrir 18 packs cette semaine.", target: 18, credits: 460n, xp: 210 },
+	{ id: "cards-35", eventType: "OBTAIN_CARD", title: "Collectionneur assidu", description: "Obtenir 35 cartes cette semaine.", target: 35, credits: 350n, xp: 170 },
+	{ id: "basic-20", eventType: "OBTAIN_CARD", title: "Archiviste", description: "Obtenir 20 cartes basiques cette semaine.", target: 20, credits: 300n, xp: 150, metadata: { rarity: "BASIC" } },
+	{ id: "battle-6", eventType: "BATTLE_WIN", title: "Dominer l’arène", description: "Gagner 6 combats cette semaine.", target: 6, credits: 500n, xp: 250 },
+	{ id: "sell-6", eventType: "SELL_CARD", title: "Marchand confirmé", description: "Vendre 6 cartes cette semaine.", target: 6, credits: 430n, xp: 210 },
+	{ id: "buy-6", eventType: "BUY_CARD", title: "Chasseur d’enchères", description: "Acheter 6 cartes cette semaine.", target: 6, credits: 420n, xp: 200 },
+	{ id: "list-10", eventType: "LIST_CARD", title: "Tenir l’étal", description: "Mettre 10 cartes aux enchères cette semaine.", target: 10, credits: 360n, xp: 180 },
 ];
 
 export function questPeriod(cadence: Cadence, now = new Date()): string {
@@ -34,16 +51,14 @@ function pick(templates: Template[], cadence: Cadence, count: number, now: Date)
 	return templates
 		.map((template) => ({
 			template,
-			hash: createHash("sha256")
-				.update(`${period}:${template.eventType}:${template.metadata?.rarity ?? "any"}`)
-				.digest("hex"),
+			hash: createHash("sha256").update(`${period}:${template.id}`).digest("hex"),
 		}))
 		.sort((a, b) => a.hash.localeCompare(b.hash))
 		.slice(0, count)
 		.map(({ template }) => ({
-			key: `procedural-v2:${cadence}:${period}:${template.eventType}:${template.metadata?.rarity ?? "any"}`,
+			key: `procedural-v3:${cadence}:${period}:${template.id}`,
 			title: template.title,
-			description: `${template.title} ${cadence === "DAILY" ? "aujourd’hui" : "cette semaine"}.`,
+			description: template.description,
 			cadence,
 			eventType: template.eventType,
 			target: template.target,
@@ -56,7 +71,7 @@ function pick(templates: Template[], cadence: Cadence, count: number, now: Date)
 }
 
 export function buildQuestCatalog(now = new Date()) {
-	return [...pick(daily, "DAILY", 3, now), ...pick(weekly, "WEEKLY", 2, now)];
+	return [...pick(daily, "DAILY", 5, now), ...pick(weekly, "WEEKLY", 3, now)];
 }
 
 let loadedPeriod = "";
