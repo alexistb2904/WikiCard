@@ -41,6 +41,7 @@ export async function profileRoutes(app: FastifyInstance) {
 				id: true,
 				username: true,
 				avatarUrl: true,
+				publicAvatarVisible: true,
 				role: true,
 				level: true,
 				xp: true,
@@ -80,9 +81,10 @@ export async function profileRoutes(app: FastifyInstance) {
 			prisma.cardInstance.count({ where: { ownerId: user.id } }),
 			prisma.cardInstance.groupBy({ by: ["cardDefinitionId"], where: { ownerId: user.id }, _count: true }),
 		]);
-		const { showcaseSlots, ...publicUser } = user;
+		const { showcaseSlots, publicAvatarVisible, ...publicUser } = user;
 		return jsonSafe({
 			...publicUser,
+			avatarUrl: publicAvatarVisible ? publicUser.avatarUrl : null,
 			collection: { copies, discovered: distinct.length },
 			showcase: showcaseSlots,
 			winRatio: user.wins + user.losses === 0 ? 0 : user.wins / (user.wins + user.losses),

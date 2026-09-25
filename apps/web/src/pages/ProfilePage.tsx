@@ -3,13 +3,21 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { browserSupportsWebAuthn, startRegistration } from "@simplewebauthn/browser";
 import type { PublicKeyCredentialCreationOptionsJSON } from "@simplewebauthn/browser";
-import { BellOff, BellRing, Download, KeyRound, ShieldCheck, Smartphone, Trash2, UserRound } from "lucide-react";
+import { BellOff, BellRing, Download, Eye, KeyRound, ShieldCheck, Smartphone, Trash2, UserRound } from "lucide-react";
 import { api } from "../lib/api";
 import { disablePushNotifications, enablePushNotifications, getPushNotificationState, getPwaInstallState, promptPwaInstall, subscribePushState, subscribePwaInstall, type PushNotificationState } from "../lib/pwa";
 import "./profile.css";
 import { ProfileShowcaseEditor } from "../components/ProfileShowcaseEditor";
 
-type Me = { username: string; email: string; createdAt: string; passwordEnabled: boolean };
+type Me = {
+	username: string;
+	email: string;
+	createdAt: string;
+	passwordEnabled: boolean;
+	role: "USER" | "VIP" | "ADMIN";
+	publicAvatarVisible: boolean;
+	adminLeaderboardVisible: boolean;
+};
 type Passkey = { id: string; createdAt: string; lastUsedAt: string | null };
 
 export function ProfilePage() {
@@ -116,6 +124,22 @@ export function ProfilePage() {
 		});
 	}
 
+	function updatePrivacy(preference: "publicAvatarVisible" | "adminLeaderboardVisible", value: boolean) {
+		void run(async () => {
+			await api("/me/privacy", { method: "PATCH", body: JSON.stringify({ [preference]: value }) });
+			await qc.invalidateQueries({ queryKey: ["me"] });
+			setMessage(
+				preference === "publicAvatarVisible"
+					? value
+						? "Votre photo est maintenant visible publiquement."
+						: "Votre photo est maintenant masquée publiquement."
+					: value
+						? "Votre compte admin apparaît maintenant dans le classement public."
+						: "Votre compte admin est maintenant exclu du classement public."
+			);
+		});
+	}
+
 	function deleteAccount(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault();
 		const password = String(new FormData(event.currentTarget).get("password") ?? "");
@@ -170,6 +194,36 @@ export function ProfilePage() {
 							Enregistrer le pseudo
 						</button>
 					</form>
+				</section>
+				<section className="wc-panel profile-section profile-privacy">
+					<h2><Eye size={22} /> Confidentialité</h2>
+					<p>Choisissez les informations visibles par les autres joueurs.</p>
+					<label className="profile-privacy-option">
+						<span>
+							<strong>Afficher ma photo publiquement</strong>
+							<small>Si désactivé, votre avatar est masqué sur les surfaces publiques comme le profil, le classement, le marché et les guildes.</small>
+						</span>
+						<input
+							type="checkbox"
+							checked={me?.publicAvatarVisible ?? true}
+							disabled={busy || !me}
+							onChange={(event) => updatePrivacy("publicAvatarVisible", event.currentTarget.checked)}
+						/>
+					</label>
+					{me?.role === "ADMIN" && (
+						<label className="profile-privacy-option profile-admin-ranking-option">
+							<span>
+								<strong>Apparaître dans le classement public</strong>
+								<small>Désactivé par défaut pour les administrateurs afin de ne pas fausser le classement des joueurs.</small>
+							</span>
+							<input
+								type="checkbox"
+								checked={me.adminLeaderboardVisible}
+								disabled={busy}
+								onChange={(event) => updatePrivacy("adminLeaderboardVisible", event.currentTarget.checked)}
+							/>
+						</label>
+					)}
 				</section>
 				<section className="wc-panel profile-section">
 					<h2>Mot de passe</h2>

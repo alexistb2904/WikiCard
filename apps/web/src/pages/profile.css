@@ -200,3 +200,95 @@
 		text-align: left;
 	}
 }
+
+
+.profile-privacy {
+	border-color: rgba(126, 216, 174, 0.22);
+}
+
+.profile-privacy-option {
+	display: flex !important;
+	grid-template-columns: none !important;
+	flex-direction: row;
+	align-items: center;
+	justify-content: space-between;
+	gap: 18px;
+	padding: 14px 0;
+	border-top: 1px solid rgba(255, 255, 255, 0.07);
+	cursor: pointer;
+}
+
+.profile-privacy-option:first-of-type {
+	border-top: 0;
+	padding-top: 0;
+}
+
+.profile-privacy-option > span {
+	min-width: 0;
+	display: grid;
+	gap: 4px;
+}
+
+.profile-privacy-option strong {
+	color: #f3efe5;
+	font-size: 13px;
+}
+
+.profile-privacy-option small {
+	max-width: 460px;
+	color: #91a69c;
+	font-size: 10px;
+	font-weight: 500;
+	line-height: 1.45;
+}
+
+.profile-privacy-option input[type="checkbox"] {
+	appearance: none;
+	width: 42px;
+	height: 24px;
+	flex: 0 0 auto;
+	position: relative;
+	padding: 0;
+	border: 1px solid #46534e;
+	border-radius: 999px;
+	background: #17201d;
+	cursor: pointer;
+	transition: background 0.16s ease, border-color 0.16s ease;
+}
+
+.profile-privacy-option input[type="checkbox"]::after {
+	content: "";
+	position: absolute;
+	top: 3px;
+	left: 3px;
+	width: 16px;
+	height: 16px;
+	border-radius: 50%;
+	background: #8a9690;
+	transition: transform 0.16s ease, background 0.16s ease;
+}
+
+.profile-privacy-option input[type="checkbox"]:checked {
+	border-color: #6fa98a;
+	background: #28483a;
+}
+
+.profile-privacy-option input[type="checkbox"]:checked::after {
+	transform: translateX(18px);
+	background: #d9f1e4;
+}
+
+.profile-privacy-option input[type="checkbox"]:disabled {
+	opacity: 0.55;
+	cursor: wait;
+}
+
+.profile-admin-ranking-option {
+	margin-top: 2px;
+}
+
+@media (max-width: 520px) {
+	.profile-privacy-option {
+		align-items: flex-start;
+	}
+}

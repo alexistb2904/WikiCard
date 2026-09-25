@@ -125,6 +125,8 @@ model User {
   role                 UserRole                @default(USER)
   status               UserStatus              @default(ACTIVE)
   avatarUrl            String?
+  publicAvatarVisible  Boolean                 @default(true)
+  adminLeaderboardVisible Boolean               @default(false)
   emailVerifiedAt      DateTime?
   xp                   Int                     @default(0)
   level                Int                     @default(1)

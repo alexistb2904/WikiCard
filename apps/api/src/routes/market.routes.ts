@@ -31,14 +31,21 @@ export async function marketRoutes(app: FastifyInstance) {
 				skip: (query.page - 1) * query.limit,
 				take: query.limit,
 				include: {
-					seller: { select: { id: true, username: true, avatarUrl: true, level: true } },
+					seller: { select: { id: true, username: true, avatarUrl: true, publicAvatarVisible: true, level: true } },
 					cardInstance: { include: { definition: { include: { article: true } } } },
 					_count: { select: { bids: true } },
 				},
 			}),
 			prisma.auction.count({ where }),
 		]);
-		return jsonSafe({ items, total, page: query.page, pages: Math.ceil(total / query.limit) });
+		const publicItems = items.map(({ seller, ...auction }) => {
+			const { publicAvatarVisible, ...publicSeller } = seller;
+			return {
+				...auction,
+				seller: { ...publicSeller, avatarUrl: publicAvatarVisible ? publicSeller.avatarUrl : null },
+			};
+		});
+		return jsonSafe({ items: publicItems, total, page: query.page, pages: Math.ceil(total / query.limit) });
 	});
 
 	app.get("/market/sellable", async (request) => {

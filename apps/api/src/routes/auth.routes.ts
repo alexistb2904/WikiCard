@@ -166,6 +166,32 @@ export async function authRoutes(app: FastifyInstance) {
 		return updated;
 	});
 
+	app.patch("/me/privacy", async (request) => {
+		const auth = await requireUser(request);
+		const input = z
+			.object({
+				publicAvatarVisible: z.boolean().optional(),
+				adminLeaderboardVisible: z.boolean().optional(),
+			})
+			.refine((value) => value.publicAvatarVisible !== undefined || value.adminLeaderboardVisible !== undefined, {
+				message: "Aucune préférence à modifier",
+			})
+			.parse(request.body);
+		if (input.adminLeaderboardVisible !== undefined && auth.role !== "ADMIN") {
+			throw Object.assign(new Error("Cette préférence est réservée aux administrateurs"), { statusCode: 403 });
+		}
+		return prisma.user.update({
+			where: { id: auth.id },
+			data: {
+				...(input.publicAvatarVisible !== undefined ? { publicAvatarVisible: input.publicAvatarVisible } : {}),
+				...(auth.role === "ADMIN" && input.adminLeaderboardVisible !== undefined
+					? { adminLeaderboardVisible: input.adminLeaderboardVisible }
+					: {}),
+			},
+			select: { publicAvatarVisible: true, adminLeaderboardVisible: true },
+		});
+	});
+
 	app.patch("/me/password", { config: { rateLimit: { max: 5, timeWindow: "10 minutes" } } }, async (request) => {
 		const auth = await requireUser(request);
 		const { currentPassword, newPassword } = z
@@ -376,6 +402,8 @@ export async function authRoutes(app: FastifyInstance) {
 				username: true,
 				email: true,
 				avatarUrl: true,
+				publicAvatarVisible: true,
+				adminLeaderboardVisible: true,
 				passwordEnabled: true,
 				role: true,
 				level: true,
