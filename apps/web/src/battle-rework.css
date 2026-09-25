@@ -694,6 +694,10 @@ button.deck-slot:hover {
 		0 22px 55px rgba(0, 0, 0, 0.22);
 }
 
+.battle-scoreboard.showcase-open {
+	z-index: 210;
+}
+
 .battle-player-side {
 	position: relative;
 	min-width: 0;

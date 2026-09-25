@@ -30,6 +30,7 @@ test("opponent profile opens its five-card showcase", async () => {
 	assert.match(source, /showcaseSlots/);
 	assert.match(source, /onMouseEnter=\{onOpen\}/);
 	assert.match(source, /onClick=\{onOpen\}/);
+	assert.match(source, /showcaseOpen \? "showcase-open" : ""/);
 });
 
 test("battle notifications are silent when the relevant battle screen is already visible", async () => {
@@ -54,4 +55,5 @@ test("mobile battle UI keeps six nav items on one row and turns hands into swipe
 	assert.match(css, /\.battle-hand[\s\S]*?scroll-snap-type: x mandatory/);
 	assert.match(css, /\.battle-round-track[\s\S]*?scroll-snap-type: x mandatory/);
 	assert.match(css, /\.battle-showcase-popover[\s\S]*?position: fixed/);
+	assert.match(css, /\.battle-scoreboard\.showcase-open[\s\S]*?z-index: 210/);
 });

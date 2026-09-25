@@ -181,7 +181,7 @@ export function BattleDetailPage() {
 
 	return (
 		<div className="page battle-detail-page">
-			<header className="battle-scoreboard" aria-label="Tableau de score">
+			<header className={`battle-scoreboard ${showcaseOpen ? "showcase-open" : ""}`} aria-label="Tableau de score">
 				<BattlePlayerSide
 					label={challengerIsSelf ? "VOTRE CAMP" : "CHALLENGER"}
 					user={data.challenger}
