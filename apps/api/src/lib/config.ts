@@ -11,7 +11,7 @@ const schema = z.object({
 	REDIS_URL: z.string().min(1),
 	SESSION_COOKIE_NAME: z.string().default("wikicard_session"),
 	REFRESH_COOKIE_NAME: z.string().default("wikicard_refresh"),
-	SESSION_TTL_SECONDS: z.coerce.number().int().positive().default(900),
+	SESSION_TTL_SECONDS: z.coerce.number().int().positive().default(36_000),
 	REFRESH_TTL_SECONDS: z.coerce.number().int().positive().default(2_592_000),
 	OAUTH_CALLBACK_ORIGIN: optionalUrl,
 	GOOGLE_CLIENT_ID: z.string().optional().default(""),

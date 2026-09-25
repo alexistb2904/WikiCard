@@ -261,6 +261,8 @@ DISCORD_CLIENT_ID
 DISCORD_CLIENT_SECRET
 ```
 
+Par défaut, `SESSION_TTL_SECONDS=36000` garde une session standard valide pendant 10 heures. `REFRESH_TTL_SECONDS=2592000` correspond aux 30 jours de l’option « Rester connecté ». Les cookies d’authentification ont une expiration explicite, donc un redéploiement de l’application ou un redémarrage normal du navigateur ne doit pas déconnecter une session encore valide.
+
 Les connexions Google et Discord sont optionnelles. Si l’identifiant client ou le secret d’un fournisseur est absent, son bouton reste visible mais désactivé.
 
 Pour `https://cards.alexistb.com`, enregistrer les URI de redirection suivantes chez les fournisseurs :
