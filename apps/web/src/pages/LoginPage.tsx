@@ -16,7 +16,6 @@ type OAuthProviders = Record<OAuthProvider, { enabled: boolean }>;
 type DemoPackCard = {
 	rarity: "MYTHIC";
 	title: string;
-	description: string | null;
 	imageUrl: string | null;
 	attack: number;
 	defense: number;
