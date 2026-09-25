@@ -26,11 +26,11 @@ test("procedural quests are stable within a period and rotate across periods", (
 	);
 });
 
-test("procedural quests grant bounded credits and meaningful xp", () => {
+test("procedural quests grant credits aligned with the premium shop economy", () => {
 	for (const quest of buildQuestCatalog(new Date("2026-09-24T12:00:00.000Z"))) {
 		assert.ok(quest.xpReward >= 25 && quest.xpReward <= 250);
 		assert.equal(quest.packReward, 0);
-		assert.ok(quest.creditReward >= 70n && quest.creditReward <= 500n);
+		assert.ok(quest.creditReward >= 450n && quest.creditReward <= 6000n);
 		assert.ok(quest.target >= 1 && quest.target <= 35);
 	}
 });
@@ -46,8 +46,12 @@ test("daily quests stay medium value while weekly quests are harder and more rew
 	const weekly = quests.filter((quest) => quest.cadence === "WEEKLY");
 	assert.equal(daily.length, 5);
 	assert.equal(weekly.length, 3);
-	assert.ok(daily.every((quest) => quest.creditReward >= 70n && quest.creditReward <= 120n));
-	assert.ok(weekly.every((quest) => quest.creditReward >= 300n && quest.creditReward <= 500n));
+	assert.ok(daily.every((quest) => quest.creditReward >= 450n && quest.creditReward <= 1000n));
+	assert.ok(weekly.every((quest) => quest.creditReward >= 3200n && quest.creditReward <= 6000n));
+	const dailyTotal = daily.reduce((sum, quest) => sum + quest.creditReward, 0n);
+	const weeklyTotal = weekly.reduce((sum, quest) => sum + quest.creditReward, 0n);
+	assert.ok(dailyTotal >= 2250n && dailyTotal <= 5000n);
+	assert.ok(weeklyTotal >= 9600n && weeklyTotal <= 18000n);
 	assert.ok(weekly.every((quest) => quest.target >= 6));
 	assert.equal(new Set(daily.map((quest) => quest.eventType)).size, 5, "daily selection should favor distinct activities");
 	assert.equal(new Set(weekly.map((quest) => quest.eventType)).size, 3, "weekly selection should favor distinct activities");
