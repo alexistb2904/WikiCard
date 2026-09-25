@@ -11,13 +11,19 @@ import {
 } from "../lib/pwa";
 
 type BannerKind = "install" | "push";
+const DISMISS_FOR_MS = 2 * 24 * 60 * 60 * 1000;
+
 function dismissalKey(kind: BannerKind) {
-	return `wikicard:pwa-banner:${kind}:v1`;
+	return `wikicard:pwa-banner:${kind}:v2`;
 }
 
 function isDismissed(kind: BannerKind) {
 	try {
-		return localStorage.getItem(dismissalKey(kind)) === "1";
+		const dismissedAt = Number(localStorage.getItem(dismissalKey(kind)) ?? "0");
+		if (!Number.isFinite(dismissedAt) || dismissedAt <= 0) return false;
+		if (Date.now() - dismissedAt < DISMISS_FOR_MS) return true;
+		localStorage.removeItem(dismissalKey(kind));
+		return false;
 	} catch {
 		return false;
 	}
@@ -25,7 +31,7 @@ function isDismissed(kind: BannerKind) {
 
 function rememberDismissal(kind: BannerKind) {
 	try {
-		localStorage.setItem(dismissalKey(kind), "1");
+		localStorage.setItem(dismissalKey(kind), String(Date.now()));
 	} catch {
 		// Storage may be unavailable in private/hardened contexts.
 	}
