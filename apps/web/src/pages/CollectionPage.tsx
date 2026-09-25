@@ -213,6 +213,7 @@ export function CollectionPage({ library = false }: { library?: boolean }) {
 						</div>
 					)}
 				</div>
+				{library && <div className="header-spark"><BookOpen /></div>}
 			</header>
 
 
