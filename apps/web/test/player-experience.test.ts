@@ -139,3 +139,27 @@ test("pack reveal keeps wrapper clear of the card and long titles keep sane word
 	assert.match(css, /\.reveal-copy h2\s*\{[\s\S]*?overflow-wrap:\s*break-word/i);
 	assert.match(css, /\.reveal-copy h2\s*\{[\s\S]*?word-break:\s*normal/i);
 });
+
+
+test("rare reveals anchor aura and particles to the card visual", async () => {
+	const opening = await readFile(packOpeningUrl, "utf8");
+	const css = await readFile(arcadeUrl, "utf8");
+	assert.match(opening, /phase-\$\{flow\.phase\}/);
+	assert.match(opening, /className="reveal-card-visual"/);
+	assert.match(opening, /reveal-card-aura/);
+	assert.match(css, /\.reveal-card-visual\s*\{[\s\S]*?position:\s*relative/i);
+	assert.match(css, /\.reveal-card-visual \.rarity-field\s*\{[\s\S]*?inset:\s*0/i);
+	assert.match(css, /\.pack-stage\.phase-revealing::before\s*\{[\s\S]*?var\(--reveal-focus-x\)/i);
+	assert.match(css, /\.pack-stage\.phase-revealing\.reveal-epic::after[\s\S]*?content:\s*none/i);
+});
+
+test("library exposes per-rarity totals as interactive filters", async () => {
+	const collection = await readFile(collectionUrl, "utf8");
+	const css = await readFile(arcadeUrl, "utf8");
+	assert.match(collection, /library-rarity-counts/);
+	assert.match(collection, /Promise\.all/);
+	assert.match(collection, /library-rarity-overview/);
+	assert.match(collection, /aria-label="Nombre de cartes par rareté"/);
+	assert.match(collection, /setRarity\(rarity === item \? "ALL" : item\)/);
+	assert.match(css, /\.library-rarity-overview\s*\{[\s\S]*?grid-template-columns:\s*repeat\(7/i);
+});
