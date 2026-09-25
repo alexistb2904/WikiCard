@@ -11,7 +11,9 @@ const CACHE_PREFIX = "wikicard:catalog:v1";
 const CACHE_VERSION_KEY = `${CACHE_PREFIX}:version`;
 const CACHE_LOCK_TTL_SECONDS = 15;
 const CACHE_WAIT_MS = 5_000;
-const CACHE_POLL_MS = 80;
+const CACHE_POLL_MS = 100;
+const CACHE_POLL_MAX_MS = 600;
+const inFlightLoads = new Map<string, Promise<unknown>>();
 
 export const LIBRARY_RARITIES = ["BASIC", "COMMON", "ULTRA_COMMON", "RARE", "ULTRA_RARE", "LEGENDARY", "MYTHIC"] as const;
 export type LibraryRarity = (typeof LIBRARY_RARITIES)[number];
@@ -51,10 +53,7 @@ async function releaseLock(lockKey: string, token: string): Promise<void> {
 		.catch(() => undefined);
 }
 
-async function getOrLoad<T>(key: string, ttlSeconds: number, loader: () => Promise<T>): Promise<T> {
-	const cached = await readCache<T>(key);
-	if (cached !== null) return cached;
-
+async function loadAfterCacheMiss<T>(key: string, ttlSeconds: number, loader: () => Promise<T>): Promise<T> {
 	const lockKey = `${key}:lock`;
 	const token = randomUUID();
 	const lock = await redis.set(lockKey, token, "EX", CACHE_LOCK_TTL_SECONDS, "NX").catch(() => "__REDIS_ERROR__");
@@ -72,15 +71,35 @@ async function getOrLoad<T>(key: string, ttlSeconds: number, loader: () => Promi
 	}
 
 	const deadline = Date.now() + CACHE_WAIT_MS;
+	let pollMs = CACHE_POLL_MS;
 	while (Date.now() < deadline) {
-		await sleep(CACHE_POLL_MS);
+		await sleep(pollMs);
 		const warmed = await readCache<T>(key);
 		if (warmed !== null) return warmed;
+		pollMs = Math.min(CACHE_POLL_MAX_MS, Math.ceil(pollMs * 1.6));
 	}
 
 	// The cache is an accelerator, never an availability dependency. If the
 	// process holding the lock is unusually slow, serve from PostgreSQL.
 	return loader();
+}
+
+async function getOrLoad<T>(key: string, ttlSeconds: number, loader: () => Promise<T>): Promise<T> {
+	const cached = await readCache<T>(key);
+	if (cached !== null) return cached;
+
+	// Collapse a burst of identical requests inside each API process before
+	// using the Redis lock to coordinate with other replicas.
+	const existing = inFlightLoads.get(key) as Promise<T> | undefined;
+	if (existing) return existing;
+
+	const pending = loadAfterCacheMiss(key, ttlSeconds, loader);
+	inFlightLoads.set(key, pending);
+	try {
+		return await pending;
+	} finally {
+		if (inFlightLoads.get(key) === pending) inFlightLoads.delete(key);
+	}
 }
 
 export async function getLibrarySummary(): Promise<LibrarySummary> {
