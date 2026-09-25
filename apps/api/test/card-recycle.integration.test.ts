@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import test from "node:test";
 import { buildApp } from "../src/app.js";
 import { prisma } from "../src/lib/prisma.js";
+import { createAuction } from "../src/services/market.service.js";
 import { captchaProof } from "./auth-test-helpers.js";
 
 function cookieHeader(setCookie: string | string[] | undefined): string {
@@ -142,6 +143,29 @@ test("recycling rejects foreign and unavailable cards without paying", async () 
 	} finally {
 		await prisma.cardInstance.deleteMany({ where: { id: owned.instance.id } });
 		await Promise.all([cleanupUser(owner.user.id), cleanupUser(other.user.id)]);
+		await prisma.cardDefinition.delete({ where: { id: owned.definition.id } }).catch(() => undefined);
+		await prisma.wikipediaArticle.delete({ where: { id: owned.article.id } }).catch(() => undefined);
+	}
+});
+
+
+test("concurrent auction creation cannot duplicate the same card", async () => {
+	const player = await register(app, "auctionguard");
+	const owned = await createOwnedCard(player.user.id, "auction");
+
+	try {
+		const attempts = await Promise.allSettled([
+			createAuction({ sellerId: player.user.id, cardInstanceId: owned.instance.id, startingPrice: 10n, durationMinutes: 60 }),
+			createAuction({ sellerId: player.user.id, cardInstanceId: owned.instance.id, startingPrice: 10n, durationMinutes: 60 }),
+		]);
+		assert.equal(attempts.filter((result) => result.status === "fulfilled").length, 1);
+		assert.equal(attempts.filter((result) => result.status === "rejected").length, 1);
+		assert.equal(await prisma.auction.count({ where: { cardInstanceId: owned.instance.id } }), 1);
+		assert.equal((await prisma.cardInstance.findUniqueOrThrow({ where: { id: owned.instance.id } })).status, "IN_AUCTION");
+	} finally {
+		await prisma.auction.deleteMany({ where: { cardInstanceId: owned.instance.id } });
+		await prisma.cardInstance.deleteMany({ where: { id: owned.instance.id } });
+		await cleanupUser(player.user.id);
 		await prisma.cardDefinition.delete({ where: { id: owned.definition.id } }).catch(() => undefined);
 		await prisma.wikipediaArticle.delete({ where: { id: owned.article.id } }).catch(() => undefined);
 	}
