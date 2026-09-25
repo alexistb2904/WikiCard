@@ -470,6 +470,16 @@
 	--rarity-chip: #c7a9ef;
 }
 
+.card-detail-badges .rarity-token.rarity-ultra-rare {
+	border-color: rgba(223, 203, 250, 0.72);
+	background: #c7a9ef;
+	color: #2f2540;
+}
+
+.drawn-card[data-rarity="ULTRA_RARE"] {
+	filter: drop-shadow(0 0 30px rgba(199, 169, 239, 0.3));
+}
+
 /* Keep the reveal controls anchored even when an article has a very long title. */
 .reveal-title-slot {
 	display: flex;
