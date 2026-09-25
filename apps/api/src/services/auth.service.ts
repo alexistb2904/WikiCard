@@ -2,6 +2,7 @@ import argon2 from "argon2";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { env, isProduction } from "../lib/config.js";
 import { prisma } from "../lib/prisma.js";
+import { redis } from "../lib/redis.js";
 import { hashIp, hashToken, secureToken } from "../lib/security.js";
 
 const cookieBase = {
@@ -50,12 +51,32 @@ export async function requireUser(request: FastifyRequest): Promise<{ id: string
 	if (!token) throw Object.assign(new Error("Authentication required"), { statusCode: 401 });
 	const session = await prisma.session.findUnique({
 		where: { accessTokenHash: hashToken(token) },
-		include: { user: { select: { id: true, role: true, username: true, status: true } } },
+		select: {
+			id: true,
+			expiresAt: true,
+			refreshExpiresAt: true,
+			revokedAt: true,
+			lastSeenAt: true,
+			user: { select: { id: true, role: true, username: true, status: true } },
+		},
 	});
 	if (!session || session.revokedAt || session.expiresAt <= new Date() || session.refreshExpiresAt <= new Date() || session.user.status !== "ACTIVE") {
 		throw Object.assign(new Error("Session expired"), { statusCode: 401 });
 	}
-	void prisma.session.update({ where: { id: session.id }, data: { lastSeenAt: new Date() } }).catch(() => undefined);
+	const now = new Date();
+	if (session.lastSeenAt.getTime() <= now.getTime() - 5 * 60_000) {
+		void redis
+			.set(`auth:last-seen:${session.id}`, "1", "EX", 300, "NX")
+			.then((claimed) =>
+				claimed === "OK"
+					? prisma.session.updateMany({
+							where: { id: session.id, lastSeenAt: { lt: new Date(now.getTime() - 5 * 60_000) } },
+							data: { lastSeenAt: now },
+						})
+					: undefined,
+			)
+			.catch(() => undefined);
+	}
 	return session.user;
 }
 
