@@ -65,7 +65,9 @@ export function NotificationCenter() {
 			void qc.invalidateQueries({ queryKey: ["social"] });
 			playTone("tap");
 		});
-		return () => socket.disconnect();
+		return () => {
+			socket.disconnect();
+		};
 	}, [qc]);
 
 	async function markRead(id: string) {
