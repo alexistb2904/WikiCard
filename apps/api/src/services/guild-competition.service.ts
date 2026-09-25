@@ -168,7 +168,7 @@ export async function finalizePreviousGuildWeek(now = new Date()) {
 	const previous = guildWeekPeriod(new Date(current.startsAt.getTime() - 1));
 	const winner = await prisma.guildWeeklyScore.findFirst({
 		where: { periodKey: previous.key, totalPoints: { gt: 0 } },
-		orderBy: [{ totalPoints: "desc" }, { victoryPoints: "desc" }, { questPoints: "desc" }, { updatedAt: "asc" }],
+		orderBy: [{ totalPoints: "desc" }, { victoryPoints: "desc" }, { questPoints: "desc" }, { communityPoints: "desc" }, { salePoints: "desc" }, { guildId: "asc" }],
 		select: { id: true, guildId: true, rewardGrantedAt: true, totalPoints: true },
 	});
 	if (!winner) return { periodKey: previous.key, rewarded: false, reason: "no-active-guild" };
