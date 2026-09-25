@@ -2607,74 +2607,76 @@ select option:disabled {
 }
 
 .library-rarity-overview {
-	display: grid;
-	grid-template-columns: repeat(7, minmax(0, 1fr));
-	gap: 8px;
-	margin: 0 0 14px;
+	display: flex;
+	align-items: center;
+	gap: 5px;
+	margin: 0 0 12px;
+	padding: 0 2px 8px;
+	overflow-x: auto;
+	border-bottom: 1px solid #263c35;
+	scrollbar-width: thin;
+	scrollbar-color: #365148 transparent;
 }
 
 .library-rarity-overview button {
 	--rarity-chip: #92a099;
 	position: relative;
+	flex: 0 0 auto;
 	min-width: 0;
-	min-height: 74px;
-	padding: 12px 13px;
-	overflow: hidden;
-	display: grid;
-	align-content: space-between;
-	gap: 8px;
-	text-align: left;
-	border: 1px solid #314840;
-	border-radius: 18px;
-	background: linear-gradient(145deg, #182d27, #13241f);
+	min-height: 30px;
+	padding: 5px 8px 5px 18px;
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	border: 0;
+	border-radius: 8px;
+	background: transparent;
 	color: var(--arcade-cream);
-	box-shadow: 0 4px 0 #081310;
+	box-shadow: none;
 	cursor: pointer;
 	transition:
-		translate 0.16s ease,
-		border-color 0.16s ease,
-		background 0.16s ease;
+		background 0.14s ease,
+		color 0.14s ease;
 }
 
 .library-rarity-overview button::before {
 	content: "";
 	position: absolute;
-	inset: 0 auto 0 0;
-	width: 4px;
+	left: 7px;
+	top: 50%;
+	width: 6px;
+	height: 6px;
+	border-radius: 999px;
 	background: var(--rarity-chip);
-	opacity: 0.9;
+	transform: translateY(-50%);
+	opacity: 0.88;
 }
 
-.library-rarity-overview button:hover,
-.library-rarity-overview button.active {
-	translate: 0 -2px;
-	border-color: color-mix(in srgb, var(--rarity-chip) 60%, #314840);
-	background: #1d342d;
+.library-rarity-overview button:hover {
+	background: rgba(255, 248, 230, 0.055);
 }
 
 .library-rarity-overview button.active {
-	box-shadow:
-		0 4px 0 #081310,
-		inset 0 0 0 1px color-mix(in srgb, var(--rarity-chip) 46%, transparent);
+	background: color-mix(in srgb, var(--rarity-chip) 13%, transparent);
+	color: #fff8e7;
 }
 
 .library-rarity-overview span {
-	overflow: hidden;
-	color: #8ea198;
+	color: #91a59b;
 	font:
-		700 7px/1.15 "IBM Plex Mono",
+		700 7px/1 "IBM Plex Mono",
 		monospace;
-	letter-spacing: 0.08em;
-	text-overflow: ellipsis;
+	letter-spacing: 0.065em;
 	text-transform: uppercase;
 	white-space: nowrap;
 }
 
 .library-rarity-overview strong {
 	font:
-		800 clamp(20px, 2vw, 30px)/1 "Bricolage Grotesque",
-		sans-serif;
-	letter-spacing: -0.045em;
+		800 11px/1 "IBM Plex Mono",
+		monospace;
+	letter-spacing: -0.02em;
+	white-space: nowrap;
 }
 
 .library-rarity-overview button[data-rarity="BASIC"] {
@@ -2704,9 +2706,6 @@ select option:disabled {
 		--reveal-focus-x: calc(50% - clamp(170px, 23vw, 250px));
 	}
 
-	.library-rarity-overview {
-		grid-template-columns: repeat(4, minmax(0, 1fr));
-	}
 }
 
 @media (max-width: 720px) {
@@ -2730,15 +2729,6 @@ select option:disabled {
 		--particle-distance: clamp(92px, 29vw, 145px);
 	}
 
-	.library-rarity-overview {
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-		gap: 7px;
-	}
-
-	.library-rarity-overview button {
-		min-height: 64px;
-		border-radius: 15px;
-	}
 }
 
 @media (prefers-reduced-motion: reduce) {
