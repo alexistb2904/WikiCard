@@ -71,8 +71,14 @@ export async function buildApp(options: { enableRealtime?: boolean } = {}) {
 	await app.register(helmet, { contentSecurityPolicy: { directives: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] } } });
 	if (env.NODE_ENV !== "test") await app.register(rateLimit, { max: 240, timeWindow: "1 minute", redis });
 
+	const browserOrigin = new URL(env.WEB_ORIGIN).origin;
 	app.addHook("preValidation", async (request) => {
-		if (["POST", "PUT", "PATCH", "DELETE"].includes(request.method)) validateUserGeneratedBody(request.url, request.body);
+		if (!["POST", "PUT", "PATCH", "DELETE"].includes(request.method)) return;
+		const origin = request.headers.origin;
+		if (origin && origin !== browserOrigin) {
+			throw Object.assign(new Error("Origine de requête non autorisée"), { statusCode: 403 });
+		}
+		validateUserGeneratedBody(request.url, request.body);
 	});
 
 	app.get("/health", async () => ({ status: "ok", service: "wikicard-api" }));
