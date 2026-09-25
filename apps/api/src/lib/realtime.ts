@@ -85,3 +85,7 @@ export function emitToAll(event: string, payload: unknown) {
 export function disconnectUserSockets(userId: string) {
 	io?.in(`user:${userId}`).disconnectSockets(true);
 }
+
+export function disconnectSessionSockets(sessionIds: string[]) {
+	for (const sessionId of sessionIds) io?.in(`session:${sessionId}`).disconnectSockets(true);
+}
