@@ -1,6 +1,7 @@
 import type { Prisma } from "../../generated/prisma/client.js";
 import { prisma } from "../lib/prisma.js";
 
+import { sendPushNotification } from "./push.service.js";
 export type GuildActivityType = "BATTLE_WIN" | "SELL_CARD" | "GUILD_CARD_GIFT";
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
@@ -174,13 +175,15 @@ export async function finalizePreviousGuildWeek(now = new Date()) {
 	if (!winner) return { periodKey: previous.key, rewarded: false, reason: "no-active-guild" };
 	if (winner.rewardGrantedAt) return { periodKey: previous.key, rewarded: false, reason: "already-rewarded", guildId: winner.guildId };
 
-	return prisma.$transaction(async (tx) => {
+	let rewardedUserIds: string[] = [];
+	const result = await prisma.$transaction(async (tx) => {
 		await tx.$queryRaw`SELECT "id" FROM "GuildWeeklyScore" WHERE "id" = ${winner.id}::uuid FOR UPDATE`;
 		const locked = await tx.guildWeeklyScore.findUniqueOrThrow({ where: { id: winner.id }, select: { rewardGrantedAt: true } });
 		if (locked.rewardGrantedAt) return { periodKey: previous.key, rewarded: false, reason: "already-rewarded", guildId: winner.guildId };
 
 		const members = await tx.guildMember.findMany({ where: { guildId: winner.guildId }, select: { userId: true } });
 		const ids = members.map((member) => member.userId);
+		rewardedUserIds = ids;
 		if (ids.length) {
 			await tx.user.updateMany({ where: { id: { in: ids } }, data: { bonusPackCount: { increment: 20 } } });
 			await tx.notification.createMany({
@@ -196,4 +199,14 @@ export async function finalizePreviousGuildWeek(now = new Date()) {
 		await tx.guildWeeklyScore.update({ where: { id: winner.id }, data: { rewardGrantedAt: now } });
 		return { periodKey: previous.key, rewarded: true, guildId: winner.guildId, members: ids.length, packsEach: 20 };
 	});
+	for (const userId of rewardedUserIds) {
+		void sendPushNotification(userId, {
+			title: "Votre guilde remporte la semaine",
+			body: "20 packs bonus ont été ajoutés à votre compte.",
+			type: "GUILD_WEEK_WINNER",
+			url: "/guilds",
+			tag: `wikicard-guild-week-${previous.key}`,
+		}).catch(() => undefined);
+	}
+	return result;
 }
