@@ -6,6 +6,29 @@ import { requireUser } from "../services/auth.service.js";
 import { getCollectionCounts } from "../services/collection.service.js";
 import { getPackBalance } from "../services/pack.service.js";
 
+const profileCardDefinitionSelect = {
+	id: true,
+	rarity: true,
+	attack: true,
+	defense: true,
+	power: true,
+	baseValue: true,
+	marketValue: true,
+	imageOverrideUrl: true,
+	article: {
+		select: {
+			id: true,
+			title: true,
+			description: true,
+			imageUrl: true,
+			url: true,
+			tags: true,
+			avgDailyViews90d: true,
+			avgDailyViews365d: true,
+		},
+	},
+} as const;
+
 export async function profileRoutes(app: FastifyInstance) {
 	app.get("/home", async (request) => {
 		const auth = await requireUser(request);
@@ -18,7 +41,7 @@ export async function profileRoutes(app: FastifyInstance) {
 				orderBy: { updatedAt: "desc" },
 				include: { quest: true },
 			}),
-			prisma.cardInstance.findMany({ where: { ownerId: auth.id }, take: 6, orderBy: { mintedAt: "desc" }, include: { definition: { include: { article: true } } } }),
+			prisma.cardInstance.findMany({ where: { ownerId: auth.id }, take: 6, orderBy: { mintedAt: "desc" }, include: { definition: { select: profileCardDefinitionSelect } } }),
 			prisma.auction.findMany({
 				where: { status: "ACTIVE", endsAt: { gt: new Date() } },
 				take: 5,
