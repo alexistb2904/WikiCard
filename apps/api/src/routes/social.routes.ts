@@ -442,6 +442,7 @@ export async function socialRoutes(app: FastifyInstance) {
 
 		const trade = await prisma.$transaction(
 			async (tx) => {
+				await tx.$queryRaw`SELECT id FROM "Trade" WHERE id = ${id}::uuid FOR UPDATE`;
 				const current = await tx.trade.findUnique({ where: { id }, include: { items: true } });
 				if (!current) throw Object.assign(new Error("Échange introuvable."), { statusCode: 404 });
 				if (current.initiatorId !== user.id) throw Object.assign(new Error("Seul l’émetteur peut effectuer la confirmation finale."), { statusCode: 403 });
