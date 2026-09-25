@@ -11,7 +11,6 @@ import {
 	Plus,
 	RotateCcw,
 	Search,
-	SlidersHorizontal,
 	Swords,
 	UserRoundSearch,
 	X,
