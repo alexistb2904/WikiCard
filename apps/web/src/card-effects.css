@@ -1,0 +1,450 @@
+/* ==========================================================================
+   WikiCard spatial material system
+   Centralized 3D/parallax, pointer lighting and rarity finishes.
+   Expensive work is opt-in while a fine pointer is actively hovering a card.
+   ========================================================================== */
+
+.wiki-card {
+	--nx: 0;
+	--ny: 0;
+	--art-x: 0px;
+	--art-y: 0px;
+	--card-perspective: 1000px;
+	--card-depth: 10px;
+	--card-hotspot: 0.34;
+	--card-edge-idle: 0.16;
+	--card-edge-active: 0.54;
+	--card-holo-idle: 0;
+	--card-holo-active: 0.1;
+	--card-opening-holo: var(--card-holo-active);
+	--card-summary-holo: var(--card-holo-idle);
+	--card-accent-rgb: 151, 164, 158;
+	transform:
+		perspective(var(--card-perspective))
+		rotateX(var(--rx))
+		rotateY(var(--ry))
+		translate3d(0, 0, 0);
+	transform-origin: 50% 50%;
+	transform-style: preserve-3d;
+	backface-visibility: hidden;
+	transition:
+		transform 220ms cubic-bezier(0.2, 0.75, 0.2, 1),
+		filter 180ms ease;
+}
+
+.wiki-card[data-card-effect="detail"] {
+	--card-perspective: 880px;
+	--card-depth: 18px;
+	--card-hotspot: 0.58;
+}
+
+.wiki-card[data-card-effect="opening"] {
+	--card-perspective: 820px;
+	--card-depth: 22px;
+	--card-hotspot: 0.7;
+}
+
+.wiki-card[data-card-effect="summary"] {
+	--card-perspective: 980px;
+	--card-depth: 12px;
+	--card-hotspot: 0.46;
+}
+
+.wiki-card[data-card-effect="catalog"] {
+	--card-perspective: 1150px;
+	--card-depth: 7px;
+	--card-hotspot: 0.28;
+}
+
+.wiki-card[data-card-effect="none"] {
+	transform: none;
+}
+
+.wiki-card::before,
+.wiki-card::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	border-radius: inherit;
+	pointer-events: none;
+}
+
+.wiki-card::before {
+	z-index: 7;
+	opacity: 0;
+	background:
+		radial-gradient(
+			circle at var(--mx) var(--my),
+			rgba(255, 255, 255, var(--card-hotspot)) 0%,
+			rgba(var(--card-accent-rgb), 0.16) 12%,
+			transparent 34%
+		),
+		linear-gradient(
+			115deg,
+			transparent 20%,
+			rgba(255, 255, 255, 0.05) 39%,
+			rgba(255, 255, 255, 0.18) 47%,
+			transparent 61%
+		);
+	mix-blend-mode: screen;
+	transform: translateZ(calc(var(--card-depth) + 8px));
+	transition: opacity 180ms ease;
+}
+
+.wiki-card::after {
+	z-index: 8;
+	opacity: var(--card-edge-idle);
+	box-shadow:
+		inset 0 0 0 1px rgba(var(--card-accent-rgb), 0.38),
+		inset 0 0 22px rgba(var(--card-accent-rgb), 0.09),
+		0 0 22px rgba(var(--card-accent-rgb), 0.08);
+	transform: translateZ(calc(var(--card-depth) + 9px));
+	transition:
+		opacity 180ms ease,
+		box-shadow 180ms ease;
+}
+
+.wiki-card[data-tilt="active"] {
+	z-index: 6;
+	will-change: transform;
+	transition-duration: 72ms;
+	filter: brightness(1.045) saturate(1.035);
+}
+
+.wiki-card[data-tilt="active"]::before {
+	opacity: 1;
+}
+
+.wiki-card[data-tilt="active"]::after {
+	opacity: var(--card-edge-active);
+	box-shadow:
+		inset 0 0 0 1px rgba(var(--card-accent-rgb), 0.58),
+		inset 0 0 28px rgba(var(--card-accent-rgb), 0.13),
+		0 0 30px rgba(var(--card-accent-rgb), 0.14);
+}
+
+.wiki-card .card-frame {
+	transform: translateZ(0);
+	transform-style: preserve-3d;
+	backface-visibility: hidden;
+	transition:
+		transform 220ms cubic-bezier(0.2, 0.75, 0.2, 1),
+		box-shadow 180ms ease;
+}
+
+.wiki-card[data-tilt="active"] .card-frame {
+	transform: translateZ(var(--card-depth));
+}
+
+.wiki-card .card-holo {
+	z-index: 6;
+	opacity: var(--card-holo-idle);
+	transform: translateZ(0);
+	backface-visibility: hidden;
+	transition:
+		opacity 180ms ease,
+		transform 220ms cubic-bezier(0.2, 0.75, 0.2, 1);
+}
+
+.wiki-card .card-grain {
+	z-index: 5;
+	transform: translateZ(0);
+	transition:
+		opacity 180ms ease,
+		transform 220ms cubic-bezier(0.2, 0.75, 0.2, 1);
+}
+
+.wiki-card[data-tilt="active"] .card-holo {
+	opacity: var(--card-holo-active);
+	transform: translateZ(calc(var(--card-depth) + 6px));
+}
+
+.wiki-card[data-tilt="active"] .card-grain {
+	transform: translateZ(calc(var(--card-depth) + 4px));
+}
+
+.wiki-card[data-card-effect="opening"] .card-holo {
+	opacity: var(--card-opening-holo);
+}
+
+.wiki-card[data-card-effect="summary"] .card-holo {
+	opacity: var(--card-summary-holo);
+}
+
+.wiki-card .card-art img {
+	transform: scale(1.015) translate3d(0, 0, 0);
+	transform-origin: center;
+	backface-visibility: hidden;
+	transition: transform 210ms cubic-bezier(0.2, 0.75, 0.2, 1);
+}
+
+.wiki-card[data-tilt="active"] .card-art img {
+	transform: scale(1.055) translate3d(var(--art-x), var(--art-y), 0);
+}
+
+.wiki-card[data-card-effect="catalog"][data-tilt="active"] .card-art img {
+	transform: scale(1.035) translate3d(var(--art-x), var(--art-y), 0);
+}
+
+.wiki-card:focus-visible::after {
+	opacity: 0.9;
+	box-shadow:
+		inset 0 0 0 2px rgba(255, 255, 255, 0.62),
+		inset 0 0 26px rgba(var(--card-accent-rgb), 0.14),
+		0 0 0 3px rgba(var(--card-accent-rgb), 0.28);
+}
+
+/* Rarity material ladder: increasingly spectral, but still consistent with the green/gold UI. */
+.wiki-card[data-rarity="BASIC"] {
+	--card-accent-rgb: 156, 166, 161;
+	--card-edge-idle: 0.08;
+	--card-edge-active: 0.28;
+	--card-holo-active: 0.16;
+	--card-opening-holo: 0.11;
+	--card-summary-holo: 0.03;
+}
+
+.wiki-card[data-rarity="BASIC"] .card-holo {
+	background:
+		radial-gradient(circle at var(--mx) var(--my), rgba(255, 255, 255, 0.16), transparent 21%),
+		linear-gradient(116deg, transparent 30%, rgba(255, 255, 255, 0.08) 47%, transparent 63%);
+	mix-blend-mode: soft-light;
+}
+
+.wiki-card[data-rarity="COMMON"] {
+	--card-accent-rgb: 119, 201, 149;
+	--card-edge-idle: 0.11;
+	--card-edge-active: 0.38;
+	--card-holo-active: 0.23;
+	--card-opening-holo: 0.17;
+	--card-summary-holo: 0.05;
+}
+
+.wiki-card[data-rarity="COMMON"] .card-holo {
+	background:
+		radial-gradient(circle at var(--mx) var(--my), rgba(210, 255, 223, 0.28), transparent 20%),
+		linear-gradient(118deg, transparent 26%, rgba(109, 223, 162, 0.12) 43%, rgba(255, 255, 255, 0.17) 49%, transparent 64%);
+	mix-blend-mode: screen;
+}
+
+.wiki-card[data-rarity="ULTRA_COMMON"] {
+	--card-accent-rgb: 93, 211, 193;
+	--card-edge-idle: 0.14;
+	--card-edge-active: 0.48;
+	--card-holo-active: 0.31;
+	--card-opening-holo: 0.23;
+	--card-summary-holo: 0.08;
+}
+
+.wiki-card[data-rarity="ULTRA_COMMON"] .card-holo {
+	background:
+		radial-gradient(circle at var(--mx) var(--my), rgba(220, 255, 248, 0.34), transparent 18%),
+		linear-gradient(120deg, transparent 22%, rgba(88, 219, 192, 0.15) 36%, rgba(128, 205, 255, 0.18) 48%, rgba(255, 255, 255, 0.15) 54%, transparent 68%);
+	mix-blend-mode: screen;
+}
+
+.wiki-card[data-rarity="RARE"] {
+	--card-accent-rgb: 107, 174, 245;
+	--card-edge-idle: 0.18;
+	--card-edge-active: 0.62;
+	--card-holo-active: 0.48;
+	--card-opening-holo: 0.38;
+	--card-summary-holo: 0.13;
+}
+
+.wiki-card[data-rarity="RARE"] .card-holo {
+	background:
+		radial-gradient(circle at var(--mx) var(--my), rgba(255, 255, 255, 0.5), transparent 14%),
+		linear-gradient(
+			116deg,
+			transparent 16%,
+			rgba(88, 218, 255, 0.2) 31%,
+			rgba(177, 132, 255, 0.19) 41%,
+			rgba(255, 225, 132, 0.16) 49%,
+			rgba(113, 239, 196, 0.18) 57%,
+			transparent 72%
+		);
+	mix-blend-mode: screen;
+}
+
+.wiki-card[data-rarity="ULTRA_RARE"] {
+	--card-accent-rgb: 76, 220, 213;
+	--card-edge-idle: 0.23;
+	--card-edge-active: 0.74;
+	--card-holo-active: 0.62;
+	--card-opening-holo: 0.52;
+	--card-summary-holo: 0.2;
+}
+
+.wiki-card[data-rarity="ULTRA_RARE"] .card-holo {
+	background:
+		radial-gradient(circle at var(--mx) var(--my), rgba(255, 255, 255, 0.58), transparent 13%),
+		conic-gradient(
+			from 125deg at var(--mx) var(--my),
+			transparent 0deg,
+			rgba(89, 235, 223, 0.26) 54deg,
+			rgba(121, 177, 255, 0.25) 112deg,
+			rgba(226, 157, 255, 0.22) 170deg,
+			rgba(255, 220, 127, 0.2) 230deg,
+			rgba(83, 229, 197, 0.25) 300deg,
+			transparent 360deg
+		);
+	mix-blend-mode: screen;
+}
+
+.wiki-card[data-rarity="LEGENDARY"] {
+	--card-accent-rgb: 244, 193, 83;
+	--card-edge-idle: 0.32;
+	--card-edge-active: 0.9;
+	--card-holo-active: 0.72;
+	--card-opening-holo: 0.68;
+	--card-summary-holo: 0.28;
+}
+
+.wiki-card[data-rarity="LEGENDARY"] .card-holo {
+	background:
+		radial-gradient(circle at var(--mx) var(--my), rgba(255, 250, 204, 0.72), transparent 12%),
+		linear-gradient(
+			112deg,
+			transparent 15%,
+			rgba(255, 196, 76, 0.16) 29%,
+			rgba(255, 246, 189, 0.4) 40%,
+			rgba(255, 255, 255, 0.46) 48%,
+			rgba(224, 148, 56, 0.18) 58%,
+			transparent 72%
+		);
+	mix-blend-mode: screen;
+}
+
+.wiki-card[data-rarity="LEGENDARY"]::after {
+	box-shadow:
+		inset 0 0 0 1px rgba(255, 224, 139, 0.68),
+		inset 0 0 24px rgba(255, 193, 76, 0.14),
+		0 0 28px rgba(240, 172, 57, 0.16);
+}
+
+.wiki-card[data-rarity="MYTHIC"] {
+	--card-accent-rgb: 235, 115, 166;
+	--card-edge-idle: 0.4;
+	--card-edge-active: 1;
+	--card-holo-active: 0.86;
+	--card-opening-holo: 0.82;
+	--card-summary-holo: 0.36;
+}
+
+.wiki-card[data-rarity="MYTHIC"] .card-holo {
+	background:
+		radial-gradient(circle at var(--mx) var(--my), rgba(255, 255, 255, 0.74), transparent 11%),
+		conic-gradient(
+			from 18deg at var(--mx) var(--my),
+			rgba(255, 115, 185, 0.29),
+			rgba(112, 228, 255, 0.29),
+			rgba(179, 255, 128, 0.22),
+			rgba(255, 224, 113, 0.25),
+			rgba(169, 124, 255, 0.3),
+			rgba(255, 115, 185, 0.29)
+		);
+	mix-blend-mode: screen;
+	filter: saturate(1.24);
+}
+
+.wiki-card[data-rarity="MYTHIC"]::after {
+	box-shadow:
+		inset 0 0 0 1px rgba(255, 197, 228, 0.72),
+		inset 0 0 18px rgba(98, 224, 255, 0.13),
+		inset 0 0 34px rgba(236, 100, 173, 0.11),
+		0 0 24px rgba(104, 221, 255, 0.12),
+		0 0 42px rgba(231, 104, 174, 0.13);
+}
+
+/* Opening gets a restrained living foil only for the two top finishes. */
+.wiki-card[data-card-effect="opening"][data-rarity="LEGENDARY"] .card-holo,
+.wiki-card[data-card-effect="opening"][data-rarity="MYTHIC"] .card-holo {
+	will-change: opacity, transform;
+	animation: card-foil-breathe 2.25s ease-in-out infinite;
+}
+
+@keyframes card-foil-breathe {
+	0%,
+	100% {
+		opacity: var(--card-opening-holo);
+		transform: translateZ(calc(var(--card-depth) + 5px)) scale(1);
+	}
+	50% {
+		opacity: 1;
+		transform: translateZ(calc(var(--card-depth) + 7px)) scale(1.012);
+	}
+}
+
+/* The pack stage already owns its particles; keep them visually tied to the new card material. */
+.reveal-card-visual > .wiki-card[data-card-effect="opening"] {
+	filter: drop-shadow(0 24px 34px rgba(0, 0, 0, 0.34));
+}
+
+.pack-summary-card > .wiki-card[data-card-effect="summary"] {
+	transition-duration: 180ms;
+}
+
+@media (prefers-reduced-motion: reduce), (max-width: 760px), (hover: none) and (pointer: coarse) {
+	.wiki-card {
+		--rx: 0deg !important;
+		--ry: 0deg !important;
+		transform: none !important;
+		transition: filter 140ms ease !important;
+	}
+
+	.wiki-card::before {
+		opacity: 0 !important;
+		transform: none !important;
+	}
+
+	.wiki-card::after,
+	.wiki-card .card-frame,
+	.wiki-card .card-holo,
+	.wiki-card .card-grain,
+	.wiki-card .card-art img {
+		transform: none !important;
+		will-change: auto !important;
+		animation: none !important;
+	}
+
+	.wiki-card .card-art img,
+	.wiki-card:hover .card-art img {
+		transform: scale(1.012) !important;
+	}
+
+	.wiki-card[data-card-effect="catalog"] .card-holo {
+		opacity: var(--card-holo-idle);
+	}
+}
+
+.wiki-card[data-motion="reduced"] {
+	--rx: 0deg !important;
+	--ry: 0deg !important;
+	transform: none !important;
+}
+
+.wiki-card[data-motion="reduced"]::before {
+	display: none;
+}
+
+.wiki-card[data-motion="reduced"] .card-holo {
+	animation: none !important;
+}
+
+
+@media (prefers-contrast: more), (forced-colors: active) {
+	.wiki-card::before {
+		display: none !important;
+	}
+
+	.wiki-card .card-holo {
+		opacity: 0 !important;
+		animation: none !important;
+	}
+
+	.wiki-card::after {
+		opacity: 0.72;
+		box-shadow: inset 0 0 0 2px currentColor;
+	}
+}

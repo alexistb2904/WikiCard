@@ -24,6 +24,7 @@ import "./battle-rework.css";
 import "./pwa-banner.css";
 import "./moderation.css";
 import "./admin-moderation.css";
+import "./card-effects.css";
 
 const CHUNK_RELOAD_KEY = "wikicard:chunk-recovery";
 
