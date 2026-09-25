@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowDown, ArrowUp, BookOpen, CheckSquare2, ChevronLeft, ChevronRight, Grid3X3, List, Search, Trash2, WifiOff, X } from "lucide-react";
+import { ArrowDown, ArrowUp, BookOpen, CheckSquare2, ChevronLeft, ChevronRight, Coins, Grid3X3, List, Search, Trash2, WifiOff, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { API_URL, api, idempotencyKey } from "../lib/api";
 import { cacheCollectionForOffline } from "../lib/pwa";
@@ -35,6 +35,17 @@ type RecycleTarget = {
 	key: string;
 };
 
+type ServerSalePreview = {
+	cardInstanceId: string;
+	cardDefinitionId: string;
+	serialNumber: string;
+	marketValue: string;
+	payout: string;
+	payoutPercent: number;
+};
+
+type ServerSaleTarget = { card: CardDefinition; preview: ServerSalePreview; key: string };
+
 function formatNumber(value: number | string) {
 	const parsed = Number(value);
 	return Number.isFinite(parsed) ? new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 }).format(parsed) : String(value);
@@ -56,9 +67,42 @@ export function CollectionPage({ library = false }: { library?: boolean }) {
 	const [selected, setSelected] = useState<CardDefinition | null>(null);
 	const [recycleTarget, setRecycleTarget] = useState<RecycleTarget | null>(null);
 	const [recycleNotice, setRecycleNotice] = useState("");
+	const [saleTarget, setSaleTarget] = useState<ServerSaleTarget | null>(null);
+	const [saleNotice, setSaleNotice] = useState("");
 	const [online, setOnline] = useState(() => navigator.onLine);
 	const qc = useQueryClient();
 	const { data: me } = useQuery({ queryKey: ["me"], queryFn: () => api<{ id: string }>("/me"), staleTime: 60_000 });
+	const serverSale = useQuery({
+		queryKey: ["server-sale"],
+		queryFn: () => api<{ enabled: boolean; payoutPercent: number }>("/collection/server-sale"),
+		enabled: !library && online,
+		staleTime: 15_000,
+		refetchInterval: 30_000,
+	});
+	const prepareSale = useMutation({
+		mutationFn: (card: CardDefinition) => api<ServerSalePreview>(`/collection/server-sale/preview/${card.id}`),
+		onSuccess: (preview, card) => {
+			setSelected(null);
+			setSaleTarget({ card, preview, key: idempotencyKey() });
+		},
+	});
+	const sellCard = useMutation({
+		mutationFn: (target: ServerSaleTarget) =>
+			api<{ payout: string; balance: string; replayed: boolean }>(`/collection/${target.preview.cardInstanceId}/server-sale`, {
+				method: "POST",
+				headers: { "idempotency-key": target.key },
+				body: JSON.stringify({ expectedPayout: target.preview.payout, expectedMarketValue: target.preview.marketValue }),
+			}),
+		onSuccess: async (result, target) => {
+			playTone("coin");
+			setSaleNotice(`${target.card.article.title} vendue au serveur · +${formatNumber(result.payout)} C`);
+			setSaleTarget(null);
+			await Promise.all([qc.invalidateQueries({ queryKey: ["cards"] }), qc.invalidateQueries({ queryKey: ["me"] }), qc.invalidateQueries({ queryKey: ["market-sellable"] })]);
+		},
+		onError: () => {
+			void qc.invalidateQueries({ queryKey: ["server-sale"] });
+		},
+	});
 	const prepareRecycle = useMutation({
 		mutationFn: (card: CardDefinition) => api<RecyclePreview>(`/collection/recycle-preview/${card.id}`),
 		onSuccess: (preview, card) => {
@@ -77,11 +121,7 @@ export function CollectionPage({ library = false }: { library?: boolean }) {
 			playTone("coin");
 			setRecycleNotice(`${target.card.article.title} recyclée · +${result.reward} C`);
 			setRecycleTarget(null);
-			await Promise.all([
-				qc.invalidateQueries({ queryKey: ["cards"] }),
-				qc.invalidateQueries({ queryKey: ["me"] }),
-				qc.invalidateQueries({ queryKey: ["market-sellable"] }),
-			]);
+			await Promise.all([qc.invalidateQueries({ queryKey: ["cards"] }), qc.invalidateQueries({ queryKey: ["me"] }), qc.invalidateQueries({ queryKey: ["market-sellable"] })]);
 		},
 	});
 
@@ -100,11 +140,7 @@ export function CollectionPage({ library = false }: { library?: boolean }) {
 			setBulkSelection([]);
 			setSelectionMode(false);
 			setBulkRecycleKey(idempotencyKey());
-			await Promise.all([
-				qc.invalidateQueries({ queryKey: ["cards"] }),
-				qc.invalidateQueries({ queryKey: ["me"] }),
-				qc.invalidateQueries({ queryKey: ["market-sellable"] }),
-			]);
+			await Promise.all([qc.invalidateQueries({ queryKey: ["cards"] }), qc.invalidateQueries({ queryKey: ["me"] }), qc.invalidateQueries({ queryKey: ["market-sellable"] })]);
 		},
 	});
 
@@ -162,8 +198,8 @@ export function CollectionPage({ library = false }: { library?: boolean }) {
 		debouncedQ || owned !== "all"
 			? query.data?.total
 			: rarity === "ALL"
-				? librarySummaryQuery.data?.total ?? query.data?.total
-				: librarySummaryQuery.data?.byRarity[rarity] ?? query.data?.total;
+				? (librarySummaryQuery.data?.total ?? query.data?.total)
+				: (librarySummaryQuery.data?.byRarity[rarity] ?? query.data?.total);
 
 	const changeFilter = (callback: () => void) => {
 		callback();
@@ -172,6 +208,7 @@ export function CollectionPage({ library = false }: { library?: boolean }) {
 
 	const openCard = (card: CardDefinition) => {
 		playTone("cardFlip");
+		prepareSale.reset();
 		setSelected(card);
 	};
 
@@ -213,9 +250,29 @@ export function CollectionPage({ library = false }: { library?: boolean }) {
 						</div>
 					)}
 				</div>
-				{library && <div className="header-spark"><BookOpen /></div>}
+				{library && (
+					<div className="header-spark">
+						<BookOpen />
+					</div>
+				)}
 			</header>
-
+			{!library && online && serverSale.data && (
+				<Panel className={`collection-sale-intro${serverSale.data.enabled ? "" : " is-disabled"}`}>
+					<div className="collection-sale-icon">
+						<Coins size={23} />
+					</div>
+					<div>
+						<span className="eyebrow">VENTE DIRECTE</span>
+						<strong>{serverSale.data.enabled ? "Vos cartes ont une valeur immédiate" : "Vente au serveur temporairement fermée"}</strong>
+						<p>
+							{serverSale.data.enabled
+								? `Le serveur rachète un exemplaire libre à ${serverSale.data.payoutPercent} % de sa cote. Choisissez une carte pour voir le montant exact avant de confirmer.`
+								: "La collection reste consultable. La vente directe reviendra dès sa réactivation par l’administration."}
+						</p>
+					</div>
+					<span className="collection-sale-status">{serverSale.data.enabled ? "Disponible" : "Indisponible"}</span>
+				</Panel>
+			)}
 
 			{library && (
 				<section className="library-rarity-overview" aria-label="Nombre de cartes par rareté">
@@ -226,8 +283,7 @@ export function CollectionPage({ library = false }: { library?: boolean }) {
 							data-rarity={item}
 							className={rarity === item ? "active" : ""}
 							aria-pressed={rarity === item}
-							onClick={() => changeFilter(() => setRarity(rarity === item ? "ALL" : item))}
-						>
+							onClick={() => changeFilter(() => setRarity(rarity === item ? "ALL" : item))}>
 							<span>{rarityNames[item]}</span>
 							<strong>{librarySummaryQuery.isPending ? "…" : formatNumber(librarySummaryQuery.data?.byRarity[item] ?? 0)}</strong>
 						</button>
@@ -240,12 +296,32 @@ export function CollectionPage({ library = false }: { library?: boolean }) {
 					<Trash2 size={15} /> {recycleNotice}
 				</div>
 			)}
+			{saleNotice && (
+				<div className="collection-recycle-notice" role="status">
+					<Coins size={15} /> {saleNotice}
+				</div>
+			)}
+			{prepareSale.isError && (
+				<p className="form-error" role="alert">
+					{prepareSale.error.message}
+				</p>
+			)}
 
 			<Panel className="collection-toolbar">
-				<label className="search-box">
-					<Search size={17} />
-					<input value={q} onChange={(e) => changeFilter(() => setQ(e.target.value))} placeholder="Chercher un article…" />
-				</label>
+				<div className="search-box collection-search">
+					<Search size={15} aria-hidden="true" />
+					<input
+						aria-label="Chercher un article dans la collection"
+						value={q}
+						onChange={(e) => changeFilter(() => setQ(e.target.value))}
+						placeholder="Chercher un article…"
+					/>
+					{q && (
+						<button type="button" aria-label="Effacer la recherche" onClick={() => changeFilter(() => setQ(""))}>
+							<X size={14} />
+						</button>
+					)}
+				</div>
 				<label className="catalog-select">
 					<span>Rareté</span>
 					<select value={rarity} onChange={(e) => changeFilter(() => setRarity(e.target.value as typeof rarity))}>
@@ -282,8 +358,8 @@ export function CollectionPage({ library = false }: { library?: boolean }) {
 					aria-label={direction === "desc" ? "Passer au tri ascendant" : "Passer au tri descendant"}
 					title={direction === "desc" ? "Tri descendant" : "Tri ascendant"}
 					onClick={() => changeFilter(() => setDirection((current) => (current === "desc" ? "asc" : "desc")))}>
-					{direction === "desc" ? <ArrowDown size={16} /> : <ArrowUp size={16} />}
-					<span>{direction === "desc" ? "Desc." : "Asc."}</span>
+					{direction === "desc" ? <ArrowDown size={14} /> : <ArrowUp size={14} />}
+					<span>{direction === "desc" ? "Décroissant" : "Croissant"}</span>
 				</button>
 				<Tabs
 					value={view}
@@ -293,7 +369,7 @@ export function CollectionPage({ library = false }: { library?: boolean }) {
 							value: "grid",
 							label: (
 								<>
-									<Grid3X3 size={16} />
+									<Grid3X3 size={14} />
 									<span className="sr-only">Grille</span>
 								</>
 							),
@@ -302,7 +378,7 @@ export function CollectionPage({ library = false }: { library?: boolean }) {
 							value: "list",
 							label: (
 								<>
-									<List size={16} />
+									<List size={14} />
 									<span className="sr-only">Liste</span>
 								</>
 							),
@@ -317,7 +393,7 @@ export function CollectionPage({ library = false }: { library?: boolean }) {
 							setSelectionMode((current) => !current);
 							setBulkSelection([]);
 						}}>
-						{selectionMode ? <X size={16} /> : <CheckSquare2 size={16} />}
+						{selectionMode ? <X size={14} /> : <CheckSquare2 size={14} />}
 						{selectionMode ? "Quitter" : "Sélection"}
 					</button>
 				)}
@@ -327,11 +403,15 @@ export function CollectionPage({ library = false }: { library?: boolean }) {
 				<div className="collection-bulk-bar" role="region" aria-label="Actions de sélection">
 					<div>
 						<CheckSquare2 size={16} />
-						<strong>{bulkSelection.length} sélectionnée{bulkSelection.length > 1 ? "s" : ""}</strong>
+						<strong>
+							{bulkSelection.length} sélectionnée{bulkSelection.length > 1 ? "s" : ""}
+						</strong>
 						<span>Un exemplaire libre sera recyclé par carte sélectionnée.</span>
 					</div>
 					<div>
-						<button type="button" onClick={togglePageSelection}>Sélectionner la page</button>
+						<button type="button" onClick={togglePageSelection}>
+							Sélectionner la page
+						</button>
 						<Button
 							disabled={!bulkSelection.length || bulkRecycle.isPending}
 							onClick={() => {
@@ -348,7 +428,9 @@ export function CollectionPage({ library = false }: { library?: boolean }) {
 			{query.isError && (
 				<Panel>
 					<p className="form-error" role="alert">
-						{!library && !online ? "Aucune version hors ligne de cette vue n’est disponible. Ouvrez votre collection une fois connecté pour l’enregistrer." : query.error.message}
+						{!library && !online
+							? "Aucune version hors ligne de cette vue n’est disponible. Ouvrez votre collection une fois connecté pour l’enregistrer."
+							: query.error.message}
 					</p>
 				</Panel>
 			)}
@@ -375,7 +457,10 @@ export function CollectionPage({ library = false }: { library?: boolean }) {
 							)}
 						</div>
 					) : (
-						<button className={`collection-list-row ${selectionMode && bulkSelection.includes(card.id) ? "bulk-selected" : ""}`} key={card.id} onClick={() => (selectionMode ? toggleBulkCard(card) : openCard(card))}>
+						<button
+							className={`collection-list-row ${selectionMode && bulkSelection.includes(card.id) ? "bulk-selected" : ""}`}
+							key={card.id}
+							onClick={() => (selectionMode ? toggleBulkCard(card) : openCard(card))}>
 							{(card.imageOverrideUrl ?? card.article.imageUrl) ? (
 								<img src={card.imageOverrideUrl ?? card.article.imageUrl ?? ""} alt="" />
 							) : (
@@ -429,8 +514,6 @@ export function CollectionPage({ library = false }: { library?: boolean }) {
 				</nav>
 			)}
 
-
-
 			<Modal
 				open={bulkConfirmOpen}
 				onClose={() => {
@@ -439,7 +522,9 @@ export function CollectionPage({ library = false }: { library?: boolean }) {
 				title="Recycler la sélection">
 				<div className="collection-recycle-confirm">
 					<span className="opening-kicker">RECYCLAGE GROUPÉ</span>
-					<h3>{bulkSelection.length} carte{bulkSelection.length > 1 ? "s" : ""} sélectionnée{bulkSelection.length > 1 ? "s" : ""}</h3>
+					<h3>
+						{bulkSelection.length} carte{bulkSelection.length > 1 ? "s" : ""} sélectionnée{bulkSelection.length > 1 ? "s" : ""}
+					</h3>
 					<p>WikiCard supprimera un exemplaire libre de chaque carte sélectionnée et créditera la récompense totale en une seule transaction.</p>
 					<p className="pack-trash-warning">Les exemplaires utilisés dans un deck, une enchère ou un échange seront ignorés. Cette action est irréversible.</p>
 					{bulkRecycle.isError && <p className="form-error">{bulkRecycle.error.message}</p>}
@@ -447,9 +532,7 @@ export function CollectionPage({ library = false }: { library?: boolean }) {
 						<button type="button" className="summary-exit" disabled={bulkRecycle.isPending} onClick={() => setBulkConfirmOpen(false)}>
 							Annuler
 						</button>
-						<Button
-							disabled={!bulkSelection.length || bulkRecycle.isPending}
-							onClick={() => bulkRecycle.mutate({ definitionIds: bulkSelection, key: bulkRecycleKey })}>
+						<Button disabled={!bulkSelection.length || bulkRecycle.isPending} onClick={() => bulkRecycle.mutate({ definitionIds: bulkSelection, key: bulkRecycleKey })}>
 							<Trash2 size={16} />
 							{bulkRecycle.isPending ? "Recyclage…" : "Recycler la sélection"}
 						</Button>
@@ -461,11 +544,24 @@ export function CollectionPage({ library = false }: { library?: boolean }) {
 				card={selected}
 				onClose={() => {
 					prepareRecycle.reset();
+					prepareSale.reset();
 					setSelected(null);
 				}}
 				actions={
 					!library && selected && online ? (
 						<div className="card-detail-recycle-wrap">
+							{serverSale.data?.enabled && (
+								<button
+									type="button"
+									className="card-detail-server-sale-action"
+									disabled={prepareSale.isPending || prepareRecycle.isPending}
+									onClick={() => {
+										prepareSale.reset();
+										prepareSale.mutate(selected);
+									}}>
+									<Coins size={16} /> {prepareSale.isPending ? "Calcul de l’offre…" : "Vendre au serveur"}
+								</button>
+							)}
 							<button
 								type="button"
 								className="card-detail-recycle-action"
@@ -478,6 +574,7 @@ export function CollectionPage({ library = false }: { library?: boolean }) {
 								{prepareRecycle.isPending ? "Calcul…" : "Poubelle"}
 							</button>
 							{prepareRecycle.isError && <small className="form-error">{prepareRecycle.error.message}</small>}
+							{prepareSale.isError && <small className="form-error">{prepareSale.error.message}</small>}
 						</div>
 					) : undefined
 				}
@@ -515,6 +612,52 @@ export function CollectionPage({ library = false }: { library?: boolean }) {
 							<Button disabled={recycleCard.isPending} onClick={() => recycleCard.mutate(recycleTarget)}>
 								<Trash2 size={16} />
 								{recycleCard.isPending ? "Recyclage…" : `Supprimer · +${recycleTarget.preview.reward} C`}
+							</Button>
+						</div>
+					</div>
+				)}
+			</Modal>
+			<Modal
+				open={Boolean(saleTarget)}
+				className="server-sale-confirm-modal"
+				onClose={() => {
+					if (!sellCard.isPending) {
+						sellCard.reset();
+						setSaleTarget(null);
+					}
+				}}
+				title="Vendre au serveur">
+				{saleTarget && (
+					<div className="collection-recycle-confirm collection-sale-confirm">
+						<span className="opening-kicker">OFFRE DU SERVEUR</span>
+						<h3>{saleTarget.card.article.title}</h3>
+						<p>
+							L’exemplaire <strong>#{saleTarget.preview.serialNumber}</strong> quittera définitivement votre collection. Le serveur verse{" "}
+							{saleTarget.preview.payoutPercent} % de la cote actuelle.
+						</p>
+						<div className="collection-sale-quote">
+							<span>
+								Cote <strong>{formatNumber(saleTarget.preview.marketValue)} C</strong>
+							</span>
+							<span>
+								Décote <strong>−{100 - saleTarget.preview.payoutPercent} %</strong>
+							</span>
+							<span>
+								Vous recevez <strong>+{formatNumber(saleTarget.preview.payout)} C</strong>
+							</span>
+						</div>
+						<p className="pack-trash-warning">Cette vente est irréversible. Les cartes dans un deck, une enchère ou un échange ne peuvent pas être vendues.</p>
+						{sellCard.isError && (
+							<p className="form-error" role="alert">
+								{sellCard.error.message}
+							</p>
+						)}
+						<div className="collection-sale-modal-footer">
+							<button type="button" className="summary-exit" disabled={sellCard.isPending} onClick={() => setSaleTarget(null)}>
+								Annuler
+							</button>
+							<Button disabled={sellCard.isPending} onClick={() => sellCard.mutate(saleTarget)}>
+								<Coins size={16} /> {sellCard.isPending ? "Vente…" : `Vendre · +${formatNumber(saleTarget.preview.payout)} C`}
 							</Button>
 						</div>
 					</div>

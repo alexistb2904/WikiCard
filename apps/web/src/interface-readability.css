@@ -1,0 +1,572 @@
+/* Final layout and readability pass for collection and auction selling. */
+.page,
+.market-page {
+	width: min(1780px, 100%);
+	max-width: 1780px;
+}
+
+.atlas-topbar {
+	width: min(1680px, calc(100vw - 28px));
+}
+
+.page-header p {
+	font-size: 15px;
+	line-height: 1.5;
+}
+
+.collection-page .collection-toolbar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	padding: 8px;
+}
+
+.collection-page .collection-search {
+	flex: 2 1 280px;
+	min-width: min(100%, 230px);
+	min-height: 46px;
+	padding: 0 12px;
+	gap: 9px;
+	color: #a0b4aa;
+}
+
+.collection-page .collection-search > svg {
+	width: 15px;
+	height: 15px;
+	flex: 0 0 15px;
+}
+
+.collection-page .collection-search input {
+	width: 100%;
+	min-width: 0;
+	font-size: 14px;
+}
+
+.collection-page .collection-search button {
+	width: 26px;
+	height: 26px;
+	flex: 0 0 26px;
+	display: grid;
+	place-items: center;
+	border: 0;
+	border-radius: 8px;
+	background: #263a32;
+	color: #c9d8ce;
+	cursor: pointer;
+}
+
+.collection-page .collection-search:focus-within,
+.collection-page .catalog-select:focus-within {
+	border-color: #b99155;
+	box-shadow: 0 0 0 2px rgba(241, 189, 99, 0.13);
+}
+
+.collection-page .catalog-select {
+	flex: 1 1 145px;
+	min-width: 145px;
+	min-height: 46px;
+	padding: 5px 10px;
+}
+
+.collection-page .catalog-select > span {
+	font-size: 10px;
+	letter-spacing: 0.05em;
+}
+
+.collection-page .catalog-select select {
+	width: 100%;
+	min-width: 0;
+	font-size: 13px;
+}
+
+.collection-page .collection-sort-direction,
+.collection-page .collection-selection-toggle {
+	min-height: 46px;
+	padding: 0 11px;
+	font-size: 12px;
+}
+
+.collection-page .collection-toolbar .wc-tabs {
+	min-height: 46px;
+	flex: 0 0 auto;
+	padding: 3px;
+}
+
+.collection-page .collection-toolbar .wc-tabs button {
+	min-width: 34px;
+	min-height: 34px;
+	padding: 6px;
+}
+
+.market-ticker small,
+.market-sort > span,
+.auction-lot-stats small,
+.auction-lot-number span {
+	font-size: 10px;
+}
+
+.market-ticker-copy span,
+.market-search input,
+.market-view-tabs button,
+.market-sort select,
+.auction-lot-badges > span,
+.auction-lot .auction-bid {
+	font-size: 12px;
+}
+
+.auction-lot-stats strong {
+	font-size: 14px;
+}
+
+.sell-card-modal {
+	width: min(1440px, calc(100vw - 28px));
+}
+
+.sell-card-flow {
+	grid-template-columns: minmax(0, 1fr) 380px;
+}
+
+.sell-card-step {
+	grid-template-rows: auto auto minmax(0, 1fr);
+	gap: 12px;
+}
+
+.sell-picker-toolbar {
+	display: grid;
+	grid-template-columns: minmax(190px, 1.4fr) repeat(2, minmax(135px, 0.8fr)) auto;
+	gap: 8px;
+}
+
+.sell-picker-search,
+.sell-picker-select,
+.sell-picker-direction {
+	min-width: 0;
+	min-height: 46px;
+	padding: 6px 10px;
+	border: 1px solid #3b554a;
+	border-radius: 11px;
+	background: #142a23;
+	color: #c9d8ce;
+}
+
+.sell-picker-search {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.sell-picker-search > svg {
+	flex: 0 0 15px;
+	color: #9bb2a5;
+}
+
+.sell-picker-search input,
+.sell-picker-select select {
+	width: 100%;
+	min-width: 0;
+	border: 0;
+	outline: 0;
+	background: transparent;
+	color: #f1ead8;
+	font-size: 13px;
+}
+
+.sell-picker-search input::placeholder {
+	color: #81998c;
+}
+
+.sell-picker-select {
+	display: grid;
+	align-content: center;
+	gap: 3px;
+}
+
+.sell-picker-select > span {
+	color: #9bb2a5;
+	font-size: 10px;
+	font-weight: 800;
+	text-transform: uppercase;
+}
+
+.sell-picker-direction {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 5px;
+	font-size: 11px;
+	font-weight: 800;
+	cursor: pointer;
+}
+
+.sell-picker-search:focus-within,
+.sell-picker-select:focus-within,
+.sell-picker-direction:focus-visible {
+	border-color: #e0b56a;
+	outline: 2px solid rgba(241, 189, 99, 0.2);
+}
+
+.sell-step-heading b {
+	font-size: 16px;
+}
+
+.sell-step-heading small,
+.sell-step-heading > strong,
+.sell-loading,
+.sell-empty span,
+.sell-choice-meta > div > span,
+.sell-choice-meta > button,
+.sell-pagination > span,
+.sell-pagination > button,
+.sell-selection-summary > div:nth-child(2) > span,
+.sell-field-note,
+.sell-field-heading > span,
+.sell-duration-options > button,
+.sell-total span,
+.sell-total small {
+	font-size: 11px;
+}
+
+.sell-choice-meta > div > b,
+.sell-selection-summary strong,
+.sell-field-group > label,
+.sell-field-heading > label {
+	font-size: 13px;
+}
+
+.sell-selection-summary small {
+	font-size: 10px;
+}
+
+.sell-selection-summary > div:nth-child(2) > .sell-market-value {
+	margin-top: 7px;
+	color: #d6c49d;
+	font-size: 12px;
+}
+
+.sell-market-value b {
+	color: #f1bd63;
+	font-size: 15px;
+}
+
+@media (max-width: 1080px) {
+	.sell-card-flow {
+		grid-template-columns: minmax(0, 1fr) 320px;
+	}
+	.sell-picker-toolbar {
+		grid-template-columns: minmax(180px, 1fr) repeat(2, minmax(125px, 0.7fr));
+	}
+	.sell-picker-direction {
+		grid-column: 1 / -1;
+	}
+}
+
+@media (max-width: 860px) {
+	.sell-card-modal {
+		width: min(760px, calc(100vw - 16px));
+	}
+	.sell-card-flow {
+		grid-template-columns: 1fr;
+	}
+	.sell-card-step {
+		grid-template-rows: auto auto auto;
+	}
+	.collection-page .collection-toolbar {
+		top: 0;
+	}
+}
+
+@media (max-width: 640px) {
+	.page {
+		padding-inline: 14px;
+	}
+	.sell-card-modal {
+		width: 100%;
+	}
+	.collection-page .collection-search {
+		flex-basis: 100%;
+	}
+	.collection-page .catalog-select {
+		flex-basis: calc(50% - 4px);
+	}
+	.sell-picker-toolbar {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+	.sell-picker-search {
+		grid-column: 1 / -1;
+	}
+	.sell-picker-direction {
+		grid-column: auto;
+	}
+}
+
+@media (max-width: 420px) {
+	.sell-picker-select {
+		grid-column: 1 / -1;
+	}
+	.sell-picker-direction {
+		grid-column: 1 / -1;
+	}
+}
+
+/* Clearer Explorer navigation across desktop and touch layouts. */
+.atlas-map {
+	width: min(760px, calc(100vw - 32px));
+	max-height: min(820px, calc(100dvh - 32px));
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+	overflow: auto;
+	scrollbar-color: #708b7d #15231e;
+	scrollbar-width: thin;
+}
+.atlas-map-head {
+	align-items: flex-start;
+}
+.atlas-map-head p {
+	margin: 6px 0 0;
+	color: #a9bbb0;
+	font-size: 13px;
+	line-height: 1.45;
+}
+.atlas-map-grid {
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.atlas-map-grid a {
+	min-height: 78px;
+	padding: 12px;
+	gap: 11px;
+}
+.atlas-map-grid .atlas-route-label {
+	font-size: 13px;
+	line-height: 1.25;
+}
+.atlas-profile-card,
+.atlas-wallet-menu,
+.atlas-map-footer {
+	flex: 0 0 auto;
+}
+
+/* Keep sale actions anchored beneath the confirmation details. */
+.server-sale-confirm-modal .wc-modal-body {
+	padding: 0;
+}
+.collection-sale-confirm {
+	min-height: min(490px, calc(100dvh - 150px));
+	display: flex;
+	flex-direction: column;
+	align-items: stretch;
+	gap: 14px;
+	padding: 24px;
+}
+.collection-sale-confirm > p {
+	margin: 0;
+}
+.collection-sale-modal-footer {
+	position: sticky;
+	bottom: -24px;
+	z-index: 1;
+	margin: auto -24px -24px;
+	padding: 15px 24px max(15px, env(safe-area-inset-bottom));
+	display: flex;
+	justify-content: flex-end;
+	gap: 10px;
+	border-top: 1px solid #385044;
+	background: #101d18;
+}
+.collection-sale-modal-footer > button {
+	min-height: 46px;
+	padding-inline: 18px;
+}
+.card-detail-modal .wc-modal-body > .card-detail-actions-footer {
+	position: sticky;
+	bottom: 0;
+	z-index: 3;
+	padding: 12px 20px max(12px, env(safe-area-inset-bottom));
+	border-top: 1px solid #30493e;
+	background: #101b17;
+}
+.card-detail-actions-footer .card-detail-recycle-wrap {
+	justify-content: flex-end;
+	gap: 10px;
+}
+.card-detail-actions-footer .card-detail-server-sale-action,
+.card-detail-actions-footer .card-detail-recycle-action {
+	min-height: 44px;
+	padding-inline: 15px;
+	font-size: 12px;
+}
+.card-detail-actions-footer .form-error {
+	flex-basis: 100%;
+}
+
+/* Admin navigation stays usable when the section list exceeds the viewport. */
+.admin-control-center .admin-nav {
+	max-height: calc(100dvh - 112px);
+	overflow-x: hidden;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	scrollbar-color: #71877c #101615;
+	scrollbar-width: thin;
+}
+.admin-control-center .admin-nav::-webkit-scrollbar {
+	width: 9px;
+}
+.admin-control-center .admin-nav::-webkit-scrollbar-track {
+	border-radius: 8px;
+	background: #101615;
+}
+.admin-control-center .admin-nav::-webkit-scrollbar-thumb {
+	border: 2px solid #101615;
+	border-radius: 8px;
+	background: #71877c;
+}
+
+/* Larger administration controls, including account edit and credit dialogs. */
+.admin-control-center .admin-action-form input,
+.admin-control-center .admin-action-form select,
+.admin-control-center .admin-field input,
+.admin-control-center .admin-field select,
+.admin-control-center .admin-field textarea {
+	min-height: 50px;
+	padding: 12px 14px;
+	font-size: 15px;
+}
+.admin-control-center .admin-action-form label {
+	gap: 8px;
+	font-size: 13px;
+}
+.admin-control-center .admin-filter-rail select,
+.admin-control-center .admin-search input {
+	min-height: 48px;
+	font-size: 14px;
+}
+
+/* Player rows prioritize identity and expose actions with comfortable targets. */
+.admin-control-center .admin-master-detail.has-detail {
+	grid-template-columns: minmax(0, 0.88fr) minmax(440px, 1.12fr);
+}
+.admin-control-center .admin-user-row {
+	min-height: 88px;
+	flex-wrap: wrap;
+	gap: 9px 12px;
+	padding: 14px 16px;
+}
+.admin-control-center .admin-user-row .admin-row-open {
+	flex-basis: 100%;
+}
+.admin-control-center .admin-user-row .admin-avatar {
+	width: 48px;
+	height: 48px;
+	border-radius: 12px;
+	font-size: 15px;
+}
+.admin-control-center .admin-user-row .admin-item-main b {
+	font-size: 14px;
+}
+.admin-control-center .admin-user-row .admin-item-main small {
+	font-size: 11px;
+}
+.admin-control-center .admin-user-row .admin-tag {
+	font-size: 10px;
+	padding: 6px 8px;
+}
+.admin-control-center .admin-user-row > strong {
+	margin-left: auto;
+	font-size: 14px;
+}
+.admin-control-center .admin-user-row .admin-item-actions {
+	width: 100%;
+	gap: 8px;
+}
+.admin-control-center .admin-user-row .admin-item-actions button {
+	min-height: 38px;
+	padding: 0 12px;
+	font-size: 12px;
+}
+
+@media (max-width: 760px) {
+	.atlas-map {
+		width: 100%;
+		max-height: calc(100dvh - 28px);
+		gap: 12px;
+	}
+	.atlas-map-grid {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+	.atlas-map-grid a {
+		min-height: 66px;
+	}
+	.collection-sale-confirm {
+		min-height: min(470px, calc(100dvh - 120px));
+		padding: 18px;
+	}
+	.collection-sale-quote {
+		grid-template-columns: 1fr;
+	}
+	.collection-sale-modal-footer {
+		bottom: -18px;
+		margin: auto -18px -18px;
+		padding-inline: 18px;
+	}
+	.collection-sale-modal-footer > button {
+		flex: 1;
+		padding-inline: 10px;
+	}
+	.card-detail-modal .wc-modal-body > .card-detail-actions-footer {
+		padding-inline: 14px;
+	}
+	.card-detail-actions-footer .card-detail-recycle-wrap {
+		justify-content: stretch;
+	}
+	.card-detail-actions-footer .card-detail-server-sale-action,
+	.card-detail-actions-footer .card-detail-recycle-action {
+		flex: 1;
+		justify-content: center;
+		padding-inline: 8px;
+	}
+	.admin-control-center .admin-nav {
+		max-height: 72px;
+		overflow-x: auto;
+		overflow-y: hidden;
+	}
+	.admin-control-center .admin-nav button,
+	.admin-control-center .admin-nav button.active,
+	.admin-control-center .admin-nav button:not(.active) {
+		min-width: max-content;
+		min-height: 44px;
+		flex: 0 0 auto;
+		justify-content: flex-start;
+		gap: 8px;
+		padding: 0 12px;
+		font-size: 12px;
+	}
+	.admin-control-center .admin-nav button svg {
+		width: 16px;
+		height: 16px;
+	}
+	.admin-control-center .admin-master-detail.has-detail {
+		grid-template-columns: minmax(0, 1fr);
+	}
+	.admin-control-center .admin-user-row {
+		grid-template-columns: minmax(0, 1fr) auto auto;
+	}
+	.admin-control-center .admin-user-row .admin-row-open {
+		grid-column: 1 / -1;
+	}
+	.admin-control-center .admin-user-row > .admin-tag:first-of-type {
+		grid-column: 1;
+	}
+	.admin-control-center .admin-user-row > .admin-tag:nth-of-type(2) {
+		display: inline-flex;
+		grid-column: 2;
+		grid-row: 2;
+	}
+	.admin-control-center .admin-user-row > strong {
+		grid-column: 3;
+		grid-row: 2;
+	}
+	.admin-control-center .admin-user-row .admin-item-actions {
+		grid-column: 1 / -1;
+	}
+}

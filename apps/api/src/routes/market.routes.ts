@@ -1,5 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
+import type { Prisma } from "../../generated/prisma/client.js";
 import { prisma } from "../lib/prisma.js";
 import { getAuctionQueue, jobKey } from "../lib/queues.js";
 import { jsonSafe } from "../lib/json.js";
@@ -51,55 +52,58 @@ export async function marketRoutes(app: FastifyInstance) {
 	app.get("/market/sellable", async (request) => {
 		const user = await requireUser(request);
 		const query = z
-			.object({ page: z.coerce.number().int().min(1).default(1), limit: z.coerce.number().int().min(1).max(48).default(24) })
+			.object({
+				q: z.string().trim().max(120).default(""),
+				rarity: z.enum(["BASIC", "COMMON", "ULTRA_COMMON", "RARE", "ULTRA_RARE", "LEGENDARY", "MYTHIC"]).optional(),
+				sort: z.enum(["rarity", "name", "value", "attack", "defense", "power"]).default("rarity"),
+				direction: z.enum(["asc", "desc"]).default("desc"),
+				page: z.coerce.number().int().min(1).default(1),
+				limit: z.coerce.number().int().min(1).max(48).default(24),
+			})
 			.parse(request.query);
-		const offset = (query.page - 1) * query.limit;
-		const [pageRows, totalRows] = await Promise.all([
-			prisma.$queryRaw<Array<{ cardDefinitionId: string; count: bigint }>>`
-				SELECT "cardDefinitionId", COUNT(*)::bigint AS count
-				FROM "CardInstance"
-				WHERE "ownerId" = ${user.id}::uuid AND "status" = 'AVAILABLE'
-				GROUP BY "cardDefinitionId"
-				ORDER BY COUNT(*) DESC, "cardDefinitionId" ASC
-				LIMIT ${query.limit} OFFSET ${offset}
-			`,
-			prisma.$queryRaw<Array<{ count: bigint }>>`
-				SELECT COUNT(DISTINCT "cardDefinitionId")::bigint AS count
-				FROM "CardInstance"
-				WHERE "ownerId" = ${user.id}::uuid AND "status" = 'AVAILABLE'
-			`,
-		]);
-		const total = Number(totalRows[0]?.count ?? 0n);
-		const definitionIds = pageRows.map((row) => row.cardDefinitionId);
-		const definitions = await prisma.cardDefinition.findMany({
-			where: { id: { in: definitionIds } },
-			select: {
-				id: true,
-				rarity: true,
-				attack: true,
-				defense: true,
-				power: true,
-				baseValue: true,
-				marketValue: true,
-				imageOverrideUrl: true,
-				article: { select: { id: true, title: true, description: true, imageUrl: true, url: true, tags: true, avgDailyViews90d: true, avgDailyViews365d: true } },
-				instances: {
-					where: { ownerId: user.id, status: "AVAILABLE" },
-					orderBy: [{ mintedAt: "asc" }, { id: "asc" }],
-					take: 20,
-					select: { id: true, serialNumber: true },
+		const available = { ownerId: user.id, status: "AVAILABLE" as const };
+		const where: Prisma.CardDefinitionWhereInput = {
+			instances: { some: available },
+			...(query.rarity ? { rarity: query.rarity } : {}),
+			...(query.q ? { article: { title: { contains: query.q, mode: "insensitive" } } } : {}),
+		};
+		const sortFields: Record<typeof query.sort, Prisma.CardDefinitionOrderByWithRelationInput> = {
+			rarity: { rarity: query.direction },
+			name: { article: { title: query.direction } },
+			value: { marketValue: query.direction },
+			attack: { attack: query.direction },
+			defense: { defense: query.direction },
+			power: { power: query.direction },
+		};
+		const [definitions, total] = await Promise.all([
+			prisma.cardDefinition.findMany({
+				where,
+				orderBy: [sortFields[query.sort], { id: "asc" }],
+				skip: (query.page - 1) * query.limit,
+				take: query.limit,
+				select: {
+					id: true,
+					rarity: true,
+					attack: true,
+					defense: true,
+					power: true,
+					baseValue: true,
+					marketValue: true,
+					imageOverrideUrl: true,
+					article: { select: { id: true, title: true, description: true, imageUrl: true, url: true, tags: true, avgDailyViews90d: true, avgDailyViews365d: true } },
+					_count: { select: { instances: { where: available } } },
+					instances: {
+						where: available,
+						orderBy: [{ mintedAt: "asc" }, { id: "asc" }],
+						take: 20,
+						select: { id: true, serialNumber: true },
+					},
 				},
-			},
-		});
-		const definitionMap = new Map(
-			definitions.map(({ instances, ...definition }) => [definition.id, { definition, instances }] as const),
-		);
-		return jsonSafe({
-			items: pageRows.flatMap((row) => {
-				const entry = definitionMap.get(row.cardDefinitionId);
-				if (!entry) return [];
-				return [{ definition: entry.definition, count: Number(row.count), instances: entry.instances }];
 			}),
+			prisma.cardDefinition.count({ where }),
+		]);
+		return jsonSafe({
+			items: definitions.map(({ instances, _count, ...definition }) => ({ definition, count: _count.instances, instances })),
 			total,
 			page: query.page,
 			pages: Math.ceil(total / query.limit),
@@ -136,7 +140,12 @@ export async function marketRoutes(app: FastifyInstance) {
 				getAuctionQueue().add(
 					"settle",
 					{ auctionId: auction.id },
-					{ jobId: jobKey("settle", `${auction.id}:${auction.endsAt.getTime()}`), delay: Math.max(0, auction.endsAt.getTime() - Date.now()), removeOnComplete: 1000, removeOnFail: 5000 }
+					{
+						jobId: jobKey("settle", `${auction.id}:${auction.endsAt.getTime()}`),
+						delay: Math.max(0, auction.endsAt.getTime() - Date.now()),
+						removeOnComplete: 1000,
+						removeOnFail: 5000,
+					}
 				)
 			)
 		);

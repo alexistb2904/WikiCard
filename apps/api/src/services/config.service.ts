@@ -3,8 +3,9 @@ import { prisma } from "../lib/prisma.js";
 import { redis } from "../lib/redis.js";
 
 const CONFIG_CACHE_KEY = "game:config:v2";
+const DEFAULT_SERVER_CARD_SALE_DISCOUNT_PERCENT = 95;
 
-export type RuntimeGameConfig = typeof DEFAULT_GAME_CONFIG & { dropRates: PackDropRates };
+export type RuntimeGameConfig = typeof DEFAULT_GAME_CONFIG & { dropRates: PackDropRates; serverCardSaleDiscountPercent: number };
 
 export async function getRuntimeGameConfig(): Promise<RuntimeGameConfig> {
 	const cached = await redis.get(CONFIG_CACHE_KEY).catch(() => null);
@@ -48,14 +49,20 @@ export async function getRuntimeGameConfig(): Promise<RuntimeGameConfig> {
 	const recycleRewards: RecycleRewardRule = {
 		minCredits,
 		maxCredits: Math.max(minCredits, maxCandidate),
-		statDivisor: Number.isFinite(parsedRecycleDivisor)
-			? Math.min(100_000, Math.max(250, Math.floor(parsedRecycleDivisor)))
-			: fallbackRecycleRewards.statDivisor,
+		statDivisor: Number.isFinite(parsedRecycleDivisor) ? Math.min(100_000, Math.max(250, Math.floor(parsedRecycleDivisor))) : fallbackRecycleRewards.statDivisor,
 	};
 
 	const config: RuntimeGameConfig = {
 		...DEFAULT_GAME_CONFIG,
 		...overrides,
+		serverCardSaleEnabled: typeof overrides.serverCardSaleEnabled === "boolean" ? overrides.serverCardSaleEnabled : DEFAULT_GAME_CONFIG.serverCardSaleEnabled,
+		serverCardSaleDiscountPercent:
+			typeof overrides.serverCardSaleDiscountPercent === "number" &&
+			Number.isInteger(overrides.serverCardSaleDiscountPercent) &&
+			overrides.serverCardSaleDiscountPercent >= 0 &&
+			overrides.serverCardSaleDiscountPercent <= 99
+				? overrides.serverCardSaleDiscountPercent
+				: DEFAULT_SERVER_CARD_SALE_DISCOUNT_PERCENT,
 		packRulesByRole,
 		recycleRewards,
 		dropRates,

@@ -28,6 +28,8 @@ export const DEFAULT_GAME_CONFIG = Object.freeze({
 	auctionAntiSnipeWindowSeconds: 30,
 	auctionAntiSnipeExtensionSeconds: 45,
 	battleDeckSize: 5,
+	serverCardSaleEnabled: true,
+	serverCardSaleDiscountPercent: 95,
 	recycleRewards: Object.freeze({
 		minCredits: 1,
 		maxCredits: 10,

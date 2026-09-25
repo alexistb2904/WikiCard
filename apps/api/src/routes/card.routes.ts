@@ -5,6 +5,7 @@ import { prisma } from "../lib/prisma.js";
 import { jsonSafe } from "../lib/json.js";
 import { requireUser } from "../services/auth.service.js";
 import { getRecyclePreview, recycleCard, recycleCardsBulk } from "../services/card-recycle.service.js";
+import { getServerSalePreview, getServerSaleState, sellCardToServer } from "../services/card-server-sale.service.js";
 import { getCachedLibraryPage, getLibrarySummary, libraryPageCacheSegment } from "../services/catalog-cache.service.js";
 
 const rarity = z.enum(["BASIC", "COMMON", "ULTRA_COMMON", "RARE", "ULTRA_RARE", "LEGENDARY", "MYTHIC"]);
@@ -45,10 +46,7 @@ export async function cardRoutes(app: FastifyInstance) {
 			...(query.q
 				? {
 						article: {
-							OR: [
-								{ title: { contains: query.q, mode: "insensitive" } },
-								{ description: { contains: query.q, mode: "insensitive" } },
-							],
+							OR: [{ title: { contains: query.q, mode: "insensitive" } }, { description: { contains: query.q, mode: "insensitive" } }],
 						},
 					}
 				: {}),
@@ -58,11 +56,7 @@ export async function cardRoutes(app: FastifyInstance) {
 			ownerId: user.id,
 			recycledAt: null,
 			definition,
-			...(query.usable === "true"
-				? currentDeckCardIds.length
-					? { OR: [{ status: "AVAILABLE" }, { id: { in: currentDeckCardIds } }] }
-					: { status: "AVAILABLE" }
-				: {}),
+			...(query.usable === "true" ? (currentDeckCardIds.length ? { OR: [{ status: "AVAILABLE" }, { id: { in: currentDeckCardIds } }] } : { status: "AVAILABLE" }) : {}),
 		};
 
 		const orderBy: Prisma.CardInstanceOrderByWithRelationInput[] =
@@ -98,7 +92,9 @@ export async function cardRoutes(app: FastifyInstance) {
 							baseValue: true,
 							marketValue: true,
 							imageOverrideUrl: true,
-							article: { select: { id: true, title: true, description: true, imageUrl: true, url: true, tags: true, avgDailyViews90d: true, avgDailyViews365d: true } },
+							article: {
+								select: { id: true, title: true, description: true, imageUrl: true, url: true, tags: true, avgDailyViews90d: true, avgDailyViews365d: true },
+							},
 						},
 					},
 				},
@@ -282,13 +278,47 @@ export async function cardRoutes(app: FastifyInstance) {
 		return prisma.cardInstance.update({ where: { id: instanceId }, data });
 	});
 
+	app.get("/collection/server-sale", async (request) => {
+		await requireUser(request);
+		return getServerSaleState();
+	});
+
+	app.get("/collection/server-sale/preview/:definitionId", { config: { rateLimit: { max: 60, timeWindow: "1 minute" } } }, async (request) => {
+		const user = await requireUser(request);
+		const { definitionId } = z.object({ definitionId: z.string().uuid() }).parse(request.params);
+		return jsonSafe(await getServerSalePreview({ userId: user.id, cardDefinitionId: definitionId }));
+	});
+
+	app.post("/collection/:instanceId/server-sale", { config: { rateLimit: { max: 30, timeWindow: "1 minute" } } }, async (request) => {
+		const user = await requireUser(request);
+		const { instanceId } = z.object({ instanceId: z.string().uuid() }).parse(request.params);
+		const { expectedPayout, expectedMarketValue } = z
+			.object({
+				expectedPayout: z.string().regex(/^[1-9]\d{0,18}$/),
+				expectedMarketValue: z.string().regex(/^\d{1,19}$/),
+			})
+			.parse(request.body);
+		const rawKey = request.headers["idempotency-key"];
+		const idempotencyKey = z
+			.string()
+			.uuid()
+			.parse(Array.isArray(rawKey) ? rawKey[0] : rawKey);
+		return jsonSafe(
+			await sellCardToServer({
+				userId: user.id,
+				cardInstanceId: instanceId,
+				expectedPayout: BigInt(expectedPayout),
+				expectedMarketValue: BigInt(expectedMarketValue),
+				idempotencyKey,
+			})
+		);
+	});
 
 	app.get("/collection/recycle-preview/:definitionId", { config: { rateLimit: { max: 60, timeWindow: "1 minute" } } }, async (request) => {
 		const user = await requireUser(request);
 		const { definitionId } = z.object({ definitionId: z.string().uuid() }).parse(request.params);
 		return jsonSafe(await getRecyclePreview({ userId: user.id, cardDefinitionId: definitionId }));
 	});
-
 
 	app.post("/collection/recycle/bulk", { config: { rateLimit: { max: 12, timeWindow: "1 minute" } } }, async (request) => {
 		const user = await requireUser(request);

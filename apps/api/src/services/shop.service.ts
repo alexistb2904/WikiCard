@@ -96,14 +96,14 @@ export type ShopCatalog = z.infer<typeof shopCatalogSchema>;
 export type ShopPackProduct = ShopCatalog["packs"][number];
 
 export const DEFAULT_SHOP_CATALOG: ShopCatalog = {
-	version: 1,
+	version: 3,
 	packs: [
 		{
 			sku: "pack-chanceux",
 			packKey: "LUCKY",
 			name: "Pack chanceux",
 			description: "Un tirage plus généreux en cartes rares.",
-			price: 120,
+			price: 10_000,
 			purchaseLimit24h: 5,
 			maxPerPurchase: 5,
 			cardsPerPack: 5,
@@ -116,7 +116,7 @@ export const DEFAULT_SHOP_CATALOG: ShopCatalog = {
 			packKey: "ELITE",
 			name: "Pack élite",
 			description: "Un pack plus coûteux pensé pour viser le haut du catalogue.",
-			price: 300,
+			price: 15_000,
 			purchaseLimit24h: 2,
 			maxPerPurchase: 2,
 			cardsPerPack: 5,
@@ -134,11 +134,11 @@ export const DEFAULT_SHOP_CATALOG: ShopCatalog = {
 			effect: "PACK_STORAGE_ADD",
 			enabled: true,
 			levels: [
-				{ price: 180, value: 5 },
-				{ price: 320, value: 10 },
-				{ price: 520, value: 15 },
-				{ price: 780, value: 20 },
-				{ price: 1100, value: 30 },
+				{ price: 18_000, value: 5 },
+				{ price: 32_000, value: 10 },
+				{ price: 52_000, value: 15 },
+				{ price: 78_000, value: 20 },
+				{ price: 110_000, value: 30 },
 			],
 		},
 		{
@@ -149,14 +149,39 @@ export const DEFAULT_SHOP_CATALOG: ShopCatalog = {
 			effect: "PACK_REGEN_PERCENT",
 			enabled: true,
 			levels: [
-				{ price: 240, value: 8 },
-				{ price: 450, value: 15 },
-				{ price: 760, value: 22 },
-				{ price: 1200, value: 30 },
+				{ price: 24_000, value: 8 },
+				{ price: 45_000, value: 15 },
+				{ price: 76_000, value: 22 },
+				{ price: 120_000, value: 30 },
 			],
 		},
 	],
 };
+
+// Existing installations may still have the original catalog saved in GameConfig.
+// Reprice only unchanged reference amounts; preserve prices an admin has edited.
+export function repriceLegacyShopCatalog(catalog: ShopCatalog): ShopCatalog {
+	if (catalog.version !== 1 && catalog.version !== 2) return catalog;
+	const oldPacks: Record<string, number> = catalog.version === 1 ? { "pack-chanceux": 120, "pack-elite": 300 } : { "pack-chanceux": 1200, "pack-elite": 3000 };
+	const newPacks: Record<string, number> = { "pack-chanceux": 10_000, "pack-elite": 15_000 };
+	const previousUpgradeScale = catalog.version === 1 ? 1 : 10;
+	const oldUpgrades: Record<string, number[]> = {
+		"reserve-packs": [180, 320, 520, 780, 1100],
+		"regen-packs": [240, 450, 760, 1200],
+	};
+	return {
+		...catalog,
+		version: 3,
+		packs: catalog.packs.map((pack) => ({ ...pack, price: pack.price === oldPacks[pack.sku] ? newPacks[pack.sku]! : pack.price })),
+		upgrades: catalog.upgrades.map((upgrade) => ({
+			...upgrade,
+			levels: upgrade.levels.map((level, index) => ({
+				...level,
+				price: level.price === (oldUpgrades[upgrade.sku]?.[index] ?? -1) * previousUpgradeScale ? oldUpgrades[upgrade.sku]![index]! * 100 : level.price,
+			})),
+		})),
+	};
+}
 
 const CACHE_KEY = "shop:catalog:v1";
 
@@ -165,7 +190,7 @@ export async function getShopCatalog(): Promise<ShopCatalog> {
 	if (cached) {
 		try {
 			const parsed = shopCatalogSchema.safeParse(JSON.parse(cached));
-			if (parsed.success) return parsed.data;
+			if (parsed.success) return repriceLegacyShopCatalog(parsed.data);
 		} catch {
 			// Ignore malformed cache payloads and rebuild from PostgreSQL below.
 		}
@@ -173,7 +198,7 @@ export async function getShopCatalog(): Promise<ShopCatalog> {
 	}
 	const row = await prisma.gameConfig.findUnique({ where: { key: "shopCatalog" } });
 	const parsed = shopCatalogSchema.safeParse(row?.value);
-	const catalog = parsed.success ? parsed.data : DEFAULT_SHOP_CATALOG;
+	const catalog = parsed.success ? repriceLegacyShopCatalog(parsed.data) : DEFAULT_SHOP_CATALOG;
 	await redis.set(CACHE_KEY, JSON.stringify(catalog), "EX", 60).catch(() => undefined);
 	return catalog;
 }

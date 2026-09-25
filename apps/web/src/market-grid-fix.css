@@ -256,12 +256,6 @@
 	background: radial-gradient(circle at 100% 0%, rgba(245, 184, 78, 0.08), transparent 36%), #15271f;
 }
 
-.auction-lot.ending {
-	box-shadow:
-		inset 3px 0 #d49b51,
-		0 5px 0 #07100e;
-}
-
 .auction-lot.own {
 	border-style: dashed;
 }

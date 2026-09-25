@@ -43,6 +43,7 @@ export function CardDetailModal({ card, onClose, contextLabel, className, action
 	return (
 		<Modal open={Boolean(card)} onClose={onClose} className={`card-detail-modal${className ? ` ${className}` : ""}`} hideTitle {...(card ? { title: card.article.title } : {})}>
 			{card && (
+				<>
 				<div className="card-detail player-card-detail">
 					<div className="card-detail-art">
 						<WikiCard card={card} effect="detail" />
@@ -147,7 +148,6 @@ export function CardDetailModal({ card, onClose, contextLabel, className, action
 
 						<div className="card-detail-report-row">
 							<ReportAction targetType="CARD" targetId={card.id} label="Signaler cette carte" />
-							{actions}
 						</div>
 
 						{isAdmin && card.rarityScore !== undefined && card.rarityFactors && (
@@ -177,6 +177,8 @@ export function CardDetailModal({ card, onClose, contextLabel, className, action
 						)}
 					</div>
 				</div>
+				{actions && <div className="card-detail-actions-footer">{actions}</div>}
+				</>
 			)}
 		</Modal>
 	);

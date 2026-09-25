@@ -273,6 +273,7 @@ export function AppShell() {
 								<div>
 									<span className="atlas-map-kicker">NAVIGATION</span>
 									<h2>Explorer WikiCard</h2>
+									<p>Retrouvez vos espaces de jeu et votre compte.</p>
 								</div>
 								<button type="button" onClick={closeAtlas} aria-label="Fermer">
 									<X size={20} />

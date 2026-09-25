@@ -316,7 +316,13 @@ export async function adminRoutes(app: FastifyInstance) {
 		const { id } = z.object({ id: z.string().uuid() }).parse(request.params);
 		const change = z
 			.object({
-				username: z.string().trim().min(3).max(24).regex(/^[\p{L}\p{N}_-]+$/u).optional(),
+				username: z
+					.string()
+					.trim()
+					.min(3)
+					.max(24)
+					.regex(/^[\p{L}\p{N}_-]+$/u)
+					.optional(),
 				email: z
 					.string()
 					.trim()
@@ -708,7 +714,6 @@ export async function adminRoutes(app: FastifyInstance) {
 		return jsonSafe({ game, effectiveGame, rarities, demoPack, catalogAvailability: Object.fromEntries(catalogAvailability.map((row) => [row.rarity, row._count._all])) });
 	});
 
-
 	app.post("/admin/demo-pack/reset", async (request) => {
 		const admin = await requireAdmin(request);
 		const body = z.object({ reason: z.string().trim().min(5).max(500) }).parse(request.body);
@@ -736,6 +741,8 @@ export async function adminRoutes(app: FastifyInstance) {
 		const body = z
 			.object({ value: z.json().refine((candidate) => candidate !== null, "Configuration value cannot be null"), reason: z.string().min(5).max(500) })
 			.parse(request.body);
+		if (key === "serverCardSaleEnabled") z.boolean().parse(body.value);
+		if (key === "serverCardSaleDiscountPercent") z.number().int().min(0).max(99).parse(body.value);
 		const configValue = body.value as Prisma.InputJsonValue;
 		const before = await prisma.gameConfig.findUnique({ where: { key } });
 		const row = await prisma.gameConfig.upsert({ where: { key }, create: { key, value: configValue }, update: { value: configValue, version: { increment: 1 } } });
@@ -805,10 +812,12 @@ export async function adminRoutes(app: FastifyInstance) {
 
 	app.get("/admin/economy", async (request) => {
 		await requireAdmin(request);
-		const query = z.object({
-			window: z.enum(["1h", "24h", "7d"]).default("24h"),
-			limit: z.coerce.number().int().min(5).max(50).default(20),
-		}).parse(request.query);
+		const query = z
+			.object({
+				window: z.enum(["1h", "24h", "7d"]).default("24h"),
+				limit: z.coerce.number().int().min(5).max(50).default(20),
+			})
+			.parse(request.query);
 		const windowMs = query.window === "1h" ? 3_600_000 : query.window === "7d" ? 604_800_000 : 86_400_000;
 		const since = new Date(Date.now() - windowMs);
 		const now = new Date();
@@ -887,12 +896,14 @@ export async function adminRoutes(app: FastifyInstance) {
 
 	app.get("/admin/auctions", async (request) => {
 		await requireAdmin(request);
-		const query = z.object({
-			q: z.string().trim().min(2).max(120).optional(),
-			status: z.enum(["ACTIVE", "ENDED", "CANCELLED", "SETTLED"]).optional(),
-			page: z.coerce.number().int().min(1).default(1),
-			limit: z.coerce.number().int().min(10).max(100).default(30),
-		}).parse(request.query);
+		const query = z
+			.object({
+				q: z.string().trim().min(2).max(120).optional(),
+				status: z.enum(["ACTIVE", "ENDED", "CANCELLED", "SETTLED"]).optional(),
+				page: z.coerce.number().int().min(1).default(1),
+				limit: z.coerce.number().int().min(10).max(100).default(30),
+			})
+			.parse(request.query);
 		const q = query.q?.trim();
 		const qId = q && z.string().uuid().safeParse(q).success ? q : null;
 		const where: Prisma.AuctionWhereInput = {
@@ -941,7 +952,10 @@ export async function adminRoutes(app: FastifyInstance) {
 		const hasMore = pagedItems.length > query.limit;
 		const items = hasMore ? pagedItems.slice(0, query.limit) : pagedItems;
 		return jsonSafe({
-			items, page: query.page, limit: query.limit, hasMore,
+			items,
+			page: query.page,
+			limit: query.limit,
+			hasMore,
 			summary: {
 				statuses24h: Object.fromEntries(statusCounts24h.map((row) => [row.status, row._count._all])),
 				activeNow,
@@ -1123,12 +1137,14 @@ export async function adminRoutes(app: FastifyInstance) {
 	});
 	app.get("/admin/battles", async (request) => {
 		await requireAdmin(request);
-		const query = z.object({
-			q: z.string().trim().min(2).max(120).optional(),
-			status: z.enum(["PENDING", "ACCEPTED", "ACTIVE", "COMPLETED", "CANCELLED", "FORFEITED"]).optional(),
-			page: z.coerce.number().int().min(1).default(1),
-			limit: z.coerce.number().int().min(10).max(100).default(30),
-		}).parse(request.query);
+		const query = z
+			.object({
+				q: z.string().trim().min(2).max(120).optional(),
+				status: z.enum(["PENDING", "ACCEPTED", "ACTIVE", "COMPLETED", "CANCELLED", "FORFEITED"]).optional(),
+				page: z.coerce.number().int().min(1).default(1),
+				limit: z.coerce.number().int().min(10).max(100).default(30),
+			})
+			.parse(request.query);
 		const q = query.q?.trim();
 		const qId = q && z.string().uuid().safeParse(q).success ? q : null;
 		const where: Prisma.BattleWhereInput = {
@@ -1137,10 +1153,7 @@ export async function adminRoutes(app: FastifyInstance) {
 				? { id: qId }
 				: q
 					? {
-							OR: [
-								{ challenger: { username: { contains: q, mode: "insensitive" } } },
-								{ opponent: { username: { contains: q, mode: "insensitive" } } },
-							],
+							OR: [{ challenger: { username: { contains: q, mode: "insensitive" } } }, { opponent: { username: { contains: q, mode: "insensitive" } } }],
 						}
 					: {}),
 		};
@@ -1179,7 +1192,10 @@ export async function adminRoutes(app: FastifyInstance) {
 		const hasMore = pagedItems.length > query.limit;
 		const items = hasMore ? pagedItems.slice(0, query.limit) : pagedItems;
 		return jsonSafe({
-			items, page: query.page, limit: query.limit, hasMore,
+			items,
+			page: query.page,
+			limit: query.limit,
+			hasMore,
 			summary: {
 				statuses24h: Object.fromEntries(statuses24h.map((row) => [row.status, row._count._all])),
 				currentStatuses: Object.fromEntries(currentStatuses.map((row) => [row.status, row._count._all])),
@@ -1192,18 +1208,27 @@ export async function adminRoutes(app: FastifyInstance) {
 	app.get("/admin/battles/:id", async (request) => {
 		await requireAdmin(request);
 		const { id } = z.object({ id: z.string().uuid() }).parse(request.params);
-		return jsonSafe(await prisma.battle.findUniqueOrThrow({
-			where: { id },
-			select: {
-				id: true, status: true, seed: true, battleEngineVersion: true,
-				challengerScore: true, opponentScore: true, winnerId: true,
-				createdAt: true, acceptedAt: true, completedAt: true,
-				challenger: { select: { id: true, username: true } },
-				opponent: { select: { id: true, username: true } },
-				players: { select: { userId: true, user: { select: { username: true } }, deck: { select: { id: true, name: true } } } },
-				turns: { orderBy: { turn: "asc" }, select: { id: true, turn: true, actions: true, result: true, createdAt: true } },
-			},
-		}));
+		return jsonSafe(
+			await prisma.battle.findUniqueOrThrow({
+				where: { id },
+				select: {
+					id: true,
+					status: true,
+					seed: true,
+					battleEngineVersion: true,
+					challengerScore: true,
+					opponentScore: true,
+					winnerId: true,
+					createdAt: true,
+					acceptedAt: true,
+					completedAt: true,
+					challenger: { select: { id: true, username: true } },
+					opponent: { select: { id: true, username: true } },
+					players: { select: { userId: true, user: { select: { username: true } }, deck: { select: { id: true, name: true } } } },
+					turns: { orderBy: { turn: "asc" }, select: { id: true, turn: true, actions: true, result: true, createdAt: true } },
+				},
+			})
+		);
 	});
 
 	app.post("/admin/battles/:id/cancel", async (request) => {
@@ -1222,8 +1247,13 @@ export async function adminRoutes(app: FastifyInstance) {
 			const after = await tx.battle.update({ where: { id }, data: { status: "CANCELLED", completedAt: new Date() } });
 			await tx.auditLog.create({
 				data: {
-					actorUserId: admin.id, action: "BATTLE_CANCEL", targetType: "Battle", targetId: id, reason,
-					before: { status: before.status }, after: { status: after.status },
+					actorUserId: admin.id,
+					action: "BATTLE_CANCEL",
+					targetType: "Battle",
+					targetId: id,
+					reason,
+					before: { status: before.status },
+					after: { status: after.status },
 				},
 			});
 			return {
@@ -1272,7 +1302,11 @@ export async function adminRoutes(app: FastifyInstance) {
 		const after = await settleAuction(id);
 		await prisma.auditLog.create({
 			data: {
-				actorUserId: admin.id, action: "AUCTION_SETTLE_MANUAL", targetType: "Auction", targetId: id, reason,
+				actorUserId: admin.id,
+				action: "AUCTION_SETTLE_MANUAL",
+				targetType: "Auction",
+				targetId: id,
+				reason,
 				before: { status: before.status, endsAt: before.endsAt.toISOString() },
 				after: { status: after.status, settledAt: after.settledAt?.toISOString() ?? null },
 			},

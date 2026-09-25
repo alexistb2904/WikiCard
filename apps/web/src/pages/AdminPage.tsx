@@ -170,7 +170,15 @@ export function AdminPage() {
 	});
 
 	const mutation = useMutation({
-		mutationFn: ({ path, method, payload }: { path: string; method: string; payload: unknown }) => api(path, { method, body: JSON.stringify(payload) }),
+		mutationFn: ({ path, method, payload }: { path: string; method: string; payload: any }) => {
+			if (path === "/admin/settings/serverCardSale") {
+				return Promise.all([
+					api("/admin/settings/serverCardSaleEnabled", { method, body: JSON.stringify({ value: payload.enabled, reason: payload.reason }) }),
+					api("/admin/settings/serverCardSaleDiscountPercent", { method, body: JSON.stringify({ value: payload.discountPercent, reason: payload.reason }) }),
+				]);
+			}
+			return api(path, { method, body: JSON.stringify(payload) });
+		},
 		onSuccess: async (_data, variables) => {
 			if (variables.method === "DELETE" && variables.path.startsWith("/admin/cards/")) {
 				setSelectedCardId(null);
@@ -185,6 +193,11 @@ export function AdminPage() {
 						: "Modification enregistrée et journalisée."
 			);
 			await qc.invalidateQueries({ queryKey: ["admin"] });
+			if (
+				variables.path === "/admin/settings/serverCardSale" ||
+				["/admin/settings/serverCardSaleEnabled", "/admin/settings/serverCardSaleDiscountPercent"].includes(variables.path)
+			)
+				await qc.invalidateQueries({ queryKey: ["server-sale"] });
 			if (variables.path === "/admin/demo-pack/reset") await qc.invalidateQueries({ queryKey: ["public-demo-pack"] });
 		},
 	});
@@ -886,70 +899,151 @@ export function AdminPage() {
 											<Button disabled={mutation.isPending}>Enregistrer les règles de packs</Button>
 										</form>
 									</Panel>
-									<Panel className="admin-pack-rules admin-recycle-rules">
-											<div className="admin-pack-rules-head">
-												<div>
-													<span className="eyebrow">ÉCONOMIE / POUBELLE</span>
-													<h3>Recyclage des cartes</h3>
-													<p>
-														La récompense utilise ATK + DEF + PWR : minimum + partie entière du total divisée par le diviseur, puis plafonnée.
-														Les valeurs restent bornées côté serveur.
-													</p>
-												</div>
-												<Trash2 size={24} />
-											</div>
-											<form
-												onSubmit={(event) => {
-													event.preventDefault();
-													const form = new FormData(event.currentTarget);
-													mutation.mutate({
-														path: "/admin/settings/recycleRewards",
-														method: "PUT",
-														payload: {
-															value: {
-																minCredits: Number(form.get("minCredits")),
-																maxCredits: Number(form.get("maxCredits")),
-																statDivisor: Number(form.get("statDivisor")),
-															},
-															reason: form.get("reason"),
-														},
-													});
-												}}>
-												<div className="admin-pack-rule-grid">
-													<section>
-														<label>
-															Crédits minimum
-															<input name="minCredits" type="number" min="1" max="50" step="1" defaultValue={data.effectiveGame?.recycleRewards?.minCredits ?? 1} required />
-															<span>garantis par carte</span>
-														</label>
-													</section>
-													<section>
-														<label>
-															Crédits maximum
-															<input name="maxCredits" type="number" min="1" max="100" step="1" defaultValue={data.effectiveGame?.recycleRewards?.maxCredits ?? 10} required />
-															<span>plafond absolu</span>
-														</label>
-													</section>
-													<section>
-														<label>
-															Diviseur des stats
-															<input name="statDivisor" type="number" min="250" max="100000" step="50" defaultValue={data.effectiveGame?.recycleRewards?.statDivisor ?? 3000} required />
-															<span>plus il est haut, moins la carte rapporte</span>
-														</label>
-													</section>
-												</div>
-												<p className="muted">
-													Exemple par défaut : une carte totalisant 15 000 points de stats rapporte 6 C. Même une carte à 30 000 points reste plafonnée à 10 C.
+									<Panel className="admin-pack-rules admin-server-sale-rules">
+										<div className="admin-pack-rules-head">
+											<div>
+												<span className="eyebrow">ÉCONOMIE / VENTE DIRECTE</span>
+												<h3>Vente au serveur</h3>
+												<p>
+													Le serveur rachète un exemplaire libre après application de la décote configurée. La carte quitte définitivement la collection
+													et le paiement est journalisé.
 												</p>
-												<label className="admin-field">
-													Motif
-													<input name="reason" minLength={5} required placeholder="Ex. ajustement de l’économie de recyclage" />
-												</label>
-												{mutation.isError && <p className="form-error">{mutation.error.message}</p>}
-												<Button disabled={mutation.isPending}>Enregistrer les règles de poubelle</Button>
-											</form>
-										</Panel>
-										<Panel className="admin-advanced-settings">
+											</div>
+											<Coins size={24} />
+										</div>
+										<form
+											onSubmit={(event) => {
+												event.preventDefault();
+												const form = new FormData(event.currentTarget);
+												mutation.mutate({
+													path: "/admin/settings/serverCardSale",
+													method: "PUT",
+													payload: {
+														enabled: form.get("enabled") === "on",
+														discountPercent: Number(form.get("discountPercent")),
+														reason: form.get("reason"),
+													},
+												});
+											}}>
+											<label className="admin-server-sale-switch">
+												<input
+													name="enabled"
+													type="checkbox"
+													defaultChecked={data.effectiveGame?.serverCardSaleEnabled ?? true}
+													key={String(data.effectiveGame?.serverCardSaleEnabled ?? true)}
+												/>
+												<span>Autoriser la vente au serveur</span>
+											</label>
+											<label className="admin-field">
+												Décote appliquée
+												<input
+													name="discountPercent"
+													type="number"
+													min="0"
+													max="99"
+													step="1"
+													defaultValue={data.effectiveGame?.serverCardSaleDiscountPercent ?? 80}
+													required
+												/>
+												<span>Pour 80 %, le serveur verse 20 % de la cote (minimum 1 C).</span>
+											</label>
+											<label className="admin-field">
+												Motif
+												<input name="reason" minLength={5} required placeholder="Ex. ouverture temporaire de la vente" />
+											</label>
+											{mutation.isError && <p className="form-error">{mutation.error.message}</p>}
+											<Button disabled={mutation.isPending}>Enregistrer les règles de vente</Button>
+										</form>
+									</Panel>
+									<Panel className="admin-pack-rules admin-recycle-rules">
+										<div className="admin-pack-rules-head">
+											<div>
+												<span className="eyebrow">ÉCONOMIE / POUBELLE</span>
+												<h3>Recyclage des cartes</h3>
+												<p>
+													La récompense utilise ATK + DEF + PWR : minimum + partie entière du total divisée par le diviseur, puis plafonnée. Les valeurs
+													restent bornées côté serveur.
+												</p>
+											</div>
+											<Trash2 size={24} />
+										</div>
+										<form
+											onSubmit={(event) => {
+												event.preventDefault();
+												const form = new FormData(event.currentTarget);
+												mutation.mutate({
+													path: "/admin/settings/recycleRewards",
+													method: "PUT",
+													payload: {
+														value: {
+															minCredits: Number(form.get("minCredits")),
+															maxCredits: Number(form.get("maxCredits")),
+															statDivisor: Number(form.get("statDivisor")),
+														},
+														reason: form.get("reason"),
+													},
+												});
+											}}>
+											<div className="admin-pack-rule-grid">
+												<section>
+													<label>
+														Crédits minimum
+														<input
+															name="minCredits"
+															type="number"
+															min="1"
+															max="50"
+															step="1"
+															defaultValue={data.effectiveGame?.recycleRewards?.minCredits ?? 1}
+															required
+														/>
+														<span>garantis par carte</span>
+													</label>
+												</section>
+												<section>
+													<label>
+														Crédits maximum
+														<input
+															name="maxCredits"
+															type="number"
+															min="1"
+															max="100"
+															step="1"
+															defaultValue={data.effectiveGame?.recycleRewards?.maxCredits ?? 10}
+															required
+														/>
+														<span>plafond absolu</span>
+													</label>
+												</section>
+												<section>
+													<label>
+														Diviseur des stats
+														<input
+															name="statDivisor"
+															type="number"
+															min="250"
+															max="100000"
+															step="50"
+															defaultValue={data.effectiveGame?.recycleRewards?.statDivisor ?? 3000}
+															required
+														/>
+														<span>plus il est haut, moins la carte rapporte</span>
+													</label>
+												</section>
+											</div>
+											<p className="muted">
+												Exemple par défaut : une carte totalisant 15 000 points de stats rapporte 6 C. Même une carte à 30 000 points reste plafonnée à 10
+												C.
+											</p>
+											<label className="admin-field">
+												Motif
+												<input name="reason" minLength={5} required placeholder="Ex. ajustement de l’économie de recyclage" />
+											</label>
+											{mutation.isError && <p className="form-error">{mutation.error.message}</p>}
+											<Button disabled={mutation.isPending}>Enregistrer les règles de poubelle</Button>
+										</form>
+									</Panel>
+									<Panel className="admin-advanced-settings">
 										<div className="admin-pack-rules-head">
 											<div>
 												<span className="eyebrow">AVANCÉ</span>
@@ -959,7 +1053,12 @@ export function AdminPage() {
 											<Settings size={22} />
 										</div>
 										<SimpleRows
-											rows={(data.game ?? []).filter((item: any) => !["packRulesByRole", "shopCatalog", "recycleRewards"].includes(item.key))}
+											rows={(data.game ?? []).filter(
+												(item: any) =>
+													!["packRulesByRole", "shopCatalog", "recycleRewards", "serverCardSaleEnabled", "serverCardSaleDiscountPercent"].includes(
+														item.key
+													)
+											)}
 											render={(item) => (
 												<>
 													<div className="admin-item-main">

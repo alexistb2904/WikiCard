@@ -459,20 +459,6 @@ export function BattlePage() {
 				</Panel>
 			)}
 
-			<section className="battle-protocol" aria-label="Règles du duel">
-				<div>
-					<span className="eyebrow">DUEL V2</span>
-					<h2>Chaque manche change la meilleure carte à jouer.</h2>
-				</div>
-				<div className="battle-protocol-track">
-					<span><b>01</b> Assaut <small>ATK</small></span>
-					<span><b>02</b> Forteresse <small>DEF</small></span>
-					<span><b>03</b> Puissance <small>PWR</small></span>
-					<span><b>04</b> Tactique <small>ATK + DEF</small></span>
-					<span><b>05</b> Final <small>ÉQUILIBRE</small></span>
-				</div>
-			</section>
-
 			<div className="battle-layout">
 				<Panel className="challenge-panel">
 					<div className="panel-title">

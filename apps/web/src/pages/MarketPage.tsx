@@ -1,11 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BookOpen, Check, Clock3, Coins, Flame, Gavel, Info, Minus, Plus, Search, ShoppingBag, Sparkles, TrendingUp, UserRound } from "lucide-react";
+import { ArrowDown, ArrowUp, BookOpen, Check, Clock3, Coins, Flame, Gavel, Info, Minus, Plus, Search, ShoppingBag, Sparkles, TrendingUp, UserRound } from "lucide-react";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Link } from "@tanstack/react-router";
 import { api, idempotencyKey } from "../lib/api";
 import { getRealtimeSocket } from "../lib/realtime";
 import { requestPushNotificationsFromGameplayAction } from "../lib/pwa";
-import type { CardDefinition } from "../lib/types";
+import type { CardDefinition, Rarity } from "../lib/types";
 import { WikiCard } from "../components/WikiCard";
 import { CardDetailModal } from "../components/CardDetailModal";
 import { Button, Modal, Panel } from "../components/ui";
@@ -36,6 +36,18 @@ type MarketUpdate = { kind: "bid"; auctionId: string; currentPrice: string; ends
 
 const MARKET_RESYNC_MS = 120_000;
 const MARKET_PAGE_SIZE = 24;
+const SELL_RARITIES: Array<{ value: "ALL" | Rarity; label: string }> = [
+	{ value: "ALL", label: "Toutes les raretés" },
+	{ value: "BASIC", label: "Basique" },
+	{ value: "COMMON", label: "Commune" },
+	{ value: "ULTRA_COMMON", label: "Ultra commune" },
+	{ value: "RARE", label: "Rare" },
+	{ value: "ULTRA_RARE", label: "Ultra rare" },
+	{ value: "LEGENDARY", label: "Légendaire" },
+	{ value: "MYTHIC", label: "Mythique" },
+];
+type SellSort = "rarity" | "name" | "value" | "attack" | "defense" | "power";
+const formatCredits = (value: string) => new Intl.NumberFormat("fr-FR").format(BigInt(value));
 function remainingMs(end: string) {
 	return new Date(end).getTime() - Date.now();
 }
@@ -58,6 +70,11 @@ export function MarketPage() {
 	const [durationMinutes, setDurationMinutes] = useState(1440);
 	const [page, setPage] = useState(1);
 	const [cardPage, setCardPage] = useState(1);
+	const [sellSearch, setSellSearch] = useState("");
+	const [debouncedSellSearch, setDebouncedSellSearch] = useState("");
+	const [sellRarity, setSellRarity] = useState<"ALL" | Rarity>("ALL");
+	const [sellSort, setSellSort] = useState<SellSort>("rarity");
+	const [sellDirection, setSellDirection] = useState<"asc" | "desc">("desc");
 	const [marketSearch, setMarketSearch] = useState("");
 	const [marketView, setMarketView] = useState<"all" | "ending" | "mine">("all");
 	const [marketSort, setMarketSort] = useState<"ending" | "priceAsc" | "priceDesc" | "bids">("ending");
@@ -70,10 +87,19 @@ export function MarketPage() {
 		staleTime: 15_000,
 	});
 	const sellable = useQuery({
-		queryKey: ["market-sellable", cardPage],
-		queryFn: () => api<{ items: SellableGroup[]; pages: number; total: number }>(`/market/sellable?page=${cardPage}&limit=12`),
+		queryKey: ["market-sellable", cardPage, debouncedSellSearch, sellRarity, sellSort, sellDirection],
+		queryFn: () => {
+			const params = new URLSearchParams({ page: String(cardPage), limit: "12", sort: sellSort, direction: sellDirection });
+			if (debouncedSellSearch.trim()) params.set("q", debouncedSellSearch.trim());
+			if (sellRarity !== "ALL") params.set("rarity", sellRarity);
+			return api<{ items: SellableGroup[]; pages: number; total: number }>(`/market/sellable?${params}`);
+		},
 		enabled: sellOpen,
 	});
+	useEffect(() => {
+		const timer = window.setTimeout(() => setDebouncedSellSearch(sellSearch), 250);
+		return () => window.clearTimeout(timer);
+	}, [sellSearch]);
 
 	useEffect(() => {
 		const socket = getRealtimeSocket();
@@ -218,11 +244,24 @@ export function MarketPage() {
 
 	function openSell() {
 		setCardPage(1);
+		setSellSearch("");
+		setDebouncedSellSearch("");
+		setSellRarity("ALL");
+		setSellSort("rarity");
+		setSellDirection("desc");
 		setSelectedDefinitionId(null);
 		setQuantity(1);
 		setStartingPrice("");
 		setDurationMinutes(1440);
 		setSellOpen(true);
+	}
+
+	function changeSellFilter(change: () => void) {
+		change();
+		setCardPage(1);
+		setSelectedDefinitionId(null);
+		setQuantity(1);
+		setStartingPrice("");
 	}
 
 	return (
@@ -437,7 +476,45 @@ export function MarketPage() {
 									<small>Sélectionnez un type de carte parmi vos exemplaires réellement disponibles.</small>
 								</div>
 							</div>
-							<strong>{sellable.data?.total ?? 0} types disponibles</strong>
+							<strong>
+								{sellable.data?.total ?? 0} type{sellable.data?.total === 1 ? "" : "s"} disponible{sellable.data?.total === 1 ? "" : "s"}
+							</strong>
+						</div>
+						<div className="sell-picker-toolbar">
+							<label className="sell-picker-search">
+								<Search size={15} aria-hidden="true" />
+								<span className="sr-only">Chercher une carte à vendre</span>
+								<input value={sellSearch} onChange={(event) => changeSellFilter(() => setSellSearch(event.target.value))} placeholder="Chercher une carte…" />
+							</label>
+							<label className="sell-picker-select">
+								<span>Rareté</span>
+								<select value={sellRarity} onChange={(event) => changeSellFilter(() => setSellRarity(event.target.value as typeof sellRarity))}>
+									{SELL_RARITIES.map((rarity) => (
+										<option key={rarity.value} value={rarity.value}>
+											{rarity.label}
+										</option>
+									))}
+								</select>
+							</label>
+							<label className="sell-picker-select">
+								<span>Trier par</span>
+								<select value={sellSort} onChange={(event) => changeSellFilter(() => setSellSort(event.target.value as SellSort))}>
+									<option value="rarity">Rareté</option>
+									<option value="name">Nom</option>
+									<option value="value">Cote du marché</option>
+									<option value="attack">Attaque</option>
+									<option value="defense">Défense</option>
+									<option value="power">Puissance</option>
+								</select>
+							</label>
+							<button
+								type="button"
+								className="sell-picker-direction"
+								onClick={() => changeSellFilter(() => setSellDirection((current) => (current === "desc" ? "asc" : "desc")))}
+								aria-label={sellDirection === "desc" ? "Passer au tri croissant" : "Passer au tri décroissant"}>
+								{sellDirection === "desc" ? <ArrowDown size={14} /> : <ArrowUp size={14} />}
+								<span>{sellDirection === "desc" ? "Décroissant" : "Croissant"}</span>
+							</button>
 						</div>
 
 						<div className="sell-card-catalog">
@@ -486,9 +563,18 @@ export function MarketPage() {
 							{sellable.data?.items.length === 0 && (
 								<div className="sell-empty">
 									<ShoppingBag />
-									<b>Aucune carte disponible</b>
-									<span>Les cartes déjà en deck, verrouillées ou en enchère ne peuvent pas être vendues.</span>
+									<b>{sellSearch || sellRarity !== "ALL" ? "Aucune carte trouvée" : "Aucune carte disponible"}</b>
+									<span>
+										{sellSearch || sellRarity !== "ALL"
+											? "Essayez une autre recherche ou rareté."
+											: "Les cartes déjà en deck, verrouillées ou en enchère ne peuvent pas être vendues."}
+									</span>
 								</div>
+							)}
+							{sellable.isError && (
+								<p className="form-error" role="alert">
+									{sellable.error.message}
+								</p>
 							)}
 
 							{(sellable.data?.pages ?? 0) > 1 && (
@@ -542,6 +628,9 @@ export function MarketPage() {
 									<strong>{selectedGroup.definition.article.title}</strong>
 									<span>
 										PWR {selectedGroup.definition.power} · {selectedGroup.count} disponible{selectedGroup.count > 1 ? "s" : ""}
+									</span>
+									<span className="sell-market-value">
+										Cote du marché <b>{formatCredits(selectedGroup.definition.marketValue)} C</b> / carte
 									</span>
 								</div>
 								<span className="sell-selection-check">

@@ -1,0 +1,159 @@
+.collection-sale-intro {
+	display: flex;
+	align-items: center;
+	gap: 15px;
+	margin: 0 0 20px;
+	padding: 16px 18px;
+	border: 1px solid rgba(241, 189, 99, 0.32);
+	background: #17241e;
+}
+
+.collection-sale-icon {
+	flex: none;
+	display: grid;
+	place-items: center;
+	width: 44px;
+	height: 44px;
+	border-radius: 13px;
+	background: rgba(241, 189, 99, 0.12);
+	color: #f1bd63;
+}
+
+.collection-sale-intro > div:nth-child(2) {
+	flex: 1;
+	min-width: 0;
+}
+.collection-sale-intro strong {
+	display: block;
+	margin: 4px 0;
+	color: #f5ecd8;
+	font-size: 16px;
+}
+.collection-sale-intro p {
+	margin: 0;
+	color: #aab8b2;
+	font-size: 12px;
+	line-height: 1.5;
+}
+.collection-sale-status {
+	color: #9cdbb9;
+	font-size: 11px;
+	font-weight: 800;
+	white-space: nowrap;
+}
+.collection-sale-intro.is-disabled {
+	border-color: #3a5149;
+}
+.collection-sale-intro.is-disabled .collection-sale-status {
+	color: #aab8b2;
+}
+
+.collection-page .owned-card-wrap .copy-count {
+	top: 6px;
+	bottom: auto;
+}
+.collection-card-sell {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	width: 100%;
+	min-height: 36px;
+	margin-top: 7px;
+	padding: 6px 8px;
+	border: 1px solid rgba(241, 189, 99, 0.45);
+	border-radius: 10px;
+	background: #243024;
+	color: #f1cf8e;
+	font: inherit;
+	font-size: 12px;
+	font-weight: 800;
+	cursor: pointer;
+}
+.collection-card-sell:hover:not(:disabled),
+.card-detail-server-sale-action:hover:not(:disabled) {
+	border-color: #f1bd63;
+	background: #303a29;
+}
+.collection-card-sell:disabled,
+.card-detail-server-sale-action:disabled {
+	opacity: 0.55;
+	cursor: wait;
+}
+.collection-list-sale-hint {
+	color: #f1bd63 !important;
+}
+
+.card-detail-server-sale-action {
+	display: inline-flex;
+	align-items: center;
+	gap: 7px;
+	min-height: 36px;
+	padding: 0 12px;
+	border: 1px solid rgba(241, 189, 99, 0.5);
+	border-radius: 11px;
+	background: #243024;
+	color: #f1cf8e;
+	font: inherit;
+	font-size: 11px;
+	font-weight: 800;
+	cursor: pointer;
+}
+
+.collection-sale-quote {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 8px;
+}
+.collection-sale-quote span {
+	display: grid;
+	gap: 5px;
+	padding: 12px;
+	border: 1px solid #3a5149;
+	border-radius: 11px;
+	background: #14211f;
+	color: #aab8b2;
+	font-size: 11px;
+}
+.collection-sale-quote strong {
+	color: #f5ecd8;
+	font-size: 16px;
+}
+.collection-sale-quote span:last-child {
+	border-color: rgba(241, 189, 99, 0.5);
+}
+.collection-sale-quote span:last-child strong {
+	color: #f1bd63;
+}
+
+.admin-server-sale-switch {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	margin: 15px 0;
+	color: #f5ecd8;
+	font-weight: 700;
+	cursor: pointer;
+}
+.admin-server-sale-switch input {
+	width: 18px;
+	height: 18px;
+	accent-color: #d6a951;
+}
+.admin-server-sale-rules form {
+	display: grid;
+	gap: 10px;
+}
+
+@media (max-width: 620px) {
+	.collection-sale-intro {
+		align-items: flex-start;
+		flex-wrap: wrap;
+	}
+	.collection-sale-status {
+		margin-left: 59px;
+	}
+	.collection-sale-quote {
+		grid-template-columns: 1fr;
+	}
+}

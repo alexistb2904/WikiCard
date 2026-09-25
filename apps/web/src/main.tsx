@@ -28,6 +28,8 @@ import "./card-effects.css";
 import "./shop.css";
 import "./admin-selects.css";
 import "./pack-opening-image.css";
+import "./server-sale.css";
+import "./interface-readability.css";
 
 const CHUNK_RELOAD_KEY = "wikicard:chunk-recovery";
 
@@ -38,7 +40,9 @@ function chunkErrorMessage(reason: unknown): string {
 }
 
 function isDynamicImportFailure(reason: unknown): boolean {
-	return /Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module|Unable to preload CSS/i.test(chunkErrorMessage(reason));
+	return /Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module|Unable to preload CSS/i.test(
+		chunkErrorMessage(reason)
+	);
 }
 
 let chunkReloadRequested = false;
