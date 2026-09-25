@@ -1,4 +1,5 @@
 import { prisma } from "../lib/prisma.js";
+import { emitToAll } from "../lib/realtime.js";
 import { recordGameEvent } from "./quest.service.js";
 import { recordGuildActivity } from "./guild-competition.service.js";
 import { sendNotificationPush } from "./push.service.js";
@@ -29,6 +30,7 @@ export async function createAuction(input: { sellerId: string; cardInstanceId: s
 		return auction;
 	});
 	await recordGameEvent({ userId: input.sellerId, eventType: "LIST_CARD", idempotencyKey: `auction-list:${auction.id}` });
+	emitToAll("market:update", { kind: "listed", auctionIds: [auction.id] });
 	return auction;
 }
 
@@ -67,6 +69,7 @@ export async function createAuctionsBatch(input: { sellerId: string; cardInstanc
 			recordGameEvent({ userId: input.sellerId, eventType: "LIST_CARD", idempotencyKey: `auction-list:${auction.id}` })
 		)
 	);
+	emitToAll("market:update", { kind: "listed", auctionIds: auctions.map((auction) => auction.id) });
 	return auctions;
 }
 
@@ -81,6 +84,7 @@ export async function placeBid(input: {
 	requirePositiveCredits(input.amount, "Bid");
 	let outbidUserId: string | null = null;
 	let outbidAuctionId = "";
+	let realtimeBid: { auctionId: string; currentPrice: string; endsAt: string } | null = null;
 	const bidResult = await prisma.$transaction(async (tx) => {
 		const existing = await tx.auctionBid.findUnique({ where: { idempotencyKey: input.idempotencyKey } });
 		if (existing) return existing;
@@ -138,7 +142,7 @@ export async function placeBid(input: {
 		const remainingMs = auction.endsAt.getTime() - Date.now();
 		const shouldExtend = remainingMs <= input.antiSnipeWindowSeconds * 1000;
 		const bid = await tx.auctionBid.create({ data: { auctionId: auction.id, bidderId: input.bidderId, amount: input.amount, idempotencyKey: input.idempotencyKey } });
-		await tx.auction.update({
+		const updatedAuction = await tx.auction.update({
 			where: { id: auction.id },
 			data: {
 				currentPrice: input.amount,
@@ -146,7 +150,9 @@ export async function placeBid(input: {
 				version: { increment: 1 },
 				...(shouldExtend ? { endsAt: new Date(auction.endsAt.getTime() + input.antiSnipeExtensionSeconds * 1000), extensionCount: { increment: 1 } } : {}),
 			},
+			select: { id: true, currentPrice: true, endsAt: true },
 		});
+		realtimeBid = { auctionId: updatedAuction.id, currentPrice: updatedAuction.currentPrice.toString(), endsAt: updatedAuction.endsAt.toISOString() };
 		if (previous && previous.bidderId !== input.bidderId) {
 			await tx.notification.create({
 				data: {
@@ -162,6 +168,7 @@ export async function placeBid(input: {
 		}
 		return bid;
 	});
+	if (realtimeBid) emitToAll("market:update", { kind: "bid", ...realtimeBid });
 	if (outbidUserId) {
 		void sendNotificationPush({
 			userId: outbidUserId,
@@ -252,6 +259,7 @@ export async function settleAuction(auctionId: string) {
 		]);
 	}
 	for (const push of pushes) void sendNotificationPush(push).catch(() => undefined);
+	if (auction.status === "SETTLED") emitToAll("market:update", { kind: "removed", auctionId: auction.id });
 	return auction;
 }
 
@@ -310,5 +318,6 @@ export async function cancelAuction(auctionId: string) {
 		return { ok: true };
 	});
 	for (const push of pushes) void sendNotificationPush(push).catch(() => undefined);
+	emitToAll("market:update", { kind: "removed", auctionId });
 	return result;
 }
