@@ -277,7 +277,7 @@ export function CollectionPage({ library = false }: { library?: boolean }) {
 			)}
 
 
-			<CardDetailModal card={selected} onClose={() => setSelected(null)} ownedCount={selected?._count?.instances} />
+			<CardDetailModal card={selected} onClose={() => setSelected(null)} />
 		</div>
 	);
 }
