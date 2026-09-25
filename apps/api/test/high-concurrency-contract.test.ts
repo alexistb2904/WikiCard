@@ -8,6 +8,7 @@ const marketRoutesUrl = new URL("../src/routes/market.routes.ts", import.meta.ur
 const marketServiceUrl = new URL("../src/services/market.service.ts", import.meta.url);
 const authUrl = new URL("../src/services/auth.service.ts", import.meta.url);
 const socialUrl = new URL("../src/routes/social.routes.ts", import.meta.url);
+const appUrl = new URL("../src/app.ts", import.meta.url);
 const schemaUrl = new URL("../prisma/schema.prisma", import.meta.url);
 
 test("pack hot path avoids text-heavy candidate transfer and batches side effects", async () => {
@@ -77,4 +78,12 @@ test("friend messages fan out through user realtime rooms", async () => {
 	const source = await readFile(socialUrl, "utf8");
 	assert.match(source, /emitToUser\(user\.id, "friend-message:new", message\)/);
 	assert.match(source, /emitToUser\(friendId, "friend-message:new", message\)/);
+});
+
+test("authenticated rate limiting does not collapse users behind the same NAT", async () => {
+	const source = await readFile(appUrl, "utf8");
+	assert.match(source, /keyGenerator:/);
+	assert.match(source, /SESSION_COOKIE_NAME/);
+	assert.match(source, /session:\$\{hashToken\(sessionToken\)\}/);
+	assert.match(source, /ip:\$\{request\.ip\}/);
 });
