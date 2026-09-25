@@ -1,4 +1,4 @@
-type PwaInstallState = "installed" | "available" | "browser";
+type PwaInstallState = "installed" | "available" | "browser" | "samsung-browser";
 
 interface BeforeInstallPromptEvent extends Event {
 	prompt(): Promise<void>;
@@ -17,12 +17,21 @@ function isStandalone() {
 	return window.matchMedia("(display-mode: standalone)").matches || Boolean((navigator as Navigator & { standalone?: boolean }).standalone);
 }
 
+export function isSamsungInternet() {
+	return typeof navigator !== "undefined" && /SamsungBrowser\//i.test(navigator.userAgent);
+}
+
 export function registerWikiCardPwa() {
 	if (initialized || typeof window === "undefined") return;
 	initialized = true;
 
 	window.addEventListener("beforeinstallprompt", (event) => {
 		event.preventDefault();
+		if (isSamsungInternet()) {
+			deferredInstallPrompt = null;
+			emitInstallState();
+			return;
+		}
 		deferredInstallPrompt = event as BeforeInstallPromptEvent;
 		emitInstallState();
 	});
@@ -39,6 +48,7 @@ export function registerWikiCardPwa() {
 
 export function getPwaInstallState(): PwaInstallState {
 	if (isStandalone()) return "installed";
+	if (isSamsungInternet()) return "samsung-browser";
 	return deferredInstallPrompt ? "available" : "browser";
 }
 

@@ -222,6 +222,11 @@ export function ProfilePage() {
 						<button type="button" className="wc-button profile-install-button" onClick={installPwa} disabled={busy}>
 							<Download size={17} /> Installer WikiCard
 						</button>
+					) : pwaState === "samsung-browser" ? (
+						<p className="profile-auth-note">
+							L’installation PWA via Samsung Internet est actuellement bloquée par Play Protect sur certaines versions récentes d’Android. Ouvrez WikiCard dans Chrome,
+							puis utilisez « Installer l’application » ou « Ajouter à l’écran d’accueil ». N’utilisez pas « Installer quand même » dans l’avertissement Play Protect.
+						</p>
 					) : pwaState === "browser" ? (
 						<p className="profile-auth-note">L’installation est gérée par votre navigateur. Utilisez son menu « Installer l’application » ou « Ajouter à l’écran d’accueil » lorsqu’il le propose.</p>
 					) : (
