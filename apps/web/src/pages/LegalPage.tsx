@@ -604,8 +604,8 @@ const content: Record<
 							<strong>Protection :</strong> HttpOnly, SameSite=Lax, Secure en production.
 						</p>
 						<p>
-							<strong>Durée :</strong> jusqu’à dix heures par défaut, ou jusqu’à trente jours lorsque « Rester connecté » est activé. L’expiration est enregistrée
-							explicitement dans le cookie afin que la session ne dépende pas uniquement de la durée de vie du processus du navigateur.
+							<strong>Durée :</strong> jusqu’à quatre heures à la fois par défaut. Ce cookie d’accès peut être renouvelé automatiquement tant que la session globale
+							reste valide, soit jusqu’à dix heures sans « Rester connecté » et jusqu’à trente jours avec cette option.
 						</p>
 					</>
 				),
