@@ -107,6 +107,11 @@ export function NotificationCenter() {
 					void qc.invalidateQueries({ queryKey: ["notifications", "unread-count"] });
 				});
 			}
+			if (notification.type.startsWith("BATTLE_")) {
+				void qc.invalidateQueries({ queryKey: ["battles"] });
+				const battleId = notification.metadata?.battleId;
+				if (typeof battleId === "string") void qc.invalidateQueries({ queryKey: ["battle", battleId] });
+			}
 			void qc.invalidateQueries({ queryKey: ["social"] });
 			if (inserted && !alreadyVisible) playTone("tap");
 		});
