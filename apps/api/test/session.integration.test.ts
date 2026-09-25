@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import test from "node:test";
 import { buildApp } from "../src/app.js";
+import { env } from "../src/lib/config.js";
 import { prisma } from "../src/lib/prisma.js";
 import { captchaProof } from "./auth-test-helpers.js";
 
@@ -13,7 +14,7 @@ function cookies(response: { headers: Record<string, unknown> }): string {
 const app = await buildApp({ enableRealtime: false });
 test.after(async () => { await app.close(); });
 
-test("session cookie expires with browser unless remember me is selected", async () => {
+test("session cookies persist for ten hours or thirty days with remember me", async () => {
   for (const rememberMe of [false, true]) {
     const suffix = randomUUID().slice(0, 8);
     const email = `session-${suffix}@example.com`;
@@ -23,12 +24,18 @@ test("session cookie expires with browser unless remember me is selected", async
     const userId = registered.json().id as string;
     try {
       const cookieRows = registered.headers["set-cookie"] as string[];
+      const sessionCookie = cookieRows.find((row) => row.startsWith("wikicard_session="));
       const refreshCookie = cookieRows.find((row) => row.startsWith("wikicard_refresh="));
+      assert.ok(sessionCookie);
       assert.ok(refreshCookie);
-      assert.equal(/Max-Age=/i.test(refreshCookie), rememberMe);
+      const expectedTtlSeconds = rememberMe ? env.REFRESH_TTL_SECONDS : env.SESSION_TTL_SECONDS;
+      assert.match(sessionCookie, new RegExp(`Max-Age=${expectedTtlSeconds}`, "i"));
+      assert.match(refreshCookie, new RegExp(`Max-Age=${expectedTtlSeconds}`, "i"));
       const oldCookie = cookies(registered);
       const firstSession = await prisma.session.findFirstOrThrow({ where: { userId, revokedAt: null } });
       assert.equal(firstSession.rememberMe, rememberMe);
+      assert.ok(Math.abs(firstSession.expiresAt.getTime() - firstSession.refreshExpiresAt.getTime()) < 1_000);
+      assert.ok(Math.abs(firstSession.refreshExpiresAt.getTime() - firstSession.createdAt.getTime() - expectedTtlSeconds * 1000) < 2_000);
       await prisma.session.update({ where: { id: firstSession.id }, data: { expiresAt: new Date(Date.now() - 1000) } });
       assert.equal((await app.inject({ method: "GET", url: "/me", headers: { cookie: oldCookie } })).statusCode, 401);
       const refreshed = await app.inject({ method: "POST", url: "/auth/refresh", headers: { cookie: oldCookie } });
