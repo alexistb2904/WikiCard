@@ -4441,3 +4441,35 @@ button.podium-card:hover,
 		white-space: normal;
 	}
 }
+
+
+/* Mobile notification sheet is portalled to body so the dock cannot become
+   its fixed-position containing block through backdrop-filter. */
+@media (max-width: 860px) {
+	.notification-popover-mobile {
+		position: fixed;
+		z-index: 240;
+		top: auto;
+		right: 10px;
+		bottom: calc(92px + env(safe-area-inset-bottom));
+		left: 10px;
+		width: auto;
+		max-height: calc(100dvh - 116px - env(safe-area-inset-bottom));
+		transform: none;
+	}
+
+	.notification-popover-mobile .notification-popover-cap {
+		display: none;
+	}
+
+	.notification-popover-mobile .notification-toolbar {
+		display: grid;
+		grid-template-columns: 1fr;
+		gap: 3px;
+	}
+
+	.notification-popover-mobile .notification-toolbar > p,
+	.notification-popover-mobile .notification-toolbar > strong {
+		white-space: normal;
+	}
+}
