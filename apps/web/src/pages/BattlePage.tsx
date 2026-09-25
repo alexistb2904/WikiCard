@@ -105,6 +105,7 @@ export function BattlePage() {
 	const [rarityFilter, setRarityFilter] = useState<RarityFilter>("ALL");
 	const [sort, setSort] = useState<DeckSort>("recent");
 	const [minPower, setMinPower] = useState("");
+	const [debouncedMinPower, setDebouncedMinPower] = useState("");
 	const [cardPage, setCardPage] = useState(1);
 
 	const decks = useQuery({
@@ -137,8 +138,16 @@ export function BattlePage() {
 		return () => window.clearTimeout(timer);
 	}, [cardSearch]);
 
+	useEffect(() => {
+		const timer = window.setTimeout(() => {
+			setDebouncedMinPower(minPower.trim());
+			setCardPage(1);
+		}, 250);
+		return () => window.clearTimeout(timer);
+	}, [minPower]);
+
 	const cards = useQuery({
-		queryKey: ["deck-inventory", editingDeckId ?? "new", debouncedSearch, rarityFilter, sort, minPower, cardPage],
+		queryKey: ["deck-inventory", editingDeckId ?? "new", debouncedSearch, rarityFilter, sort, debouncedMinPower, cardPage],
 		queryFn: () => {
 			const params = new URLSearchParams({
 				usable: "true",
@@ -149,8 +158,8 @@ export function BattlePage() {
 			if (editingDeckId) params.set("deckId", editingDeckId);
 			if (debouncedSearch) params.set("q", debouncedSearch);
 			if (rarityFilter !== "ALL") params.set("rarity", rarityFilter);
-			const parsedPower = Number(minPower);
-			if (minPower.trim() && Number.isFinite(parsedPower) && parsedPower >= 0) params.set("minPower", String(Math.trunc(parsedPower)));
+			const parsedPower = Number(debouncedMinPower);
+			if (debouncedMinPower && Number.isFinite(parsedPower) && parsedPower >= 0) params.set("minPower", String(Math.trunc(parsedPower)));
 			return api<CollectionPage>(`/collection/instances?${params.toString()}`);
 		},
 		enabled: buildOpen,
@@ -230,6 +239,7 @@ export function BattlePage() {
 		setRarityFilter("ALL");
 		setSort("recent");
 		setMinPower("");
+		setDebouncedMinPower("");
 		setCardPage(1);
 	}
 
