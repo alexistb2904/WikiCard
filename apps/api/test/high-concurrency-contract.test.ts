@@ -7,6 +7,7 @@ const questUrl = new URL("../src/services/quest.service.ts", import.meta.url);
 const marketRoutesUrl = new URL("../src/routes/market.routes.ts", import.meta.url);
 const marketServiceUrl = new URL("../src/services/market.service.ts", import.meta.url);
 const authUrl = new URL("../src/services/auth.service.ts", import.meta.url);
+const socialUrl = new URL("../src/routes/social.routes.ts", import.meta.url);
 const schemaUrl = new URL("../prisma/schema.prisma", import.meta.url);
 
 test("pack hot path avoids text-heavy candidate transfer and batches side effects", async () => {
@@ -70,4 +71,10 @@ test("high-volume read paths have compound indexes", async () => {
 	assert.match(schema, /@@index\(\[ownerId, mintedAt\(sort: Desc\), id\]\)/);
 	assert.match(schema, /@@index\(\[userId, status, updatedAt\(sort: Desc\)\]\)/);
 	assert.match(schema, /@@index\(\[active, power\(sort: Desc\), xp\(sort: Desc\)\]\)/);
+});
+
+test("friend messages fan out through user realtime rooms", async () => {
+	const source = await readFile(socialUrl, "utf8");
+	assert.match(source, /emitToUser\(user\.id, "friend-message:new", message\)/);
+	assert.match(source, /emitToUser\(friendId, "friend-message:new", message\)/);
 });
