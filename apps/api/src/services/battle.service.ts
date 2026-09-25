@@ -163,15 +163,16 @@ async function resolvePendingTurn(battleId: string, turnNumber: number, redisKey
 			});
 			if (completed && winnerId) {
 				const loserId = winnerId === firstId ? secondId : firstId;
-				const [winner, loser] = await Promise.all([
-					tx.user.findUniqueOrThrow({ where: { id: winnerId }, select: { xp: true } }),
-					tx.user.findUniqueOrThrow({ where: { id: loserId }, select: { xp: true } }),
-				]);
-				const winnerXp = winner.xp + 50;
-				const loserXp = loser.xp + 15;
+				const participantIds = [winnerId, loserId].sort();
+				for (const participantId of participantIds) {
+					await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${participantId}::uuid FOR UPDATE`;
+				}
+				const participants = await tx.user.findMany({ where: { id: { in: participantIds } }, select: { id: true, xp: true } });
+				const xpByUser = new Map(participants.map((participant) => [participant.id, participant.xp]));
+				const winnerXp = (xpByUser.get(winnerId) ?? 0) + 50;
+				const loserXp = (xpByUser.get(loserId) ?? 0) + 15;
 				await tx.user.update({ where: { id: winnerId }, data: { wins: { increment: 1 }, xp: winnerXp, level: levelFromXp(winnerXp) } });
 				await tx.user.update({ where: { id: loserId }, data: { losses: { increment: 1 }, xp: loserXp, level: levelFromXp(loserXp) } });
-
 			}
 			return { battle: { ...battle, challengerScore, opponentScore }, turn, completed, winnerId };
 		});
