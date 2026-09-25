@@ -9,6 +9,10 @@ function bestRarity(rarities: Rarity[]): Rarity {
 	return rarities.reduce((best, current) => (RARITY_RANK[current] > RARITY_RANK[best] ? current : best), "BASIC" as Rarity);
 }
 
+export function sortCardsByRarityAscending<T extends { rarity: Rarity }>(cards: T[]): T[] {
+	return cards.slice().sort((a, b) => RARITY_RANK[a.rarity] - RARITY_RANK[b.rarity]);
+}
+
 export function playableCardWhere(): Prisma.CardDefinitionWhereInput {
 	return {
 		active: true,
@@ -128,16 +132,17 @@ export async function openPack(userId: string, idempotencyKey: string) {
 		if (user.pityCounter >= config.pityThreshold && RARITY_RANK[highest] < RARITY_RANK[config.pityMinimumRarity]) {
 			picked[0] = pityCard;
 		}
+		const orderedPicked = sortCardsByRarityAscending(picked);
 		const valid = await tx.cardDefinition.findMany({
-			where: { ...playableCardWhere(), id: { in: picked.map((item) => item.id) } },
+			where: { ...playableCardWhere(), id: { in: orderedPicked.map((item) => item.id) } },
 			select: { id: true },
 		});
-		if (valid.length !== new Set(picked.map((item) => item.id)).size) {
+		if (valid.length !== new Set(orderedPicked.map((item) => item.id)).size) {
 			throw Object.assign(new Error("Card pool changed. Retry the pack opening."), { statusCode: 503 });
 		}
-		const actualBest = bestRarity(picked.map((item) => item.rarity));
+		const actualBest = bestRarity(orderedPicked.map((item) => item.rarity));
 		const isHigh = RARITY_RANK[actualBest] >= RARITY_RANK.ULTRA_RARE;
-		const instanceIds = picked.map(() => randomUUID());
+		const instanceIds = orderedPicked.map(() => randomUUID());
 
 		const opening = await tx.packOpening.create({
 			data: {
@@ -146,7 +151,7 @@ export async function openPack(userId: string, idempotencyKey: string) {
 				seed,
 				bestRarity: actualBest,
 				cards: {
-					create: picked.map((item, position) => ({
+					create: orderedPicked.map((item, position) => ({
 						cardDefinitionId: item.id,
 						cardInstanceId: instanceIds[position]!,
 						position,
@@ -156,7 +161,7 @@ export async function openPack(userId: string, idempotencyKey: string) {
 			},
 		});
 		await tx.cardInstance.createMany({
-			data: picked.map((item, position) => ({ id: instanceIds[position]!, cardDefinitionId: item.id, ownerId: userId })),
+			data: orderedPicked.map((item, position) => ({ id: instanceIds[position]!, cardDefinitionId: item.id, ownerId: userId })),
 		});
 		await tx.user.update({
 			where: { id: userId },
