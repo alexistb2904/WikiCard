@@ -306,7 +306,11 @@ export function BattleDetailPage() {
 										<span>{String(entry.slot + 1).padStart(2, "0")}</span>
 										{isLocked ? <b>CHOIX DU TOUR</b> : wasUsed ? <b>JOUÉE</b> : <small>DISPONIBLE</small>}
 									</div>
-									<WikiCard card={entry.cardInstance.definition} compact onClick={canPlay ? () => playCard(entry.cardInstance.id) : undefined} />
+									<WikiCard
+										card={entry.cardInstance.definition}
+										compact
+										{...(canPlay ? { onClick: () => playCard(entry.cardInstance.id) } : {})}
+									/>
 									<button
 										type="button"
 										className="battle-play-card-button"
