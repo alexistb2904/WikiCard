@@ -128,7 +128,7 @@ export async function profileRoutes(app: FastifyInstance) {
 
 	app.get("/notifications", async (request) => {
 		const user = await requireUser(request);
-		return prisma.notification.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" }, take: 100 });
+		return prisma.notification.findMany({ where: { userId: user.id, readAt: null }, orderBy: { createdAt: "desc" }, take: 100 });
 	});
 
 	app.get("/notifications/unread-count", async (request) => {
@@ -138,14 +138,14 @@ export async function profileRoutes(app: FastifyInstance) {
 
 	app.post("/notifications/read-all", async (request) => {
 		const user = await requireUser(request);
-		const result = await prisma.notification.updateMany({ where: { userId: user.id, readAt: null }, data: { readAt: new Date() } });
+		const result = await prisma.notification.deleteMany({ where: { userId: user.id } });
 		return { ok: true, count: result.count };
 	});
 
 	app.post("/notifications/:id/read", async (request) => {
 		const user = await requireUser(request);
 		const { id } = z.object({ id: z.string().uuid() }).parse(request.params);
-		await prisma.notification.updateMany({ where: { id, userId: user.id }, data: { readAt: new Date() } });
+		await prisma.notification.deleteMany({ where: { id, userId: user.id } });
 		return { ok: true };
 	});
 }
