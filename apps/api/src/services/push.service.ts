@@ -17,7 +17,8 @@ async function ensureVapidKeys() {
 		update: {},
 		create: { id: 1, publicKey: generated.publicKey, privateKey: generated.privateKey },
 	});
-	webpush.setVapidDetails(env.WEB_ORIGIN, keys.publicKey, keys.privateKey);
+	const subject = env.WEB_ORIGIN.startsWith("https://") ? env.WEB_ORIGIN : "mailto:noreply@wikicard.local";
+	webpush.setVapidDetails(subject, keys.publicKey, keys.privateKey);
 	return keys;
 }
 
