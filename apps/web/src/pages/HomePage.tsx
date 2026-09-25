@@ -149,7 +149,7 @@ export function HomePage() {
 					<div className="home-pack-focus">
 						{!opening ? (
 							<motion.button
-								className="pack-visual-button home-pack-button"
+								className={"pack-visual-button home-pack-button pack-kind-" + (selected?.key ?? "STANDARD").toLowerCase()}
 								type="button"
 								onClick={startOpening}
 								disabled={!canOpen}
@@ -170,7 +170,7 @@ export function HomePage() {
 						</Button>
 					) : selected?.key !== "STANDARD" ? (
 						<Link to="/shop" className="wc-button home-open-button">
-							ACHETER <ArrowRight size={18} />
+							ACHETER{selected?.price ? " · " + selected.price + " C" : ""} <ArrowRight size={18} />
 						</Link>
 					) : (
 						<Button className="home-open-button" disabled>
