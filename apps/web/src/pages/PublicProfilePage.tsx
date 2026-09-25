@@ -7,6 +7,7 @@ import type { CardDefinition } from "../lib/types";
 import { WikiCard } from "../components/WikiCard";
 import { CardDetailModal } from "../components/CardDetailModal";
 import { Panel } from "../components/ui";
+import { ReportAction } from "../components/ReportAction";
 
 type PublicPlayer = {
 	id: string;
@@ -86,6 +87,7 @@ export function PublicProfilePage() {
 				</div>
 				{player.role === "VIP" && <span className="friend-vip"><Crown size={16} /> VIP</span>}
 				{player.role === "ADMIN" && <span className="friend-vip"><ShieldCheck size={16} /> Admin</span>}
+				<ReportAction targetType="PROFILE" targetId={player.id} className="profile-report-action" />
 			</header>
 
 			<div className="friend-profile-stats">
