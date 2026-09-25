@@ -71,10 +71,6 @@ const packOpeningInclude = {
 	},
 } as const;
 
-function playableArticle(article: { description: string | null; extract: string | null; articleLength: number }): boolean {
-	return article.articleLength >= 500 && !!article.description && !!article.extract;
-}
-
 async function indexedPackCandidates(
 	candidateRarity: Rarity,
 	target: number,
