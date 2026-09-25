@@ -1,3 +1,4 @@
+import type { Prisma } from "../../generated/prisma/client.js";
 import { prisma } from "../lib/prisma.js";
 import { emitToAll } from "../lib/realtime.js";
 import { recordGameEvent } from "./quest.service.js";
@@ -173,7 +174,7 @@ export async function placeBid(input: {
 }
 
 export async function settleAuction(auctionId: string) {
-	const pushes: Array<{ userId: string; type: string; title: string; body: string; metadata: Record<string, unknown> }> = [];
+	const pushes: Array<{ userId: string; type: string; title: string; body: string; metadata: Prisma.InputJsonValue }> = [];
 	let didSettle = false;
 	const auction = await prisma.$transaction(async (tx) => {
 		await tx.$queryRaw`SELECT id FROM "Auction" WHERE id = ${auctionId}::uuid FOR UPDATE`;
@@ -240,7 +241,7 @@ export async function settleAuction(auctionId: string) {
 }
 
 export async function cancelAuction(auctionId: string) {
-	const pushes: Array<{ userId: string; type: string; title: string; body: string; metadata: Record<string, unknown> }> = [];
+	const pushes: Array<{ userId: string; type: string; title: string; body: string; metadata: Prisma.InputJsonValue }> = [];
 	const result = await prisma.$transaction(async (tx) => {
 		await tx.$queryRaw`SELECT id FROM "Auction" WHERE id = ${auctionId}::uuid FOR UPDATE`;
 		const auction = await tx.auction.findUniqueOrThrow({ where: { id: auctionId } });
