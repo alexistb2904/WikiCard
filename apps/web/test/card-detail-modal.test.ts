@@ -67,3 +67,14 @@ test("guild member modal yields while a card detail modal is open", async () => 
 	const guilds = await readFile(guildsUrl, "utf8");
 	assert.match(guilds, /open=\{Boolean\(selectedMember\) && !detailCard\}/);
 });
+
+
+test("owned collection exposes the shared recycle action with a server preview", async () => {
+	const [shared, collection] = await Promise.all([readFile(sharedUrl, "utf8"), readFile(collectionUrl, "utf8")]);
+	assert.match(shared, /actions\?: ReactNode/);
+	assert.match(shared, /\{actions\}/);
+	assert.match(collection, /\/collection\/recycle-preview\/\$\{card\.id\}/);
+	assert.match(collection, /card-detail-recycle-action/);
+	assert.match(collection, /"idempotency-key": target\.key/);
+	assert.match(collection, /Cette action est irréversible/);
+});
