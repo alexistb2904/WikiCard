@@ -18,17 +18,17 @@ test("friends is a first-class central navigation route", async () => {
 	assert.match(router, /path: "\/friends\/\$userId"/);
 });
 
-test("notification center consumes realtime events and keeps read notifications in history", async () => {
+test("notification center consumes viewed notifications and portals the mobile sheet", async () => {
 	const source = await readFile(notificationsUrl, "utf8");
 	assert.match(source, /io\(SOCKET_URL, \{ withCredentials: true \}\)/);
 	assert.match(source, /notification:new/);
 	assert.match(source, /notification-badge/);
 	assert.match(source, /\/notifications\/read-all/);
 	assert.match(source, /refetchInterval: 30_000/);
-	assert.match(source, /useState<NotificationFilter>\("all"\)/);
-	assert.match(source, /filter === "unread" \? notifications\.filter/);
-	assert.match(source, /notification-item read/);
-	assert.match(source, /Les notifications lues restent dans votre historique/);
+	assert.match(source, /consumeNotification/);
+	assert.match(source, /current\.filter\(\(notification\) => notification\.id !== id\)/);
+	assert.match(source, /createPortal\(popover, document\.body\)/);
+	assert.match(source, /Les notifications consultées sont supprimées/);
 });
 
 test("trade UI preserves the two-step confirmation and player receipts", async () => {
