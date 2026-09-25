@@ -13,6 +13,9 @@ const nginxUrl = new URL("../../../infra/nginx/default.conf", import.meta.url);
 const indexUrl = new URL("../index.html", import.meta.url);
 const pwaUrl = new URL("../src/lib/pwa.ts", import.meta.url);
 const bannerUrl = new URL("../src/components/PwaBanner.tsx", import.meta.url);
+const bannerCssUrl = new URL("../src/pwa-banner.css", import.meta.url);
+const marketUrl = new URL("../src/pages/MarketPage.tsx", import.meta.url);
+const battleUrl = new URL("../src/pages/BattlePage.tsx", import.meta.url);
 
 test("manifest exposes WikiCard as an installable standalone PWA", async () => {
 	const manifest = JSON.parse(await readFile(manifestUrl, "utf8"));
@@ -59,6 +62,24 @@ test("PWA push notifications subscribe through the API and work while the app is
 	assert.match(profile, /Notifications WikiCard activées/);
 	assert.match(profile, /disablePushNotifications/);
 	assert.match(banner, /Défis, échanges et enchères, même app fermée/);
+});
+
+test("auction listings and duel challenges request push permission from the user action", async () => {
+	const [pwa, market, battle] = await Promise.all([readFile(pwaUrl, "utf8"), readFile(marketUrl, "utf8"), readFile(battleUrl, "utf8")]);
+	assert.match(pwa, /requestPushNotificationsFromGameplayAction/);
+	assert.match(pwa, /Notification\.permission === "default"[\s\S]*enablePushNotifications\(\)/);
+	assert.match(market, /requestPushNotificationsFromGameplayAction\(\)[\s\S]*create\.mutate/);
+	assert.match(battle, /requestPushNotificationsFromGameplayAction\(\)[\s\S]*challenge\.mutate/);
+});
+
+test("PWA banner follows the WikiCard arcade theme", async () => {
+	const [banner, css] = await Promise.all([readFile(bannerUrl, "utf8"), readFile(bannerCssUrl, "utf8")]);
+	assert.match(banner, /data-kind=\{kind\}/);
+	assert.match(css, /--pwa-accent: var\(--arcade-gold/);
+	assert.match(css, /var\(--arcade-surface-2/);
+	assert.match(css, /var\(--arcade-cream/);
+	assert.match(css, /data-kind="push"[\s\S]*var\(--arcade-mint/);
+	assert.match(css, /var\(--arcade-depth-soft/);
 });
 
 test("Samsung Internet uses the same installable PWA flow", async () => {
