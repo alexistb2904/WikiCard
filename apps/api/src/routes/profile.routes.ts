@@ -4,6 +4,7 @@ import { prisma } from "../lib/prisma.js";
 import { jsonSafe } from "../lib/json.js";
 import { requireUser } from "../services/auth.service.js";
 import { getPackBalance } from "../services/pack.service.js";
+import { getPushPublicKey, sendPushNotification } from "../services/push.service.js";
 
 export async function profileRoutes(app: FastifyInstance) {
 	app.get("/home", async (request) => {
@@ -54,6 +55,43 @@ export async function profileRoutes(app: FastifyInstance) {
 			prisma.cardInstance.groupBy({ by: ["cardDefinitionId"], where: { ownerId: user.id }, _count: true }),
 		]);
 		return { ...user, collection: { copies, discovered: distinct.length }, winRatio: user.wins + user.losses === 0 ? 0 : user.wins / (user.wins + user.losses) };
+	});
+
+	app.get("/push/config", async (request) => {
+		await requireUser(request);
+		return { publicKey: await getPushPublicKey() };
+	});
+
+	app.post("/push/subscriptions", async (request, reply) => {
+		const user = await requireUser(request);
+		const input = z
+			.object({
+				endpoint: z.string().url().max(4096),
+				keys: z.object({
+					p256dh: z.string().min(16).max(512),
+					auth: z.string().min(8).max(256),
+				}),
+			})
+			.parse(request.body);
+		await prisma.pushSubscription.upsert({
+			where: { endpoint: input.endpoint },
+			update: { userId: user.id, p256dh: input.keys.p256dh, auth: input.keys.auth },
+			create: { userId: user.id, endpoint: input.endpoint, p256dh: input.keys.p256dh, auth: input.keys.auth },
+		});
+		void sendPushNotification(user.id, {
+			title: "Notifications activées",
+			body: "WikiCard pourra maintenant vous prévenir même lorsque l’application est fermée.",
+			url: "/play",
+			tag: "wikicard-push-enabled",
+		}).catch(() => undefined);
+		return reply.code(201).send({ ok: true });
+	});
+
+	app.delete("/push/subscriptions", async (request) => {
+		const user = await requireUser(request);
+		const { endpoint } = z.object({ endpoint: z.string().url().max(4096) }).parse(request.body);
+		await prisma.pushSubscription.deleteMany({ where: { userId: user.id, endpoint } });
+		return { ok: true };
 	});
 
 	app.get("/notifications", async (request) => {
