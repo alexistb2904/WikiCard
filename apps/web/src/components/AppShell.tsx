@@ -9,6 +9,7 @@ import { SiteFooter } from "./SiteFooter";
 import { BrandMark } from "./BrandMark";
 import { AudioSettingsPopover } from "./AudioSettings";
 import { NotificationCenter } from "./NotificationCenter";
+import { PwaBanner } from "./PwaBanner";
 
 interface Me {
 	username: string;
@@ -173,6 +174,7 @@ export function AppShell() {
 				</div>
 			</header>
 
+			<PwaBanner />
 			{audioOpen && <AudioSettingsPopover />}
 
 			<main className="game-main atlas-main">
