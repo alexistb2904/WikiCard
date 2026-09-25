@@ -60,54 +60,6 @@ async function releaseLock(lockKey: string, token: string): Promise<void> {
 		.catch(() => undefined);
 }
 
-async function loadAfterCacheMiss<T>(key: string, ttlSeconds: number, loader: () => Promise<T>): Promise<T> {
-	const lockKey = `${key}:lock`;
-	const token = randomUUID();
-	const lock = await redis.set(lockKey, token, "EX", CACHE_LOCK_TTL_SECONDS, "NX").catch(() => "__REDIS_ERROR__");
-
-	if (lock === "__REDIS_ERROR__") return loader();
-
-	if (lock === "OK") {
-		try {
-			const value = await loader();
-			await redis.set(key, JSON.stringify(value), "EX", ttlSeconds).catch(() => undefined);
-			return value;
-		} finally {
-			await releaseLock(lockKey, token);
-		}
-	}
-
-	const deadline = Date.now() + CACHE_WAIT_MS;
-	let pollMs = CACHE_POLL_MS;
-	while (Date.now() < deadline) {
-		await sleep(pollMs);
-		const warmed = await readCache<T>(key);
-		if (warmed !== null) return warmed;
-		pollMs = Math.min(CACHE_POLL_MAX_MS, Math.ceil(pollMs * 1.6));
-	}
-
-	return loader();
-}
-
-async function readOrLoad<T>(key: string, ttlSeconds: number, loader: () => Promise<T>): Promise<T> {
-	const cached = await readCache<T>(key);
-	if (cached !== null) return cached;
-	return loadAfterCacheMiss(key, ttlSeconds, loader);
-}
-
-async function getOrLoad<T>(key: string, ttlSeconds: number, loader: () => Promise<T>): Promise<T> {
-	const existing = inFlightLoads.get(key) as Promise<T> | undefined;
-	if (existing) return existing;
-
-	const pending = readOrLoad(key, ttlSeconds, loader);
-	inFlightLoads.set(key, pending);
-	try {
-		return await pending;
-	} finally {
-		if (inFlightLoads.get(key) === pending) inFlightLoads.delete(key);
-	}
-}
-
 async function readVersionedCache<T>(key: string, version: string): Promise<T | null> {
 	const cached = await readCache<VersionedCacheValue<T>>(key);
 	return cached?.version === version ? cached.value : null;
@@ -165,7 +117,8 @@ async function getVersionedOrLoad<T>(key: string, version: string, ttlSeconds: n
 }
 
 export async function getLibrarySummary(): Promise<LibrarySummary> {
-	return getOrLoad(SUMMARY_CACHE_KEY, LIBRARY_SUMMARY_TTL_SECONDS, async () => {
+	const version = await cacheVersion();
+	return getVersionedOrLoad(SUMMARY_CACHE_KEY, version, LIBRARY_SUMMARY_TTL_SECONDS, async () => {
 		const rows = await prisma.cardDefinition.groupBy({
 			by: ["rarity"],
 			where: { active: true },
@@ -224,5 +177,7 @@ export async function getCachedLibraryPage<T>(segment: string | null, loader: ()
 }
 
 export async function invalidateLibraryCache(): Promise<void> {
-	await redis.multi().incr(CACHE_VERSION_KEY).del(SUMMARY_CACHE_KEY).exec().catch(() => undefined);
+	// Summary and page keys are fixed; bumping the generation makes their
+	// previous payloads immediately unreadable without multiplying Redis keys.
+	await redis.incr(CACHE_VERSION_KEY).catch(() => undefined);
 }
