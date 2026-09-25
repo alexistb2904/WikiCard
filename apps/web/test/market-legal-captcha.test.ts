@@ -137,4 +137,5 @@ test("legal pages include community rules and stronger fair-play terms", async (
 	assert.match(legal, /Connexion avec Google ou Discord/);
 	assert.match(router, /path: "\/community-rules"/);
 	assert.match(footer, /to="\/community-rules"/);
+	assert.match(footer, /site-footer-discreet-link/);
 });
