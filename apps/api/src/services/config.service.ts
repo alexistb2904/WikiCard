@@ -2,7 +2,7 @@ import { DEFAULT_DROP_RATES, DEFAULT_GAME_CONFIG, type PackDropRates, type PackG
 import { prisma } from "../lib/prisma.js";
 import { redis } from "../lib/redis.js";
 
-const CONFIG_CACHE_KEY = "game:config:v1";
+const CONFIG_CACHE_KEY = "game:config:v2";
 
 export type RuntimeGameConfig = typeof DEFAULT_GAME_CONFIG & { dropRates: PackDropRates };
 
