@@ -71,6 +71,8 @@ export function PwaBanner() {
 				setPushState(state);
 				if (state === "subscribed" || state === "denied") dismiss();
 			}
+		} catch {
+			// Keep the banner available so the user can retry or use the Profile controls.
 		} finally {
 			setBusy(false);
 		}
