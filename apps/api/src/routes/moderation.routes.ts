@@ -225,8 +225,8 @@ export async function moderationRoutes(app: FastifyInstance) {
 			...(query.q ? {
 				OR: [
 					{ targetId: { contains: query.q, mode: "insensitive" } },
-					{ reporter: { username: { contains: query.q, mode: "insensitive" } } },
-					{ targetOwner: { username: { contains: query.q, mode: "insensitive" } } },
+					{ reporter: { is: { username: { contains: query.q, mode: "insensitive" } } } },
+					{ targetOwner: { is: { username: { contains: query.q, mode: "insensitive" } } } },
 				],
 			} : {}),
 		};
@@ -312,8 +312,8 @@ export async function moderationRoutes(app: FastifyInstance) {
 				targetType: "ModerationReport",
 				targetId: id,
 				reason: input.resolution ?? "Mise à jour du signalement",
-				before,
-				after,
+				before: { ...before, resolvedAt: before.resolvedAt?.toISOString() ?? null },
+				after: { ...after, resolvedAt: after.resolvedAt?.toISOString() ?? null },
 				requestId: request.id,
 			},
 		});
