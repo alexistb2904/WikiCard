@@ -4,7 +4,7 @@ import type { Prisma } from "../../generated/prisma/client.js";
 import { prisma } from "../lib/prisma.js";
 import { jsonSafe } from "../lib/json.js";
 import { requireUser } from "../services/auth.service.js";
-import { getRecyclePreview, recycleCard } from "../services/card-recycle.service.js";
+import { getRecyclePreview, recycleCard, recycleCardsBulk } from "../services/card-recycle.service.js";
 import { getCachedLibraryPage, getLibrarySummary, libraryPageCacheSegment } from "../services/catalog-cache.service.js";
 
 const rarity = z.enum(["BASIC", "COMMON", "ULTRA_COMMON", "RARE", "ULTRA_RARE", "LEGENDARY", "MYTHIC"]);
@@ -123,6 +123,7 @@ export async function cardRoutes(app: FastifyInstance) {
 				minAttack: z.coerce.number().int().min(0).max(10000).optional(),
 				minDefense: z.coerce.number().int().min(0).max(10000).optional(),
 				sort: z.enum(["rarity", "attack", "defense", "value", "name"]).default("rarity"),
+				direction: z.enum(["asc", "desc"]).default("desc"),
 				page: z.coerce.number().int().min(1).default(1),
 				limit: z.coerce.number().int().min(1).max(100).default(40),
 			})
@@ -132,14 +133,14 @@ export async function cardRoutes(app: FastifyInstance) {
 		const ownership = query.owned === "true" ? { some: ownedInstanceWhere } : query.owned === "false" ? { none: ownedInstanceWhere } : undefined;
 		const orderBy: Record<string, "asc" | "desc"> =
 			query.sort === "name"
-				? { article: "asc" }
+				? { article: query.direction }
 				: query.sort === "attack"
-					? { attack: "desc" }
+					? { attack: query.direction }
 					: query.sort === "defense"
-						? { defense: "desc" }
+						? { defense: query.direction }
 						: query.sort === "value"
-							? { marketValue: "desc" }
-							: { rarityScore: "desc" };
+							? { marketValue: query.direction }
+							: { rarityScore: query.direction };
 
 		const baseWhere: Prisma.CardDefinitionWhereInput = {
 			active: true,
@@ -178,7 +179,7 @@ export async function cardRoutes(app: FastifyInstance) {
 
 		const definitionOrderBy =
 			query.sort === "name"
-				? [{ article: { title: "asc" as const } }, { id: "asc" as const }]
+				? [{ article: { title: query.direction } }, { id: "asc" as const }]
 				: [orderBy as Prisma.CardDefinitionOrderByWithRelationInput, { id: "asc" as const }];
 
 		// The unowned library view is identical for every player except for the
@@ -205,6 +206,7 @@ export async function cardRoutes(app: FastifyInstance) {
 			const cacheSegment = libraryPageCacheSegment({
 				rarity: query.rarity,
 				sort: query.sort,
+				direction: query.direction,
 				page: query.page,
 				limit: query.limit,
 				admin: user.role === "ADMIN",
@@ -287,7 +289,19 @@ export async function cardRoutes(app: FastifyInstance) {
 		return jsonSafe(await getRecyclePreview({ userId: user.id, cardDefinitionId: definitionId }));
 	});
 
-	app.post("/collection/:instanceId/recycle", { config: { rateLimit: { max: 30, timeWindow: "1 minute" } } }, async (request) => {
+
+	app.post("/collection/recycle/bulk", { config: { rateLimit: { max: 12, timeWindow: "1 minute" } } }, async (request) => {
+		const user = await requireUser(request);
+		const { definitionIds } = z.object({ definitionIds: z.array(z.string().uuid()).min(1).max(50) }).parse(request.body);
+		const rawKey = request.headers["idempotency-key"];
+		const idempotencyKey = z
+			.string()
+			.uuid()
+			.parse(Array.isArray(rawKey) ? rawKey[0] : rawKey);
+		return jsonSafe(await recycleCardsBulk({ userId: user.id, cardDefinitionIds: definitionIds, idempotencyKey }));
+	});
+
+app.post("/collection/:instanceId/recycle", { config: { rateLimit: { max: 30, timeWindow: "1 minute" } } }, async (request) => {
 		const user = await requireUser(request);
 		const { instanceId } = z.object({ instanceId: z.string().uuid() }).parse(request.params);
 		const rawKey = request.headers["idempotency-key"];
