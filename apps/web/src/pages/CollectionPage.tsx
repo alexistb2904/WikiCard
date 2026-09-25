@@ -323,7 +323,7 @@ export function CollectionPage({ library = false }: { library?: boolean }) {
 				)}
 			</Panel>
 
-			{selectionMode && !library && (
+			{selectionMode && !library && online && (
 				<div className="collection-bulk-bar" role="region" aria-label="Actions de sélection">
 					<div>
 						<CheckSquare2 size={16} />
