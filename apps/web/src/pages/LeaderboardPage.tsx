@@ -2,6 +2,9 @@ import { useQuery } from "@tanstack/react-query";
 import { Crown, Gift, Medal, Shield, ShoppingBag, Swords, Trophy, UserRound, Users } from "lucide-react";
 import { useMemo, useState } from "react";
 import { api } from "../lib/api";
+import type { CardDefinition } from "../lib/types";
+import { CardDetailModal } from "../components/CardDetailModal";
+import { WikiCard } from "../components/WikiCard";
 import { Modal, Panel, Tabs } from "../components/ui";
 
 interface PlayerRow {
@@ -52,6 +55,11 @@ interface PublicProfile {
 	createdAt: string;
 	collection: { copies: number; discovered: number };
 	guildMemberships: Array<{ role: string; guild: { name: string; tag: string; logoUrl: string | null } }>;
+	showcase: Array<{
+		id: string;
+		slot: number;
+		cardInstance: { id: string; serialNumber: string; definition: CardDefinition };
+	}>;
 }
 
 function PlayerAvatar({ player, large = false }: { player: Pick<PlayerRow, "username" | "avatarUrl">; large?: boolean }) {
@@ -73,6 +81,7 @@ function GuildAvatar({ guild, large = false }: { guild: Pick<GuildRow, "tag" | "
 export function LeaderboardPage() {
 	const [tab, setTab] = useState<"players" | "guilds">("players");
 	const [selectedPlayer, setSelectedPlayer] = useState<string | null>(null);
+	const [detailCard, setDetailCard] = useState<CardDefinition | null>(null);
 	const q = useQuery({ queryKey: ["leaderboard"], queryFn: () => api<LeaderboardPayload>("/leaderboard") });
 	const profile = useQuery({
 		queryKey: ["leaderboard-player-profile", selectedPlayer],
@@ -223,9 +232,30 @@ export function LeaderboardPage() {
 							<span><Crown size={17} /><b>{profile.data.collection.discovered}</b><small>Cartes découvertes</small></span>
 							<span><Shield size={17} /><b>{profile.data.collection.copies}</b><small>Cartes au total</small></span>
 						</div>
+						<section className="leader-profile-showcase">
+							<div className="leader-profile-showcase-head">
+								<div><span className="eyebrow">VITRINE</span><strong>Ses cartes en vedette</strong></div>
+								<small>{profile.data.showcase.length}/5</small>
+							</div>
+							<div className="friend-showcase-row leader-profile-showcase-grid">
+								{profile.data.showcase.map((slot) => (
+									<div key={slot.id} className="showcase-card">
+										<span>#{slot.slot + 1}</span>
+										<WikiCard card={slot.cardInstance.definition} compact onClick={() => setDetailCard(slot.cardInstance.definition)} />
+									</div>
+								))}
+								{Array.from({ length: Math.max(0, 5 - profile.data.showcase.length) }).map((_, index) => (
+									<div className="showcase-placeholder" key={`leader-showcase-empty-${index}`}>
+										<UserRound size={22} />
+										<span>Emplacement libre</span>
+									</div>
+								))}
+							</div>
+						</section>
 					</div>
 				)}
 			</Modal>
+			<CardDetailModal card={detailCard} onClose={() => setDetailCard(null)} contextLabel={selectedPlayer ? `Vitrine de @${selectedPlayer}` : "Vitrine du classement"} />
 		</div>
 	);
 }

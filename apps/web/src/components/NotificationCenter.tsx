@@ -60,7 +60,12 @@ function battleNotificationIsInView(notification: WikiNotification) {
 	return typeof battleId === "string" && pathname === `/battle/${battleId}`;
 }
 
-export function NotificationCenter() {
+interface NotificationCenterProps {
+	realtime?: boolean;
+	variant?: "desktop" | "mobile";
+}
+
+export function NotificationCenter({ realtime = true, variant = "desktop" }: NotificationCenterProps = {}) {
 	const qc = useQueryClient();
 	const navigate = useNavigate();
 	const rootRef = useRef<HTMLDivElement>(null);
@@ -88,6 +93,7 @@ export function NotificationCenter() {
 	);
 
 	useEffect(() => {
+		if (!realtime) return;
 		const socket = io(SOCKET_URL, { withCredentials: true });
 		socket.on("notification:new", (notification: WikiNotification) => {
 			const alreadyVisible = battleNotificationIsInView(notification);
@@ -118,7 +124,7 @@ export function NotificationCenter() {
 		return () => {
 			socket.disconnect();
 		};
-	}, [qc]);
+	}, [qc, realtime]);
 
 	useEffect(() => {
 		if (!open) return;
@@ -207,7 +213,7 @@ export function NotificationCenter() {
 	}
 
 	return (
-		<div className="notification-center" ref={rootRef}>
+		<div className={`notification-center notification-center-${variant}`} ref={rootRef}>
 			<button
 				type="button"
 				className={open ? "notification-trigger active" : "notification-trigger"}
@@ -220,6 +226,7 @@ export function NotificationCenter() {
 				aria-expanded={open}
 				title="Notifications">
 				<Bell size={17} />
+				<span className="notification-trigger-label">Notifs</span>
 				{unread > 0 && <span className="notification-badge">{unread > 99 ? "99+" : unread}</span>}
 			</button>
 
