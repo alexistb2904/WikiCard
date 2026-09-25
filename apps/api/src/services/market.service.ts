@@ -9,10 +9,14 @@ export async function createAuction(input: { sellerId: string; cardInstanceId: s
 	requirePositiveCredits(input.startingPrice, "Starting price");
 	const duration = Math.max(5, Math.min(10_080, input.durationMinutes));
 	const auction = await prisma.$transaction(async (tx) => {
-		await tx.$queryRaw`SELECT id FROM "CardInstance" WHERE id = ${input.cardInstanceId}::uuid FOR UPDATE`;
 		const card = await tx.cardInstance.findUniqueOrThrow({ where: { id: input.cardInstanceId } });
 		if (card.ownerId !== input.sellerId) throw Object.assign(new Error("You do not own this card"), { statusCode: 403 });
 		if (card.status !== "AVAILABLE") throw Object.assign(new Error("Card is already locked"), { statusCode: 409 });
+		const claimed = await tx.cardInstance.updateMany({
+			where: { id: input.cardInstanceId, ownerId: input.sellerId, status: "AVAILABLE" },
+			data: { status: "IN_AUCTION" },
+		});
+		if (claimed.count !== 1) throw Object.assign(new Error("Card is already locked"), { statusCode: 409 });
 		const auction = await tx.auction.create({
 			data: {
 				sellerId: input.sellerId,
@@ -23,7 +27,6 @@ export async function createAuction(input: { sellerId: string; cardInstanceId: s
 				endsAt: new Date(Date.now() + duration * 60_000),
 			},
 		});
-		await tx.cardInstance.update({ where: { id: card.id }, data: { status: "IN_AUCTION" } });
 		return auction;
 	});
 	await recordGameEvent({ userId: input.sellerId, eventType: "LIST_CARD", idempotencyKey: `auction-list:${auction.id}` });
@@ -36,11 +39,15 @@ export async function createAuctionsBatch(input: { sellerId: string; cardInstanc
 	if (!ids.length || ids.length > 20) throw Object.assign(new Error("Select between 1 and 20 cards"), { statusCode: 400 });
 	const duration = Math.max(5, Math.min(10_080, input.durationMinutes));
 	const auctions = await prisma.$transaction(async (tx) => {
-		for (const id of ids) await tx.$queryRaw`SELECT id FROM "CardInstance" WHERE id = ${id}::uuid FOR UPDATE`;
 		const cards = await tx.cardInstance.findMany({ where: { id: { in: ids } } });
 		if (cards.length !== ids.length) throw Object.assign(new Error("One or more cards no longer exist"), { statusCode: 404 });
 		if (cards.some((card) => card.ownerId !== input.sellerId)) throw Object.assign(new Error("One or more cards do not belong to you"), { statusCode: 403 });
 		if (cards.some((card) => card.status !== "AVAILABLE")) throw Object.assign(new Error("One or more selected cards are no longer available"), { statusCode: 409 });
+		const claimed = await tx.cardInstance.updateMany({
+			where: { id: { in: ids }, ownerId: input.sellerId, status: "AVAILABLE" },
+			data: { status: "IN_AUCTION" },
+		});
+		if (claimed.count !== ids.length) throw Object.assign(new Error("One or more selected cards are no longer available"), { statusCode: 409 });
 		const endsAt = new Date(Date.now() + duration * 60_000);
 		const created = [];
 		for (const card of cards) {
@@ -57,7 +64,6 @@ export async function createAuctionsBatch(input: { sellerId: string; cardInstanc
 				})
 			);
 		}
-		await tx.cardInstance.updateMany({ where: { id: { in: ids } }, data: { status: "IN_AUCTION" } });
 		return created;
 	});
 	await Promise.all(
