@@ -4477,7 +4477,7 @@ button.podium-card:hover,
 
 .showcase-library-toolbar {
 	display: grid;
-	grid-template-columns: minmax(0, 1fr) minmax(160px, 210px);
+	grid-template-columns: minmax(160px, 210px) minmax(0, 1fr);
 	gap: 9px;
 	margin: 10px 0 12px;
 }
