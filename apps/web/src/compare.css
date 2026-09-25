@@ -153,6 +153,15 @@
 	line-height: 1.6;
 }
 
+.compare-disclaimer a {
+	color: #83a99a;
+	text-underline-offset: 3px;
+}
+
+.compare-disclaimer a:hover {
+	color: var(--compare-mint);
+}
+
 .compare-scorecard {
 	padding: 25px;
 	border: 1px solid #39574d;
