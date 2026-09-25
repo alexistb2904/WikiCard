@@ -102,6 +102,19 @@ test("register -> wallet -> open pack is idempotent", async () => {
 		assert.equal(packSettings.json().dropRates.LEGENDARY, 0.45);
 		assert.equal(packSettings.json().dropRates.MYTHIC, 0.05);
 
+		const registeredUser = await prisma.user.findUniqueOrThrow({ where: { email: `player-${suffix}@example.com` } });
+		const maxBalance = Number(packSettings.json().max);
+		const maxedAt = new Date(Date.now() - 123_456);
+		await prisma.user.update({ where: { id: registeredUser.id }, data: { packCount: maxBalance, lastPackGenerationAt: maxedAt } });
+		const maxedBalance = await app.inject({ method: "GET", url: "/packs", headers: { cookie } });
+		assert.equal(maxedBalance.statusCode, 200, maxedBalance.body);
+		assert.equal(maxedBalance.json().count, maxBalance);
+		const afterMaxRead = await prisma.user.findUniqueOrThrow({
+			where: { id: registeredUser.id },
+			select: { lastPackGenerationAt: true },
+		});
+		assert.equal(afterMaxRead.lastPackGenerationAt.getTime(), maxedAt.getTime(), "reading a full pack balance must not rewrite the user row");
+
 		const key = randomUUID();
 		const first = await app.inject({ method: "POST", url: "/packs/open", headers: { cookie, "idempotency-key": key } });
 		assert.equal(first.statusCode, 200, first.body);
