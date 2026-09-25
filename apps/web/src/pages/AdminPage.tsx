@@ -979,6 +979,7 @@ function Dashboard({ data }: { data: any }) {
 					["Crédits en circulation", data.creditsInCirculation],
 					["Combats 24 h", data.battles24h],
 					["Transactions 24 h", data.transactions24h],
+					["Signalements ouverts", data.openModerationReports],
 				]}
 			/>
 			<div className="admin-dashboard-grid">
@@ -994,8 +995,8 @@ function Dashboard({ data }: { data: any }) {
 				</Panel>
 				<Panel>
 					<ShieldAlert size={20} />
-					<h3>Audit</h3>
-					<p>Toute opération sensible du back-office conserve l’acteur, la cible, le motif et les valeurs avant/après.</p>
+					<h3>Modération & audit</h3>
+					<p>{data.openModerationReports ?? 0} signalement(s) ouvert(s). Toute opération sensible conserve l’acteur, la cible, le motif et les valeurs avant/après.</p>
 				</Panel>
 			</div>
 		</>
