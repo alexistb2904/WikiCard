@@ -1,5 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
+import type { Prisma } from "../../generated/prisma/client.js";
 import { prisma } from "../lib/prisma.js";
 import { jsonSafe } from "../lib/json.js";
 import { requireUser } from "../services/auth.service.js";
@@ -10,13 +11,74 @@ export async function cardRoutes(app: FastifyInstance) {
 	app.get("/collection/instances", async (request) => {
 		const user = await requireUser(request);
 		const query = z
-			.object({ page: z.coerce.number().int().min(1).default(1), limit: z.coerce.number().int().min(1).max(100).default(40), usable: z.enum(["true"]).optional() })
+			.object({
+				page: z.coerce.number().int().min(1).default(1),
+				limit: z.coerce.number().int().min(1).max(100).default(40),
+				usable: z.enum(["true"]).optional(),
+				deckId: z.string().uuid().optional(),
+				q: z.string().trim().max(120).optional(),
+				rarity: rarity.optional(),
+				minPower: z.coerce.number().int().min(0).max(10000).optional(),
+				minAttack: z.coerce.number().int().min(0).max(10000).optional(),
+				minDefense: z.coerce.number().int().min(0).max(10000).optional(),
+				sort: z.enum(["recent", "power", "attack", "defense", "rarity", "name"]).default("recent"),
+			})
 			.parse(request.query);
-		const where = { ownerId: user.id, ...(query.usable === "true" ? { status: "AVAILABLE" as const } : {}) };
+
+		let currentDeckCardIds: string[] = [];
+		if (query.deckId) {
+			const deck = await prisma.deck.findFirst({
+				where: { id: query.deckId, userId: user.id },
+				select: { cards: { select: { cardInstanceId: true } } },
+			});
+			if (!deck) throw Object.assign(new Error("Deck not found"), { statusCode: 404 });
+			currentDeckCardIds = deck.cards.map((card) => card.cardInstanceId);
+		}
+
+		const definition: Prisma.CardDefinitionWhereInput = {
+			...(query.rarity ? { rarity: query.rarity } : {}),
+			...(query.minPower !== undefined ? { power: { gte: query.minPower } } : {}),
+			...(query.minAttack !== undefined ? { attack: { gte: query.minAttack } } : {}),
+			...(query.minDefense !== undefined ? { defense: { gte: query.minDefense } } : {}),
+			...(query.q
+				? {
+						article: {
+							OR: [
+								{ title: { contains: query.q, mode: "insensitive" } },
+								{ description: { contains: query.q, mode: "insensitive" } },
+							],
+						},
+					}
+				: {}),
+		};
+
+		const where: Prisma.CardInstanceWhereInput = {
+			ownerId: user.id,
+			definition,
+			...(query.usable === "true"
+				? currentDeckCardIds.length
+					? { OR: [{ status: "AVAILABLE" }, { id: { in: currentDeckCardIds } }] }
+					: { status: "AVAILABLE" }
+				: {}),
+		};
+
+		const orderBy: Prisma.CardInstanceOrderByWithRelationInput[] =
+			query.sort === "power"
+				? [{ definition: { power: "desc" } }, { mintedAt: "desc" }, { id: "asc" }]
+				: query.sort === "attack"
+					? [{ definition: { attack: "desc" } }, { mintedAt: "desc" }, { id: "asc" }]
+					: query.sort === "defense"
+						? [{ definition: { defense: "desc" } }, { mintedAt: "desc" }, { id: "asc" }]
+						: query.sort === "rarity"
+							? [{ definition: { rarityScore: "desc" } }, { mintedAt: "desc" }, { id: "asc" }]
+							: query.sort === "name"
+								? [{ definition: { article: { title: "asc" } } }, { id: "asc" }]
+								: [{ mintedAt: "desc" }, { id: "asc" }];
+
 		const [items, total] = await Promise.all([
 			prisma.cardInstance.findMany({
 				where,
-				orderBy: [{ mintedAt: "desc" }, { id: "asc" }],
+				orderBy,
 				skip: (query.page - 1) * query.limit,
 				take: query.limit,
 				select: {
@@ -40,7 +102,7 @@ export async function cardRoutes(app: FastifyInstance) {
 			}),
 			prisma.cardInstance.count({ where }),
 		]);
-		return jsonSafe({ items, total, pages: Math.ceil(total / query.limit) });
+		return jsonSafe({ items, total, page: query.page, pages: Math.max(1, Math.ceil(total / query.limit)) });
 	});
 	app.get("/cards", async (request) => {
 		const user = await requireUser(request);
