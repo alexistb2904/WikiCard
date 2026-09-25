@@ -48,7 +48,7 @@ export function CardDetailModal({ card, onClose, contextLabel, className }: Card
 			{card && (
 				<div className="card-detail player-card-detail">
 					<div className="card-detail-art">
-						<WikiCard card={card} />
+						<WikiCard card={card} effect="detail" />
 						<div className="card-detail-badges">
 							<span className={`rarity-token rarity-${card.rarity.toLowerCase().replaceAll("_", "-")}`}>{rarityNames[card.rarity]}</span>
 							{contextLabel ? (

@@ -394,7 +394,7 @@ export function PackOpening({ opening, onClose, onContinue, canContinue, continu
               {Array.from({ length: quickMode ? (reveal === "jackpot" ? 12 : reveal === "epic" ? 8 : 5) : reveal === "jackpot" ? 30 : reveal === "epic" ? 18 : 10 }, (_, index) => <i key={index} style={{ "--i": index } as CSSProperties}/>)}
             </div>
           </>}
-          <WikiCard card={current.definition}/>
+          <WikiCard card={current.definition} effect="opening" />
         </div>
       </motion.div>
 
@@ -434,6 +434,7 @@ export function PackOpening({ opening, onClose, onContinue, canContinue, continu
           <WikiCard
             card={entry.definition}
             compact
+            effect="summary"
             onClick={() => {
               if (demoMode || quickMode || actionState) return;
               setMobileActionCardId((current) => current === entry.cardInstanceId ? null : entry.cardInstanceId);
