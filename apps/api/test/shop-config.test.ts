@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
 import test from "node:test";
-import { DEFAULT_SHOP_CATALOG, computeShopEffects, shopCatalogSchema } from "../src/services/shop.service.js";
+import { prisma } from "../src/lib/prisma.js";
+import { DEFAULT_SHOP_CATALOG, computeShopEffects, getShopCatalog, purchaseShopItem, shopCatalogSchema } from "../src/services/shop.service.js";
 
 test("default shop catalog is valid and every pack has 100 percent drop rates", () => {
 	const parsed = shopCatalogSchema.parse(DEFAULT_SHOP_CATALOG);
@@ -23,4 +25,37 @@ test("catalog rejects invalid drop-rate totals", () => {
 	const broken = structuredClone(DEFAULT_SHOP_CATALOG);
 	broken.packs[0]!.dropRates.RARE += 1;
 	assert.equal(shopCatalogSchema.safeParse(broken).success, false);
+});
+
+
+test("shop purchase is idempotent and debits the wallet once", async () => {
+	const suffix = randomUUID().slice(0, 8);
+	const user = await prisma.user.create({
+		data: {
+			email: "shop-" + suffix + "@example.com",
+			username: "shop_" + suffix,
+			passwordHash: "test",
+			wallet: { create: { balance: 1_000_000n } },
+		},
+	});
+	try {
+		const catalog = await getShopCatalog();
+		const pack = catalog.packs.find((item) => item.enabled);
+		assert.ok(pack, "the shop needs at least one enabled pack for this test");
+		const key = randomUUID();
+
+		await purchaseShopItem({ userId: user.id, sku: pack.sku, quantity: 1, idempotencyKey: key });
+		await purchaseShopItem({ userId: user.id, sku: pack.sku, quantity: 1, idempotencyKey: key });
+
+		const [wallet, purchases, inventory] = await Promise.all([
+			prisma.wallet.findUniqueOrThrow({ where: { userId: user.id } }),
+			prisma.shopPurchase.findMany({ where: { userId: user.id, idempotencyKey: key } }),
+			prisma.userPackInventory.findUniqueOrThrow({ where: { userId_packKey: { userId: user.id, packKey: pack.packKey } } }),
+		]);
+		assert.equal(purchases.length, 1);
+		assert.equal(wallet.balance, 1_000_000n - BigInt(pack.price));
+		assert.equal(inventory.quantity, 1);
+	} finally {
+		await prisma.user.delete({ where: { id: user.id } });
+	}
 });
