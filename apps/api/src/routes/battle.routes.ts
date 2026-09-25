@@ -8,6 +8,29 @@ import { requireUser } from "../services/auth.service.js";
 import { acceptBattle, createBattleChallenge, submitBattleAction } from "../services/battle.service.js";
 import { createNotification } from "../services/notification.service.js";
 
+const battleCardDefinitionSelect = {
+	id: true,
+	rarity: true,
+	attack: true,
+	defense: true,
+	power: true,
+	baseValue: true,
+	marketValue: true,
+	imageOverrideUrl: true,
+	article: {
+		select: {
+			id: true,
+			title: true,
+			description: true,
+			imageUrl: true,
+			url: true,
+			tags: true,
+			avgDailyViews90d: true,
+			avgDailyViews365d: true,
+		},
+	},
+} as const;
+
 export async function battleRoutes(app: FastifyInstance) {
 	app.get("/battles", async (request) => {
 		const user = await requireUser(request);
@@ -98,7 +121,7 @@ export async function battleRoutes(app: FastifyInstance) {
 									select: {
 										id: true,
 										serialNumber: true,
-										definition: { include: { article: true } },
+										definition: { select: battleCardDefinitionSelect },
 									},
 								},
 							},
@@ -121,7 +144,7 @@ export async function battleRoutes(app: FastifyInstance) {
 									select: {
 										id: true,
 										serialNumber: true,
-										definition: { include: { article: true } },
+										definition: { select: battleCardDefinitionSelect },
 									},
 								},
 							},
@@ -137,7 +160,7 @@ export async function battleRoutes(app: FastifyInstance) {
 		const ownDeck = ownPlayer
 			? await prisma.deck.findUnique({
 					where: { id: ownPlayer.deckId },
-					include: { cards: { orderBy: { slot: "asc" }, include: { cardInstance: { include: { definition: { include: { article: true } } } } } } },
+					include: { cards: { orderBy: { slot: "asc" }, include: { cardInstance: { include: { definition: { select: battleCardDefinitionSelect } } } } } },
 				})
 			: null;
 		const nextTurn = battle.turns.length + 1;
