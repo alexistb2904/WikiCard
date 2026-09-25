@@ -237,7 +237,18 @@ export async function moderationRoutes(app: FastifyInstance) {
 				skip: (query.page - 1) * query.limit,
 				take: query.limit,
 				orderBy: [{ priority: "desc" }, { createdAt: "asc" }],
-				include: {
+				select: {
+					id: true,
+					targetType: true,
+					targetId: true,
+					targetOwnerId: true,
+					reason: true,
+					details: true,
+					status: true,
+					priority: true,
+					assignedAdminId: true,
+					createdAt: true,
+					updatedAt: true,
 					reporter: { select: { id: true, username: true } },
 					targetOwner: { select: { id: true, username: true, status: true } },
 					assignedAdmin: { select: { id: true, username: true } },
@@ -312,6 +323,13 @@ export async function moderationRoutes(app: FastifyInstance) {
 	app.post("/admin/reports/:id/claim", async (request) => {
 		const admin = await requireAdmin(request);
 		const { id } = z.object({ id: z.string().uuid() }).parse(request.params);
+		const current = await prisma.moderationReport.findUniqueOrThrow({ where: { id }, select: { assignedAdminId: true, status: true } });
+		if (current.assignedAdminId && current.assignedAdminId !== admin.id) {
+			throw Object.assign(new Error("Ce signalement est déjà pris en charge par un autre administrateur."), { statusCode: 409 });
+		}
+		if (current.status === "RESOLVED" || current.status === "DISMISSED") {
+			throw Object.assign(new Error("Ce signalement est déjà clôturé."), { statusCode: 409 });
+		}
 		const report = await prisma.moderationReport.update({
 			where: { id },
 			data: { assignedAdminId: admin.id, status: "IN_REVIEW" },
