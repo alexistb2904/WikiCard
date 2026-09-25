@@ -14,6 +14,33 @@ function cookieHeader(setCookie: string | string[] | undefined): string {
 		.join("; ");
 }
 
+test("pack cards are ordered from least rare to most rare", () => {
+	const input = [
+		{ id: "mythic", rarity: "MYTHIC" as const },
+		{ id: "common", rarity: "COMMON" as const },
+		{ id: "legendary", rarity: "LEGENDARY" as const },
+		{ id: "basic", rarity: "BASIC" as const },
+		{ id: "ultra-rare", rarity: "ULTRA_RARE" as const },
+		{ id: "rare", rarity: "RARE" as const },
+		{ id: "ultra-common", rarity: "ULTRA_COMMON" as const },
+	];
+	const originalOrder = input.map((card) => card.id);
+
+	const sorted = packService.sortCardsByRarityAscending(input);
+
+	assert.deepEqual(sorted.map((card) => card.rarity), [
+		"BASIC",
+		"COMMON",
+		"ULTRA_COMMON",
+		"RARE",
+		"ULTRA_RARE",
+		"LEGENDARY",
+		"MYTHIC",
+	]);
+	assert.deepEqual(input.map((card) => card.id), originalOrder, "sorting should not mutate the generated drop");
+});
+
+
 test("register -> wallet -> open pack is idempotent", async () => {
 	const suffix = randomUUID().slice(0, 8);
 	const pageId = BigInt(Date.now()) * 1000n + BigInt(Math.floor(Math.random() * 999));
