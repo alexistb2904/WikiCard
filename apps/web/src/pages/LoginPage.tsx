@@ -7,7 +7,7 @@ import { ArrowRight, BookOpen, KeyRound, Layers3, RefreshCw, ShieldCheck, Sparkl
 import { API_URL, api } from "../lib/api";
 import { BrandMark } from "../components/BrandMark";
 import { PackOpening } from "../components/PackOpening";
-import { PackVisual } from "../components/PackVisual";
+import { WikiCard } from "../components/WikiCard";
 import { SiteFooter } from "../components/SiteFooter";
 import type { PackOpening as PackOpeningData } from "../lib/types";
 
@@ -94,7 +94,7 @@ export function LoginPage() {
 		refetchOnWindowFocus: false,
 		retry: 1,
 	});
-	const demoOpening = demoPack.data?.cards.length === 4 ? toDemoOpening(demoPack.data) : null;
+	const demoOpening = demoPack.data?.cards.length === 5 ? toDemoOpening(demoPack.data) : null;
 	const demoReady = demoOpening !== null;
 	const googleEnabled = providers.data?.google.enabled === true;
 	const discordEnabled = providers.data?.discord.enabled === true;
@@ -239,7 +239,9 @@ export function LoginPage() {
 					<BrandMark wordmark />
 				</a>
 				<nav aria-label="Navigation de la page">
-					<a href="#pack-demo">Pack démo</a>
+					<button type="button" className="landing-nav-demo" onClick={() => setDemoOpeningVisible(true)} disabled={!demoReady}>
+						Pack démo
+					</button>
 					<a href="#concept">Le concept</a>
 					<a href="#comment-jouer">Comment jouer</a>
 				</nav>
@@ -268,40 +270,25 @@ export function LoginPage() {
 							<button type="button" onClick={() => focusForm("register")}>
 								Créer ma collection <ArrowRight size={17} />
 							</button>
-							<a href="#pack-demo">
-								<Sparkles size={16} /> Ouvrir un pack d’exemple
-							</a>
+							<button type="button" className="landing-hero-demo-action" onClick={() => setDemoOpeningVisible(true)} disabled={!demoReady}>
+								<Sparkles size={16} /> {demoPack.isLoading ? "Chargement du pack…" : demoPack.isError ? "Pack indisponible" : "Ouvrir un pack d’exemple"}
+							</button>
 						</div>
-						<div className="landing-card-scene" aria-hidden="true">
-							<div className="landing-scene-halo" />
-							<div className="landing-show-card landing-show-card-back">
-								<span>WIKICARD</span>
-								<BrandMark compact />
-							</div>
-							<div className="landing-show-card landing-show-card-front">
-								<div className="landing-show-card-top">
-									<span>WIKICARD</span>
-									<span>01 / ∞</span>
+						<div className="landing-card-scene landing-demo-hero-scene">
+							<div className="landing-scene-halo" aria-hidden="true" />
+							{demoOpening ? (
+								<div className="landing-hero-demo-card-shell">
+									<WikiCard card={demoOpening.cards[0]!.definition} onClick={() => setDemoOpeningVisible(true)} />
+									<span className="landing-hero-demo-hint">
+										<Sparkles size={15} /> Clique sur la carte pour ouvrir le pack démo · 5 cartes
+									</span>
 								</div>
-								<div className="landing-show-card-art">
-									<BookOpen size={70} strokeWidth={1.1} />
-									<span className="landing-art-orbit landing-art-orbit-one" />
-									<span className="landing-art-orbit landing-art-orbit-two" />
+							) : (
+								<div className="landing-hero-demo-loading" aria-live="polite">
+									<BrandMark compact />
+									<span>{demoPack.isError ? "Pack démo indisponible" : "Préparation du pack démo…"}</span>
 								</div>
-								<div className="landing-show-card-info">
-									<small>UNE HISTOIRE À DÉCOUVRIR</small>
-									<strong>
-										Le savoir
-										<br />
-										en main.
-									</strong>
-									<span>Découvrir · Collectionner · Jouer</span>
-								</div>
-							</div>
-							<div className="landing-scene-stamp">
-								<Sparkles size={16} />
-								<span>À VOUS DE JOUER</span>
-							</div>
+							)}
 						</div>
 					</div>
 
@@ -496,33 +483,6 @@ export function LoginPage() {
 							)}
 						</p>
 					</form>
-				</section>
-
-				<section className="landing-pack-demo landing-pack-demo-real" id="pack-demo" aria-labelledby="pack-demo-title">
-					<div className="landing-pack-demo-copy">
-						<span className="landing-section-index">PACK DÉMO</span>
-						<h2 id="pack-demo-title">
-							Tu veux essayer
-							<br />
-							<em>un opening ?</em>
-						</h2>
-						<p>
-							Lance une vraie ouverture WikiCard avec les mêmes animations que dans le jeu. Le pack démo utilise quatre cartes mythiques qui changent régulièrement.
-						</p>
-						<button type="button" onClick={() => setDemoOpeningVisible(true)} disabled={!demoReady}>
-							<Sparkles size={17} />
-							{demoPack.isLoading ? "Chargement…" : demoPack.isError ? "Pack indisponible" : "Essayer l’ouverture"}
-						</button>
-					</div>
-
-					<button
-						type="button"
-						className="landing-demo-real-pack"
-						onClick={() => setDemoOpeningVisible(true)}
-						disabled={!demoReady}
-						aria-label="Essayer l’ouverture du pack démo">
-						<PackVisual cards={4} action={demoPack.isLoading ? "CHARGEMENT" : "OUVRIR"} />
-					</button>
 				</section>
 
 				{demoOpeningVisible && demoOpening && (
