@@ -8,9 +8,9 @@ test("procedural quests are stable within a period and rotate across periods", (
 	const nextDay = new Date("2026-09-22T00:01:00.000Z");
 	const first = buildQuestCatalog(monday);
 	assert.deepEqual(first, buildQuestCatalog(sameDay));
-	assert.equal(first.length, 5);
-	assert.equal(first.filter((quest) => quest.cadence === "DAILY").length, 3);
-	assert.equal(first.filter((quest) => quest.cadence === "WEEKLY").length, 2);
+	assert.equal(first.length, 8);
+	assert.equal(first.filter((quest) => quest.cadence === "DAILY").length, 5);
+	assert.equal(first.filter((quest) => quest.cadence === "WEEKLY").length, 3);
 	assert.equal(new Set(first.map((quest) => quest.key)).size, first.length);
 	assert.notDeepEqual(
 		first.filter((quest) => quest.cadence === "DAILY").map((quest) => quest.key),
@@ -28,13 +28,27 @@ test("procedural quests are stable within a period and rotate across periods", (
 
 test("procedural quests grant bounded credits and meaningful xp", () => {
 	for (const quest of buildQuestCatalog(new Date("2026-09-24T12:00:00.000Z"))) {
-		assert.ok(quest.xpReward >= 15 && quest.xpReward <= 90);
+		assert.ok(quest.xpReward >= 25 && quest.xpReward <= 250);
 		assert.equal(quest.packReward, 0);
-		assert.ok(quest.creditReward >= 30n && quest.creditReward <= 150n);
-		assert.ok(quest.target >= 1 && quest.target <= 15);
+		assert.ok(quest.creditReward >= 70n && quest.creditReward <= 500n);
+		assert.ok(quest.target >= 1 && quest.target <= 35);
 	}
 });
 
 test("weekly period follows ISO week across year boundary", () => {
 	assert.equal(questPeriod("WEEKLY", new Date("2026-12-31T12:00:00.000Z")), questPeriod("WEEKLY", new Date("2027-01-01T12:00:00.000Z")));
+});
+
+
+test("daily quests stay medium value while weekly quests are harder and more rewarding", () => {
+	const quests = buildQuestCatalog(new Date("2026-09-24T12:00:00.000Z"));
+	const daily = quests.filter((quest) => quest.cadence === "DAILY");
+	const weekly = quests.filter((quest) => quest.cadence === "WEEKLY");
+	assert.equal(daily.length, 5);
+	assert.equal(weekly.length, 3);
+	assert.ok(daily.every((quest) => quest.creditReward >= 70n && quest.creditReward <= 120n));
+	assert.ok(weekly.every((quest) => quest.creditReward >= 300n && quest.creditReward <= 500n));
+	assert.ok(weekly.every((quest) => quest.target >= 6));
+	assert.equal(new Set(daily.map((quest) => quest.eventType)).size, 5, "daily selection should favor distinct activities");
+	assert.equal(new Set(weekly.map((quest) => quest.eventType)).size, 3, "weekly selection should favor distinct activities");
 });

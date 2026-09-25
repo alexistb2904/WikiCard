@@ -2,6 +2,7 @@ import type { Prisma } from "../../generated/prisma/client.js";
 import { prisma } from "../lib/prisma.js";
 import { getRuntimeGameConfig } from "./config.service.js";
 const RECYCLE_ORIGIN = "CardRecycle";
+const BULK_RECYCLE_ORIGIN = "CardRecycleBulk";
 
 type Tx = Prisma.TransactionClient;
 type RecycleStats = { attack: number; defense: number; power: number };
@@ -43,7 +44,6 @@ function recycleBlockReason(card: RecycleLinks): string | null {
 	}
 	return null;
 }
-
 
 function conflict(message: string, statusCode = 409) {
 	return Object.assign(new Error(message), { statusCode });
@@ -107,9 +107,7 @@ export async function getRecyclePreview(input: { userId: string; cardDefinitionI
 			},
 		});
 		const reasons = [...new Set(blockedCards.map((item) => recycleBlockReason(item)).filter((reason): reason is string => Boolean(reason)))];
-		if (reasons.length) {
-			throw conflict(`Aucun exemplaire recyclable. ${reasons.join(" ")}`);
-		}
+		if (reasons.length) throw conflict(`Aucun exemplaire recyclable. ${reasons.join(" ")}`);
 		throw conflict("Aucun exemplaire disponible de cette carte ne peut être recyclé.");
 	}
 
@@ -120,6 +118,152 @@ export async function getRecyclePreview(input: { userId: string; cardDefinitionI
 		reward: calculateRecycleReward(card.definition, config.recycleRewards),
 		stats: card.definition,
 	};
+}
+
+async function replayBulkResult(tx: Tx, userId: string, idempotencyKey: string) {
+	const existing = await tx.walletTransaction.findUnique({
+		where: { idempotencyKey },
+		include: { wallet: { select: { userId: true } } },
+	});
+	if (!existing) return null;
+	if (existing.wallet.userId !== userId || existing.originType !== BULK_RECYCLE_ORIGIN) {
+		throw conflict("Idempotency key already used");
+	}
+	const metadata = existing.metadata && typeof existing.metadata === "object" && !Array.isArray(existing.metadata) ? existing.metadata : {};
+	const cardInstanceIds = Array.isArray((metadata as Record<string, unknown>).cardInstanceIds)
+		? ((metadata as Record<string, unknown>).cardInstanceIds as unknown[]).filter((value): value is string => typeof value === "string")
+		: [];
+	const skippedDefinitionIds = Array.isArray((metadata as Record<string, unknown>).skippedDefinitionIds)
+		? ((metadata as Record<string, unknown>).skippedDefinitionIds as unknown[]).filter((value): value is string => typeof value === "string")
+		: [];
+	return {
+		ok: true as const,
+		cardInstanceIds,
+		recycledCount: cardInstanceIds.length,
+		skippedDefinitionIds,
+		reward: existing.amount,
+		balance: existing.balanceAfter,
+		replayed: true,
+	};
+}
+
+export async function recycleCardsBulk(input: { userId: string; cardDefinitionIds: string[]; idempotencyKey: string }) {
+	const definitionIds = [...new Set(input.cardDefinitionIds)].slice(0, 50);
+	if (!definitionIds.length) throw conflict("Aucune carte sélectionnée", 400);
+	const config = await getRuntimeGameConfig();
+
+	return prisma.$transaction(async (tx) => {
+		const initialReplay = await replayBulkResult(tx, input.userId, input.idempotencyKey);
+		if (initialReplay) return initialReplay;
+
+		const eligibleWhere = {
+			ownerId: input.userId,
+			cardDefinitionId: { in: definitionIds },
+			status: "AVAILABLE" as const,
+			recycledAt: null,
+			deckCard: { is: null },
+			OR: [
+				{ auction: { is: null } },
+				{ auction: { is: { status: { in: ["CANCELLED", "SETTLED"] } } } },
+			],
+			tradeItems: {
+				none: { trade: { status: { in: ["PENDING_RECIPIENT", "PENDING_FINAL_CONFIRMATION"] } } },
+			},
+		} satisfies Prisma.CardInstanceWhereInput;
+
+		// Keep the first pass bounded to one candidate per selected definition.
+		// serialNumber is globally unique and monotonic, so grouping avoids loading
+		// every duplicate a collector may own just to recycle one copy.
+		const latestPerDefinition = await tx.cardInstance.groupBy({
+			by: ["cardDefinitionId"],
+			where: eligibleWhere,
+			_max: { serialNumber: true },
+		});
+		const candidateSerials = latestPerDefinition
+			.map((row) => row._max.serialNumber)
+			.filter((serial): serial is bigint => serial !== null);
+		if (!candidateSerials.length) throw conflict("Aucun exemplaire libre parmi les cartes sélectionnées");
+
+		const candidates = await tx.cardInstance.findMany({
+			where: { ...eligibleWhere, serialNumber: { in: candidateSerials } },
+			select: { id: true, cardDefinitionId: true },
+			orderBy: { id: "asc" },
+		});
+		for (const card of candidates) {
+			await tx.$queryRaw`SELECT id FROM "CardInstance" WHERE id = ${card.id}::uuid FOR UPDATE`;
+		}
+
+		const lockedCards = await tx.cardInstance.findMany({
+			where: { id: { in: candidates.map((card) => card.id) } },
+			include: {
+				auction: { select: { id: true, status: true } },
+				deckCard: { select: { id: true, deck: { select: { name: true } } } },
+				tradeItems: { select: { id: true, trade: { select: { status: true } } } },
+				definition: { select: { attack: true, defense: true, power: true } },
+			},
+		});
+		const recyclable = lockedCards.filter(
+			(card) => card.ownerId === input.userId && card.status === "AVAILABLE" && !card.recycledAt && !recycleBlockReason(card)
+		);
+		if (!recyclable.length) {
+			const concurrentReplay = await replayBulkResult(tx, input.userId, input.idempotencyKey);
+			if (concurrentReplay) return concurrentReplay;
+			throw conflict("Les cartes sélectionnées ne sont plus disponibles pour le recyclage");
+		}
+
+		const recycledDefinitionIds = new Set(recyclable.map((card) => card.cardDefinitionId));
+		const skippedDefinitionIds = definitionIds.filter((id) => !recycledDefinitionIds.has(id));
+		const rewards = recyclable.map((card) => calculateRecycleReward(card.definition, config.recycleRewards));
+		const reward = rewards.reduce((total, value) => total + value, 0n);
+		const cardInstanceIds = recyclable.map((card) => card.id);
+
+		await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${input.userId}::uuid FOR UPDATE`;
+		await tx.wallet.upsert({ where: { userId: input.userId }, create: { userId: input.userId }, update: {} });
+		await tx.$queryRaw`SELECT id FROM "Wallet" WHERE "userId" = ${input.userId}::uuid FOR UPDATE`;
+		const replayAfterWalletLock = await replayBulkResult(tx, input.userId, input.idempotencyKey);
+		if (replayAfterWalletLock) return replayAfterWalletLock;
+
+		const wallet = await tx.wallet.findUniqueOrThrow({ where: { userId: input.userId } });
+		const balanceAfter = wallet.balance + reward;
+		await tx.wallet.update({
+			where: { id: wallet.id },
+			data: { balance: balanceAfter, version: { increment: 1 } },
+		});
+		await tx.walletTransaction.create({
+			data: {
+				walletId: wallet.id,
+				amount: reward,
+				balanceBefore: wallet.balance,
+				balanceAfter,
+				type: "SYSTEM_REWARD",
+				originType: BULK_RECYCLE_ORIGIN,
+				originId: input.userId,
+				idempotencyKey: input.idempotencyKey,
+				metadata: {
+					reason: "CARD_RECYCLE_BULK",
+					cardInstanceIds,
+					cardDefinitionIds: recyclable.map((card) => card.cardDefinitionId),
+					skippedDefinitionIds,
+					recycleRewards: config.recycleRewards,
+				},
+			},
+		});
+		await tx.profileShowcaseSlot.deleteMany({ where: { cardInstanceId: { in: cardInstanceIds } } });
+		await tx.cardInstance.updateMany({
+			where: { id: { in: cardInstanceIds }, ownerId: input.userId, status: "AVAILABLE", recycledAt: null },
+			data: { status: "LOCKED", favorite: false, recycledAt: new Date() },
+		});
+
+		return {
+			ok: true as const,
+			cardInstanceIds,
+			recycledCount: cardInstanceIds.length,
+			skippedDefinitionIds,
+			reward,
+			balance: balanceAfter,
+			replayed: false,
+		};
+	});
 }
 
 export async function recycleCard(input: { userId: string; cardInstanceId: string; idempotencyKey: string }) {
