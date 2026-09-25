@@ -2705,7 +2705,6 @@ select option:disabled {
 	.pack-stage.phase-revealing {
 		--reveal-focus-x: calc(50% - clamp(170px, 23vw, 250px));
 	}
-
 }
 
 @media (max-width: 720px) {
@@ -2728,7 +2727,6 @@ select option:disabled {
 	.reveal-card-visual .rarity-field i {
 		--particle-distance: clamp(92px, 29vw, 145px);
 	}
-
 }
 
 @media (prefers-reduced-motion: reduce) {
