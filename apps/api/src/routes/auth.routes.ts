@@ -428,6 +428,7 @@ export async function authRoutes(app: FastifyInstance) {
 				},
 			});
 		});
+		disconnectUserSockets(auth.id);
 		await revokeCurrentSession(request, reply);
 		return { ok: true };
 	});
