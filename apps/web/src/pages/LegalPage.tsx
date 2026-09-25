@@ -109,7 +109,8 @@ const content: Record<
 							<li>enchères, offres, achats et ventes</li>
 							<li>combats, participants, tours, actions et résultats</li>
 							<li>guildes, rôles, invitations, adhésions et progression de guilde</li>
-							<li>notifications et événements techniques de jeu.</li>
+							<li>notifications et événements techniques de jeu</li>
+							<li>messages échangés entre amis et messages optionnels joints aux propositions d’échange.</li>
 						</ul>
 						<p>
 							Ces données sont utilisées pour assurer la persistance et l’intégrité de la progression ainsi que pour éviter la duplication de récompenses ou
@@ -242,6 +243,11 @@ const content: Record<
 							plus tôt en cas de déconnexion, de changement de mot de passe, de suppression ou suspension du compte, ou pour des raisons de sécurité.
 						</p>
 						<p>Les demandes de réinitialisation de mot de passe expirent après trente minutes.</p>
+						<p>
+							Les messages de la messagerie entre amis sont éphémères : ils deviennent inaccessibles au bout de sept jours et sont supprimés automatiquement. La suppression
+							d’une relation d’amitié entraîne également la suppression de la conversation correspondante. Les messages optionnels joints à une proposition ou à une réponse
+							d’échange font partie du reçu d’échange et peuvent être conservés avec cet historique.
+						</p>
 						<p>
 							Les données de jeu historiques peuvent rester associées à un identifiant technique après anonymisation lorsqu’elles sont nécessaires à la cohérence des
 							enchères, combats, cartes, portefeuilles ou journaux d’audit.
