@@ -11,6 +11,7 @@ const marketRoutesUrl = new URL("../src/routes/market.routes.ts", import.meta.ur
 const demoPackServiceUrl = new URL("../src/services/demo-pack.service.ts", import.meta.url);
 const publicRoutesUrl = new URL("../src/routes/public.routes.ts", import.meta.url);
 const adminRoutesUrl = new URL("../src/routes/admin.routes.ts", import.meta.url);
+const adminMigrationUrl = new URL("../prisma/migrations/20260925172000_admin_live_ops_indexes/migration.sql", import.meta.url);
 const cardRoutesUrl = new URL("../src/routes/card.routes.ts", import.meta.url);
 const catalogCacheUrl = new URL("../src/services/catalog-cache.service.ts", import.meta.url);
 const adminCardServiceUrl = new URL("../src/services/admin-card.service.ts", import.meta.url);
@@ -130,4 +131,96 @@ test("public demo pack uses five cards, stays read-only and can be rerolled by a
 	assert.doesNotMatch(service, /wallet\.(?:create|update|delete)/);
 	assert.doesNotMatch(service, /wikipediaArticleId/);
 	assert.doesNotMatch(service, /description:\s*card\.article\.description/);
+});
+
+test("admin live ops keeps economy, auction and battle reads bounded", async () => {
+	const source = await readFile(adminRoutesUrl, "utf8");
+	const economyStart = source.indexOf('app.get("/admin/economy"');
+	const auctionStart = source.indexOf('app.get("/admin/auctions"', economyStart);
+	const guildStart = source.indexOf('app.get("/admin/guilds"', auctionStart);
+	const battleStart = source.indexOf('app.get("/admin/battles"', guildStart);
+	const battleDetailStart = source.indexOf('app.get("/admin/battles/:id"', battleStart);
+
+	assert.ok(economyStart >= 0 && auctionStart > economyStart && guildStart > auctionStart && battleStart > guildStart && battleDetailStart > battleStart);
+
+	const economy = source.slice(economyStart, auctionStart);
+	const auctions = source.slice(auctionStart, guildStart);
+	const battles = source.slice(battleStart, battleDetailStart);
+
+	assert.match(economy, /walletTransaction\.aggregate/);
+	assert.match(economy, /walletTransaction\.groupBy/);
+	assert.match(economy, /take: query\.limit/);
+	assert.doesNotMatch(economy, /walletTransaction\.findMany\(\{[\s\S]*?\}\)\s*\.filter/);
+
+	assert.match(auctions, /take: query\.limit \+ 1/);
+	assert.match(auctions, /hasMore/);
+	assert.doesNotMatch(auctions, /prisma\.auction\.count\(\{ where \}\)/);
+
+	assert.match(battles, /take: query\.limit \+ 1/);
+	assert.match(battles, /hasMore/);
+	assert.doesNotMatch(battles, /turns:\s*\{/);
+	assert.doesNotMatch(battles, /prisma\.battle\.count\(\{ where \}\)/);
+});
+
+test("admin live ops keeps intervention paths transactional and auditable", async () => {
+	const source = await readFile(adminRoutesUrl, "utf8");
+	const battleCancelStart = source.indexOf('app.post("/admin/battles/:id/cancel"');
+	const auctionCancelStart = source.indexOf('app.post("/admin/auctions/:id/cancel"', battleCancelStart);
+	const auctionSettleStart = source.indexOf('app.post("/admin/auctions/:id/settle"', auctionCancelStart);
+	const jobsStart = source.indexOf('app.get("/admin/jobs"', auctionSettleStart);
+
+	assert.ok(battleCancelStart >= 0 && auctionCancelStart > battleCancelStart && auctionSettleStart > auctionCancelStart && jobsStart > auctionSettleStart);
+
+	const battleCancel = source.slice(battleCancelStart, auctionCancelStart);
+	const auctionSettle = source.slice(auctionSettleStart, jobsStart);
+
+	assert.match(battleCancel, /FOR UPDATE/);
+	assert.match(battleCancel, /BATTLE_CANCEL/);
+	assert.match(battleCancel, /redis\.del\(turnKey/);
+	assert.match(battleCancel, /Promise\.allSettled/);
+	assert.match(battleCancel, /emitToBattle/);
+
+	assert.match(auctionSettle, /before\.status !== "ACTIVE"/);
+	assert.match(auctionSettle, /before\.endsAt > new Date\(\)/);
+	assert.match(auctionSettle, /settleAuction\(id\)/);
+	assert.match(auctionSettle, /AUCTION_SETTLE_MANUAL/);
+});
+
+test("admin live ops indexes are deploy-safe for live PostgreSQL traffic", async () => {
+	const migration = await readFile(adminMigrationUrl, "utf8");
+	assert.match(migration, /CREATE INDEX CONCURRENTLY IF NOT EXISTS "WalletTransaction_createdAt_type_idx"/);
+	assert.match(migration, /CREATE INDEX CONCURRENTLY IF NOT EXISTS "Auction_createdAt_idx"/);
+	assert.match(migration, /CREATE INDEX CONCURRENTLY IF NOT EXISTS "Auction_status_createdAt_idx"/);
+	assert.match(migration, /CREATE INDEX CONCURRENTLY IF NOT EXISTS "Auction_status_settledAt_idx"/);
+	assert.match(migration, /CREATE INDEX CONCURRENTLY IF NOT EXISTS "AuctionBid_auctionId_createdAt_idx"/);
+	assert.match(migration, /CREATE INDEX CONCURRENTLY IF NOT EXISTS "AuctionBid_createdAt_idx"/);
+	assert.match(migration, /CREATE INDEX CONCURRENTLY IF NOT EXISTS "Battle_createdAt_idx"/);
+	assert.match(migration, /CREATE INDEX CONCURRENTLY IF NOT EXISTS "Battle_status_createdAt_idx"/);
+	assert.match(migration, /DROP INDEX CONCURRENTLY IF EXISTS "Battle_status_idx"/);
+});
+
+
+test("admin auction dispute inspector bounds bid history and supports exact identifiers", async () => {
+	const source = await readFile(adminRoutesUrl, "utf8");
+	const auctionListStart = source.indexOf('app.get("/admin/auctions"');
+	const auctionDetailStart = source.indexOf('app.get("/admin/auctions/:id"', auctionListStart);
+	const guildStart = source.indexOf('app.get("/admin/guilds"', auctionDetailStart);
+	const battleStart = source.indexOf('app.get("/admin/battles"', guildStart);
+	const battleDetailStart = source.indexOf('app.get("/admin/battles/:id"', battleStart);
+
+	assert.ok(auctionListStart >= 0 && auctionDetailStart > auctionListStart && guildStart > auctionDetailStart);
+	assert.ok(battleStart > guildStart && battleDetailStart > battleStart);
+
+	const auctionList = source.slice(auctionListStart, auctionDetailStart);
+	const auctionDetail = source.slice(auctionDetailStart, guildStart);
+	const battleList = source.slice(battleStart, battleDetailStart);
+
+	assert.match(auctionList, /z\.string\(\)\.uuid\(\)\.safeParse\(q\)/);
+	assert.match(auctionList, /qId[\s\S]*?\? \{ id: qId \}/);
+	assert.match(auctionDetail, /orderBy: \{ createdAt: "desc" \}/);
+	assert.match(auctionDetail, /take: 100/);
+	assert.match(auctionDetail, /bidsTruncated/);
+
+	assert.match(battleList, /z\.string\(\)\.uuid\(\)\.safeParse\(q\)/);
+	assert.match(battleList, /qId[\s\S]*?\? \{ id: qId \}/);
 });
