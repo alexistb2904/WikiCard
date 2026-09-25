@@ -1,8 +1,8 @@
-import { Link, Outlet, useNavigate } from "@tanstack/react-router";
+import { Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowRight, BookOpen, Boxes, Coins, Crown, Handshake, Home, LogOut, Menu, ShieldCheck, Swords, Trophy, UserRound, Users, Volume2, VolumeX, X } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { api } from "../lib/api";
 import { playTone, useAudioStore } from "../stores/audio";
 import { SiteFooter } from "./SiteFooter";
@@ -40,8 +40,18 @@ export function AppShell() {
 	const [audioOpen, setAudioOpen] = useState(false);
 	const queryClient = useQueryClient();
 	const navigate = useNavigate();
+	const pathname = useRouterState({ select: (state) => state.location.pathname });
 	const { data: me } = useQuery({ queryKey: ["me"], queryFn: () => api<Me>("/me"), staleTime: 30_000, refetchOnWindowFocus: true, refetchInterval: 60_000 });
 	const audio = useAudioStore();
+
+	useEffect(() => {
+		const keepCollectionOnly = () => {
+			if (!navigator.onLine && pathname !== "/collection") void navigate({ to: "/collection", replace: true });
+		};
+		keepCollectionOnly();
+		window.addEventListener("offline", keepCollectionOnly);
+		return () => window.removeEventListener("offline", keepCollectionOnly);
+	}, [navigate, pathname]);
 
 	async function logout() {
 		await api("/auth/logout", { method: "POST" });
