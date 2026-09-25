@@ -11,6 +11,12 @@ const marketRoutesUrl = new URL("../src/routes/market.routes.ts", import.meta.ur
 const demoPackServiceUrl = new URL("../src/services/demo-pack.service.ts", import.meta.url);
 const publicRoutesUrl = new URL("../src/routes/public.routes.ts", import.meta.url);
 const adminRoutesUrl = new URL("../src/routes/admin.routes.ts", import.meta.url);
+const cardRoutesUrl = new URL("../src/routes/card.routes.ts", import.meta.url);
+const catalogCacheUrl = new URL("../src/services/catalog-cache.service.ts", import.meta.url);
+const adminCardServiceUrl = new URL("../src/services/admin-card.service.ts", import.meta.url);
+const wikipediaServiceUrl = new URL("../src/services/wikipedia.service.ts", import.meta.url);
+const wikipediaDumpImportUrl = new URL("../src/services/wikipedia-dump-import.service.ts", import.meta.url);
+const rarityRegradeUrl = new URL("../src/services/rarity-regrade.service.ts", import.meta.url);
 
 test("authenticated hot paths use redis before PostgreSQL and throttle lastSeen writes", async () => {
 	const source = await readFile(authUrl, "utf8");
@@ -68,6 +74,34 @@ test("sellable market cards are paginated in PostgreSQL and cap loaded instances
 	assert.doesNotMatch(source, /grouped\.sort/);
 });
 
+
+
+test("library catalogue uses bounded Redis caches and mutation-driven invalidation", async () => {
+	const [cache, routes, adminCards, wikipedia, dumpImport, regrade, adminRoutes] = await Promise.all([
+		readFile(catalogCacheUrl, "utf8"),
+		readFile(cardRoutesUrl, "utf8"),
+		readFile(adminCardServiceUrl, "utf8"),
+		readFile(wikipediaServiceUrl, "utf8"),
+		readFile(wikipediaDumpImportUrl, "utf8"),
+		readFile(rarityRegradeUrl, "utf8"),
+		readFile(adminRoutesUrl, "utf8"),
+	]);
+	assert.match(cache, /LIBRARY_SUMMARY_TTL_SECONDS = 7 \* 24 \* 60 \* 60/);
+	assert.match(cache, /LIBRARY_PAGE_TTL_SECONDS = 30 \* 60/);
+	assert.match(cache, /LIBRARY_PAGE_CACHE_MAX_PAGE = 12/);
+	assert.match(cache, /LIBRARY_PAGE_CACHE_LIMITS = \[24, 40\]/);
+	assert.match(cache, /redis\.set\(lockKey, token, "EX", CACHE_LOCK_TTL_SECONDS, "NX"\)/);
+	assert.match(cache, /redis\.incr\(CACHE_VERSION_KEY\)/);
+	assert.match(routes, /"\/cards\/library-summary"/);
+	assert.match(routes, /getCachedLibraryPage\(cacheSegment, loadStaticPage\)/);
+	assert.match(routes, /cardInstance\.groupBy/);
+	assert.match(routes, /ownerId: user\.id, cardDefinitionId: \{ in: definitionIds \}/);
+	assert.match(adminCards, /invalidateLibraryCache/);
+	assert.match(adminRoutes, /invalidateLibraryCache/);
+	assert.match(wikipedia, /invalidateLibraryCache/);
+	assert.match(dumpImport, /invalidateLibraryCache/);
+	assert.match(regrade, /invalidateLibraryCache/);
+});
 
 test("public demo pack uses five cards, stays read-only and can be rerolled by admins", async () => {
 	const [service, routes, adminRoutes] = await Promise.all([
