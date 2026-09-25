@@ -356,7 +356,7 @@ export async function authRoutes(app: FastifyInstance) {
 		return { id: user.id, username: user.username, role: user.role };
 	});
 
-	app.post("/auth/refresh", { config: { rateLimit: { max: 30, timeWindow: "10 minutes" } } }, async (request, reply) => {
+	app.post("/auth/refresh", async (request, reply) => {
 		await rotateSession(request, reply);
 		return { ok: true };
 	});
