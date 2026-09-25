@@ -9,6 +9,7 @@ CREATE TABLE "ModerationReport" (
     "reporterId" UUID NOT NULL,
     "targetType" "ReportTargetType" NOT NULL,
     "targetId" VARCHAR(120) NOT NULL,
+    "targetLabel" VARCHAR(255),
     "targetOwnerId" UUID,
     "reason" "ReportReason" NOT NULL,
     "details" VARCHAR(1200),
@@ -27,6 +28,7 @@ CREATE TABLE "ModerationReport" (
 CREATE INDEX "User_registrationIpHash_idx" ON "User"("registrationIpHash");
 CREATE INDEX "ModerationReport_status_priority_createdAt_idx" ON "ModerationReport"("status", "priority" DESC, "createdAt");
 CREATE INDEX "ModerationReport_targetType_targetId_status_idx" ON "ModerationReport"("targetType", "targetId", "status");
+CREATE INDEX "ModerationReport_targetType_targetLabel_idx" ON "ModerationReport"("targetType", "targetLabel");
 CREATE INDEX "ModerationReport_reporterId_createdAt_idx" ON "ModerationReport"("reporterId", "createdAt" DESC);
 CREATE INDEX "ModerationReport_targetOwnerId_status_createdAt_idx" ON "ModerationReport"("targetOwnerId", "status", "createdAt" DESC);
 CREATE INDEX "ModerationReport_assignedAdminId_status_updatedAt_idx" ON "ModerationReport"("assignedAdminId", "status", "updatedAt" DESC);
