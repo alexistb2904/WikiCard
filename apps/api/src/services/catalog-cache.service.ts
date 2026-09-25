@@ -136,16 +136,16 @@ export async function getLibrarySummary(): Promise<LibrarySummary> {
 }
 
 export function libraryPageCacheSegment(input: {
-	rarity?: LibraryRarity;
+	rarity?: LibraryRarity | undefined;
 	sort: "rarity" | "attack" | "defense" | "value" | "name";
 	page: number;
 	limit: number;
 	admin: boolean;
-	q?: string;
-	category?: string;
-	minAttack?: number;
-	minDefense?: number;
-	owned?: "true" | "false";
+	q?: string | undefined;
+	category?: string | undefined;
+	minAttack?: number | undefined;
+	minDefense?: number | undefined;
+	owned?: "true" | "false" | undefined;
 }): string | null {
 	if (
 		input.owned ||
