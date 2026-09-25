@@ -4,7 +4,9 @@ import { useEffect, useMemo, useState } from "react";
 import { io } from "socket.io-client";
 import { Check, Clock3, Crown, Eye, Shield, Sparkles, Swords, Trophy, UserRound, X } from "lucide-react";
 import { api, SOCKET_URL } from "../lib/api";
+import type { CardDefinition } from "../lib/types";
 import { WikiCard } from "../components/WikiCard";
+import { CardDetailModal } from "../components/CardDetailModal";
 import { Button, Panel } from "../components/ui";
 import { playTone } from "../stores/audio";
 
@@ -18,7 +20,9 @@ const ROUND_RULES = [
 
 function BattleShowcase({ user, onClose }: { user: any; onClose(): void }) {
 	const slots = user?.showcaseSlots ?? [];
+	const [detailCard, setDetailCard] = useState<CardDefinition | null>(null);
 	return (
+		<>
 		<section className="battle-showcase-popover" aria-label={`Vitrine de ${user?.username ?? "l’adversaire"}`}>
 			<header>
 				<div>
@@ -35,7 +39,7 @@ function BattleShowcase({ user, onClose }: { user: any; onClose(): void }) {
 					{slots.map((slot: any) => (
 						<div className="battle-showcase-card" key={slot.id}>
 							<span>#{slot.slot + 1}</span>
-							<WikiCard card={slot.cardInstance.definition} compact />
+							<WikiCard card={slot.cardInstance.definition} compact onClick={() => setDetailCard(slot.cardInstance.definition)} />
 						</div>
 					))}
 				</div>
@@ -47,6 +51,8 @@ function BattleShowcase({ user, onClose }: { user: any; onClose(): void }) {
 				</div>
 			)}
 		</section>
+		<CardDetailModal card={detailCard} onClose={() => setDetailCard(null)} contextLabel={`Vitrine de @${user?.username ?? "joueur"}`} />
+		</>
 	);
 }
 
