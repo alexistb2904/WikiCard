@@ -18,13 +18,17 @@ test("friends is a first-class central navigation route", async () => {
 	assert.match(router, /path: "\/friends\/\$userId"/);
 });
 
-test("notification center consumes realtime events and maintains unread state", async () => {
+test("notification center consumes realtime events and keeps read notifications in history", async () => {
 	const source = await readFile(notificationsUrl, "utf8");
 	assert.match(source, /io\(SOCKET_URL, \{ withCredentials: true \}\)/);
 	assert.match(source, /notification:new/);
 	assert.match(source, /notification-badge/);
 	assert.match(source, /\/notifications\/read-all/);
 	assert.match(source, /refetchInterval: 30_000/);
+	assert.match(source, /useState<NotificationFilter>\("all"\)/);
+	assert.match(source, /filter === "unread" \? notifications\.filter/);
+	assert.match(source, /notification-item read/);
+	assert.match(source, /Les notifications lues restent dans votre historique/);
 });
 
 test("trade UI preserves the two-step confirmation and player receipts", async () => {
@@ -49,6 +53,9 @@ test("profile showcase is manually ordered and capped at five cards", async () =
 test("social UI has responsive dedicated surfaces", async () => {
 	const css = await readFile(socialCssUrl, "utf8");
 	assert.match(css, /\.notification-popover/);
+	assert.match(css, /\.atlas-actions \.notification-trigger/);
+	assert.match(css, /\.notification-item\.read/);
+	assert.match(css, /background: #f5b84e/);
 	assert.match(css, /\.friends-grid/);
 	assert.match(css, /\.trade-contract/);
 	assert.match(css, /\.friend-showcase-row/);
