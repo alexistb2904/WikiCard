@@ -51,7 +51,7 @@ export function PwaBanner() {
 
 	const kind = useMemo<BannerKind | null>(() => {
 		if (installState === "available" && !dismissedInstall) return "install";
-		if (pushState === "available" && !dismissedPush) return "push";
+		if (installState === "installed" && pushState === "available" && !dismissedPush) return "push";
 		return null;
 	}, [dismissedInstall, dismissedPush, installState, pushState]);
 
