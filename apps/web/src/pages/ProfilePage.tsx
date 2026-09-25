@@ -8,7 +8,7 @@ import { api } from "../lib/api";
 import "./profile.css";
 import { ProfileShowcaseEditor } from "../components/ProfileShowcaseEditor";
 
-type Me = { username: string; email: string; createdAt: string };
+type Me = { username: string; email: string; createdAt: string; passwordEnabled: boolean };
 type Passkey = { id: string; createdAt: string; lastUsedAt: string | null };
 
 export function ProfilePage() {
@@ -58,7 +58,8 @@ export function ProfilePage() {
 		void run(async () => {
 			await api("/me/password", { method: "PATCH", body: JSON.stringify({ currentPassword, newPassword }) });
 			form.reset();
-			setMessage("Votre mot de passe a été modifié.");
+			setMessage(me?.passwordEnabled ? "Votre mot de passe a été modifié." : "Un mot de passe WikiCard a été ajouté à votre compte.");
+			await qc.invalidateQueries({ queryKey: ["me"] });
 		});
 	}
 
@@ -135,14 +136,20 @@ export function ProfilePage() {
 				</section>
 				<section className="wc-panel profile-section">
 					<h2>Mot de passe</h2>
-					<p>Choisissez au moins 10 caractères.</p>
+					<p>
+						{me?.passwordEnabled
+							? "Choisissez au moins 10 caractères."
+							: "Ce compte a été créé avec un fournisseur externe. Vous pouvez ajouter un mot de passe WikiCard si vous le souhaitez."}
+					</p>
 					<form onSubmit={changePassword}>
+						{me?.passwordEnabled && (
+							<label>
+								Mot de passe actuel
+								<input name="currentPassword" type="password" autoComplete="current-password" required />
+							</label>
+						)}
 						<label>
-							Mot de passe actuel
-							<input name="currentPassword" type="password" autoComplete="current-password" required />
-						</label>
-						<label>
-							Nouveau mot de passe
+							{me?.passwordEnabled ? "Nouveau mot de passe" : "Créer un mot de passe"}
 							<input name="newPassword" type="password" autoComplete="new-password" minLength={10} required />
 						</label>
 						<label>
@@ -150,7 +157,7 @@ export function ProfilePage() {
 							<input name="confirmPassword" type="password" autoComplete="new-password" minLength={10} required />
 						</label>
 						<button className="wc-button" disabled={busy}>
-							Changer le mot de passe
+							{me?.passwordEnabled ? "Changer le mot de passe" : "Ajouter un mot de passe"}
 						</button>
 					</form>
 				</section>
@@ -173,10 +180,14 @@ export function ProfilePage() {
 					)}
 					{browserSupportsWebAuthn() ? (
 						<form onSubmit={addPasskey}>
-							<label>
-								Confirmer avec votre mot de passe
-								<input name="password" type="password" autoComplete="current-password" required />
-							</label>
+							{me?.passwordEnabled ? (
+								<label>
+									Confirmer avec votre mot de passe
+									<input name="password" type="password" autoComplete="current-password" required />
+								</label>
+							) : (
+								<p className="profile-auth-note">Votre session issue de Google ou Discord permet d’ajouter une passkey sans mot de passe local.</p>
+							)}
 							<button className="wc-button" disabled={busy}>
 								Ajouter une passkey
 							</button>
@@ -192,10 +203,14 @@ export function ProfilePage() {
 					<p>Cette action désactive votre compte et retire vos informations d’identification. Elle est définitive.</p>
 					{confirmDelete ? (
 						<form onSubmit={deleteAccount}>
-							<label>
-								Confirmer avec votre mot de passe
-								<input name="password" type="password" autoComplete="current-password" required />
-							</label>
+							{me?.passwordEnabled ? (
+								<label>
+									Confirmer avec votre mot de passe
+									<input name="password" type="password" autoComplete="current-password" required />
+								</label>
+							) : (
+								<p className="profile-auth-note">Aucun mot de passe local n’est défini : votre session actuelle confirme cette action.</p>
+							)}
 							<div className="profile-danger-actions">
 								<button type="button" onClick={() => setConfirmDelete(false)} disabled={busy}>
 									Annuler
