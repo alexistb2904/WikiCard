@@ -156,6 +156,7 @@ model User {
   sentGuildInvites     GuildInvitation[]        @relation("GuildInviter")
   receivedGuildInvites GuildInvitation[]        @relation("GuildInvitee")
   notifications        Notification[]
+  pushSubscriptions    PushSubscription[]
   sentFriendships      Friendship[]            @relation("FriendshipRequester")
   receivedFriendships  Friendship[]            @relation("FriendshipAddressee")
   sentFriendMessages   FriendMessage[]          @relation("FriendMessageSender")
@@ -668,6 +669,27 @@ model Notification {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, readAt, createdAt(sort: Desc)])
+}
+
+model PushSubscription {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model PushVapidKey {
+  id         Int      @id @default(1)
+  publicKey  String
+  privateKey String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
 }
 
 
