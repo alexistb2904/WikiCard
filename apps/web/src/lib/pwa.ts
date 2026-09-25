@@ -116,7 +116,7 @@ function urlBase64ToUint8Array(value: string) {
 	const raw = window.atob(base64);
 	const output = new Uint8Array(raw.length);
 	for (let index = 0; index < raw.length; index += 1) output[index] = raw.charCodeAt(index);
-	return output;
+	return output.buffer as ArrayBuffer;
 }
 
 async function pushRegistration() {
