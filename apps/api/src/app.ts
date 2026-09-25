@@ -4,7 +4,7 @@ import cookie from "@fastify/cookie";
 import cors from "@fastify/cors";
 import helmet from "@fastify/helmet";
 import rateLimit from "@fastify/rate-limit";
-import { Server as SocketIOServer } from "socket.io";
+import { Server as SocketIOServer, type Socket } from "socket.io";
 import { createAdapter } from "@socket.io/redis-adapter";
 import { ZodError } from "zod";
 import { env } from "./lib/config.js";
@@ -39,7 +39,7 @@ function parseCookie(header: string | undefined): Record<string, string> {
 	return Object.fromEntries(entries);
 }
 
-function scheduleSocketExpiry(socket: Parameters<SocketIOServer["on"]>[1] extends (socket: infer T) => void ? T : never, expiresAt: number) {
+function scheduleSocketExpiry(socket: Socket, expiresAt: number) {
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	const schedule = () => {
 		const remaining = expiresAt - Date.now();
