@@ -13,7 +13,8 @@ test("collection exposes sort direction and optimized bulk recycle selection", a
 	assert.match(collection, /idempotency-key/);
 	assert.match(collection, /selectionMode/);
 	assert.match(collection, /Sélectionner la page/);
-	assert.doesNotMatch(collection, /className="header-spark"/);
+	assert.doesNotMatch(collection, /Sparkles/);
+	assert.match(collection, /library && <div className="header-spark"><BookOpen/);
 });
 
 test("battle lobby supports friends and surfaces pending invitations", async () => {
@@ -26,5 +27,6 @@ test("battle lobby supports friends and surfaces pending invitations", async () 
 	assert.match(battle, /\/battles\/\$\{battleId\}\/decline/);
 	assert.match(battle, /battle-protocol-track/);
 	assert.match(css, /battle-pending-panel/);
+	assert.match(battle, /friendOpponent/);
 	assert.match(css, /prefers-reduced-motion/);
 });
