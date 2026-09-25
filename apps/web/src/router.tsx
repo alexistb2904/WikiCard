@@ -60,7 +60,8 @@ const legalRoute = createRoute({ getParentRoute: () => rootRoute, path: "/legal"
 const authenticated = createRoute({
 	getParentRoute: () => rootRoute,
 	id: "_authenticated",
-	beforeLoad: async ({ context }) => {
+	beforeLoad: async ({ context, location }) => {
+		if (typeof navigator !== "undefined" && !navigator.onLine && location.pathname === "/collection") return;
 		try {
 			await context.queryClient.fetchQuery({ queryKey: ["me"], queryFn: () => api("/me"), staleTime: 30_000 });
 		} catch (error) {
