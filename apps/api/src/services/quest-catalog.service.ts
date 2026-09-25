@@ -48,26 +48,39 @@ export function questPeriod(cadence: Cadence, now = new Date()): string {
 
 function pick(templates: Template[], cadence: Cadence, count: number, now: Date) {
 	const period = questPeriod(cadence, now);
-	return templates
+	const ranked = templates
 		.map((template) => ({
 			template,
 			hash: createHash("sha256").update(`${period}:${template.id}`).digest("hex"),
 		}))
-		.sort((a, b) => a.hash.localeCompare(b.hash))
-		.slice(0, count)
-		.map(({ template }) => ({
-			key: `procedural-v3:${cadence}:${period}:${template.id}`,
-			title: template.title,
-			description: template.description,
-			cadence,
-			eventType: template.eventType,
-			target: template.target,
-			creditReward: template.credits,
-			xpReward: template.xp,
-			packReward: 0,
-			metadata: template.metadata ?? {},
-			active: true,
-		}));
+		.sort((a, b) => a.hash.localeCompare(b.hash));
+
+	const selected: typeof ranked = [];
+	const usedEventTypes = new Set<string>();
+	for (const candidate of ranked) {
+		if (selected.length >= count) break;
+		if (usedEventTypes.has(candidate.template.eventType)) continue;
+		selected.push(candidate);
+		usedEventTypes.add(candidate.template.eventType);
+	}
+	for (const candidate of ranked) {
+		if (selected.length >= count) break;
+		if (!selected.includes(candidate)) selected.push(candidate);
+	}
+
+	return selected.map(({ template }) => ({
+		key: `procedural-v3:${cadence}:${period}:${template.id}`,
+		title: template.title,
+		description: template.description,
+		cadence,
+		eventType: template.eventType,
+		target: template.target,
+		creditReward: template.credits,
+		xpReward: template.xp,
+		packReward: 0,
+		metadata: template.metadata ?? {},
+		active: true,
+	}));
 }
 
 export function buildQuestCatalog(now = new Date()) {
