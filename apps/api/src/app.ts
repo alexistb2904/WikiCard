@@ -14,6 +14,7 @@ import { closeApiQueues } from "./lib/queues.js";
 import { authRoutes } from "./routes/auth.routes.js";
 import { wikipediaRoutes } from "./routes/wikipedia.routes.js";
 import { packRoutes } from "./routes/pack.routes.js";
+import { shopRoutes } from "./routes/shop.routes.js";
 import { cardRoutes } from "./routes/card.routes.js";
 import { marketRoutes } from "./routes/market.routes.js";
 import { deckRoutes } from "./routes/deck.routes.js";
@@ -100,6 +101,7 @@ export async function buildApp(options: { enableRealtime?: boolean } = {}) {
 	await app.register(authRoutes);
 	await app.register(wikipediaRoutes);
 	await app.register(packRoutes);
+	await app.register(shopRoutes);
 	await app.register(cardRoutes);
 	await app.register(marketRoutes);
 	await app.register(deckRoutes);
