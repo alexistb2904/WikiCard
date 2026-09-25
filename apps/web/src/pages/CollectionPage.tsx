@@ -1,12 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
-import { BookOpen, ChevronLeft, ChevronRight, Coins, ExternalLink, Grid3X3, Image as ImageIcon, Info, List, Search, ShieldCheck, Sparkles, Sword, TrendingUp, WifiOff } from "lucide-react";
+import { BookOpen, ChevronLeft, ChevronRight, Grid3X3, List, Search, Sparkles, WifiOff } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { API_URL, api } from "../lib/api";
 import { cacheCollectionForOffline } from "../lib/pwa";
 import type { CardDefinition, Rarity } from "../lib/types";
 import { playTone } from "../stores/audio";
 import { WikiCard } from "../components/WikiCard";
-import { Modal, Panel, Tabs } from "../components/ui";
+import { CardDetailModal } from "../components/CardDetailModal";
+import { Panel, Tabs } from "../components/ui";
 
 const rarityValues: Rarity[] = ["BASIC", "COMMON", "ULTRA_COMMON", "RARE", "ULTRA_RARE", "LEGENDARY", "MYTHIC"];
 const rarities: Array<"ALL" | Rarity> = ["ALL", ...rarityValues];
@@ -35,8 +36,7 @@ export function CollectionPage({ library = false }: { library?: boolean }) {
 	const [view, setView] = useState("grid");
 	const [selected, setSelected] = useState<CardDefinition | null>(null);
 	const [online, setOnline] = useState(() => navigator.onLine);
-	const { data: me } = useQuery({ queryKey: ["me"], queryFn: () => api<{ id: string; role: "USER" | "VIP" | "ADMIN" }>("/me"), staleTime: 60_000 });
-	const isAdmin = me?.role === "ADMIN";
+	const { data: me } = useQuery({ queryKey: ["me"], queryFn: () => api<{ id: string }>("/me"), staleTime: 60_000 });
 	const libraryRarityCountsQuery = useQuery({
 		queryKey: ["library-rarity-counts"],
 		enabled: library,
@@ -276,140 +276,8 @@ export function CollectionPage({ library = false }: { library?: boolean }) {
 				</nav>
 			)}
 
-			<Modal open={Boolean(selected)} onClose={() => setSelected(null)} className="card-detail-modal" hideTitle {...(selected ? { title: selected.article.title } : {})}>
-				{selected && (
-					<div className="card-detail player-card-detail">
-						<div className="card-detail-art">
-							<WikiCard card={selected} />
-							<div className="card-detail-badges">
-								<span className={`rarity-token rarity-${selected.rarity.toLowerCase().replaceAll("_", "-")}`}>{rarityNames[selected.rarity]}</span>
-								<span>
-									{(selected._count?.instances ?? 0) > 0
-										? `×${selected._count?.instances} possédée${(selected._count?.instances ?? 0) > 1 ? "s" : ""}`
-										: "Pas encore obtenue"}
-								</span>
-							</div>
-						</div>
 
-						<div className="card-detail-copy player-card-copy">
-							<div className="card-detail-intro">
-								<span className="eyebrow">FICHE JOUEUR</span>
-								<h3>{selected.article.title}</h3>
-								<p>{selected.article.description || "Cette carte est liée à un article de Wikipédia en français. Ouvrez la source pour en savoir plus."}</p>
-							</div>
-
-							<div className="card-player-stats" aria-label="Statistiques de la carte">
-								<div className="stat-attack">
-									<Sword size={17} />
-									<small>Attaque</small>
-									<strong>{formatNumber(selected.attack)}</strong>
-									<span>ATK</span>
-								</div>
-								<div className="stat-defense">
-									<ShieldCheck size={17} />
-									<small>Défense</small>
-									<strong>{formatNumber(selected.defense)}</strong>
-									<span>DEF</span>
-								</div>
-								<div className="stat-power">
-									<Sparkles size={17} />
-									<small>Puissance</small>
-									<strong>{formatNumber(selected.power)}</strong>
-									<span>PWR</span>
-								</div>
-								<div className="stat-value">
-									<Coins size={17} />
-									<small>Cote actuelle</small>
-									<strong>{formatNumber(selected.marketValue)}</strong>
-									<span>CR</span>
-								</div>
-							</div>
-
-							<section className="card-detail-section card-description-section">
-								<div className="card-detail-section-title">
-									<Info size={16} />
-									<div>
-										<span className="eyebrow">DESCRIPTION</span>
-										<h4>À propos de cette carte</h4>
-									</div>
-								</div>
-								<p>{selected.article.description || "Le résumé encyclopédique n’est pas disponible pour cette carte."}</p>
-								<div className="card-facts">
-									{selected.article.avgDailyViews365d > 0 ? (
-										<span>
-											<TrendingUp size={14} />
-											<b>{formatNumber(selected.article.avgDailyViews365d)}</b> vues/jour sur 1 an
-										</span>
-									) : (
-										<span>
-											<TrendingUp size={14} />
-											Vues non disponibles
-										</span>
-									)}
-									<span>
-										<Coins size={14} />
-										<b>{formatNumber(selected.baseValue)}</b> valeur de base
-									</span>
-								</div>
-							</section>
-
-							<section className="card-detail-section card-rights-section">
-								<div className="card-detail-section-title">
-									<BookOpen size={16} />
-									<div>
-										<span className="eyebrow">SOURCE</span>
-										<h4>Provenance & droits</h4>
-									</div>
-								</div>
-								<p>
-									Le résumé encyclopédique provient de Wikipédia en français. L’attribution et la licence du texte sont indiquées sur la page source. Les
-									illustrations Wikimedia peuvent avoir leur propre licence et leurs propres crédits.
-								</p>
-								<div className="card-source-links">
-									<a href={selected.article.url} target="_blank" rel="noreferrer">
-										<BookOpen size={15} />
-										Article Wikipédia
-										<ExternalLink size={13} />
-									</a>
-									{(selected.imageOverrideUrl ?? selected.article.imageUrl) && (
-										<a href={selected.imageOverrideUrl ?? selected.article.imageUrl ?? "#"} target="_blank" rel="noreferrer">
-											<ImageIcon size={15} />
-											Source de l’image
-											<ExternalLink size={13} />
-										</a>
-									)}
-								</div>
-							</section>
-
-							{isAdmin && selected.rarityScore !== undefined && selected.rarityFactors && (
-								<details className="rarity-admin-debug">
-									<summary>
-										<ShieldCheck size={15} />
-										<span>Diagnostic rareté - admin</span>
-										<strong>{Math.round(selected.rarityScore * 100)}/100</strong>
-									</summary>
-									<div className="rarity-debug-body">
-										<p>
-											{selected.rarityFactors.pageviewsAvailable ? "Vues disponibles pour ce calcul." : "Classement estimé sans données de vues."} Ces signaux
-											servent au moteur interne de rareté et ne sont pas affichés aux joueurs.
-										</p>
-										{Object.entries(selected.rarityFactors)
-											.filter(([name]) => name !== "pageviewsAvailable")
-											.sort((a, b) => b[1] - a[1])
-											.slice(0, 8)
-											.map(([name, value]) => (
-												<div className="factor" key={name}>
-													<span>{name.replace(/([A-Z])/g, " $1")}</span>
-													<b>{Math.round(value * 100)}%</b>
-												</div>
-											))}
-									</div>
-								</details>
-							)}
-						</div>
-					</div>
-				)}
-			</Modal>
+			<CardDetailModal card={selected} onClose={() => setSelected(null)} ownedCount={selected?._count?.instances} />
 		</div>
 	);
 }
