@@ -93,7 +93,7 @@ export function ReportAction({
 					</div>
 				) : (
 					<form className="report-form" onSubmit={submit}>
-						<p className="report-help">Choisissez le motif le plus proche. Vous pouvez ajouter du contexte si nécessaire.</p>
+						<p className="report-help">Choisissez le motif le plus proche. Vous pouvez ajouter du contexte si nécessaire.{targetType === "MESSAGE" ? " Pour analyser un message, le contexte précédent de cette conversation sur une durée maximale de 24 h est joint au signalement." : ""}</p>
 						<label>
 							Motif
 							<select value={reason} onChange={(event) => setReason(event.target.value as typeof reason)}>
