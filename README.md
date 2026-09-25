@@ -252,7 +252,8 @@ WEB_ORIGIN
 WIKIMEDIA_USER_AGENT
 SESSION_COOKIE_NAME
 REFRESH_COOKIE_NAME
-SESSION_TTL_SECONDS
+ACCESS_TTL_SECONDS
+STANDARD_SESSION_TTL_SECONDS
 REFRESH_TTL_SECONDS
 OAUTH_CALLBACK_ORIGIN
 GOOGLE_CLIENT_ID
@@ -261,7 +262,7 @@ DISCORD_CLIENT_ID
 DISCORD_CLIENT_SECRET
 ```
 
-Par défaut, `SESSION_TTL_SECONDS=36000` garde une session standard valide pendant 10 heures. `REFRESH_TTL_SECONDS=2592000` correspond aux 30 jours de l’option « Rester connecté ». Les cookies d’authentification ont une expiration explicite, donc un redéploiement de l’application ou un redémarrage normal du navigateur ne doit pas déconnecter une session encore valide.
+Par défaut, `ACCESS_TTL_SECONDS=14400` renouvelle le jeton d’accès au plus toutes les 4 heures, `STANDARD_SESSION_TTL_SECONDS=36000` garde une connexion standard valide pendant 10 heures, et `REFRESH_TTL_SECONDS=2592000` correspond aux 30 jours de l’option « Rester connecté ». La durée totale de connexion est indépendante du jeton d’accès court, ce qui évite qu’une ancienne valeur de TTL réduise accidentellement une session à quelques minutes.
 
 Les connexions Google et Discord sont optionnelles. Si l’identifiant client ou le secret d’un fournisseur est absent, son bouton reste visible mais désactivé.
 
