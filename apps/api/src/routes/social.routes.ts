@@ -375,6 +375,7 @@ export async function socialRoutes(app: FastifyInstance) {
 
 		const trade = await prisma.$transaction(
 			async (tx) => {
+				await tx.$queryRaw`SELECT id FROM "Trade" WHERE id = ${id}::uuid FOR UPDATE`;
 				const current = await tx.trade.findUnique({ where: { id }, include: { items: true } });
 				if (!current) throw Object.assign(new Error("Échange introuvable."), { statusCode: 404 });
 				if (current.recipientId !== user.id) throw Object.assign(new Error("Cet échange ne vous est pas destiné."), { statusCode: 403 });
@@ -510,6 +511,7 @@ export async function socialRoutes(app: FastifyInstance) {
 		const user = await requireUser(request);
 		const { id } = z.object({ id: z.string().uuid() }).parse(request.params);
 		const trade = await prisma.$transaction(async (tx) => {
+			await tx.$queryRaw`SELECT id FROM "Trade" WHERE id = ${id}::uuid FOR UPDATE`;
 			const current = await tx.trade.findUnique({ where: { id } });
 			if (!current) throw Object.assign(new Error("Échange introuvable."), { statusCode: 404 });
 			if (![current.initiatorId, current.recipientId].includes(user.id)) throw Object.assign(new Error("Vous ne participez pas à cet échange."), { statusCode: 403 });
