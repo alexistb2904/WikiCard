@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { env } from "../lib/config.js";
 import { prisma } from "../lib/prisma.js";
 import { secureToken } from "../lib/security.js";
+import { isSafeUsername } from "./content-moderation.service.js";
 import { hashPassword } from "./auth.service.js";
 
 export type OAuthProvider = "google" | "discord";
@@ -170,12 +171,12 @@ async function availableUsername(identity: OAuthIdentity): Promise<string> {
 		const suffix = index === 0 ? "" : `_${secureToken(3).slice(0, 4)}`;
 		const candidate = `${base.slice(0, 24 - suffix.length)}${suffix}`;
 		const exists = await prisma.user.findUnique({ where: { username: candidate }, select: { id: true } });
-		if (!exists) return candidate;
+		if (!exists && isSafeUsername(candidate)) return candidate;
 	}
 	return `player_${randomUUID().replaceAll("-", "").slice(0, 12)}`;
 }
 
-export async function resolveOAuthUser(identity: OAuthIdentity, intent: OAuthIntent, ageConfirmed: boolean) {
+export async function resolveOAuthUser(identity: OAuthIdentity, intent: OAuthIntent, ageConfirmed: boolean, registrationIpHash?: string) {
 	if (!identity.emailVerified) throw Object.assign(new Error("oauth_email_unverified"), { statusCode: 400 });
 
 	const linked = await prisma.oAuthAccount.findUnique({
@@ -213,6 +214,10 @@ export async function resolveOAuthUser(identity: OAuthIdentity, intent: OAuthInt
 
 	if (intent !== "register") throw Object.assign(new Error("oauth_not_registered"), { statusCode: 404 });
 	if (!ageConfirmed) throw Object.assign(new Error("oauth_age_required"), { statusCode: 400 });
+	if (registrationIpHash) {
+		const accountsFromOrigin = await prisma.user.count({ where: { registrationIpHash, status: { not: "DELETED" } } });
+		if (accountsFromOrigin >= 5) throw Object.assign(new Error("oauth_registration_unavailable"), { statusCode: 429 });
+	}
 
 	const username = await availableUsername(identity);
 	const id = randomUUID();
@@ -224,6 +229,7 @@ export async function resolveOAuthUser(identity: OAuthIdentity, intent: OAuthInt
 			username,
 			passwordHash,
 			passwordEnabled: false,
+			registrationIpHash: registrationIpHash ?? null,
 			avatarUrl: identity.avatarUrl,
 			emailVerifiedAt: new Date(),
 			oauthAccounts: {
