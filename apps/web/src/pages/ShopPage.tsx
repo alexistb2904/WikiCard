@@ -110,7 +110,7 @@ export function ShopPage() {
 						const disabled = maxQuantity === 0 || balance < total || purchase.isPending;
 						return (
 							<Panel className={"shop-pack-card" + (pack.featured ? " featured" : "")} key={pack.sku}>
-								<div className="shop-pack-art">
+								<div className={"shop-pack-art pack-kind-" + pack.packKey.toLowerCase()}>
 									<PackVisual cards={pack.cardsPerPack} compact />
 									{pack.featured && <span className="shop-featured"><Sparkles size={12} /> RECOMMANDÉ</span>}
 								</div>
