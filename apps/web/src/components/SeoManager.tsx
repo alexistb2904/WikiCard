@@ -211,6 +211,7 @@ export function SeoManager() {
 		upsertMeta("name", "googlebot", robots);
 
 		if (page.indexable) {
+			document.head.querySelector("#wikicard-static-structured-data")?.remove();
 			const canonical = `${origin}${page.canonicalPath}`;
 			upsertLink("canonical", canonical);
 			upsertMeta("property", "og:type", "website");
