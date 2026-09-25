@@ -19,7 +19,7 @@ export async function createCaptchaChallenge(purpose: CaptchaPurpose) {
 		size: 5,
 		noise: 3,
 		color: true,
-		background: "#10231f",
+		background: "#ffffff",
 		ignoreChars: "0Oo1Il",
 	});
 	const id = randomUUID();
