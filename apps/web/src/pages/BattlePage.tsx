@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { api } from "../lib/api";
+import { BACKGROUND_RESYNC_MS } from "../lib/realtime";
 import { requestPushNotificationsFromGameplayAction } from "../lib/pwa";
 import type { CardDefinition, Rarity } from "../lib/types";
 import { WikiCard } from "../components/WikiCard";
@@ -117,8 +118,9 @@ export function BattlePage() {
 	const battles = useQuery({
 		queryKey: ["battles"],
 		queryFn: () => api<Battle[]>("/battles"),
-		refetchInterval: 30_000,
-		staleTime: 5_000,
+		refetchInterval: BACKGROUND_RESYNC_MS,
+		refetchOnWindowFocus: true,
+		staleTime: 15_000,
 	});
 	const inspectedDeck = useQuery({
 		queryKey: ["deck", inspectDeckId],

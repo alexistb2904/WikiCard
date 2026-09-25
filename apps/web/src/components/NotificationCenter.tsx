@@ -3,8 +3,8 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { Bell, CheckCheck, Gavel, Sparkles, Swords, Users, X } from "lucide-react";
 import { createPortal } from "react-dom";
-import { io } from "socket.io-client";
-import { api, SOCKET_URL } from "../lib/api";
+import { api } from "../lib/api";
+import { BACKGROUND_RESYNC_MS, getRealtimeSocket } from "../lib/realtime";
 import { playTone } from "../stores/audio";
 
 export interface WikiNotification {
@@ -75,23 +75,18 @@ export function NotificationCenter({ realtime = true, variant = "desktop" }: Not
 	const query = useQuery({
 		queryKey: ["notifications"],
 		queryFn: () => api<WikiNotification[]>("/notifications"),
-		refetchInterval: 30_000,
-		staleTime: 5_000,
-	});
-	const unreadQuery = useQuery({
-		queryKey: ["notifications", "unread-count"],
-		queryFn: () => api<{ count: number }>("/notifications/unread-count"),
-		refetchInterval: 30_000,
-		staleTime: 5_000,
+		refetchInterval: BACKGROUND_RESYNC_MS,
+		staleTime: 30_000,
+		refetchOnWindowFocus: true,
 	});
 
 	const notifications = query.data ?? [];
-	const unread = unreadQuery.data?.count ?? notifications.length;
+	const unread = notifications.length;
 
 	useEffect(() => {
 		if (!realtime) return;
-		const socket = io(SOCKET_URL, { withCredentials: true });
-		socket.on("notification:new", (notification: WikiNotification) => {
+		const socket = getRealtimeSocket();
+		const onNotification = (notification: WikiNotification) => {
 			const alreadyVisible = battleNotificationIsInView(notification);
 			const shouldDisplay = !notification.readAt && !alreadyVisible;
 			let inserted = false;
@@ -101,14 +96,10 @@ export function NotificationCenter({ realtime = true, variant = "desktop" }: Not
 					inserted = true;
 					return [notification, ...current].slice(0, 100);
 				});
-				if (inserted) {
-					qc.setQueryData<{ count: number }>(["notifications", "unread-count"], (current) => ({ count: (current?.count ?? 0) + 1 }));
-				}
 			}
 			if (alreadyVisible && !notification.readAt) {
 				void api(`/notifications/${notification.id}/read`, { method: "POST", body: "{}" }).catch(() => {
 					void qc.invalidateQueries({ queryKey: ["notifications"] });
-					void qc.invalidateQueries({ queryKey: ["notifications", "unread-count"] });
 				});
 			}
 			if (notification.type.startsWith("BATTLE_")) {
@@ -116,11 +107,14 @@ export function NotificationCenter({ realtime = true, variant = "desktop" }: Not
 				const battleId = notification.metadata?.battleId;
 				if (typeof battleId === "string") void qc.invalidateQueries({ queryKey: ["battle", battleId] });
 			}
-			void qc.invalidateQueries({ queryKey: ["social"] });
+			if (notification.type.startsWith("FRIEND_") || notification.type.startsWith("TRADE_")) {
+				void qc.invalidateQueries({ queryKey: ["social"] });
+			}
 			if (inserted && !alreadyVisible) playTone("tap");
-		});
+		};
+		socket.on("notification:new", onNotification);
 		return () => {
-			socket.disconnect();
+			socket.off("notification:new", onNotification);
 		};
 	}, [qc, realtime]);
 
@@ -147,15 +141,10 @@ export function NotificationCenter({ realtime = true, variant = "desktop" }: Not
 		if (!cached.some((notification) => notification.id === id)) return;
 
 		qc.setQueryData<WikiNotification[]>(["notifications"], (current = []) => current.filter((notification) => notification.id !== id));
-		qc.setQueryData<{ count: number }>(["notifications", "unread-count"], (current) => ({
-			count: Math.max(0, (current?.count ?? 1) - 1),
-		}));
-
 		try {
 			await api(`/notifications/${id}/read`, { method: "POST", body: "{}" });
 		} catch (error) {
 			qc.setQueryData<WikiNotification[]>(["notifications"], cached);
-			void qc.invalidateQueries({ queryKey: ["notifications", "unread-count"] });
 			throw error;
 		}
 	}
@@ -164,13 +153,10 @@ export function NotificationCenter({ realtime = true, variant = "desktop" }: Not
 		if (notifications.length === 0 && unread === 0) return;
 		const cached = qc.getQueryData<WikiNotification[]>(["notifications"]) ?? [];
 		qc.setQueryData<WikiNotification[]>(["notifications"], []);
-		qc.setQueryData(["notifications", "unread-count"], { count: 0 });
-
 		try {
 			await api("/notifications/read-all", { method: "POST", body: "{}" });
 		} catch (error) {
 			qc.setQueryData(["notifications"], cached);
-			void qc.invalidateQueries({ queryKey: ["notifications", "unread-count"] });
 			throw error;
 		}
 	}

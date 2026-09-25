@@ -18,13 +18,15 @@ test("friends is a first-class central navigation route", async () => {
 	assert.match(router, /path: "\/friends\/\$userId"/);
 });
 
-test("notification center consumes viewed notifications and portals the mobile sheet", async () => {
+test("notification center consumes viewed notifications and uses the shared realtime socket", async () => {
 	const source = await readFile(notificationsUrl, "utf8");
-	assert.match(source, /io\(SOCKET_URL, \{ withCredentials: true \}\)/);
+	assert.match(source, /getRealtimeSocket/);
 	assert.match(source, /notification:new/);
 	assert.match(source, /notification-badge/);
 	assert.match(source, /\/notifications\/read-all/);
-	assert.match(source, /refetchInterval: 30_000/);
+	assert.match(source, /refetchInterval: BACKGROUND_RESYNC_MS/);
+	assert.doesNotMatch(source, /\/notifications\/unread-count/);
+	assert.doesNotMatch(source, /socket\.disconnect\(\)/);
 	assert.match(source, /consumeNotification/);
 	assert.match(source, /current\.filter\(\(notification\) => notification\.id !== id\)/);
 	assert.match(source, /createPortal\(popover, document\.body\)/);

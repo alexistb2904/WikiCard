@@ -1,8 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { BookOpen, Check, Clock3, Coins, Flame, Gavel, Info, Minus, Plus, Search, ShoppingBag, Sparkles, TrendingUp, UserRound } from "lucide-react";
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Link } from "@tanstack/react-router";
 import { api, idempotencyKey } from "../lib/api";
+import { getRealtimeSocket } from "../lib/realtime";
 import { requestPushNotificationsFromGameplayAction } from "../lib/pwa";
 import type { CardDefinition } from "../lib/types";
 import { WikiCard } from "../components/WikiCard";
@@ -24,6 +25,20 @@ interface SellableGroup {
 	count: number;
 	instances: Array<{ id: string; serialNumber: string }>;
 }
+
+interface MarketPayload {
+	items: Auction[];
+	pages: number;
+	total: number;
+}
+
+type MarketUpdate =
+	| { kind: "bid"; auctionId: string; currentPrice: string; endsAt: string }
+	| { kind: "listed"; auctionIds: string[] }
+	| { kind: "removed"; auctionId: string };
+
+const MARKET_RESYNC_MS = 120_000;
+const MARKET_PAGE_SIZE = 24;
 function remainingMs(end: string) {
 	return new Date(end).getTime() - Date.now();
 }
@@ -52,14 +67,72 @@ export function MarketPage() {
 	const me = useQuery({ queryKey: ["me"], queryFn: () => api<{ username: string }>("/me"), staleTime: 60_000 });
 	const query = useQuery({
 		queryKey: ["market", page],
-		queryFn: () => api<{ items: Auction[]; pages: number; total: number }>(`/market?page=${page}&limit=24`),
-		refetchInterval: 15_000,
+		queryFn: () => api<MarketPayload>(`/market?page=${page}&limit=${MARKET_PAGE_SIZE}`),
+		refetchInterval: MARKET_RESYNC_MS,
+		refetchOnWindowFocus: true,
+		staleTime: 15_000,
 	});
 	const sellable = useQuery({
 		queryKey: ["market-sellable", cardPage],
 		queryFn: () => api<{ items: SellableGroup[]; pages: number; total: number }>(`/market/sellable?page=${cardPage}&limit=12`),
 		enabled: sellOpen,
 	});
+
+	useEffect(() => {
+		const socket = getRealtimeSocket();
+		const joinMarket = () => socket.emit("market:join");
+		if (socket.connected) joinMarket();
+		socket.on("connect", joinMarket);
+		const onMarketUpdate = (update: MarketUpdate) => {
+			qc.setQueriesData<MarketPayload>({ queryKey: ["market"] }, (current) => {
+				if (!current) return current;
+				if (update.kind === "bid") {
+					let changed = false;
+					const items = current.items.map((auction) => {
+						if (auction.id !== update.auctionId) return auction;
+						changed = true;
+						return {
+							...auction,
+							currentPrice: update.currentPrice,
+							endsAt: update.endsAt,
+							_count: { bids: auction._count.bids + 1 },
+						};
+					});
+					return changed ? { ...current, items } : current;
+				}
+				if (update.kind === "listed") return current;
+				const hadAuction = current.items.some((auction) => auction.id === update.auctionId);
+				if (!hadAuction) return current;
+				const total = Math.max(0, current.total - 1);
+				return {
+					...current,
+					total,
+					pages: Math.max(1, Math.ceil(total / MARKET_PAGE_SIZE)),
+					items: current.items.filter((auction) => auction.id !== update.auctionId),
+				};
+			});
+			if (update.kind === "bid") {
+				setSelected((current) =>
+					current?.id === update.auctionId
+						? {
+							...current,
+							currentPrice: update.currentPrice,
+							endsAt: update.endsAt,
+							_count: { bids: current._count.bids + 1 },
+						}
+						: current,
+				);
+			} else if (update.kind === "removed") {
+				setSelected((current) => (current?.id === update.auctionId ? null : current));
+			}
+		};
+		socket.on("market:update", onMarketUpdate);
+		return () => {
+			socket.off("connect", joinMarket);
+			socket.off("market:update", onMarketUpdate);
+			if (socket.connected) socket.emit("market:leave");
+		};
+	}, [qc]);
 	const selectedGroup = useMemo(() => sellable.data?.items.find((group) => group.definition.id === selectedDefinitionId) ?? null, [sellable.data, selectedDefinitionId]);
 	const quantityMax = Math.min(20, selectedGroup?.instances.length ?? 1);
 	const selectedImage = selectedGroup?.definition.imageOverrideUrl ?? selectedGroup?.definition.article.imageUrl ?? null;

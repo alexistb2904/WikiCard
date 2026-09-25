@@ -1,3 +1,16 @@
+export const SESSION_REFRESH_EVENT = "wikicard:session-refreshed";
+export const SESSION_REFRESH_STORAGE_KEY = "wikicard:session-refreshed-at";
+
+function signalSessionRefreshed() {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(new Event(SESSION_REFRESH_EVENT));
+  try {
+    window.localStorage.setItem(SESSION_REFRESH_STORAGE_KEY, String(Date.now()));
+  } catch {
+    // Storage may be disabled; the same-tab event is still enough.
+  }
+}
+
 export class ApiError extends Error {
   status: number;
 
@@ -15,7 +28,7 @@ export function createApiClient(baseUrl: string, fetcher: typeof fetch, onSessio
     if (!refreshPromise) {
       refreshPromise = fetcher(`${baseUrl}/auth/refresh`, { method: "POST", credentials: "include" })
         .then((response) => {
-          if (response.ok) { expiredNotified = false; return true; }
+          if (response.ok) { expiredNotified = false; signalSessionRefreshed(); return true; }
           if (response.status === 401) return false;
           throw new ApiError(response.status, "Impossible de renouveler la session");
         }).finally(() => { refreshPromise = undefined; });

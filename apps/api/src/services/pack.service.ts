@@ -82,16 +82,20 @@ async function chooseCard(rarity: Rarity, rng: SeededRandom, selected: ChosenCar
 export async function getPackBalance(userId: string) {
 	const config = await getRuntimeGameConfig();
 	const now = new Date();
-	return prisma.$transaction(async (tx) => {
-		await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId}::uuid FOR UPDATE`;
-		const user = await tx.user.findUniqueOrThrow({ where: { id: userId }, select: { packCount: true, bonusPackCount: true, lastPackGenerationAt: true, role: true } });
-		const rule = config.packRulesByRole[user.role];
-		const state = computePackState(user.packCount, user.lastPackGenerationAt, now, rule.maxPacks, 1 / Math.max(0.01, rule.packEveryMinutes));
-		if (state.packCount !== user.packCount || state.lastPackGenerationAt.getTime() !== user.lastPackGenerationAt.getTime()) {
-			await tx.user.update({ where: { id: userId }, data: { packCount: state.packCount, lastPackGenerationAt: state.lastPackGenerationAt } });
-		}
-		return { count: state.packCount + user.bonusPackCount, regularCount: state.packCount, bonus: user.bonusPackCount, max: rule.maxPacks, nextPackAt: state.nextPackAt, packEveryMinutes: rule.packEveryMinutes };
+	const user = await prisma.user.findUniqueOrThrow({
+		where: { id: userId },
+		select: { packCount: true, bonusPackCount: true, lastPackGenerationAt: true, role: true },
 	});
+	const rule = config.packRulesByRole[user.role];
+	const state = computePackState(user.packCount, user.lastPackGenerationAt, now, rule.maxPacks, 1 / Math.max(0.01, rule.packEveryMinutes));
+	return {
+		count: state.packCount + user.bonusPackCount,
+		regularCount: state.packCount,
+		bonus: user.bonusPackCount,
+		max: rule.maxPacks,
+		nextPackAt: state.nextPackAt,
+		packEveryMinutes: rule.packEveryMinutes,
+	};
 }
 
 export async function openPack(userId: string, idempotencyKey: string) {

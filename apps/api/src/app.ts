@@ -4,12 +4,11 @@ import cookie from "@fastify/cookie";
 import cors from "@fastify/cors";
 import helmet from "@fastify/helmet";
 import rateLimit from "@fastify/rate-limit";
-import { Server as SocketIOServer } from "socket.io";
+import { Server as SocketIOServer, type Socket } from "socket.io";
 import { createAdapter } from "@socket.io/redis-adapter";
 import { ZodError } from "zod";
 import { env } from "./lib/config.js";
 import { prisma } from "./lib/prisma.js";
-import { hashToken } from "./lib/security.js";
 import { bullConnection, redis } from "./lib/redis.js";
 import { closeApiQueues } from "./lib/queues.js";
 import { authRoutes } from "./routes/auth.routes.js";
@@ -26,7 +25,8 @@ import { socialRoutes } from "./routes/social.routes.js";
 import { leaderboardRoutes } from "./routes/leaderboard.routes.js";
 import { adminRoutes } from "./routes/admin.routes.js";
 import { submitBattleAction } from "./services/battle.service.js";
-import { bindRealtimeServer } from "./lib/realtime.js";
+import { authenticateAccessToken } from "./services/auth.service.js";
+import { bindRealtimeServer, dispatchRedisRealtimeMessage, REALTIME_REDIS_CHANNEL } from "./lib/realtime.js";
 
 function parseCookie(header: string | undefined): Record<string, string> {
 	if (!header) return {};
@@ -37,6 +37,22 @@ function parseCookie(header: string | undefined): Record<string, string> {
 		entries.push([rawKey, decodeURIComponent(rawValueParts.join("="))]);
 	}
 	return Object.fromEntries(entries);
+}
+
+function scheduleSocketExpiry(socket: Socket, expiresAt: number) {
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	const schedule = () => {
+		const remaining = expiresAt - Date.now();
+		if (remaining <= 0) {
+			socket.disconnect(true);
+			return;
+		}
+		timer = setTimeout(schedule, Math.min(remaining, 24 * 60 * 60 * 1000));
+	};
+	schedule();
+	socket.once("disconnect", () => {
+		if (timer) clearTimeout(timer);
+	});
 }
 
 export async function buildApp(options: { enableRealtime?: boolean } = {}) {
@@ -94,40 +110,82 @@ export async function buildApp(options: { enableRealtime?: boolean } = {}) {
 	let io: SocketIOServer | undefined;
 	let pub: ReturnType<typeof redis.duplicate> | undefined;
 	let sub: ReturnType<typeof redis.duplicate> | undefined;
+	let realtimeSub: ReturnType<typeof redis.duplicate> | undefined;
 
 	if (enableRealtime) {
-		io = new SocketIOServer(app.server, { cors: { origin: env.WEB_ORIGIN, credentials: true }, transports: ["websocket", "polling"], pingTimeout: 20_000 });
+		io = new SocketIOServer(app.server, { cors: { origin: env.WEB_ORIGIN, credentials: true }, transports: ["websocket"], pingTimeout: 20_000 });
 		bindRealtimeServer(io);
 		pub = redis.duplicate();
 		sub = redis.duplicate();
 		await Promise.all([pub.connect(), sub.connect()]);
 		io.adapter(createAdapter(pub, sub));
 
+		realtimeSub = redis.duplicate();
+		await realtimeSub.connect();
+		await realtimeSub.subscribe(REALTIME_REDIS_CHANNEL);
+		realtimeSub.on("message", (channel, message) => {
+			if (channel === REALTIME_REDIS_CHANNEL) dispatchRedisRealtimeMessage(message);
+		});
+
 		io.use(async (socket, next) => {
 			try {
 				const cookies = parseCookie(socket.request.headers.cookie);
 				const raw = cookies[env.SESSION_COOKIE_NAME];
 				if (!raw) return next(new Error("unauthorized"));
-				const session = await prisma.session.findUnique({ where: { accessTokenHash: hashToken(raw) }, include: { user: { select: { id: true, status: true } } } });
-				if (!session || session.revokedAt || session.expiresAt <= new Date() || session.user.status !== "ACTIVE") return next(new Error("unauthorized"));
-				socket.data.userId = session.userId;
+				const authenticated = await authenticateAccessToken(raw);
+				socket.data.userId = authenticated.user.id;
+				socket.data.sessionId = authenticated.sessionId;
+				socket.data.sessionExpiresAt = Math.min(authenticated.expiresAt, authenticated.refreshExpiresAt);
 				next();
-			} catch (error) {
-				next(error as Error);
+			} catch {
+				next(new Error("unauthorized"));
 			}
 		});
 
 		io.on("connection", (socket) => {
 			const userId = String(socket.data.userId);
+			const sessionId = String(socket.data.sessionId);
+			const sessionExpiresAt = Number(socket.data.sessionExpiresAt);
+			if (Number.isFinite(sessionExpiresAt)) scheduleSocketExpiry(socket, sessionExpiresAt);
 			void socket.join(`user:${userId}`);
+			void socket.join(`session:${sessionId}`);
+
+			const reauthenticate = async () => {
+				const raw = parseCookie(socket.request.headers.cookie)[env.SESSION_COOKIE_NAME];
+				if (!raw) throw new Error("unauthorized");
+				const authenticated = await authenticateAccessToken(raw);
+				if (authenticated.user.id !== userId) throw new Error("unauthorized");
+				return authenticated;
+			};
 			socket.on("battle:join", async (battleId: string, ack?: (payload: unknown) => void) => {
-				const battle = await prisma.battle.findUnique({ where: { id: battleId }, select: { challengerId: true, opponentId: true } }).catch(() => null);
-				if (!battle || (battle.challengerId !== userId && battle.opponentId !== userId)) return ack?.({ ok: false });
-				await socket.join(`battle:${battleId}`);
-				ack?.({ ok: true });
+				try {
+					await reauthenticate();
+					const battle = await prisma.battle.findUnique({ where: { id: battleId }, select: { challengerId: true, opponentId: true } });
+					if (!battle || (battle.challengerId !== userId && battle.opponentId !== userId)) return ack?.({ ok: false });
+					await socket.join(`battle:${battleId}`);
+					ack?.({ ok: true });
+				} catch {
+					ack?.({ ok: false });
+				}
+			});
+			socket.on("battle:leave", async (battleId: string) => {
+				if (typeof battleId !== "string") return;
+				await socket.leave(`battle:${battleId}`);
+			});
+			socket.on("market:join", async () => {
+				try {
+					await reauthenticate();
+					await socket.join("market");
+				} catch {
+					socket.disconnect(true);
+				}
+			});
+			socket.on("market:leave", async () => {
+				await socket.leave("market");
 			});
 			socket.on("battle:action", async (payload: { battleId: string; cardInstanceId: string }, ack?: (payload: unknown) => void) => {
 				try {
+					await reauthenticate();
 					const result = await submitBattleAction({ battleId: payload.battleId, userId, cardInstanceId: payload.cardInstanceId });
 					io?.to(`battle:${payload.battleId}`).emit("battle:update", result);
 					ack?.({ ok: true, result });
@@ -145,6 +203,7 @@ export async function buildApp(options: { enableRealtime?: boolean } = {}) {
 		if (io) closers.push(io.close());
 		if (pub) closers.push(pub.quit());
 		if (sub) closers.push(sub.quit());
+		if (realtimeSub) closers.push(realtimeSub.quit());
 		if (bullConnection.status === "wait") bullConnection.disconnect();
 		else if (bullConnection.status !== "end") closers.push(bullConnection.quit());
 		await Promise.allSettled(closers);

@@ -1,0 +1,66 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import test from "node:test";
+
+const authUrl = new URL("../src/services/auth.service.ts", import.meta.url);
+const appUrl = new URL("../src/app.ts", import.meta.url);
+const marketUrl = new URL("../src/services/market.service.ts", import.meta.url);
+const realtimeUrl = new URL("../src/lib/realtime.ts", import.meta.url);
+const packUrl = new URL("../src/services/pack.service.ts", import.meta.url);
+const marketRoutesUrl = new URL("../src/routes/market.routes.ts", import.meta.url);
+
+test("authenticated hot paths use redis before PostgreSQL and throttle lastSeen writes", async () => {
+	const source = await readFile(authUrl, "utf8");
+	assert.match(source, /SESSION_CACHE_TTL_SECONDS = 120/);
+	assert.match(source, /redis\.get\(sessionCacheKey\(accessTokenHash\)\)/);
+	assert.match(source, /redis\.set\(key, "1", "EX", LAST_SEEN_THROTTLE_SECONDS, "NX"\)/);
+	assert.match(source, /invalidateUserSessionCache/);
+	assert.match(source, /redis\.del\(sessionCacheKey\(hashToken\(access\)\)\)/);
+});
+
+test("websocket server is websocket-only and supports leaving battle rooms", async () => {
+	const source = await readFile(appUrl, "utf8");
+	assert.match(source, /transports: \["websocket"\]/);
+	assert.doesNotMatch(source, /transports: \["websocket", "polling"\]/);
+	assert.match(source, /authenticateAccessToken\(raw\)/);
+	assert.match(source, /battle:leave/);
+});
+
+test("market emits differential events and settlement transitions only once", async () => {
+	const source = await readFile(marketUrl, "utf8");
+	assert.match(source, /market:update/);
+	assert.match(source, /kind: "bid"/);
+	assert.match(source, /kind: "removed"/);
+	assert.match(source, /let didSettle = false/);
+	assert.match(source, /if \(didSettle\) emitToMarket/);
+	assert.match(source, /createNotification\(push\)/);
+});
+
+test("worker-originated realtime events bridge through redis without global socket fanout", async () => {
+	const [realtime, app] = await Promise.all([readFile(realtimeUrl, "utf8"), readFile(appUrl, "utf8")]);
+	assert.match(realtime, /REALTIME_REDIS_CHANNEL/);
+	assert.match(realtime, /publishFallback/);
+	assert.match(realtime, /io\.local\.to\(room\)\.emit/);
+	assert.match(app, /subscribe\(REALTIME_REDIS_CHANNEL\)/);
+	assert.match(app, /market:join/);
+	assert.match(app, /market:leave/);
+});
+
+test("pack balance reads do not lock or mutate the user row", async () => {
+	const source = await readFile(packUrl, "utf8");
+	const start = source.indexOf("export async function getPackBalance");
+	const end = source.indexOf("export async function openPack", start);
+	const block = source.slice(start, end);
+	assert.doesNotMatch(block, /\$transaction/);
+	assert.doesNotMatch(block, /FOR UPDATE/);
+	assert.doesNotMatch(block, /user\.update/);
+	assert.match(block, /computePackState/);
+});
+
+test("sellable market cards are paginated in PostgreSQL and cap loaded instances", async () => {
+	const source = await readFile(marketRoutesUrl, "utf8");
+	assert.match(source, /COUNT\(DISTINCT "cardDefinitionId"\)/);
+	assert.match(source, /LIMIT \$\{query\.limit\} OFFSET \$\{offset\}/);
+	assert.match(source, /take: 20/);
+	assert.doesNotMatch(source, /grouped\.sort/);
+});

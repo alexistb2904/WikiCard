@@ -23,6 +23,7 @@ import {
 	X,
 } from "lucide-react";
 import { api } from "../lib/api";
+import { BACKGROUND_RESYNC_MS, getRealtimeSocket } from "../lib/realtime";
 import type { CardDefinition, CardInstance } from "../lib/types";
 import { WikiCard } from "../components/WikiCard";
 import { CardDetailModal } from "../components/CardDetailModal";
@@ -245,12 +246,19 @@ export function FriendsPage() {
 		queryKey: ["social", "messages", chatTarget?.id],
 		queryFn: () => api<FriendMessagesPayload>(`/friends/${chatTarget!.id}/messages`),
 		enabled: Boolean(chatTarget),
-		refetchInterval: chatTarget ? 8_000 : false,
+		refetchInterval: chatTarget ? BACKGROUND_RESYNC_MS : false,
+		refetchOnWindowFocus: true,
 	});
-	const trades = useQuery({ queryKey: ["social", "trades"], queryFn: () => api<Trade[]>("/trades"), refetchInterval: 20_000 });
+	const trades = useQuery({
+		queryKey: ["social", "trades"],
+		queryFn: () => api<Trade[]>("/trades"),
+		refetchInterval: BACKGROUND_RESYNC_MS,
+		refetchOnWindowFocus: true,
+	});
 	const collection = useQuery({
 		queryKey: ["social", "trade-cards"],
 		queryFn: () => api<{ items: CardInstance[] }>("/collection/instances?usable=true&page=1&limit=100"),
+		enabled: Boolean(tradeTarget || respondTrade),
 	});
 	const adminTrades = useQuery({
 		queryKey: ["social", "admin-trades"],
@@ -265,6 +273,25 @@ export function FriendsPage() {
 		if (!chatTarget) return;
 		chatEndRef.current?.scrollIntoView({ block: "end" });
 	}, [chatTarget, chat.data?.messages.length]);
+
+	useEffect(() => {
+		if (!chatTarget || !me.data?.id) return;
+		const socket = getRealtimeSocket();
+		const onFriendMessage = (message: FriendMessage) => {
+			const belongsToConversation =
+				(message.senderId === me.data!.id && message.recipientId === chatTarget.id) ||
+				(message.senderId === chatTarget.id && message.recipientId === me.data!.id);
+			if (!belongsToConversation) return;
+			qc.setQueryData<FriendMessagesPayload>(["social", "messages", chatTarget.id], (current) => {
+				if (!current || current.messages.some((item) => item.id === message.id)) return current;
+				return { ...current, messages: [...current.messages, message].slice(-100) };
+			});
+		};
+		socket.on("friend:message", onFriendMessage);
+		return () => {
+			socket.off("friend:message", onFriendMessage);
+		};
+	}, [chatTarget, me.data?.id, qc]);
 
 	function toggleCard(id: string) {
 		setSelectedCards((current) => (current.includes(id) ? current.filter((item) => item !== id) : current.length >= 20 ? current : [...current, id]));
@@ -320,12 +347,21 @@ export function FriendsPage() {
 	function sendChatMessage(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault();
 		if (!chatTarget) return;
+		const targetId = chatTarget.id;
 		const body = chatDraft.trim();
 		if (!body) return;
-		void action(async () => {
-			await api(`/friends/${chatTarget.id}/messages`, { method: "POST", body: JSON.stringify({ body }) });
-			setChatDraft("");
-		});
+		setBusy(true);
+		setError("");
+		void api<FriendMessage>(`/friends/${targetId}/messages`, { method: "POST", body: JSON.stringify({ body }) })
+			.then((message) => {
+				setChatDraft("");
+				qc.setQueryData<FriendMessagesPayload>(["social", "messages", targetId], (current) => {
+					if (!current || current.messages.some((item) => item.id === message.id)) return current;
+					return { ...current, messages: [...current.messages, message].slice(-100) };
+				});
+			})
+			.catch((cause) => setError(cause instanceof Error ? cause.message : "Impossible d’envoyer le message."))
+			.finally(() => setBusy(false));
 	}
 
 	function beginTrade(user: SocialUser) {

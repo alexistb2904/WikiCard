@@ -1,7 +1,9 @@
+import type { Prisma } from "../../generated/prisma/client.js";
 import { prisma } from "../lib/prisma.js";
+import { emitToMarket } from "../lib/realtime.js";
 import { recordGameEvent } from "./quest.service.js";
 import { recordGuildActivity } from "./guild-competition.service.js";
-import { sendNotificationPush } from "./push.service.js";
+import { createNotification } from "./notification.service.js";
 
 function requirePositiveCredits(value: bigint, label: string) {
 	if (value <= 0n) throw Object.assign(new Error(`${label} must be positive`), { statusCode: 400 });
@@ -29,6 +31,7 @@ export async function createAuction(input: { sellerId: string; cardInstanceId: s
 		return auction;
 	});
 	await recordGameEvent({ userId: input.sellerId, eventType: "LIST_CARD", idempotencyKey: `auction-list:${auction.id}` });
+	emitToMarket("market:update", { kind: "listed", auctionIds: [auction.id] });
 	return auction;
 }
 
@@ -67,6 +70,7 @@ export async function createAuctionsBatch(input: { sellerId: string; cardInstanc
 			recordGameEvent({ userId: input.sellerId, eventType: "LIST_CARD", idempotencyKey: `auction-list:${auction.id}` })
 		)
 	);
+	emitToMarket("market:update", { kind: "listed", auctionIds: auctions.map((auction) => auction.id) });
 	return auctions;
 }
 
@@ -81,6 +85,7 @@ export async function placeBid(input: {
 	requirePositiveCredits(input.amount, "Bid");
 	let outbidUserId: string | null = null;
 	let outbidAuctionId = "";
+	let realtimeBid: { auctionId: string; currentPrice: string; endsAt: string } | null = null;
 	const bidResult = await prisma.$transaction(async (tx) => {
 		const existing = await tx.auctionBid.findUnique({ where: { idempotencyKey: input.idempotencyKey } });
 		if (existing) return existing;
@@ -138,7 +143,7 @@ export async function placeBid(input: {
 		const remainingMs = auction.endsAt.getTime() - Date.now();
 		const shouldExtend = remainingMs <= input.antiSnipeWindowSeconds * 1000;
 		const bid = await tx.auctionBid.create({ data: { auctionId: auction.id, bidderId: input.bidderId, amount: input.amount, idempotencyKey: input.idempotencyKey } });
-		await tx.auction.update({
+		const updatedAuction = await tx.auction.update({
 			where: { id: auction.id },
 			data: {
 				currentPrice: input.amount,
@@ -146,24 +151,18 @@ export async function placeBid(input: {
 				version: { increment: 1 },
 				...(shouldExtend ? { endsAt: new Date(auction.endsAt.getTime() + input.antiSnipeExtensionSeconds * 1000), extensionCount: { increment: 1 } } : {}),
 			},
+			select: { id: true, currentPrice: true, endsAt: true },
 		});
+		realtimeBid = { auctionId: updatedAuction.id, currentPrice: updatedAuction.currentPrice.toString(), endsAt: updatedAuction.endsAt.toISOString() };
 		if (previous && previous.bidderId !== input.bidderId) {
-			await tx.notification.create({
-				data: {
-					userId: previous.bidderId,
-					type: "AUCTION_OUTBID",
-					title: "Vous avez été surenchéri",
-					body: "Une autre offre est désormais en tête.",
-					metadata: { auctionId: auction.id },
-				},
-			});
 			outbidUserId = previous.bidderId;
 			outbidAuctionId = auction.id;
 		}
 		return bid;
 	});
+	if (realtimeBid) emitToMarket("market:update", { kind: "bid", ...realtimeBid });
 	if (outbidUserId) {
-		void sendNotificationPush({
+		void createNotification({
 			userId: outbidUserId,
 			type: "AUCTION_OUTBID",
 			title: "Vous avez été surenchéri",
@@ -175,7 +174,8 @@ export async function placeBid(input: {
 }
 
 export async function settleAuction(auctionId: string) {
-	const pushes: Array<{ userId: string; type: string; title: string; body: string; metadata: Record<string, unknown> }> = [];
+	const pushes: Array<{ userId: string; type: string; title: string; body: string; metadata: Prisma.InputJsonValue }> = [];
+	let didSettle = false;
 	const auction = await prisma.$transaction(async (tx) => {
 		await tx.$queryRaw`SELECT id FROM "Auction" WHERE id = ${auctionId}::uuid FOR UPDATE`;
 		const auction = await tx.auction.findUniqueOrThrow({ where: { id: auctionId }, include: { cardInstance: true } });
@@ -183,9 +183,10 @@ export async function settleAuction(auctionId: string) {
 		if (auction.status !== "ACTIVE" || auction.endsAt > new Date()) return auction;
 
 		if (!auction.winnerId) {
-			await tx.auction.update({ where: { id: auction.id }, data: { status: "SETTLED", settledAt: new Date() } });
+			const settled = await tx.auction.update({ where: { id: auction.id }, data: { status: "SETTLED", settledAt: new Date() } });
 			await tx.cardInstance.update({ where: { id: auction.cardInstanceId }, data: { status: "AVAILABLE" } });
-			return auction;
+			didSettle = true;
+			return { ...auction, ...settled };
 		}
 
 		await tx.$queryRaw`SELECT id FROM "Wallet" WHERE "userId" = ${auction.sellerId}::uuid FOR UPDATE`;
@@ -207,25 +208,8 @@ export async function settleAuction(auctionId: string) {
 			update: {},
 		});
 		await tx.cardInstance.update({ where: { id: auction.cardInstanceId }, data: { ownerId: auction.winnerId, status: "AVAILABLE" } });
-		await tx.auction.update({ where: { id: auction.id }, data: { status: "SETTLED", settledAt: new Date() } });
-		await tx.notification.createMany({
-			data: [
-				{
-					userId: auction.sellerId,
-					type: "CARD_SOLD",
-					title: "Carte vendue",
-					body: `Votre carte a été vendue pour ${auction.currentPrice.toString()} Credits.`,
-					metadata: { auctionId: auction.id },
-				},
-				{
-					userId: auction.winnerId,
-					type: "AUCTION_WON",
-					title: "Enchère remportée",
-					body: "La carte est maintenant dans votre collection.",
-					metadata: { auctionId: auction.id },
-				},
-			],
-		});
+		const settled = await tx.auction.update({ where: { id: auction.id }, data: { status: "SETTLED", settledAt: new Date() } });
+		didSettle = true;
 		pushes.push(
 			{
 				userId: auction.sellerId,
@@ -242,21 +226,22 @@ export async function settleAuction(auctionId: string) {
 				metadata: { auctionId: auction.id },
 			},
 		);
-		return auction;
+		return { ...auction, ...settled };
 	});
-	if (auction.status === "SETTLED" && auction.winnerId) {
+	if (didSettle && auction.status === "SETTLED" && auction.winnerId) {
 		await Promise.all([
 			recordGameEvent({ userId: auction.sellerId, eventType: "SELL_CARD", idempotencyKey: `auction-sale:${auction.id}` }),
 			recordGuildActivity({ userId: auction.sellerId, type: "SELL_CARD", idempotencyKey: `guild-auction-sale:${auction.id}` }),
 			recordGameEvent({ userId: auction.winnerId, eventType: "BUY_CARD", idempotencyKey: `auction-buy:${auction.id}` }),
 		]);
 	}
-	for (const push of pushes) void sendNotificationPush(push).catch(() => undefined);
+	for (const push of pushes) void createNotification(push).catch(() => undefined);
+	if (didSettle) emitToMarket("market:update", { kind: "removed", auctionId: auction.id });
 	return auction;
 }
 
 export async function cancelAuction(auctionId: string) {
-	const pushes: Array<{ userId: string; type: string; title: string; body: string; metadata: Record<string, unknown> }> = [];
+	const pushes: Array<{ userId: string; type: string; title: string; body: string; metadata: Prisma.InputJsonValue }> = [];
 	const result = await prisma.$transaction(async (tx) => {
 		await tx.$queryRaw`SELECT id FROM "Auction" WHERE id = ${auctionId}::uuid FOR UPDATE`;
 		const auction = await tx.auction.findUniqueOrThrow({ where: { id: auctionId } });
@@ -278,9 +263,6 @@ export async function cancelAuction(auctionId: string) {
 					idempotencyKey: `admin-cancel-release:${auction.id}`,
 				},
 			});
-			await tx.notification.create({
-				data: { userId: auction.winnerId, type: "AUCTION_CANCELLED", title: "Enchère annulée", body: "Votre offre a été remboursée.", metadata: { auctionId: auction.id } },
-			});
 			pushes.push({
 				userId: auction.winnerId,
 				type: "AUCTION_CANCELLED",
@@ -291,15 +273,6 @@ export async function cancelAuction(auctionId: string) {
 		}
 		await tx.cardInstance.update({ where: { id: auction.cardInstanceId }, data: { status: "AVAILABLE" } });
 		await tx.auction.update({ where: { id: auction.id }, data: { status: "CANCELLED", settledAt: new Date() } });
-		await tx.notification.create({
-			data: {
-				userId: auction.sellerId,
-				type: "AUCTION_CANCELLED",
-				title: "Enchère annulée",
-				body: "Votre carte est à nouveau disponible.",
-				metadata: { auctionId: auction.id },
-			},
-		});
 		pushes.push({
 			userId: auction.sellerId,
 			type: "AUCTION_CANCELLED",
@@ -310,5 +283,6 @@ export async function cancelAuction(auctionId: string) {
 		return { ok: true };
 	});
 	for (const push of pushes) void sendNotificationPush(push).catch(() => undefined);
+	emitToMarket("market:update", { kind: "removed", auctionId });
 	return result;
 }

@@ -5,7 +5,8 @@ import { z } from "zod";
 import { prisma } from "../lib/prisma.js";
 import { getAuctionQueue, getMaintenanceQueue, getWikipediaQueue, jobKey } from "../lib/queues.js";
 import { jsonSafe } from "../lib/json.js";
-import { hashPassword, requireAdmin } from "../services/auth.service.js";
+import { disconnectUserSockets } from "../lib/realtime.js";
+import { hashPassword, invalidateUserSessionCache, requireAdmin } from "../services/auth.service.js";
 import { secureToken } from "../lib/security.js";
 import { getRuntimeGameConfig, invalidateGameConfigCache } from "../services/config.service.js";
 import { levelFromXp, validateDropRates } from "@wikicard/shared";
@@ -216,6 +217,8 @@ export async function adminRoutes(app: FastifyInstance) {
 		const { reason } = z.object({ reason: z.string().trim().min(5).max(500) }).parse(request.body);
 		if (id === admin.id) throw Object.assign(new Error("Use normal logout for your own administrator session"), { statusCode: 409 });
 		const result = await prisma.session.updateMany({ where: { userId: id, revokedAt: null }, data: { revokedAt: new Date() } });
+		await invalidateUserSessionCache(id);
+		disconnectUserSockets(id);
 		await prisma.auditLog.create({
 			data: { actorUserId: admin.id, action: "USER_SESSIONS_REVOKE", targetType: "User", targetId: id, reason, after: { revokedSessions: result.count } },
 		});
@@ -261,6 +264,7 @@ export async function adminRoutes(app: FastifyInstance) {
 		const ownedActiveGuilds = await prisma.guild.count({ where: { ownerId: id, active: true } });
 		if (ownedActiveGuilds > 0) throw Object.assign(new Error("Transfer or deactivate the player's owned guilds before deleting the account"), { statusCode: 409 });
 		const passwordHash = await hashPassword(secureToken(48));
+		await invalidateUserSessionCache(id);
 		const anonymized = {
 			email: `deleted+${id}@invalid.wikicard`,
 			username: `deleted_${id.replaceAll("-", "").slice(0, 12)}`,
@@ -296,6 +300,7 @@ export async function adminRoutes(app: FastifyInstance) {
 				},
 			});
 		});
+		disconnectUserSockets(id);
 		return { ok: true, anonymized: true };
 	});
 
@@ -334,7 +339,11 @@ export async function adminRoutes(app: FastifyInstance) {
 			select: { username: true, email: true, avatarUrl: true, role: true, status: true },
 		});
 		await prisma.auditLog.create({ data: { actorUserId: admin.id, action: "USER_UPDATE", targetType: "User", targetId: id, reason: change.reason, before, after } });
-		if (change.status && change.status !== "ACTIVE") await prisma.session.updateMany({ where: { userId: id, revokedAt: null }, data: { revokedAt: new Date() } });
+		if (change.status && change.status !== "ACTIVE") {
+			await prisma.session.updateMany({ where: { userId: id, revokedAt: null }, data: { revokedAt: new Date() } });
+			disconnectUserSockets(id);
+		}
+		if (change.username !== undefined || change.role !== undefined || change.status !== undefined) await invalidateUserSessionCache(id);
 		return after;
 	});
 
