@@ -231,18 +231,19 @@ export async function openPack(userId: string, idempotencyKey: string) {
 				idempotencyKey,
 				seed,
 				bestRarity: actualBest,
-				cards: {
-					create: picked.map((item, position) => ({
-						cardDefinitionId: item.id,
-						cardInstanceId: instanceIds[position]!,
-						position,
-						rarity: item.rarity,
-					})),
-				},
 			},
 		});
 		await tx.cardInstance.createMany({
 			data: picked.map((item, position) => ({ id: instanceIds[position]!, cardDefinitionId: item.id, ownerId: userId })),
+		});
+		await tx.packOpeningCard.createMany({
+			data: picked.map((item, position) => ({
+				packOpeningId: opening.id,
+				cardDefinitionId: item.id,
+				cardInstanceId: instanceIds[position]!,
+				position,
+				rarity: item.rarity,
+			})),
 		});
 		await tx.user.update({
 			where: { id: userId },
