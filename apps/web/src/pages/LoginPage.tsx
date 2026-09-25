@@ -280,7 +280,7 @@ export function LoginPage() {
 								<div className="landing-hero-demo-card-shell">
 									<WikiCard card={demoOpening.cards[0]!.definition} onClick={() => setDemoOpeningVisible(true)} />
 									<span className="landing-hero-demo-hint">
-										<Sparkles size={15} /> Clique sur la carte pour une surprise
+										Clique sur la carte pour une surprise
 									</span>
 								</div>
 							) : (
