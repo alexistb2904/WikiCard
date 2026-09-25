@@ -6,6 +6,9 @@ const indexUrl = new URL("../index.html", import.meta.url);
 const routerUrl = new URL("../src/router.tsx", import.meta.url);
 const seoUrl = new URL("../src/components/SeoManager.tsx", import.meta.url);
 const landingUrl = new URL("../src/pages/LoginPage.tsx", import.meta.url);
+const comparisonUrl = new URL("../wikimaster-vs-wikicard.html", import.meta.url);
+const comparisonPageUrl = new URL("../src/pages/WikiMasterVsWikiCardPage.tsx", import.meta.url);
+const viteUrl = new URL("../vite.config.ts", import.meta.url);
 const nginxUrl = new URL("../../../infra/nginx/default.conf", import.meta.url);
 const webDockerUrl = new URL("../Dockerfile", import.meta.url);
 const apiDockerUrl = new URL("../../api/Dockerfile", import.meta.url);
@@ -49,6 +52,29 @@ test("landing contains useful semantic content instead of metadata-only SEO", as
 	assert.match(landing, /Des cartes inspirées de Wikipédia/);
 	assert.match(landing, /Un TCG jouable dans le navigateur/);
 	assert.match(landing, /projet indépendant/);
+});
+
+test("WikiMaster comparison has crawlable copy, canonical metadata and a public route", async () => {
+	const [html, page, router, seo, nginx, vite] = await Promise.all([
+		readFile(comparisonUrl, "utf8"),
+		readFile(comparisonPageUrl, "utf8"),
+		readFile(routerUrl, "utf8"),
+		readFile(seoUrl, "utf8"),
+		readFile(nginxUrl, "utf8"),
+		readFile(viteUrl, "utf8"),
+	]);
+	assert.match(html, /WikiMaster vs WikiCard/);
+	assert.match(html, /wiki-masters\.com/);
+	assert.match(html, /rel="canonical"/);
+	assert.match(html, /FAQPage/);
+	assert.match(html, /Pas d’achat|ne vend pas de cartes/);
+	assert.match(page, /Pourquoi certains joueurs préféreront WikiCard/);
+	assert.match(page, /WikiMasters n’est pas “vide”/);
+	assert.match(router, /path: "\/wikimaster-vs-wikicard"/);
+	assert.match(seo, /WikiMaster vs WikiCard : quelle alternative à WikiMasters/);
+	assert.match(nginx, /wikimaster-vs-wikicard/);
+	assert.match(nginx, /<priority>0\.9<\/priority>/);
+	assert.match(vite, /wikimasterComparison/);
 });
 
 test("nginx publishes stable liveness, deep readiness and crawler controls", async () => {
