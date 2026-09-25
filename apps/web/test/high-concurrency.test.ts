@@ -13,6 +13,9 @@ test("pack countdown is local between sparse server synchronizations", async () 
 	assert.match(source, /refetchInterval: 60_000/);
 	assert.match(source, /setInterval\(\(\) => setNow\(Date\.now\(\)\), 1_000\)/);
 	assert.match(source, /displayBalance\(packs, now\)/);
+	assert.match(source, /data\.packBalance/);
+	assert.match(source, /setQueryData<PackBalance>\(\["packs"\]/);
+	assert.doesNotMatch(source, /invalidateQueries\(\{ queryKey: \["packs"\] \}\)/);
 });
 
 test("trade inventory is lazy and does not load merely by visiting friends", async () => {
