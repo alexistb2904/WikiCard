@@ -30,14 +30,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
   <link rel="shortcut icon" href="/favicon.ico" />
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
-  <script>
-    if (!/SamsungBrowser\//i.test(navigator.userAgent)) {
-      const manifestLink = document.createElement("link");
-      manifestLink.rel = "manifest";
-      manifestLink.href = "/manifest.webmanifest";
-      document.head.appendChild(manifestLink);
-    }
-  </script>
+  <link rel="manifest" href="/manifest.webmanifest" />
   <title>WikiCard - Jeu de cartes à collectionner inspiré de Wikipédia</title>
   <style>
     #seo-static-fallback {
