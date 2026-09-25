@@ -1,6 +1,7 @@
 import type { Prisma } from "../../generated/prisma/client.js";
 import { prisma } from "../lib/prisma.js";
 import { emitToUser } from "../lib/realtime.js";
+import { sendNotificationPush } from "./push.service.js";
 
 export async function createNotification(input: {
 	userId: string;
@@ -19,5 +20,17 @@ export async function createNotification(input: {
 		},
 	});
 	emitToUser(input.userId, "notification:new", notification);
+	const metadata =
+		notification.metadata && typeof notification.metadata === "object" && !Array.isArray(notification.metadata)
+			? (notification.metadata as Record<string, unknown>)
+			: null;
+	void sendNotificationPush({
+		userId: notification.userId,
+		type: notification.type,
+		title: notification.title,
+		body: notification.body,
+		metadata,
+		notificationId: notification.id,
+	}).catch(() => undefined);
 	return notification;
 }
