@@ -1,0 +1,302 @@
+import { z } from "zod";
+import { prisma } from "../lib/prisma.js";
+import { redis } from "../lib/redis.js";
+
+const rateSchema = z
+	.object({
+		BASIC: z.number().min(0).max(100),
+		COMMON: z.number().min(0).max(100),
+		ULTRA_COMMON: z.number().min(0).max(100),
+		RARE: z.number().min(0).max(100),
+		ULTRA_RARE: z.number().min(0).max(100),
+		LEGENDARY: z.number().min(0).max(100),
+		MYTHIC: z.number().min(0).max(100),
+	})
+	.refine((rates) => Math.abs(Object.values(rates).reduce((sum, value) => sum + value, 0) - 100) < 0.001, "La somme des probabilités doit être égale à 100.");
+
+const packProductSchema = z.object({
+	sku: z.string().trim().min(2).max(64).regex(/^[a-z0-9-]+$/),
+	packKey: z.string().trim().min(2).max(32).regex(/^[A-Z0-9_]+$/),
+	name: z.string().trim().min(2).max(80),
+	description: z.string().trim().min(2).max(240),
+	price: z.number().int().min(1).max(1_000_000_000),
+	purchaseLimit24h: z.number().int().min(1).max(10_000),
+	maxPerPurchase: z.number().int().min(1).max(100),
+	cardsPerPack: z.number().int().min(1).max(20),
+	dropRates: rateSchema,
+	enabled: z.boolean(),
+	featured: z.boolean().default(false),
+});
+
+const upgradeProductSchema = z.object({
+	sku: z.string().trim().min(2).max(64).regex(/^[a-z0-9-]+$/),
+	key: z.string().trim().min(2).max(64).regex(/^[A-Z0-9_]+$/),
+	name: z.string().trim().min(2).max(80),
+	description: z.string().trim().min(2).max(240),
+	effect: z.enum(["PACK_STORAGE_ADD", "PACK_REGEN_PERCENT"]),
+	enabled: z.boolean(),
+	levels: z
+		.array(
+			z.object({
+				price: z.number().int().min(1).max(1_000_000_000),
+				value: z.number().min(0).max(1000),
+			}),
+		)
+		.min(1)
+		.max(20),
+});
+
+export const shopCatalogSchema = z
+	.object({
+		version: z.number().int().min(1).max(1000),
+		packs: z.array(packProductSchema).max(20),
+		upgrades: z.array(upgradeProductSchema).max(20),
+	})
+	.superRefine((catalog, ctx) => {
+		const skus = [...catalog.packs.map((item) => item.sku), ...catalog.upgrades.map((item) => item.sku)];
+		if (new Set(skus).size !== skus.length) ctx.addIssue({ code: "custom", message: "Chaque SKU doit être unique." });
+		const packKeys = catalog.packs.map((item) => item.packKey);
+		if (new Set(packKeys).size !== packKeys.length) ctx.addIssue({ code: "custom", message: "Chaque packKey doit être unique." });
+		const upgradeKeys = catalog.upgrades.map((item) => item.key);
+		if (new Set(upgradeKeys).size !== upgradeKeys.length) ctx.addIssue({ code: "custom", message: "Chaque clé d’amélioration doit être unique." });
+	});
+
+export type ShopCatalog = z.infer<typeof shopCatalogSchema>;
+export type ShopPackProduct = ShopCatalog["packs"][number];
+
+export const DEFAULT_SHOP_CATALOG: ShopCatalog = {
+	version: 1,
+	packs: [
+		{
+			sku: "pack-chanceux",
+			packKey: "LUCKY",
+			name: "Pack chanceux",
+			description: "Un tirage plus généreux en cartes rares, sans garantie artificielle.",
+			price: 120,
+			purchaseLimit24h: 5,
+			maxPerPurchase: 5,
+			cardsPerPack: 5,
+			dropRates: { BASIC: 30, COMMON: 28, ULTRA_COMMON: 23, RARE: 13, ULTRA_RARE: 4.5, LEGENDARY: 1.3, MYTHIC: 0.2 },
+			enabled: true,
+			featured: true,
+		},
+		{
+			sku: "pack-elite",
+			packKey: "ELITE",
+			name: "Pack élite",
+			description: "Un pack plus coûteux pensé pour viser le haut du catalogue.",
+			price: 300,
+			purchaseLimit24h: 2,
+			maxPerPurchase: 2,
+			cardsPerPack: 5,
+			dropRates: { BASIC: 12, COMMON: 23, ULTRA_COMMON: 28, RARE: 23, ULTRA_RARE: 10, LEGENDARY: 3.5, MYTHIC: 0.5 },
+			enabled: true,
+			featured: false,
+		},
+	],
+	upgrades: [
+		{
+			sku: "reserve-packs",
+			key: "PACK_STORAGE",
+			name: "Réserve étendue",
+			description: "Augmente définitivement le nombre de packs standards pouvant se régénérer.",
+			effect: "PACK_STORAGE_ADD",
+			enabled: true,
+			levels: [
+				{ price: 180, value: 5 },
+				{ price: 320, value: 10 },
+				{ price: 520, value: 15 },
+				{ price: 780, value: 20 },
+				{ price: 1100, value: 30 },
+			],
+		},
+		{
+			sku: "regen-packs",
+			key: "PACK_REGEN",
+			name: "Régénération accélérée",
+			description: "Réduit définitivement le temps nécessaire à la génération des packs standards.",
+			effect: "PACK_REGEN_PERCENT",
+			enabled: true,
+			levels: [
+				{ price: 240, value: 8 },
+				{ price: 450, value: 15 },
+				{ price: 760, value: 22 },
+				{ price: 1200, value: 30 },
+			],
+		},
+	],
+};
+
+const CACHE_KEY = "shop:catalog:v1";
+
+export async function getShopCatalog(): Promise<ShopCatalog> {
+	const cached = await redis.get(CACHE_KEY).catch(() => null);
+	if (cached) {
+		const parsed = shopCatalogSchema.safeParse(JSON.parse(cached));
+		if (parsed.success) return parsed.data;
+	}
+	const row = await prisma.gameConfig.findUnique({ where: { key: "shopCatalog" } });
+	const parsed = shopCatalogSchema.safeParse(row?.value);
+	const catalog = parsed.success ? parsed.data : DEFAULT_SHOP_CATALOG;
+	await redis.set(CACHE_KEY, JSON.stringify(catalog), "EX", 60).catch(() => undefined);
+	return catalog;
+}
+
+export async function invalidateShopCatalogCache(): Promise<void> {
+	await redis.del(CACHE_KEY).catch(() => undefined);
+}
+
+export function computeShopEffects(catalog: ShopCatalog, upgrades: Array<{ key: string; level: number }>) {
+	let storageBonus = 0;
+	let regenReductionPercent = 0;
+	for (const owned of upgrades) {
+		const product = catalog.upgrades.find((item) => item.key === owned.key);
+		if (!product || owned.level <= 0) continue;
+		const level = product.levels[Math.min(product.levels.length, owned.level) - 1];
+		if (!level) continue;
+		if (product.effect === "PACK_STORAGE_ADD") storageBonus += Math.max(0, Math.floor(level.value));
+		if (product.effect === "PACK_REGEN_PERCENT") regenReductionPercent += Math.max(0, level.value);
+	}
+	return {
+		storageBonus: Math.min(1000, storageBonus),
+		regenReductionPercent: Math.min(80, regenReductionPercent),
+	};
+}
+
+export async function getShopState(userId: string) {
+	const since24h = new Date(Date.now() - 86_400_000);
+	const [catalog, wallet, inventory, upgrades, recentPurchases] = await Promise.all([
+		getShopCatalog(),
+		prisma.wallet.findUnique({ where: { userId }, select: { balance: true } }),
+		prisma.userPackInventory.findMany({ where: { userId } }),
+		prisma.userShopUpgrade.findMany({ where: { userId } }),
+		prisma.shopPurchase.groupBy({
+			by: ["sku"],
+			where: { userId, createdAt: { gte: since24h } },
+			_sum: { quantity: true },
+		}),
+	]);
+	const inventoryByKey = Object.fromEntries(inventory.map((item) => [item.packKey, item.quantity]));
+	const upgradeByKey = Object.fromEntries(upgrades.map((item) => [item.key, item.level]));
+	const boughtBySku = Object.fromEntries(recentPurchases.map((item) => [item.sku, item._sum.quantity ?? 0]));
+	const effects = computeShopEffects(catalog, upgrades);
+	return {
+		balance: wallet?.balance ?? 0n,
+		effects,
+		packs: catalog.packs.filter((item) => item.enabled).map((item) => ({
+			...item,
+			owned: inventoryByKey[item.packKey] ?? 0,
+			purchased24h: boughtBySku[item.sku] ?? 0,
+			remaining24h: Math.max(0, item.purchaseLimit24h - (boughtBySku[item.sku] ?? 0)),
+		})),
+		upgrades: catalog.upgrades.filter((item) => item.enabled).map((item) => {
+			const level = upgradeByKey[item.key] ?? 0;
+			const next = item.levels[level] ?? null;
+			return {
+				...item,
+				level,
+				maxLevel: item.levels.length,
+				currentValue: level > 0 ? item.levels[level - 1]?.value ?? 0 : 0,
+				nextLevel: next ? { level: level + 1, price: next.price, value: next.value } : null,
+			};
+		}),
+	};
+}
+
+export async function purchaseShopItem(input: { userId: string; sku: string; quantity: number; idempotencyKey: string }) {
+	const catalog = await getShopCatalog();
+	const pack = catalog.packs.find((item) => item.sku === input.sku);
+	const upgrade = catalog.upgrades.find((item) => item.sku === input.sku);
+	const product = pack ?? upgrade;
+	if (!product || !product.enabled) throw Object.assign(new Error("Article indisponible"), { statusCode: 404 });
+	if (!Number.isInteger(input.quantity) || input.quantity < 1) throw Object.assign(new Error("Quantité invalide"), { statusCode: 400 });
+
+	await prisma.$transaction(async (tx) => {
+		await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${input.userId}::uuid FOR UPDATE`;
+		const replay = await tx.shopPurchase.findUnique({ where: { idempotencyKey: input.idempotencyKey } });
+		if (replay) {
+			if (replay.userId !== input.userId || replay.sku !== input.sku || replay.quantity !== input.quantity) {
+				throw Object.assign(new Error("Idempotency key already used"), { statusCode: 409 });
+			}
+			return;
+		}
+
+		let wallet = await tx.wallet.findUnique({ where: { userId: input.userId } });
+		if (!wallet) wallet = await tx.wallet.create({ data: { userId: input.userId } });
+
+		let unitPrice: bigint;
+		let totalPrice: bigint;
+		let metadata: Record<string, string | number | boolean>;
+
+		if (pack) {
+			if (input.quantity > pack.maxPerPurchase) throw Object.assign(new Error(`Maximum ${pack.maxPerPurchase} par achat`), { statusCode: 409 });
+			const since24h = new Date(Date.now() - 86_400_000);
+			const recent = await tx.shopPurchase.aggregate({
+				where: { userId: input.userId, sku: pack.sku, createdAt: { gte: since24h } },
+				_sum: { quantity: true },
+			});
+			const alreadyBought = recent._sum.quantity ?? 0;
+			if (alreadyBought + input.quantity > pack.purchaseLimit24h) {
+				throw Object.assign(new Error(`Limite de ${pack.purchaseLimit24h} achats sur 24 h atteinte`), { statusCode: 409 });
+			}
+			unitPrice = BigInt(pack.price);
+			totalPrice = unitPrice * BigInt(input.quantity);
+			metadata = { packKey: pack.packKey, cardsPerPack: pack.cardsPerPack };
+		} else {
+			if (input.quantity !== 1) throw Object.assign(new Error("Les améliorations s’achètent niveau par niveau"), { statusCode: 409 });
+			const owned = await tx.userShopUpgrade.findUnique({ where: { userId_key: { userId: input.userId, key: upgrade!.key } } });
+			const currentLevel = owned?.level ?? 0;
+			const next = upgrade!.levels[currentLevel];
+			if (!next) throw Object.assign(new Error("Amélioration déjà au niveau maximum"), { statusCode: 409 });
+			unitPrice = BigInt(next.price);
+			totalPrice = unitPrice;
+			metadata = { upgradeKey: upgrade!.key, level: currentLevel + 1, effect: upgrade!.effect, value: next.value };
+		}
+
+		if (wallet.balance < totalPrice) throw Object.assign(new Error("Crédits insuffisants"), { statusCode: 409 });
+
+		const purchase = await tx.shopPurchase.create({
+			data: {
+				userId: input.userId,
+				sku: input.sku,
+				productType: pack ? "PACK" : "UPGRADE",
+				quantity: input.quantity,
+				unitPrice,
+				totalPrice,
+				idempotencyKey: input.idempotencyKey,
+				metadata,
+			},
+		});
+		const balanceAfter = wallet.balance - totalPrice;
+		await tx.wallet.update({ where: { id: wallet.id }, data: { balance: balanceAfter, version: { increment: 1 } } });
+		await tx.walletTransaction.create({
+			data: {
+				walletId: wallet.id,
+				amount: -totalPrice,
+				balanceBefore: wallet.balance,
+				balanceAfter,
+				type: "SHOP_PURCHASE",
+				originType: "SHOP",
+				originId: purchase.id,
+				idempotencyKey: `shop-wallet:${input.idempotencyKey}`,
+				metadata: { sku: input.sku, quantity: input.quantity },
+			},
+		});
+
+		if (pack) {
+			await tx.userPackInventory.upsert({
+				where: { userId_packKey: { userId: input.userId, packKey: pack.packKey } },
+				create: { userId: input.userId, packKey: pack.packKey, quantity: input.quantity },
+				update: { quantity: { increment: input.quantity } },
+			});
+		} else {
+			await tx.userShopUpgrade.upsert({
+				where: { userId_key: { userId: input.userId, key: upgrade!.key } },
+				create: { userId: input.userId, key: upgrade!.key, level: 1 },
+				update: { level: { increment: 1 } },
+			});
+		}
+	});
+
+	return getShopState(input.userId);
+}
