@@ -2546,7 +2546,6 @@ select option:disabled {
 .reveal-card-visual .rarity-field {
 	position: absolute;
 	z-index: 1;
-	inset: 0;
 	left: auto;
 	top: auto;
 	opacity: 1;
