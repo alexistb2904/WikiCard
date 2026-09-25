@@ -69,8 +69,52 @@ export async function battleRoutes(app: FastifyInstance) {
 		const battle = await prisma.battle.findUniqueOrThrow({
 			where: { id },
 			include: {
-				challenger: { select: { username: true } },
-				opponent: { select: { username: true } },
+				challenger: {
+					select: {
+						username: true,
+						avatarUrl: true,
+						level: true,
+						wins: true,
+						showcaseSlots: {
+							orderBy: { slot: "asc" },
+							take: 5,
+							select: {
+								id: true,
+								slot: true,
+								cardInstance: {
+									select: {
+										id: true,
+										serialNumber: true,
+										definition: { include: { article: true } },
+									},
+								},
+							},
+						},
+					},
+				},
+				opponent: {
+					select: {
+						username: true,
+						avatarUrl: true,
+						level: true,
+						wins: true,
+						showcaseSlots: {
+							orderBy: { slot: "asc" },
+							take: 5,
+							select: {
+								id: true,
+								slot: true,
+								cardInstance: {
+									select: {
+										id: true,
+										serialNumber: true,
+										definition: { include: { article: true } },
+									},
+								},
+							},
+						},
+					},
+				},
 				players: { include: { deck: { select: { id: true, name: true } } } },
 				turns: { orderBy: { turn: "asc" } },
 			},
