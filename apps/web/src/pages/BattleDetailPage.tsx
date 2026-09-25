@@ -1,9 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useParams } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { io } from "socket.io-client";
 import { Check, Clock3, Crown, Eye, Shield, Sparkles, Swords, Trophy, UserRound, X } from "lucide-react";
-import { api, SOCKET_URL } from "../lib/api";
+import { api } from "../lib/api";
+import { acquireRealtimeSocket, releaseRealtimeSocket } from "../lib/realtime";
 import { WikiCard } from "../components/WikiCard";
 import { Button, Panel } from "../components/ui";
 import { playTone } from "../stores/audio";
@@ -131,11 +131,14 @@ export function BattleDetailPage() {
 	});
 
 	useEffect(() => {
-		const socket = io(SOCKET_URL, { withCredentials: true });
+		const socket = acquireRealtimeSocket();
+		const onBattleUpdate = () => qc.invalidateQueries({ queryKey: ["battle", id] });
 		socket.emit("battle:join", id);
-		socket.on("battle:update", () => qc.invalidateQueries({ queryKey: ["battle", id] }));
+		socket.on("battle:update", onBattleUpdate);
 		return () => {
-			socket.disconnect();
+			socket.emit("battle:leave", id);
+			socket.off("battle:update", onBattleUpdate);
+			releaseRealtimeSocket();
 		};
 	}, [id, qc]);
 
