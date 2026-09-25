@@ -1,5 +1,5 @@
 import { prisma } from "../lib/prisma.js";
-import { recordGameEvent } from "./quest.service.js";
+import { recordGameEvent, recordGameEvents } from "./quest.service.js";
 
 function requirePositiveCredits(value: bigint, label: string) {
 	if (value <= 0n) throw Object.assign(new Error(`${label} must be positive`), { statusCode: 400 });
@@ -66,10 +66,12 @@ export async function createAuctionsBatch(input: { sellerId: string; cardInstanc
 		}
 		return created;
 	});
-	await Promise.all(
-		auctions.map((auction) =>
-			recordGameEvent({ userId: input.sellerId, eventType: "LIST_CARD", idempotencyKey: `auction-list:${auction.id}` })
-		)
+	await recordGameEvents(
+		auctions.map((auction) => ({
+			userId: input.sellerId,
+			eventType: "LIST_CARD",
+			idempotencyKey: `auction-list:${auction.id}`,
+		})),
 	);
 	return auctions;
 }
@@ -223,9 +225,9 @@ export async function settleAuction(auctionId: string) {
 		return auction;
 	});
 	if (auction.status === "SETTLED" && auction.winnerId) {
-		await Promise.all([
-			recordGameEvent({ userId: auction.sellerId, eventType: "SELL_CARD", idempotencyKey: `auction-sale:${auction.id}` }),
-			recordGameEvent({ userId: auction.winnerId, eventType: "BUY_CARD", idempotencyKey: `auction-buy:${auction.id}` }),
+		await recordGameEvents([
+			{ userId: auction.sellerId, eventType: "SELL_CARD", idempotencyKey: `auction-sale:${auction.id}` },
+			{ userId: auction.winnerId, eventType: "BUY_CARD", idempotencyKey: `auction-buy:${auction.id}` },
 		]);
 	}
 	return auction;
