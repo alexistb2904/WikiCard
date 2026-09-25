@@ -1,51 +1,28 @@
 .collection-sale-intro {
-	display: flex;
-	align-items: center;
-	gap: 15px;
-	margin: 0 0 20px;
-	padding: 16px 18px;
-	border: 1px solid rgba(241, 189, 99, 0.32);
-	background: #17241e;
-}
-
-.collection-sale-icon {
-	flex: none;
 	display: grid;
-	place-items: center;
-	width: 44px;
-	height: 44px;
-	border-radius: 13px;
-	background: rgba(241, 189, 99, 0.12);
-	color: #f1bd63;
+	gap: 5px;
+	margin: 0 0 20px;
+	padding: 13px 15px;
+	border-color: #2b2f32;
+	background: #121416;
 }
 
-.collection-sale-intro > div:nth-child(2) {
-	flex: 1;
-	min-width: 0;
-}
 .collection-sale-intro strong {
-	display: block;
-	margin: 4px 0;
-	color: #f5ecd8;
-	font-size: 16px;
-}
-.collection-sale-intro p {
-	margin: 0;
-	color: #aab8b2;
+	color: #f3efe5;
 	font-size: 12px;
-	line-height: 1.5;
+	font-weight: 700;
 }
-.collection-sale-status {
-	color: #9cdbb9;
+
+.collection-sale-intro p {
+	max-width: 980px;
+	margin: 0;
+	color: #858c88;
 	font-size: 11px;
-	font-weight: 800;
-	white-space: nowrap;
+	line-height: 1.55;
 }
+
 .collection-sale-intro.is-disabled {
-	border-color: #3a5149;
-}
-.collection-sale-intro.is-disabled .collection-sale-status {
-	color: #aab8b2;
+	opacity: 0.72;
 }
 
 .collection-page .owned-card-wrap .copy-count {
@@ -147,11 +124,7 @@
 
 @media (max-width: 620px) {
 	.collection-sale-intro {
-		align-items: flex-start;
-		flex-wrap: wrap;
-	}
-	.collection-sale-status {
-		margin-left: 59px;
+		padding: 12px;
 	}
 	.collection-sale-quote {
 		grid-template-columns: 1fr;
