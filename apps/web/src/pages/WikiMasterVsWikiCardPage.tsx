@@ -143,8 +143,9 @@ export function WikiMasterVsWikiCardPage() {
 							</a>
 						</div>
 						<p className="compare-disclaimer">
-							Comparatif éditorial fondé sur les fonctions publiquement visibles de WikiMasters et sur la version actuelle de WikiCard. WikiCard n’est pas affilié à
-							WikiMasters.
+							Comparatif éditorial fondé sur les fonctions publiquement visibles de WikiMasters et sur la version actuelle de WikiCard. Sources WikiMasters :{" "}
+							<a href="https://www.wiki-masters.com/signup" target="_blank" rel="noreferrer">présentation du service</a> et{" "}
+							<a href="https://www.wiki-masters.com/terms" target="_blank" rel="noreferrer">conditions d’utilisation</a>. WikiCard n’est pas affilié à WikiMasters.
 						</p>
 					</div>
 
