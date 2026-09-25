@@ -2753,3 +2753,874 @@ select option:disabled {
 		max-height: calc(100dvh - 112px - env(safe-area-inset-bottom));
 	}
 }
+
+/* ==========================================================================
+   Administration / Live Ops
+   Economy, auctions and battles share the final Arcade Royale material layer.
+   ========================================================================== */
+.admin-ops-stack {
+	display: grid;
+	gap: 14px;
+	min-width: 0;
+}
+
+.admin-ops-toolbar {
+	display: flex;
+	align-items: flex-end;
+	justify-content: space-between;
+	gap: 18px;
+	padding: 16px 18px;
+	border: 1px solid var(--arcade-line);
+	border-radius: 22px;
+	background: var(--arcade-surface);
+	box-shadow: 0 5px 0 var(--arcade-bg-deep);
+}
+
+.admin-ops-toolbar h3,
+.admin-ops-panel-head h4,
+.admin-ops-detail-head h4 {
+	margin: 3px 0 0;
+	color: var(--arcade-cream);
+}
+
+.admin-ops-toolbar p {
+	max-width: 760px;
+	margin: 7px 0 0;
+	color: var(--arcade-muted);
+	font-size: 12px;
+	line-height: 1.55;
+}
+
+.admin-ops-segmented {
+	display: inline-flex;
+	flex: 0 0 auto;
+	gap: 4px;
+	padding: 4px;
+	border: 1px solid var(--arcade-line);
+	border-radius: 15px;
+	background: var(--arcade-bg-deep);
+}
+
+.admin-ops-segmented button {
+	min-height: 34px;
+	padding: 0 11px;
+	border: 0;
+	border-radius: 11px;
+	background: transparent;
+	color: var(--arcade-muted);
+	font-size: 10px;
+	font-weight: 800;
+	cursor: pointer;
+}
+
+.admin-ops-segmented button:hover {
+	background: var(--arcade-surface-2);
+	color: var(--arcade-cream);
+}
+
+.admin-ops-segmented button.active {
+	background: var(--arcade-cream);
+	color: #16241f;
+	box-shadow: 0 3px 0 #8f8775;
+}
+
+.admin-ops-kpis {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+	gap: 8px;
+}
+
+.admin-ops-kpi {
+	min-width: 0;
+	padding: 13px 14px;
+	border: 1px solid var(--arcade-line);
+	border-radius: 17px;
+	background: var(--arcade-surface);
+	box-shadow: 0 4px 0 var(--arcade-bg-deep);
+}
+
+.admin-ops-kpi small,
+.admin-ops-panel-head small,
+.admin-ops-detail-head small,
+.admin-ops-auction-row small {
+	display: block;
+	color: var(--arcade-muted);
+	font:
+		700 8px/1.3 "IBM Plex Mono",
+		monospace;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+}
+
+.admin-ops-kpi strong {
+	display: block;
+	margin-top: 6px;
+	overflow: hidden;
+	color: var(--arcade-cream);
+	font:
+		800 clamp(18px, 2vw, 25px)/1 "Bricolage Grotesque",
+		sans-serif;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.admin-ops-kpi span {
+	display: block;
+	margin-top: 7px;
+	color: var(--arcade-muted);
+	font-size: 9px;
+}
+
+.admin-ops-kpi.is-positive {
+	border-color: rgba(101, 213, 165, 0.45);
+	background: linear-gradient(180deg, rgba(101, 213, 165, 0.08), var(--arcade-surface));
+}
+
+.admin-ops-kpi.is-warning {
+	border-color: rgba(245, 184, 78, 0.48);
+	background: linear-gradient(180deg, rgba(245, 184, 78, 0.08), var(--arcade-surface));
+}
+
+.admin-ops-kpi.is-danger {
+	border-color: rgba(240, 122, 89, 0.52);
+	background: linear-gradient(180deg, rgba(240, 122, 89, 0.09), var(--arcade-surface));
+}
+
+.admin-ops-grid {
+	display: grid;
+	grid-template-columns: minmax(260px, 0.7fr) minmax(0, 1.7fr);
+	gap: 10px;
+	min-width: 0;
+}
+
+.admin-ops-panel {
+	min-width: 0;
+	padding: 14px !important;
+	border: 1px solid var(--arcade-line) !important;
+	border-radius: 20px !important;
+	background: var(--arcade-surface) !important;
+	box-shadow: 0 5px 0 var(--arcade-bg-deep) !important;
+}
+
+.admin-ops-panel-head {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 14px;
+	margin-bottom: 12px;
+}
+
+.admin-ops-panel-head > span {
+	flex: 0 0 auto;
+	padding: 5px 8px;
+	border: 1px solid var(--arcade-line);
+	border-radius: 999px;
+	background: var(--arcade-bg-deep);
+	color: var(--arcade-muted);
+	font:
+		700 8px "IBM Plex Mono",
+		monospace;
+}
+
+.admin-ops-metric-list {
+	display: grid;
+	gap: 5px;
+}
+
+.admin-ops-metric-list > div {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	padding: 9px 10px;
+	border: 1px solid rgba(52, 74, 68, 0.72);
+	border-radius: 13px;
+	background: rgba(9, 18, 17, 0.34);
+}
+
+.admin-ops-metric-list b,
+.admin-ops-metric-list small {
+	display: block;
+}
+
+.admin-ops-metric-list b {
+	font-size: 11px;
+}
+
+.admin-ops-metric-list small {
+	margin-top: 2px;
+	color: var(--arcade-muted);
+	font-size: 9px;
+}
+
+.admin-ops-metric-list strong,
+.admin-ops-table .is-positive {
+	color: var(--arcade-mint);
+}
+
+.admin-ops-metric-list strong.is-negative,
+.admin-ops-table .is-negative {
+	color: var(--arcade-coral);
+}
+
+.admin-ops-table {
+	max-width: 100%;
+	overflow-x: auto;
+	border: 1px solid var(--arcade-line);
+	border-radius: 14px;
+	background: var(--arcade-bg-deep);
+}
+
+.admin-ops-table-head,
+.admin-ops-table-row {
+	display: grid;
+	grid-template-columns: minmax(110px, 0.9fr) minmax(130px, 1fr) 100px 100px minmax(150px, 1fr) 145px;
+	gap: 8px;
+	align-items: center;
+	min-width: 790px;
+}
+
+.admin-ops-table-head {
+	padding: 8px 10px;
+	border-bottom: 1px solid var(--arcade-line);
+	color: var(--arcade-muted);
+	font:
+		700 8px "IBM Plex Mono",
+		monospace;
+	letter-spacing: 0.07em;
+	text-transform: uppercase;
+}
+
+.admin-ops-table-row {
+	min-height: 44px;
+	padding: 7px 10px;
+	border-bottom: 1px solid rgba(52, 74, 68, 0.6);
+	font-size: 10px;
+}
+
+.admin-ops-table-row:last-child {
+	border-bottom: 0;
+}
+
+.admin-ops-table-row:hover {
+	background: rgba(101, 213, 165, 0.05);
+}
+
+.admin-ops-table-row time,
+.admin-ops-origin {
+	overflow: hidden;
+	color: var(--arcade-muted);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.admin-ops-link {
+	width: fit-content;
+	max-width: 100%;
+	padding: 0;
+	overflow: hidden;
+	border: 0;
+	background: transparent;
+	color: var(--arcade-gold);
+	font-weight: 800;
+	text-align: left;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	cursor: pointer;
+}
+
+.admin-ops-link:hover {
+	color: var(--arcade-cream);
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+
+.admin-ops-card-strip {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+	gap: 7px;
+}
+
+.admin-ops-card-strip > div {
+	min-width: 0;
+	padding: 11px;
+	border: 1px solid var(--arcade-line);
+	border-radius: 15px;
+	background: var(--arcade-bg-deep);
+}
+
+.admin-ops-card-strip b,
+.admin-ops-card-strip strong,
+.admin-ops-card-strip small {
+	display: block;
+}
+
+.admin-ops-card-strip b {
+	margin-top: 7px;
+	overflow: hidden;
+	color: var(--arcade-cream);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.admin-ops-card-strip strong {
+	margin-top: 8px;
+	color: var(--arcade-gold);
+	font-size: 17px;
+}
+
+.admin-ops-card-strip small {
+	margin-top: 5px;
+	color: var(--arcade-muted);
+	font-size: 9px;
+}
+
+.admin-ops-rarity {
+	display: inline-flex;
+	max-width: 100%;
+	padding: 4px 7px;
+	border: 1px solid var(--arcade-line);
+	border-radius: 999px;
+	background: var(--arcade-surface-2);
+	color: var(--arcade-cream-soft);
+	font:
+		700 7px "IBM Plex Mono",
+		monospace;
+	letter-spacing: 0.07em;
+	text-transform: uppercase;
+}
+
+.admin-ops-auctions,
+.admin-ops-battles {
+	display: grid;
+	gap: 7px;
+}
+
+.admin-ops-auction-row {
+	display: grid;
+	grid-template-columns: minmax(180px, 1.5fr) minmax(95px, 0.7fr) minmax(95px, 0.7fr) minmax(105px, 0.7fr) minmax(145px, 1fr) minmax(115px, auto);
+	gap: 12px;
+	align-items: center;
+	padding: 11px 12px;
+	border: 1px solid var(--arcade-line);
+	border-radius: 17px;
+	background: var(--arcade-bg-deep);
+}
+
+.admin-ops-auction-row:hover {
+	border-color: #456159;
+	background: #10201e;
+}
+
+.admin-ops-auction-row.is-overdue {
+	border-color: rgba(240, 122, 89, 0.52);
+	background: linear-gradient(90deg, rgba(240, 122, 89, 0.08), var(--arcade-bg-deep) 24%);
+}
+
+.admin-ops-auction-card,
+.admin-ops-auction-row > div {
+	min-width: 0;
+}
+
+.admin-ops-auction-card b,
+.admin-ops-auction-card small,
+.admin-ops-auction-row > div > strong,
+.admin-ops-auction-row > div > span {
+	display: block;
+}
+
+.admin-ops-auction-card b {
+	margin-top: 6px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.admin-ops-auction-card small,
+.admin-ops-auction-row > div > span {
+	margin-top: 4px;
+	color: var(--arcade-muted);
+	font-size: 9px;
+}
+
+.admin-ops-row-actions {
+	display: flex;
+	align-items: center;
+	justify-content: flex-end;
+	flex-wrap: wrap;
+	gap: 6px;
+}
+
+.admin-ops-row-actions > button {
+	min-height: 31px;
+	padding: 0 9px;
+	border: 1px solid #456159;
+	border-radius: 10px;
+	background: var(--arcade-surface-2);
+	color: var(--arcade-cream);
+	font-size: 9px;
+	font-weight: 800;
+	cursor: pointer;
+}
+
+.admin-ops-row-actions > button:hover {
+	border-color: var(--arcade-gold);
+}
+
+.admin-ops-row-actions > button.danger {
+	border-color: rgba(240, 122, 89, 0.52);
+	color: #ffc5b4;
+}
+
+.admin-ops-status {
+	display: inline-flex;
+	width: fit-content;
+	padding: 5px 8px;
+	border: 1px solid var(--arcade-line);
+	border-radius: 999px;
+	background: var(--arcade-surface-2);
+	color: var(--arcade-cream-soft);
+	font:
+		800 7px "IBM Plex Mono",
+		monospace;
+	letter-spacing: 0.06em;
+}
+
+.admin-ops-status.status-active,
+.admin-ops-status.status-completed,
+.admin-ops-status.status-settled {
+	border-color: rgba(101, 213, 165, 0.45);
+	color: var(--arcade-mint);
+}
+
+.admin-ops-status.status-pending,
+.admin-ops-status.status-accepted,
+.admin-ops-status.status-ended {
+	border-color: rgba(245, 184, 78, 0.5);
+	color: var(--arcade-gold);
+}
+
+.admin-ops-status.status-cancelled,
+.admin-ops-status.status-forfeited {
+	border-color: rgba(240, 122, 89, 0.48);
+	color: #ffc5b4;
+}
+
+.admin-ops-master-detail {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 10px;
+	align-items: start;
+}
+
+.admin-ops-master-detail.has-detail {
+	grid-template-columns: minmax(0, 1.4fr) minmax(340px, 0.8fr);
+}
+
+.admin-ops-battle-row {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	gap: 10px;
+	align-items: center;
+	padding: 8px 9px;
+	border: 1px solid var(--arcade-line);
+	border-radius: 15px;
+	background: var(--arcade-bg-deep);
+}
+
+.admin-ops-battle-row:hover,
+.admin-ops-battle-row.selected {
+	border-color: #4b6a60;
+	background: #132722;
+}
+
+.admin-ops-battle-row.selected {
+	box-shadow: inset 3px 0 var(--arcade-gold);
+}
+
+.admin-ops-battle-open {
+	min-width: 0;
+	padding: 3px 5px;
+	border: 0;
+	background: transparent;
+	color: inherit;
+	text-align: left;
+	cursor: pointer;
+}
+
+.admin-ops-battle-open > div {
+	display: grid;
+	grid-template-columns: minmax(90px, 1fr) auto minmax(90px, 1fr);
+	gap: 10px;
+	align-items: center;
+}
+
+.admin-ops-battle-open > div b:last-child {
+	text-align: right;
+}
+
+.admin-ops-battle-open > div span {
+	padding: 4px 7px;
+	border-radius: 9px;
+	background: var(--arcade-surface-2);
+	color: var(--arcade-gold);
+	font-weight: 900;
+}
+
+.admin-ops-battle-open > small {
+	display: block;
+	margin-top: 5px;
+	color: var(--arcade-muted);
+	font-size: 9px;
+}
+
+.admin-ops-battle-detail {
+	position: sticky;
+	top: 96px;
+	max-height: calc(100dvh - 120px);
+	overflow: auto;
+	padding: 14px;
+	border: 1px solid var(--arcade-line);
+	border-radius: 21px;
+	background: var(--arcade-surface);
+	box-shadow: 0 5px 0 var(--arcade-bg-deep);
+}
+
+.admin-ops-detail-head {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 12px;
+	padding-bottom: 12px;
+	border-bottom: 1px solid var(--arcade-line);
+}
+
+.admin-ops-detail-head > button {
+	width: 34px;
+	height: 34px;
+	border: 1px solid var(--arcade-line);
+	border-radius: 11px;
+	background: var(--arcade-bg-deep);
+	color: var(--arcade-muted);
+	font-size: 20px;
+	cursor: pointer;
+}
+
+.admin-ops-detail-kpis {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 7px;
+	padding: 12px 0;
+}
+
+.admin-ops-detail-kpis > div {
+	min-width: 0;
+	padding: 9px;
+	border: 1px solid var(--arcade-line);
+	border-radius: 13px;
+	background: var(--arcade-bg-deep);
+}
+
+.admin-ops-detail-kpis small {
+	display: block;
+	color: var(--arcade-muted);
+	font-size: 8px;
+}
+
+.admin-ops-detail-kpis b {
+	display: block;
+	margin-top: 4px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.admin-ops-player-pair {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 7px;
+}
+
+.admin-ops-player-pair button {
+	min-width: 0;
+	padding: 10px;
+	border: 1px solid var(--arcade-line);
+	border-radius: 14px;
+	background: var(--arcade-surface-2);
+	color: inherit;
+	text-align: left;
+	cursor: pointer;
+}
+
+.admin-ops-player-pair button:hover {
+	border-color: var(--arcade-gold);
+}
+
+.admin-ops-player-pair span,
+.admin-ops-player-pair strong,
+.admin-ops-player-pair small {
+	display: block;
+}
+
+.admin-ops-player-pair span {
+	overflow: hidden;
+	color: var(--arcade-gold);
+	font-weight: 800;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.admin-ops-player-pair strong {
+	margin-top: 5px;
+	font-size: 21px;
+}
+
+.admin-ops-player-pair small {
+	margin-top: 3px;
+	color: var(--arcade-muted);
+}
+
+.admin-ops-timeline {
+	display: grid;
+	gap: 6px;
+	margin-top: 14px;
+}
+
+.admin-ops-timeline details {
+	border: 1px solid var(--arcade-line);
+	border-radius: 13px;
+	background: var(--arcade-bg-deep);
+}
+
+.admin-ops-timeline summary {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+	padding: 9px 10px;
+	cursor: pointer;
+}
+
+.admin-ops-timeline summary span {
+	color: var(--arcade-muted);
+	font-size: 9px;
+}
+
+.admin-ops-timeline details > div {
+	padding: 0 10px 10px;
+}
+
+.admin-ops-timeline details small {
+	display: block;
+	margin: 8px 0 5px;
+	color: var(--arcade-muted);
+	font:
+		700 8px "IBM Plex Mono",
+		monospace;
+	text-transform: uppercase;
+}
+
+.admin-ops-timeline pre {
+	max-height: 190px;
+	margin: 0;
+	padding: 9px;
+	overflow: auto;
+	border: 1px solid rgba(52, 74, 68, 0.7);
+	border-radius: 10px;
+	background: #091210;
+	color: var(--arcade-cream-soft);
+	font-size: 8px;
+	line-height: 1.45;
+	white-space: pre-wrap;
+	word-break: break-word;
+}
+
+.admin-ops-empty {
+	margin: 0;
+	padding: 18px;
+	border: 1px dashed var(--arcade-line);
+	border-radius: 14px;
+	color: var(--arcade-muted);
+	text-align: center;
+	font-size: 11px;
+}
+
+@media (max-width: 1180px) {
+	.admin-ops-grid {
+		grid-template-columns: 1fr;
+	}
+
+	.admin-ops-auction-row {
+		grid-template-columns: minmax(180px, 1.4fr) repeat(3, minmax(100px, 0.7fr));
+	}
+
+	.admin-ops-auction-row > :nth-child(3) {
+		display: none;
+	}
+
+	.admin-ops-row-actions {
+		grid-column: 1 / -1;
+		justify-content: flex-start;
+	}
+
+	.admin-ops-master-detail.has-detail {
+		grid-template-columns: 1fr;
+	}
+
+	.admin-ops-battle-detail {
+		position: static;
+		max-height: none;
+	}
+}
+
+@media (max-width: 760px) {
+	.admin-ops-toolbar {
+		align-items: stretch;
+		flex-direction: column;
+		padding: 13px;
+	}
+
+	.admin-ops-segmented {
+		width: 100%;
+	}
+
+	.admin-ops-segmented button {
+		flex: 1;
+	}
+
+	.admin-ops-kpis {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	.admin-ops-auction-row {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		padding: 11px;
+	}
+
+	.admin-ops-auction-card {
+		grid-column: 1 / -1;
+	}
+
+	.admin-ops-auction-row > :nth-child(3) {
+		display: block;
+	}
+
+	.admin-ops-row-actions {
+		grid-column: 1 / -1;
+		justify-content: space-between;
+	}
+
+	.admin-ops-battle-row {
+		grid-template-columns: 1fr;
+	}
+
+	.admin-ops-battle-row .admin-ops-row-actions {
+		justify-content: flex-start;
+	}
+
+	.admin-ops-detail-kpis,
+	.admin-ops-player-pair {
+		grid-template-columns: 1fr 1fr;
+	}
+}
+
+@media (max-width: 430px) {
+	.admin-ops-kpis {
+		grid-template-columns: 1fr;
+	}
+
+	.admin-ops-auction-row,
+	.admin-ops-detail-kpis,
+	.admin-ops-player-pair {
+		grid-template-columns: 1fr;
+	}
+
+	.admin-ops-auction-card,
+	.admin-ops-row-actions {
+		grid-column: auto;
+	}
+
+	.admin-ops-battle-open > div {
+		grid-template-columns: 1fr auto 1fr;
+		font-size: 10px;
+	}
+}
+
+
+.admin-ops-auction-row.selected {
+	border-color: #4b6a60;
+	background: #132722;
+	box-shadow: inset 3px 0 var(--arcade-gold);
+}
+
+.admin-ops-no-winner {
+	min-width: 0;
+	padding: 10px;
+	border: 1px solid var(--arcade-line);
+	border-radius: 14px;
+	background: var(--arcade-bg-deep);
+}
+
+.admin-ops-no-winner span,
+.admin-ops-no-winner strong,
+.admin-ops-no-winner small {
+	display: block;
+}
+
+.admin-ops-no-winner span {
+	color: var(--arcade-muted);
+	font-weight: 800;
+}
+
+.admin-ops-no-winner strong {
+	margin-top: 5px;
+	font-size: 21px;
+}
+
+.admin-ops-no-winner small {
+	margin-top: 3px;
+	color: var(--arcade-muted);
+}
+
+.admin-ops-bids {
+	display: grid;
+	gap: 6px;
+	margin-top: 14px;
+}
+
+.admin-ops-bid-row {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto minmax(125px, auto);
+	gap: 10px;
+	align-items: center;
+	padding: 8px 9px;
+	border: 1px solid rgba(52, 74, 68, 0.72);
+	border-radius: 12px;
+	background: var(--arcade-bg-deep);
+}
+
+.admin-ops-bid-row strong {
+	color: var(--arcade-gold);
+}
+
+.admin-ops-bid-row time {
+	color: var(--arcade-muted);
+	font-size: 9px;
+	text-align: right;
+}
+
+.admin-ops-detail-error {
+	margin: 12px 0 0;
+}
+
+@media (max-width: 430px) {
+	.admin-ops-bid-row {
+		grid-template-columns: 1fr auto;
+	}
+
+	.admin-ops-bid-row time {
+		grid-column: 1 / -1;
+		text-align: left;
+	}
+}
+
