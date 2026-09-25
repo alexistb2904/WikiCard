@@ -79,7 +79,7 @@ export function PwaBanner() {
 	};
 
 	return (
-		<aside className="pwa-banner" aria-label={kind === "install" ? "Installer WikiCard" : "Activer les notifications"}>
+		<aside className="pwa-banner" data-kind={kind} aria-label={kind === "install" ? "Installer WikiCard" : "Activer les notifications"}>
 			<span className="pwa-banner-icon" aria-hidden="true">{kind === "install" ? <Download size={15} /> : <BellRing size={15} />}</span>
 			<span className="pwa-banner-copy">
 				<strong>{kind === "install" ? "Installer WikiCard" : "Notifications WikiCard"}</strong>
