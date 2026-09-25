@@ -26,7 +26,9 @@ const packProductSchema = z.object({
 	dropRates: rateSchema,
 	enabled: z.boolean(),
 	featured: z.boolean().default(false),
-});
+})
+	.refine((product) => product.packKey !== "STANDARD", "STANDARD est réservé au pack régénéré gratuitement.")
+	.refine((product) => product.maxPerPurchase <= product.purchaseLimit24h, "Le maximum par achat ne peut pas dépasser la limite sur 24 h.");
 
 const upgradeProductSchema = z.object({
 	sku: z.string().trim().min(2).max(64).regex(/^[a-z0-9-]+$/),
@@ -44,6 +46,12 @@ const upgradeProductSchema = z.object({
 		)
 		.min(1)
 		.max(20),
+}).superRefine((product, ctx) => {
+	for (let index = 1; index < product.levels.length; index += 1) {
+		if (product.levels[index]!.value < product.levels[index - 1]!.value) {
+			ctx.addIssue({ code: "custom", path: ["levels", index, "value"], message: "La puissance d’un niveau ne peut pas diminuer." });
+		}
+	}
 });
 
 export const shopCatalogSchema = z
