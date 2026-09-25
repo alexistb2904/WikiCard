@@ -10,16 +10,29 @@ export interface PushPayload {
 	tag?: string;
 }
 
-async function ensureVapidKeys() {
+let vapidKeysPromise: Promise<{ publicKey: string; privateKey: string }> | null = null;
+
+async function loadVapidKeys() {
 	const generated = webpush.generateVAPIDKeys();
 	const keys = await prisma.pushVapidKey.upsert({
 		where: { id: 1 },
 		update: {},
 		create: { id: 1, publicKey: generated.publicKey, privateKey: generated.privateKey },
+		select: { publicKey: true, privateKey: true },
 	});
 	const subject = env.WEB_ORIGIN.startsWith("https://") ? env.WEB_ORIGIN : "mailto:noreply@wikicard.local";
 	webpush.setVapidDetails(subject, keys.publicKey, keys.privateKey);
 	return keys;
+}
+
+async function ensureVapidKeys() {
+	vapidKeysPromise ??= loadVapidKeys();
+	try {
+		return await vapidKeysPromise;
+	} catch (cause) {
+		vapidKeysPromise = null;
+		throw cause;
+	}
 }
 
 export async function getPushPublicKey() {
