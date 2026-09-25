@@ -4,8 +4,9 @@
 
 - Passwords : Argon2id.
 - Sessions : tokens opaques aléatoires, seuls leurs hashes sont stockés.
-- Cookies : HttpOnly, SameSite=Lax, Secure en production.
-- Rotation du refresh token et révocation des sessions après changement de mot de passe/suspension.
+- Durée standard : 10 heures ; avec « Rester connecté » : jusqu’à 30 jours.
+- Cookies : HttpOnly, SameSite=Lax, Secure en production, avec une expiration explicite pour survivre aux redémarrages normaux du navigateur et aux redéploiements.
+- Rotation du refresh token lorsqu’un renouvellement est nécessaire et révocation des sessions après changement de mot de passe/suspension.
 - Réponses de reset non énumérables.
 
 ## API
