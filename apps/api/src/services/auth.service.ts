@@ -3,6 +3,7 @@ import type { FastifyReply, FastifyRequest } from "fastify";
 import { env, isProduction } from "../lib/config.js";
 import { prisma } from "../lib/prisma.js";
 import { redis } from "../lib/redis.js";
+import { disconnectSessionSockets } from "../lib/realtime.js";
 import { hashIp, hashToken, secureToken } from "../lib/security.js";
 
 const cookieBase = {
@@ -153,6 +154,7 @@ export async function rotateSession(request: FastifyRequest, reply: FastifyReply
 	const revoked = await prisma.session.updateMany({ where: { id: session.id, revokedAt: null, refreshExpiresAt: { gt: new Date() } }, data: { revokedAt: new Date() } });
 	if (revoked.count !== 1) throw Object.assign(new Error("Refresh session expired"), { statusCode: 401 });
 	void redis.del(sessionCacheKey(session.accessTokenHash)).catch(() => undefined);
+	disconnectSessionSockets([session.id]);
 	await createSession(session.userId, request, reply, { rememberMe: session.rememberMe, refreshExpiresAt: session.refreshExpiresAt });
 	return { userId: session.userId };
 }
