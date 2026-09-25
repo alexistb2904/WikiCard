@@ -59,7 +59,6 @@ function BattlePlayerSide({
 	showcaseOpen,
 	onOpen,
 	onClose,
-	onToggle,
 }: {
 	label: string;
 	user: any;
@@ -69,7 +68,6 @@ function BattlePlayerSide({
 	showcaseOpen: boolean;
 	onOpen(): void;
 	onClose(): void;
-	onToggle(): void;
 }) {
 	const avatar = user?.avatarUrl;
 	const identity = (
@@ -95,7 +93,7 @@ function BattlePlayerSide({
 						className="battle-player-profile-trigger"
 						onMouseEnter={onOpen}
 						onFocus={onOpen}
-						onClick={onToggle}
+						onClick={onOpen}
 						aria-expanded={showcaseOpen}
 						aria-label={`Voir la vitrine de ${user?.username}`}>
 						{identity}
@@ -193,7 +191,6 @@ export function BattleDetailPage() {
 					showcaseOpen={showcaseOpen === "challenger"}
 					onOpen={() => setShowcaseOpen("challenger")}
 					onClose={() => setShowcaseOpen(null)}
-					onToggle={() => setShowcaseOpen((current) => (current === "challenger" ? null : "challenger"))}
 				/>
 				<div className="battle-scoreboard-center">
 					<span className="battle-versus-icon">
@@ -211,7 +208,6 @@ export function BattleDetailPage() {
 					showcaseOpen={showcaseOpen === "opponent"}
 					onOpen={() => setShowcaseOpen("opponent")}
 					onClose={() => setShowcaseOpen(null)}
-					onToggle={() => setShowcaseOpen((current) => (current === "opponent" ? null : "opponent"))}
 				/>
 			</header>
 
