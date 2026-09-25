@@ -63,16 +63,16 @@ test("WikiMaster comparison has crawlable copy, canonical metadata and a public 
 		readFile(nginxUrl, "utf8"),
 		readFile(viteUrl, "utf8"),
 	]);
-	assert.match(html, /WikiMaster vs WikiCard/);
+	assert.match(html, /Alternative à WikiMaster/);
 	assert.match(html, /wiki-masters\.com/);
-	assert.match(html, /rel="canonical"/);
+	assert.match(html, /rel="canonical" href="%VITE_SITE_URL%\/alternative-wikimaster"/);
 	assert.match(html, /FAQPage/);
 	assert.match(html, /Pas d’achat|ne vend pas de cartes/);
-	assert.match(page, /Pourquoi certains joueurs préféreront WikiCard/);
-	assert.match(page, /WikiMasters n’est pas “vide”/);
-	assert.match(router, /path: "\/wikimaster-vs-wikicard"/);
-	assert.match(seo, /WikiMaster vs WikiCard : quelle alternative à WikiMasters/);
-	assert.match(nginx, /wikimaster-vs-wikicard/);
+	assert.match(page, /Pourquoi essayer WikiCard comme alternative à WikiMaster/);
+	assert.match(page, /Une alternative à WikiMasters/);
+	assert.match(router, /path: "\/alternative-wikimaster"/);
+	assert.match(seo, /Alternative à WikiMaster : WikiCard face à WikiMasters/);
+	assert.match(nginx, /alternative-wikimaster/);
 	assert.match(nginx, /<priority>0\.9<\/priority>/);
 	assert.match(vite, /wikimasterComparison/);
 });
