@@ -1,6 +1,6 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { RARITY_RANK, RARITIES, SeededRandom, drawRarity, type Rarity } from "@wikicard/shared";
-import type { Prisma } from "../../generated/prisma/client.js";
+import { Prisma } from "../../generated/prisma/client.js";
 import { prisma } from "../lib/prisma.js";
 import { getRuntimeGameConfig, type RuntimeGameConfig } from "./config.service.js";
 import { recordGameEvents, synchronizeCollectionQuests } from "./quest.service.js";
@@ -75,28 +75,60 @@ function playableArticle(article: { description: string | null; extract: string 
 	return article.articleLength >= 500 && !!article.description && !!article.extract;
 }
 
+async function indexedPackCandidates(
+	candidateRarity: Rarity,
+	target: number,
+	wrap: boolean,
+	excludedIds: string[],
+): Promise<Array<ChosenCard & { playable: boolean }>> {
+	const exclusion = excludedIds.length ? Prisma.sql`AND card.id NOT IN (${Prisma.join(excludedIds)})` : Prisma.empty;
+	const range = wrap ? Prisma.sql`card."selectionKey" < ${target}` : Prisma.sql`card."selectionKey" >= ${target}`;
+	return prisma.$queryRaw<Array<ChosenCard & { playable: boolean }>>(Prisma.sql`
+		SELECT candidate.id,
+		       candidate.rarity,
+		       (
+		         article.description IS NOT NULL
+		         AND article.description <> ''
+		         AND article.extract IS NOT NULL
+		         AND article.extract <> ''
+		         AND article."articleLength" >= 500
+		       ) AS playable
+		FROM (
+			SELECT card.id, card.rarity, card."wikipediaArticleId", card."selectionKey"
+			FROM "CardDefinition" AS card
+			WHERE card.rarity = ${candidateRarity}::"Rarity"
+			  AND card.active = true
+			  AND ${range}
+			  ${exclusion}
+			ORDER BY card."selectionKey" ASC
+			LIMIT 24
+		) AS candidate
+		JOIN "WikipediaArticle" AS article ON article.id = candidate."wikipediaArticleId"
+		ORDER BY candidate."selectionKey" ASC
+	`);
+}
+
 async function chooseCard(rarity: Rarity, rng: SeededRandom, selected: ChosenCard[]): Promise<ChosenCard> {
 	const target = rng.next();
 	const preferred = RARITIES.slice().sort((a, b) => Math.abs(RARITY_RANK[a] - RARITY_RANK[rarity]) - Math.abs(RARITY_RANK[b] - RARITY_RANK[rarity]));
 	const excludedIds = selected.map((item) => item.id);
-	// Fetch from the rarity/selectionKey index first. Applying the article
-	// predicate before LIMIT made PostgreSQL scan and join a multi-million-row
-	// catalogue for every card, often after the transaction had already begun.
+	// Read at most 24 indexed candidate IDs first, then evaluate article
+	// playability in SQL. This preserves the index-first plan without hauling
+	// article extracts/descriptions across the DB connection on every draw.
 	for (const allowDuplicate of [false, true]) {
 		for (const candidateRarity of preferred) {
+			const activeExclusions = allowDuplicate ? [] : excludedIds;
 			const baseWhere: Prisma.CardDefinitionWhereInput = {
 				rarity: candidateRarity,
 				active: true,
-				...(!allowDuplicate && excludedIds.length ? { id: { notIn: excludedIds } } : {}),
+				...(activeExclusions.length ? { id: { notIn: activeExclusions } } : {}),
 			};
-			for (const selectionKey of [{ gte: target }, { lt: target }]) {
-				const indexed = await prisma.cardDefinition.findMany({
-					where: { ...baseWhere, selectionKey },
-					orderBy: { selectionKey: "asc" },
-					take: 24,
-					select: { id: true, rarity: true, article: { select: { description: true, extract: true, articleLength: true } } },
-				});
-				const match = indexed.find((card) => playableArticle(card.article));
+			for (const [wrap, selectionKey] of [
+				[false, { gte: target }],
+				[true, { lt: target }],
+			] as const) {
+				const indexed = await indexedPackCandidates(candidateRarity, target, wrap, activeExclusions);
+				const match = indexed.find((card) => card.playable);
 				if (match) return { id: match.id, rarity: match.rarity };
 				if (indexed.length === 24) {
 					const fallback = await prisma.cardDefinition.findFirst({
