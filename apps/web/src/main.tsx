@@ -22,6 +22,7 @@ import "./market-grid-fix.css";
 import "./social.css";
 import "./battle-rework.css";
 import "./pwa-banner.css";
+import "./moderation.css";
 
 const CHUNK_RELOAD_KEY = "wikicard:chunk-recovery";
 
