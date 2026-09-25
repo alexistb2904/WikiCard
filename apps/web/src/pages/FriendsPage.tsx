@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useParams } from "@tanstack/react-router";
 import {
@@ -9,12 +9,15 @@ import {
 	Handshake,
 	History,
 	Mail,
+	MessageCircle,
 	PackageCheck,
 	ReceiptText,
 	Search,
+	Send,
 	ShieldCheck,
 	Sparkles,
 	Swords,
+	TimerReset,
 	UserPlus,
 	Users,
 	X,
@@ -38,6 +41,8 @@ type SocialUser = {
 type Friendship = { friendshipId: string; since: string; user: SocialUser };
 type FriendRequest = { id: string; createdAt: string; user: SocialUser };
 type FriendsPayload = { friends: Friendship[]; incoming: FriendRequest[]; outgoing: FriendRequest[] };
+type FriendMessage = { id: string; senderId: string; recipientId: string; body: string; createdAt: string };
+type FriendMessagesPayload = { retentionDays: number; messages: FriendMessage[] };
 
 type TradeStatus = "PENDING_RECIPIENT" | "PENDING_FINAL_CONFIRMATION" | "COMPLETED" | "DECLINED" | "CANCELLED";
 type TradeItem = {
@@ -51,6 +56,8 @@ type Trade = {
 	initiatorId: string;
 	recipientId: string;
 	status: TradeStatus;
+	initiatorMessage?: string | null;
+	recipientMessage?: string | null;
 	createdAt: string;
 	updatedAt: string;
 	completedAt?: string | null;
@@ -151,6 +158,22 @@ function TradeReceipt({ trade, meId, admin = false }: { trade: Trade; meId: stri
 					<TradeCards items={tradeItems(trade, "RECIPIENT")} emptyLabel="Rien en retour" />
 				</section>
 			</div>
+			{(trade.initiatorMessage || trade.recipientMessage) && (
+				<div className="trade-notes">
+					{trade.initiatorMessage && (
+						<article>
+							<span>Message de @{trade.initiator.username}</span>
+							<p>{trade.initiatorMessage}</p>
+						</article>
+					)}
+					{trade.recipientMessage && (
+						<article>
+							<span>Réponse de @{trade.recipient.username}</span>
+							<p>{trade.recipientMessage}</p>
+						</article>
+					)}
+				</div>
+			)}
 			{trade.status === "COMPLETED" && (
 				<footer>
 					<ShieldCheck size={15} />
@@ -209,9 +232,20 @@ export function FriendsPage() {
 	const [tradeTarget, setTradeTarget] = useState<SocialUser | null>(null);
 	const [respondTrade, setRespondTrade] = useState<Trade | null>(null);
 	const [selectedCards, setSelectedCards] = useState<string[]>([]);
+	const [chatTarget, setChatTarget] = useState<SocialUser | null>(null);
+	const [chatDraft, setChatDraft] = useState("");
+	const [tradeMessage, setTradeMessage] = useState("");
+	const [responseMessage, setResponseMessage] = useState("");
+	const chatEndRef = useRef<HTMLDivElement | null>(null);
 
 	const me = useQuery({ queryKey: ["me"], queryFn: () => api<Me>("/me"), staleTime: 30_000 });
 	const social = useQuery({ queryKey: ["social", "friends"], queryFn: () => api<FriendsPayload>("/friends") });
+	const chat = useQuery({
+		queryKey: ["social", "messages", chatTarget?.id],
+		queryFn: () => api<FriendMessagesPayload>(`/friends/${chatTarget!.id}/messages`),
+		enabled: Boolean(chatTarget),
+		refetchInterval: chatTarget ? 8_000 : false,
+	});
 	const trades = useQuery({ queryKey: ["social", "trades"], queryFn: () => api<Trade[]>("/trades"), refetchInterval: 20_000 });
 	const collection = useQuery({
 		queryKey: ["social", "trade-cards"],
@@ -225,6 +259,11 @@ export function FriendsPage() {
 
 	const activeTrades = (trades.data ?? []).filter((trade) => trade.status === "PENDING_RECIPIENT" || trade.status === "PENDING_FINAL_CONFIRMATION");
 	const history = (trades.data ?? []).filter((trade) => !["PENDING_RECIPIENT", "PENDING_FINAL_CONFIRMATION"].includes(trade.status));
+
+	useEffect(() => {
+		if (!chatTarget) return;
+		chatEndRef.current?.scrollIntoView({ block: "end" });
+	}, [chatTarget, chat.data?.messages.length]);
 
 	function toggleCard(id: string) {
 		setSelectedCards((current) => (current.includes(id) ? current.filter((item) => item !== id) : current.length >= 20 ? current : [...current, id]));
@@ -272,23 +311,42 @@ export function FriendsPage() {
 		void action(() => api(`/friends/${user.id}`, { method: "DELETE" }).then(() => undefined), "Ami retiré.");
 	}
 
+	function openChat(user: SocialUser) {
+		setChatDraft("");
+		setChatTarget(user);
+	}
+
+	function sendChatMessage(event: FormEvent<HTMLFormElement>) {
+		event.preventDefault();
+		if (!chatTarget) return;
+		const body = chatDraft.trim();
+		if (!body) return;
+		void action(async () => {
+			await api(`/friends/${chatTarget.id}/messages`, { method: "POST", body: JSON.stringify({ body }) });
+			setChatDraft("");
+		});
+	}
+
 	function beginTrade(user: SocialUser) {
 		setSelectedCards([]);
+		setTradeMessage("");
 		setTradeTarget(user);
 	}
 
 	function submitTrade() {
 		if (!tradeTarget || selectedCards.length === 0) return;
 		void action(async () => {
-			await api("/trades", { method: "POST", body: JSON.stringify({ friendId: tradeTarget.id, cardInstanceIds: selectedCards }) });
+			await api("/trades", { method: "POST", body: JSON.stringify({ friendId: tradeTarget.id, cardInstanceIds: selectedCards, message: tradeMessage.trim() || undefined }) });
 			setTradeTarget(null);
 			setSelectedCards([]);
+			setTradeMessage("");
 			setTab("trades");
 		}, "Proposition d’échange envoyée.");
 	}
 
 	function openTradeResponse(trade: Trade) {
 		setSelectedCards([]);
+		setResponseMessage("");
 		setRespondTrade(trade);
 	}
 
@@ -297,10 +355,11 @@ export function FriendsPage() {
 		void action(async () => {
 			await api(`/trades/${respondTrade.id}/respond`, {
 				method: "POST",
-				body: JSON.stringify({ accept, cardInstanceIds: accept ? selectedCards : [] }),
+				body: JSON.stringify({ accept, cardInstanceIds: accept ? selectedCards : [], message: responseMessage.trim() || undefined }),
 			});
 			setRespondTrade(null);
 			setSelectedCards([]);
+			setResponseMessage("");
 		}, accept ? "Votre contrepartie est validée. L’émetteur doit maintenant confirmer." : "Échange refusé.");
 	}
 
@@ -380,7 +439,8 @@ export function FriendsPage() {
 									<span><b>{new Date(since).toLocaleDateString("fr-FR", { month: "short", year: "2-digit" })}</b><small>Amis depuis</small></span>
 								</div>
 								<div className="friend-card-actions">
-									<Link to="/friends/$userId" params={{ userId: user.id }} className="wc-button secondary">Voir le profil</Link>
+									<Link to="/friends/$userId" params={{ userId: user.id }} className="wc-button secondary">Profil</Link>
+									<button type="button" className="wc-button secondary" onClick={() => openChat(user)}><MessageCircle size={15} /> Message</button>
 									<Button onClick={() => beginTrade(user)}><ArrowLeftRight size={15} /> Échanger</Button>
 								</div>
 								<button type="button" className="friend-remove" onClick={() => removeFriend(user)}>Retirer</button>
@@ -486,12 +546,59 @@ export function FriendsPage() {
 				</section>
 			)}
 
+			<Modal open={Boolean(chatTarget)} onClose={() => setChatTarget(null)} title={chatTarget ? `@ ${chatTarget.username}`.replace("@ ", "@") : "Messages"} className="friend-chat-modal">
+				{chatTarget && (
+					<div className="friend-chat">
+						<div className="friend-chat-retention">
+							<TimerReset size={18} />
+							<div>
+								<b>Messages éphémères · 7 jours</b>
+								<span>Chaque message est automatiquement supprimé 7 jours après son envoi. Retirer cet ami efface aussi la conversation.</span>
+							</div>
+						</div>
+						<div className="friend-chat-log" role="log" aria-live="polite">
+							{chat.isLoading && <div className="friend-chat-empty">Chargement…</div>}
+							{!chat.isLoading && !(chat.data?.messages.length ?? 0) && <div className="friend-chat-empty">Aucun message récent. Dites simplement bonjour.</div>}
+							{chat.data?.messages.map((message) => {
+								const mine = message.senderId === me.data?.id;
+								return (
+									<div key={message.id} className={mine ? "friend-message mine" : "friend-message"}>
+										<p>{message.body}</p>
+										<time>{new Date(message.createdAt).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</time>
+									</div>
+								);
+							})}
+							<div ref={chatEndRef} />
+						</div>
+						<form className="friend-chat-compose" onSubmit={sendChatMessage}>
+							<textarea
+								value={chatDraft}
+								onChange={(event) => setChatDraft(event.target.value)}
+								maxLength={500}
+								rows={2}
+								placeholder="Écrire un message…"
+								aria-label={`Message pour @${chatTarget.username}`}
+							/>
+							<div>
+								<small>{chatDraft.length}/500</small>
+								<Button disabled={busy || !chatDraft.trim()}><Send size={15} /> Envoyer</Button>
+							</div>
+						</form>
+					</div>
+				)}
+			</Modal>
+
 			<Modal open={Boolean(tradeTarget)} onClose={() => setTradeTarget(null)} title={tradeTarget ? `Proposer un échange à @${tradeTarget.username}` : "Nouvel échange"} className="trade-modal">
 				<div className="trade-modal-intro">
 					<span><ArrowLeftRight size={20} /></span>
 					<div><b>Choisissez ce que vous donnez</b><p>Ces cartes seront verrouillées pendant la négociation. L’autre joueur pourra proposer des cartes, ou ne rien donner.</p></div>
 				</div>
 				<CardPicker items={collection.data?.items ?? []} selected={selectedCards} onToggle={toggleCard} />
+				<label className="trade-message-field">
+					<span>Message avec la demande <small>optionnel</small></span>
+					<textarea value={tradeMessage} onChange={(event) => setTradeMessage(event.target.value)} maxLength={500} rows={2} placeholder="Ex. Je cherche surtout ta carte légendaire…" />
+					<small>{tradeMessage.length}/500</small>
+				</label>
 				<div className="trade-modal-actions">
 					<button type="button" onClick={() => setTradeTarget(null)}>Annuler</button>
 					<Button disabled={busy || selectedCards.length === 0} onClick={submitTrade}><Handshake size={16} /> Envoyer la proposition</Button>
@@ -510,6 +617,11 @@ export function FriendsPage() {
 							<div><b>Votre contrepartie</b><p>Sélectionnez zéro, une ou plusieurs cartes. Une fois validée, l’offre revient à @{respondTrade.initiator.username} pour confirmation finale.</p></div>
 						</div>
 						<CardPicker items={collection.data?.items ?? []} selected={selectedCards} onToggle={toggleCard} allowEmpty />
+						<label className="trade-message-field">
+							<span>Message avec votre réponse <small>optionnel</small></span>
+							<textarea value={responseMessage} onChange={(event) => setResponseMessage(event.target.value)} maxLength={500} rows={2} placeholder="Ajouter un mot à votre réponse…" />
+							<small>{responseMessage.length}/500</small>
+						</label>
 						<div className="trade-modal-actions split">
 							<button type="button" className="danger" disabled={busy} onClick={() => answerTrade(false)}>Refuser l’échange</button>
 							<Button disabled={busy} onClick={() => answerTrade(true)}><Check size={16} /> Valider ma réponse</Button>
