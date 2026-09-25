@@ -90,6 +90,7 @@ export function BattlePage() {
 	const qc = useQueryClient();
 	const navigate = useNavigate();
 	const [opponent, setOpponent] = useState("");
+	const [friendOpponent, setFriendOpponent] = useState("");
 	const [deck, setDeck] = useState("");
 	const [buildOpen, setBuildOpen] = useState(false);
 	const [inspectDeckId, setInspectDeckId] = useState<string | null>(null);
@@ -198,8 +199,6 @@ export function BattlePage() {
 		() => (battles.data ?? []).filter((battle) => battle.status === "PENDING" && battle.challengerId === me.data?.id),
 		[battles.data, me.data?.id]
 	);
-	const friendValue = friends.data?.friends.some((friend) => friend.user.username === opponent) ? opponent : "";
-
 	const selectedDeckStats = useMemo(
 		() =>
 			selectedCards.reduce(
@@ -214,10 +213,11 @@ export function BattlePage() {
 	);
 
 	const challenge = useMutation({
-		mutationFn: () => api("/battles", { method: "POST", body: JSON.stringify({ opponentUsername: opponent.trim(), deckId: deck }) }),
+		mutationFn: () => api("/battles", { method: "POST", body: JSON.stringify({ opponentUsername: friendOpponent || opponent.trim(), deckId: deck }) }),
 		onSuccess: async () => {
 			playTone("battle");
 			setOpponent("");
+			setFriendOpponent("");
 			await qc.invalidateQueries({ queryKey: ["battles"] });
 		},
 	});
@@ -484,7 +484,12 @@ export function BattlePage() {
 					</div>
 					<label>
 						Choisir un ami
-						<select value={friendValue} onChange={(event) => setOpponent(event.target.value)}>
+						<select
+							value={friendOpponent}
+							onChange={(event) => {
+								setFriendOpponent(event.target.value);
+								if (event.target.value) setOpponent("");
+							}}>
 							<option value="">Sélectionner un ami</option>
 							{friends.data?.friends.map((friend) => (
 								<option key={friend.friendshipId} value={friend.user.username}>
@@ -496,7 +501,15 @@ export function BattlePage() {
 					<div className="battle-challenge-separator"><span>ou</span></div>
 					<label>
 						Pseudo libre
-						<input value={opponent} onChange={(event) => setOpponent(event.target.value)} placeholder="Pseudo du joueur" autoComplete="off" />
+						<input
+							value={opponent}
+							onChange={(event) => {
+								setOpponent(event.target.value);
+								if (event.target.value) setFriendOpponent("");
+							}}
+							placeholder="Pseudo du joueur"
+							autoComplete="off"
+						/>
 					</label>
 					<label>
 						Votre deck
@@ -511,7 +524,7 @@ export function BattlePage() {
 					</label>
 					{decks.data?.length === 0 && <p className="muted">Créez d’abord un deck avec cinq cartes disponibles.</p>}
 					<Button
-						disabled={!opponent.trim() || !deck || challenge.isPending}
+						disabled={!(friendOpponent || opponent.trim()) || !deck || challenge.isPending}
 						onClick={() => {
 							requestPushNotificationsFromGameplayAction();
 							challenge.mutate();
