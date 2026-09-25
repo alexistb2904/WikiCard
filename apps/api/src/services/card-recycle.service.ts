@@ -52,22 +52,25 @@ async function replayResult(tx: Tx, userId: string, cardInstanceId: string, idem
 
 export async function getRecyclePreview(input: { userId: string; cardDefinitionId: string }) {
 	const config = await getRuntimeGameConfig();
-	const candidates = await prisma.cardInstance.findMany({
-		where: { ownerId: input.userId, cardDefinitionId: input.cardDefinitionId, status: "AVAILABLE" },
+	const card = await prisma.cardInstance.findFirst({
+		where: {
+			ownerId: input.userId,
+			cardDefinitionId: input.cardDefinitionId,
+			status: "AVAILABLE",
+			auction: { is: null },
+			deckCard: { is: null },
+			showcaseSlot: { is: null },
+			tradeItems: { none: {} },
+			guildCardGifts: { none: {} },
+		},
 		orderBy: [{ mintedAt: "desc" }, { id: "desc" }],
 		select: {
 			id: true,
 			serialNumber: true,
-			auction: { select: { id: true } },
-			deckCard: { select: { id: true } },
-			showcaseSlot: { select: { id: true } },
-			tradeItems: { select: { id: true } },
-			guildCardGifts: { select: { id: true } },
 			definition: { select: { attack: true, defense: true, power: true } },
 		},
 	});
-	const card = candidates.find(isRecycleEligible);
-	if (!card) throw conflict("No recyclable copy available for this card");
+	if (!card) throw conflict("Aucun exemplaire libre de cette carte ne peut être recyclé");
 
 	return {
 		cardInstanceId: card.id,
