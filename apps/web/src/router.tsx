@@ -57,7 +57,15 @@ const cookiesRoute = createRoute({ getParentRoute: () => rootRoute, path: "/cook
 const termsRoute = createRoute({ getParentRoute: () => rootRoute, path: "/terms", component: () => <LegalPage kind="terms" /> });
 const communityRulesRoute = createRoute({ getParentRoute: () => rootRoute, path: "/community-rules", component: () => <LegalPage kind="community" /> });
 const legalRoute = createRoute({ getParentRoute: () => rootRoute, path: "/legal", component: () => <LegalPage kind="legal" /> });
-const wikiMasterComparisonRoute = createRoute({ getParentRoute: () => rootRoute, path: "/wikimaster-vs-wikicard", component: WikiMasterVsWikiCardPage });
+const wikiMasterComparisonRoute = createRoute({ getParentRoute: () => rootRoute, path: "/alternative-wikimaster", component: WikiMasterVsWikiCardPage });
+const legacyWikiMasterComparisonRoute = createRoute({
+	getParentRoute: () => rootRoute,
+	path: "/wikimaster-vs-wikicard",
+	beforeLoad: () => {
+		throw redirect({ to: "/alternative-wikimaster" });
+	},
+	component: WikiMasterVsWikiCardPage,
+});
 
 const authenticated = createRoute({
 	getParentRoute: () => rootRoute,
@@ -110,6 +118,7 @@ const routeTree = rootRoute.addChildren([
 	communityRulesRoute,
 	legalRoute,
 	wikiMasterComparisonRoute,
+	legacyWikiMasterComparisonRoute,
 	authenticated.addChildren([
 		homeRoute,
 		collectionRoute,
