@@ -2,7 +2,7 @@ import { Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-route
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowRight, BookOpen, Boxes, Coins, Crown, Handshake, Home, LogOut, Menu, ShieldCheck, Swords, Trophy, UserRound, Users, Volume2, VolumeX, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "../lib/api";
 import { disablePushNotifications } from "../lib/pwa";
 import { playTone, useAudioStore } from "../stores/audio";
@@ -40,6 +40,8 @@ const explorerRoutes = nav.filter(([to]) => to !== "/profile");
 export function AppShell() {
 	const [atlasOpen, setAtlasOpen] = useState(false);
 	const [audioOpen, setAudioOpen] = useState(false);
+	const audioTriggerRef = useRef<HTMLButtonElement>(null);
+	const audioPopoverRef = useRef<HTMLDivElement>(null);
 	const queryClient = useQueryClient();
 	const navigate = useNavigate();
 	const pathname = useRouterState({ select: (state) => state.location.pathname });
@@ -54,6 +56,28 @@ export function AppShell() {
 		window.addEventListener("offline", keepCollectionOnly);
 		return () => window.removeEventListener("offline", keepCollectionOnly);
 	}, [navigate, pathname]);
+
+	useEffect(() => {
+		if (!audioOpen) return;
+
+		const handlePointerDown = (event: PointerEvent) => {
+			const target = event.target;
+			if (!(target instanceof Node)) return;
+			if (audioPopoverRef.current?.contains(target) || audioTriggerRef.current?.contains(target)) return;
+			setAudioOpen(false);
+		};
+
+		const handleKeyDown = (event: KeyboardEvent) => {
+			if (event.key === "Escape") setAudioOpen(false);
+		};
+
+		document.addEventListener("pointerdown", handlePointerDown);
+		document.addEventListener("keydown", handleKeyDown);
+		return () => {
+			document.removeEventListener("pointerdown", handlePointerDown);
+			document.removeEventListener("keydown", handleKeyDown);
+		};
+	}, [audioOpen]);
 
 	async function logout() {
 		await disablePushNotifications().catch(() => undefined);
@@ -151,6 +175,7 @@ export function AppShell() {
 							</Link>
 						)}
 						<button
+							ref={audioTriggerRef}
 							type="button"
 							className={audioOpen ? "active" : undefined}
 							onClick={() => {
@@ -158,6 +183,7 @@ export function AppShell() {
 								setAudioOpen((value) => !value);
 							}}
 							aria-label="Réglages audio"
+							aria-haspopup="dialog"
 							aria-expanded={audioOpen}
 							title="Réglages audio">
 							{audio.muted ? <VolumeX size={17} /> : <Volume2 size={17} />}
@@ -177,7 +203,7 @@ export function AppShell() {
 			</header>
 
 			<PwaBanner />
-			{audioOpen && <AudioSettingsPopover />}
+			{audioOpen && <AudioSettingsPopover ref={audioPopoverRef} onClose={() => setAudioOpen(false)} />}
 
 			<main className="game-main atlas-main">
 				<Outlet />

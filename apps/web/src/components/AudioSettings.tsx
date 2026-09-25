@@ -1,15 +1,20 @@
-import { RotateCcw, SlidersHorizontal, Sparkles } from "lucide-react";
+import { RotateCcw, SlidersHorizontal, Sparkles, X } from "lucide-react";
+import { forwardRef } from "react";
 import { SOUND_CUE_META, useAudioStore } from "../stores/audio";
 
 function pct(value: number) {
 	return Math.round(value * 100);
 }
 
-export function AudioSettingsPopover() {
+interface AudioSettingsPopoverProps {
+	onClose: () => void;
+}
+
+export const AudioSettingsPopover = forwardRef<HTMLDivElement, AudioSettingsPopoverProps>(function AudioSettingsPopover({ onClose }, ref) {
 	const audio = useAudioStore();
 
 	return (
-		<div className="atlas-audio-popover audio-settings-popover" role="dialog" aria-label="Réglages audio">
+		<div ref={ref} className="atlas-audio-popover audio-settings-popover" role="dialog" aria-label="Réglages audio">
 			<div className="audio-settings-head">
 				<div>
 					<span>
@@ -17,9 +22,14 @@ export function AudioSettingsPopover() {
 					</span>
 					<strong>Son WikiCard</strong>
 				</div>
-				<button type="button" className="audio-reset" onClick={audio.resetAudio} title="Réinitialiser les réglages">
-					<RotateCcw size={15} />
-				</button>
+				<div style={{ display: "flex", gap: 6 }}>
+					<button type="button" className="audio-reset" onClick={audio.resetAudio} aria-label="Réinitialiser les réglages" title="Réinitialiser les réglages">
+						<RotateCcw size={15} />
+					</button>
+					<button type="button" className="audio-reset" onClick={onClose} aria-label="Fermer les réglages audio" title="Fermer">
+						<X size={16} />
+					</button>
+				</div>
 			</div>
 
 			<label className="audio-volume-row audio-master-row">
@@ -96,4 +106,4 @@ export function AudioSettingsPopover() {
 			</button>
 		</div>
 	);
-}
+});
