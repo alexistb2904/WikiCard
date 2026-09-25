@@ -4,6 +4,7 @@ import type { Prisma } from "../../generated/prisma/client.js";
 import { prisma } from "../lib/prisma.js";
 import { jsonSafe } from "../lib/json.js";
 import { requireUser } from "../services/auth.service.js";
+import { recycleCard } from "../services/card-recycle.service.js";
 
 const rarity = z.enum(["BASIC", "COMMON", "ULTRA_COMMON", "RARE", "ULTRA_RARE", "LEGENDARY", "MYTHIC"]);
 
@@ -196,5 +197,17 @@ export async function cardRoutes(app: FastifyInstance) {
 		if (instance.ownerId !== user.id) throw Object.assign(new Error("Card does not belong to you"), { statusCode: 403 });
 		const data = body.favorite === undefined ? {} : { favorite: body.favorite };
 		return prisma.cardInstance.update({ where: { id: instanceId }, data });
+	});
+
+
+	app.post("/collection/:instanceId/recycle", { config: { rateLimit: { max: 30, timeWindow: "1 minute" } } }, async (request) => {
+		const user = await requireUser(request);
+		const { instanceId } = z.object({ instanceId: z.string().uuid() }).parse(request.params);
+		const rawKey = request.headers["idempotency-key"];
+		const idempotencyKey = z
+			.string()
+			.uuid()
+			.parse(Array.isArray(rawKey) ? rawKey[0] : rawKey);
+		return jsonSafe(await recycleCard({ userId: user.id, cardInstanceId: instanceId, idempotencyKey }));
 	});
 }
