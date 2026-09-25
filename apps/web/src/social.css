@@ -4,6 +4,10 @@
 	place-items: center;
 }
 
+.notification-trigger-label {
+	display: none;
+}
+
 .atlas-actions .notification-trigger {
 	position: relative;
 	width: 38px;
@@ -1925,6 +1929,46 @@
 	}
 }
 
+@media (max-width: 860px) {
+	.atlas-mobile-dock .notification-center {
+		min-width: 0;
+		height: 100%;
+	}
+
+	.atlas-mobile-dock .notification-trigger {
+		position: relative;
+		width: 100%;
+		height: 100%;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: 3px;
+		padding: 0;
+		border: 0;
+		border-radius: 4px;
+		background: transparent;
+		color: #7f8984;
+		box-shadow: none;
+	}
+
+	.atlas-mobile-dock .notification-trigger.active {
+		background: #d4bc7a;
+		color: #111510;
+	}
+
+	.atlas-mobile-dock .notification-trigger-label {
+		display: block;
+		font: 600 7px "IBM Plex Mono", monospace;
+	}
+
+	.atlas-mobile-dock .notification-badge {
+		top: 4px;
+		right: calc(50% - 24px);
+		border-color: #0a0b0c;
+	}
+}
+
 @media (max-width: 680px) {
 	.notification-popover {
 		position: fixed;
@@ -3243,7 +3287,7 @@ button.podium-card:hover,
 }
 
 .leader-profile-modal {
-	width: min(680px, calc(100vw - 36px));
+	width: min(780px, calc(100vw - 36px));
 }
 
 .leader-profile {
@@ -3301,6 +3345,46 @@ button.podium-card:hover,
 .leader-profile-stats small {
 	color: #75887f;
 	font-size: 7px;
+}
+
+.leader-profile-showcase {
+	display: grid;
+	gap: 10px;
+	padding: 13px;
+	border: 1px solid #30483f;
+	border-radius: 17px;
+	background: #10211d;
+}
+
+.leader-profile-showcase-head {
+	display: flex;
+	align-items: end;
+	justify-content: space-between;
+	gap: 12px;
+}
+
+.leader-profile-showcase-head > div {
+	display: grid;
+	gap: 3px;
+}
+
+.leader-profile-showcase-head strong {
+	font-size: 14px;
+}
+
+.leader-profile-showcase-head > small {
+	color: #7d9188;
+	font: 700 8px "IBM Plex Mono", monospace;
+}
+
+.leader-profile-showcase-grid {
+	grid-template-columns: repeat(5, minmax(0, 1fr));
+	gap: 8px;
+}
+
+.leader-profile-showcase-grid .showcase-card,
+.leader-profile-showcase-grid .showcase-placeholder {
+	min-width: 0;
 }
 
 @media (max-width: 920px) {
@@ -4298,5 +4382,20 @@ button.podium-card:hover,
 
 	.guild-confirm-actions > button {
 		width: 100%;
+	}
+}
+
+
+@media (max-width: 680px) {
+	.leader-profile-modal {
+		width: min(100%, calc(100vw - 20px));
+	}
+
+	.leader-profile-stats {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	.leader-profile-showcase-grid {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
 	}
 }
