@@ -70,7 +70,8 @@ export function NotificationCenter() {
 	const query = useQuery({
 		queryKey: ["notifications"],
 		queryFn: () => api<WikiNotification[]>("/notifications"),
-		refetchInterval: 30_000,
+		enabled: open,
+		refetchInterval: open ? 30_000 : false,
 		staleTime: 5_000,
 	});
 	const unreadQuery = useQuery({
