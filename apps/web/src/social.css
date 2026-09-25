@@ -6,8 +6,37 @@
 
 .atlas-actions .notification-trigger {
 	position: relative;
+	width: 38px;
+	height: 38px;
+	display: grid;
+	place-items: center;
+	padding: 0;
 	overflow: visible;
 	isolation: isolate;
+	border: 1px solid #425951;
+	border-radius: 13px;
+	background: #1d302c;
+	color: #a5b3ae;
+	box-shadow: 0 4px 0 #0a1412;
+	cursor: pointer;
+	transition:
+		translate 0.14s ease,
+		background 0.14s ease,
+		color 0.14s ease,
+		border-color 0.14s ease,
+		box-shadow 0.14s ease;
+}
+
+.atlas-actions .notification-trigger:hover {
+	translate: 0 -2px;
+	border-color: #536b62;
+	background: #28413a;
+	color: #f0c774;
+}
+
+.atlas-actions .notification-trigger:active {
+	translate: 0 2px;
+	box-shadow: 0 1px 0 #0a1412;
 }
 
 .atlas-actions .notification-trigger[data-has-unread="true"] {
@@ -1996,5 +2025,12 @@
 	.profile-showcase-preview,
 	.friend-collection-grid {
 		grid-template-columns: 1fr 1fr;
+	}
+}
+
+@media (max-width: 1280px) {
+	.atlas-actions .notification-trigger {
+		width: 36px;
+		height: 36px;
 	}
 }
