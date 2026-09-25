@@ -9,6 +9,7 @@ export type SoundCue =
 	| "packTear"
 	| "cardSlide"
 	| "cardFlip"
+	| "cardPlay"
 	| "rare"
 	| "legendary"
 	| "mythic"
@@ -26,6 +27,7 @@ export const SOUND_CUE_META: Array<{ id: SoundCue; label: string; description: s
 	{ id: "packTear", label: "Paquet", description: "vraie déchirure papier/film" },
 	{ id: "cardSlide", label: "Carte qui glisse", description: "frottement de papier/carton" },
 	{ id: "cardFlip", label: "Carte retournée", description: "contact sec d'une vraie carte" },
+	{ id: "cardPlay", label: "Carte jouée", description: "glisse courte puis pose sèche sur la table" },
 	{ id: "rare", label: "Révélation rare", description: "chime réel de récompense" },
 	{ id: "legendary", label: "Révélation légendaire", description: "variante plus grave et ample" },
 	{ id: "mythic", label: "Révélation mythique", description: "variante lente et spectaculaire" },
@@ -99,6 +101,7 @@ const SOUND_FILES: Record<SoundCue, string> = {
 	packTear: `${OGA}/paper_ripped_-_1.mp3`,
 	cardSlide: `${OGA}/paper_sound_-_1.mp3`,
 	cardFlip: `${OGA}/contact1.wav`,
+	cardPlay: `${OGA}/contact1.wav`,
 	rare: `${OGA}/completetask_0.mp3`,
 	legendary: `${OGA}/completetask_0.mp3`,
 	mythic: `${OGA}/completetask_0.mp3`,
@@ -117,6 +120,7 @@ const CUE_MIX: Record<SoundCue, { volume: number; rate: number }> = {
 	packTear: { volume: 0.82, rate: 0.96 },
 	cardSlide: { volume: 0.52, rate: 1 },
 	cardFlip: { volume: 0.58, rate: 1.08 },
+	cardPlay: { volume: 0.5, rate: 0.92 },
 	rare: { volume: 0.58, rate: 1.08 },
 	legendary: { volume: 0.74, rate: 0.86 },
 	mythic: { volume: 0.88, rate: 0.7 },
@@ -177,6 +181,12 @@ function playSample(kind: SoundCue, delay = 0) {
 }
 
 export function playTone(kind: SoundCue) {
+	if (kind === "cardPlay") {
+		playSample("cardSlide");
+		playSample("cardPlay", 72);
+		return;
+	}
+
 	playSample(kind);
 
 	if (kind === "legendary") {
