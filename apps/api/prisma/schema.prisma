@@ -871,6 +871,7 @@ model ModerationReport {
   reporterId      String           @db.Uuid
   targetType      ReportTargetType
   targetId        String           @db.VarChar(120)
+  targetLabel     String?          @db.VarChar(255)
   targetOwnerId   String?          @db.Uuid
   reason          ReportReason
   details         String?          @db.VarChar(1200)
@@ -888,6 +889,7 @@ model ModerationReport {
 
   @@index([status, priority(sort: Desc), createdAt])
   @@index([targetType, targetId, status])
+  @@index([targetType, targetLabel])
   @@index([reporterId, createdAt(sort: Desc)])
   @@index([targetOwnerId, status, createdAt(sort: Desc)])
   @@index([assignedAdminId, status, updatedAt(sort: Desc)])
