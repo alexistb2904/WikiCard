@@ -6,9 +6,32 @@ import { jsonSafe } from "../lib/json.js";
 import { requireUser } from "../services/auth.service.js";
 import { getRuntimeGameConfig } from "../services/config.service.js";
 
+const deckCardDefinitionSelect = {
+	id: true,
+	rarity: true,
+	attack: true,
+	defense: true,
+	power: true,
+	baseValue: true,
+	marketValue: true,
+	imageOverrideUrl: true,
+	article: {
+		select: {
+			id: true,
+			title: true,
+			description: true,
+			imageUrl: true,
+			url: true,
+			tags: true,
+			avgDailyViews90d: true,
+			avgDailyViews365d: true,
+		},
+	},
+} as const;
+
 const detailedCards = {
 	orderBy: { slot: "asc" as const },
-	include: { cardInstance: { include: { definition: { include: { article: true } } } } },
+	include: { cardInstance: { include: { definition: { select: deckCardDefinitionSelect } } } },
 };
 
 function validateCardIds(cardInstanceIds: string[], expected: number) {
