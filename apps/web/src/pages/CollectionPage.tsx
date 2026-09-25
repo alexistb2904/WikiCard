@@ -1,7 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
-import { BookOpen, ChevronLeft, ChevronRight, Coins, ExternalLink, Grid3X3, Image as ImageIcon, Info, List, Search, ShieldCheck, Sparkles, Sword, TrendingUp } from "lucide-react";
+import { BookOpen, ChevronLeft, ChevronRight, Coins, ExternalLink, Grid3X3, Image as ImageIcon, Info, List, Search, ShieldCheck, Sparkles, Sword, TrendingUp, WifiOff } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { api } from "../lib/api";
+import { API_URL, api } from "../lib/api";
+import { cacheCollectionForOffline } from "../lib/pwa";
 import type { CardDefinition, Rarity } from "../lib/types";
 import { playTone } from "../stores/audio";
 import { WikiCard } from "../components/WikiCard";
@@ -33,7 +34,8 @@ export function CollectionPage({ library = false }: { library?: boolean }) {
 	const [sort, setSort] = useState("rarity");
 	const [view, setView] = useState("grid");
 	const [selected, setSelected] = useState<CardDefinition | null>(null);
-	const { data: me } = useQuery({ queryKey: ["me"], queryFn: () => api<{ role: "USER" | "VIP" | "ADMIN" }>("/me"), staleTime: 60_000 });
+	const [online, setOnline] = useState(() => navigator.onLine);
+	const { data: me } = useQuery({ queryKey: ["me"], queryFn: () => api<{ id: string; role: "USER" | "VIP" | "ADMIN" }>("/me"), staleTime: 60_000 });
 	const isAdmin = me?.role === "ADMIN";
 	const libraryRarityCountsQuery = useQuery({
 		queryKey: ["library-rarity-counts"],
@@ -56,6 +58,16 @@ export function CollectionPage({ library = false }: { library?: boolean }) {
 		return () => window.clearTimeout(timer);
 	}, [q]);
 
+	useEffect(() => {
+		const syncNetworkState = () => setOnline(navigator.onLine);
+		window.addEventListener("online", syncNetworkState);
+		window.addEventListener("offline", syncNetworkState);
+		return () => {
+			window.removeEventListener("online", syncNetworkState);
+			window.removeEventListener("offline", syncNetworkState);
+		};
+	}, []);
+
 	const params = useMemo(
 		() =>
 			new URLSearchParams({
@@ -73,7 +85,13 @@ export function CollectionPage({ library = false }: { library?: boolean }) {
 		queryKey: ["cards", params],
 		queryFn: () => api<{ items: CardDefinition[]; total: number; pages: number }>(`/cards?${params}`),
 		placeholderData: (prev) => prev,
+		networkMode: library ? "online" : "always",
 	});
+
+	useEffect(() => {
+		if (library || !online || !query.data || !me?.id) return;
+		cacheCollectionForOffline(`${API_URL}/cards?${params}`, me.id);
+	}, [library, me?.id, online, params, query.dataUpdatedAt]);
 
 	const changeFilter = (callback: () => void) => {
 		callback();
@@ -95,6 +113,11 @@ export function CollectionPage({ library = false }: { library?: boolean }) {
 						{library ? "Découvrez toutes les cartes disponibles dans WikiCard." : "Les cartes que vous avez réellement découvertes."}{" "}
 						<strong>{query.data?.total ?? "…"} cartes</strong>
 					</p>
+					{!library && !online && (
+						<div className="collection-offline-status" role="status">
+							<WifiOff size={15} /> Hors connexion · affichage de la version enregistrée
+						</div>
+					)}
 				</div>
 				<div className="header-spark">{library ? <BookOpen /> : <Sparkles />}</div>
 			</header>
@@ -182,7 +205,7 @@ export function CollectionPage({ library = false }: { library?: boolean }) {
 			{query.isError && (
 				<Panel>
 					<p className="form-error" role="alert">
-						{query.error.message}
+						{!library && !online ? "Aucune version hors ligne de cette vue n’est disponible. Ouvrez votre collection une fois connecté pour l’enregistrer." : query.error.message}
 					</p>
 				</Panel>
 			)}
