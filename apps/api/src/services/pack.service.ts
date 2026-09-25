@@ -121,8 +121,19 @@ export async function getPackBalance(userId: string, runtimeConfig?: RuntimeGame
 			select: { packCount: true, lastPackGenerationAt: true, role: true },
 		});
 		const rule = config.packRulesByRole[user.role];
-		if (user.packCount >= rule.maxPacks) {
+		if (user.packCount === rule.maxPacks) {
 			return { count: rule.maxPacks, max: rule.maxPacks, nextPackAt: null, packEveryMinutes: rule.packEveryMinutes };
+		}
+		if (user.packCount > rule.maxPacks) {
+			const clampedAt = new Date();
+			const clamped = await prisma.user.updateMany({
+				where: { id: userId, packCount: user.packCount, lastPackGenerationAt: user.lastPackGenerationAt },
+				data: { packCount: rule.maxPacks, lastPackGenerationAt: clampedAt },
+			});
+			if (clamped.count === 1) {
+				return { count: rule.maxPacks, max: rule.maxPacks, nextPackAt: null, packEveryMinutes: rule.packEveryMinutes };
+			}
+			continue;
 		}
 		const state = computePackState(user.packCount, user.lastPackGenerationAt, now, rule.maxPacks, 1 / Math.max(0.01, rule.packEveryMinutes));
 		const changed = state.packCount !== user.packCount || state.lastPackGenerationAt.getTime() !== user.lastPackGenerationAt.getTime();
