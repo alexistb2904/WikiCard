@@ -1,6 +1,7 @@
 import { calculateCardStats, calculateRarity, CARD_STATS_ENGINE_VERSION, RARITY_ENGINE_VERSION, type ArticleSignals, type Rarity } from "@wikicard/shared";
 import type { Prisma } from "../../generated/prisma/client.js";
 import { prisma } from "../lib/prisma.js";
+import { invalidateLibraryCache } from "./catalog-cache.service.js";
 
 export const RARITY_REGRADE_BATCH_SIZE = 100;
 
@@ -83,7 +84,7 @@ export async function regradeStoredCardsBulkBatch(ids: string[]): Promise<number
 			base_value: data.baseValue.toString(),
 		};
 	});
-	return prisma.$executeRaw`
+	const updated = await prisma.$executeRaw`
     UPDATE "CardDefinition" AS card
     SET "rarity" = data.rarity::"Rarity",
         "rarityScore" = data.score,
@@ -102,9 +103,10 @@ export async function regradeStoredCardsBulkBatch(ids: string[]): Promise<number
     )
     WHERE card.id = data.id AND card."rarityVersion" <> data.version
   `;
+	if (updated > 0) await invalidateLibraryCache();
+	return updated;
 }
-
-export async function regradeStoredCard(id: string): Promise<boolean> {
+async function regradeStoredCardInternal(id: string): Promise<boolean> {
 	return prisma.$transaction(async (tx) => {
 		await tx.$queryRaw`SELECT id FROM "CardDefinition" WHERE id = ${id}::uuid FOR UPDATE`;
 		const card = await tx.cardDefinition.findUnique({ where: { id }, include: { article: true } });
@@ -130,6 +132,12 @@ export async function regradeStoredCard(id: string): Promise<boolean> {
 	});
 }
 
+export async function regradeStoredCard(id: string): Promise<boolean> {
+	const updated = await regradeStoredCardInternal(id);
+	if (updated) await invalidateLibraryCache();
+	return updated;
+}
+
 export async function regradeStoredCardsBatch(limit = RARITY_REGRADE_BATCH_SIZE): Promise<{ inspected: number; updated: number }> {
 	const cards = await prisma.cardDefinition.findMany({
 		where: { rarityVersion: { not: RARITY_ENGINE_VERSION }, article: { hydratedAt: { not: null } } },
@@ -138,6 +146,7 @@ export async function regradeStoredCardsBatch(limit = RARITY_REGRADE_BATCH_SIZE)
 		take: limit,
 	});
 	let updated = 0;
-	for (const card of cards) if (await regradeStoredCard(card.id)) updated += 1;
+	for (const card of cards) if (await regradeStoredCardInternal(card.id)) updated += 1;
+	if (updated > 0) await invalidateLibraryCache();
 	return { inspected: cards.length, updated };
 }

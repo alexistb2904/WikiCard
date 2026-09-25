@@ -153,13 +153,15 @@ test("rare reveals anchor aura and particles to the card visual", async () => {
 	assert.match(css, /\.pack-stage\.phase-revealing\.reveal-epic::after[\s\S]*?content:\s*none/i);
 });
 
-test("library exposes per-rarity totals as interactive filters", async () => {
+test("library exposes compact per-rarity totals from one summary request", async () => {
 	const collection = await readFile(collectionUrl, "utf8");
 	const css = await readFile(arcadeUrl, "utf8");
-	assert.match(collection, /library-rarity-counts/);
-	assert.match(collection, /Promise\.all/);
+	assert.match(collection, /queryKey: \["library-summary"\]/);
+	assert.match(collection, /"\/cards\/library-summary"/);
+	assert.doesNotMatch(collection, /rarityValues\.map\(async/);
 	assert.match(collection, /library-rarity-overview/);
 	assert.match(collection, /aria-label="Nombre de cartes par rareté"/);
 	assert.match(collection, /setRarity\(rarity === item \? "ALL" : item\)/);
-	assert.match(css, /\.library-rarity-overview\s*\{[\s\S]*?grid-template-columns:\s*repeat\(7/i);
+	assert.match(css, /\.library-rarity-overview\s*\{[\s\S]*?display:\s*flex/i);
+	assert.match(css, /\.library-rarity-overview button\s*\{[\s\S]*?min-height:\s*30px/i);
 });

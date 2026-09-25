@@ -5,6 +5,7 @@ import { prisma } from "../lib/prisma.js";
 import { jsonSafe } from "../lib/json.js";
 import { requireUser } from "../services/auth.service.js";
 import { recycleCard } from "../services/card-recycle.service.js";
+import { getCachedLibraryPage, getLibrarySummary, libraryPageCacheSegment } from "../services/catalog-cache.service.js";
 
 const rarity = z.enum(["BASIC", "COMMON", "ULTRA_COMMON", "RARE", "ULTRA_RARE", "LEGENDARY", "MYTHIC"]);
 
@@ -105,6 +106,11 @@ export async function cardRoutes(app: FastifyInstance) {
 		]);
 		return jsonSafe({ items, total, page: query.page, pages: Math.max(1, Math.ceil(total / query.limit)) });
 	});
+	app.get("/cards/library-summary", async (request) => {
+		await requireUser(request);
+		return getLibrarySummary();
+	});
+
 	app.get("/cards", async (request) => {
 		const user = await requireUser(request);
 		const query = z
@@ -120,6 +126,7 @@ export async function cardRoutes(app: FastifyInstance) {
 				limit: z.coerce.number().int().min(1).max(100).default(40),
 			})
 			.parse(request.query);
+
 		const ownership = query.owned === "true" ? { some: { ownerId: user.id } } : query.owned === "false" ? { none: { ownerId: user.id } } : undefined;
 		const orderBy: Record<string, "asc" | "desc"> =
 			query.sort === "name"
@@ -131,40 +138,112 @@ export async function cardRoutes(app: FastifyInstance) {
 						: query.sort === "value"
 							? { marketValue: "desc" }
 							: { rarityScore: "desc" };
-		const where: any = {
+
+		const baseWhere: Prisma.CardDefinitionWhereInput = {
 			active: true,
 			...(query.rarity ? { rarity: query.rarity } : {}),
 			...(query.minAttack !== undefined ? { attack: { gte: query.minAttack } } : {}),
 			...(query.minDefense !== undefined ? { defense: { gte: query.minDefense } } : {}),
-			...(ownership ? { instances: ownership } : {}),
 			article: {
-				...(query.q ? { title: { contains: query.q, mode: "insensitive" } } : {}),
+				...(query.q ? { title: { contains: query.q, mode: "insensitive" as const } } : {}),
 				...(query.category ? { categories: { array_contains: [query.category] } } : {}),
 			},
 		};
+
+		const staticSelect = {
+			id: true,
+			rarity: true,
+			...(user.role === "ADMIN" ? { rarityScore: true, rarityFactors: true } : {}),
+			attack: true,
+			defense: true,
+			power: true,
+			baseValue: true,
+			marketValue: true,
+			imageOverrideUrl: true,
+			article: {
+				select: {
+					id: true,
+					title: true,
+					description: true,
+					imageUrl: true,
+					url: true,
+					tags: true,
+					avgDailyViews90d: true,
+					avgDailyViews365d: true,
+				},
+			},
+		} satisfies Prisma.CardDefinitionSelect;
+
+		const definitionOrderBy =
+			query.sort === "name"
+				? [{ article: { title: "asc" as const } }, { id: "asc" as const }]
+				: [orderBy as Prisma.CardDefinitionOrderByWithRelationInput, { id: "asc" as const }];
+
+		// The unowned library view is identical for every player except for the
+		// tiny ownership badge. Cache only the shared definition page, then add
+		// ownership counts from the indexed (ownerId, cardDefinitionId) relation.
+		if (!ownership) {
+			const useSummaryTotal = !query.q && !query.category && query.minAttack === undefined && query.minDefense === undefined;
+			const loadStaticPage = async () => {
+				const [items, total] = await Promise.all([
+					prisma.cardDefinition.findMany({
+						where: baseWhere,
+						skip: (query.page - 1) * query.limit,
+						take: query.limit,
+						orderBy: definitionOrderBy,
+						select: staticSelect,
+					}),
+					useSummaryTotal
+						? getLibrarySummary().then((summary) => (query.rarity ? summary.byRarity[query.rarity] : summary.total))
+						: prisma.cardDefinition.count({ where: baseWhere }),
+				]);
+				return jsonSafe({ items, total, page: query.page, pages: Math.max(1, Math.ceil(total / query.limit)) });
+			};
+
+			const cacheSegment = libraryPageCacheSegment({
+				rarity: query.rarity,
+				sort: query.sort,
+				page: query.page,
+				limit: query.limit,
+				admin: user.role === "ADMIN",
+				q: query.q,
+				category: query.category,
+				minAttack: query.minAttack,
+				minDefense: query.minDefense,
+				owned: query.owned,
+			});
+			const pageData = await getCachedLibraryPage(cacheSegment, loadStaticPage);
+			const definitionIds = pageData.items.map((item) => item.id);
+			const ownedRows = definitionIds.length
+				? await prisma.cardInstance.groupBy({
+						by: ["cardDefinitionId"],
+						where: { ownerId: user.id, cardDefinitionId: { in: definitionIds } },
+						_count: { _all: true },
+					})
+				: [];
+			const ownedCounts = new Map(ownedRows.map((row) => [row.cardDefinitionId, row._count._all]));
+
+			return {
+				...pageData,
+				items: pageData.items.map((item) => ({ ...item, _count: { instances: ownedCounts.get(item.id) ?? 0 } })),
+			};
+		}
+
+		const where: Prisma.CardDefinitionWhereInput = { ...baseWhere, instances: ownership };
 		const [items, total] = await Promise.all([
 			prisma.cardDefinition.findMany({
 				where,
 				skip: (query.page - 1) * query.limit,
 				take: query.limit,
-				orderBy: query.sort === "name" ? [{ article: { title: "asc" } }, { id: "asc" }] : [orderBy as any, { id: "asc" }],
+				orderBy: definitionOrderBy,
 				select: {
-					id: true,
-					rarity: true,
-					...(user.role === "ADMIN" ? { rarityScore: true, rarityFactors: true } : {}),
-					attack: true,
-					defense: true,
-					power: true,
-					baseValue: true,
-					marketValue: true,
-					imageOverrideUrl: true,
-					article: { select: { id: true, title: true, description: true, imageUrl: true, url: true, tags: true, avgDailyViews90d: true, avgDailyViews365d: true } },
+					...staticSelect,
 					_count: { select: { instances: { where: { ownerId: user.id } } } },
 				},
 			}),
 			prisma.cardDefinition.count({ where }),
 		]);
-		return jsonSafe({ items, total, page: query.page, pages: Math.ceil(total / query.limit) });
+		return jsonSafe({ items, total, page: query.page, pages: Math.max(1, Math.ceil(total / query.limit)) });
 	});
 
 	app.get("/cards/:id", async (request) => {

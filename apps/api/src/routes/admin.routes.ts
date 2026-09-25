@@ -12,6 +12,7 @@ import { getRuntimeGameConfig, invalidateGameConfigCache } from "../services/con
 import { levelFromXp, validateDropRates } from "@wikicard/shared";
 import { cancelAuction } from "../services/market.service.js";
 import { purgeCardDefinitions } from "../services/admin-card.service.js";
+import { invalidateLibraryCache } from "../services/catalog-cache.service.js";
 import { getPublicDemoPack, resetPublicDemoPack } from "../services/demo-pack.service.js";
 
 export async function adminRoutes(app: FastifyInstance) {
@@ -623,6 +624,7 @@ export async function adminRoutes(app: FastifyInstance) {
 			data.power = Math.min(10_000, Math.round(attack * 0.46 + defense * 0.46 + (1 - Math.abs(attack - defense) / 10_000) * 800));
 		}
 		const after = await prisma.cardDefinition.update({ where: { id }, data });
+		await invalidateLibraryCache();
 		await prisma.auditLog.create({
 			data: {
 				actorUserId: admin.id,
