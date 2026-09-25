@@ -494,7 +494,8 @@ export function LoginPage() {
 							type="button"
 							className="landing-demo-pack"
 							onClick={() => setDemoPackRun((run) => run + 1)}
-							aria-label={demoPackRun === 0 ? "Ouvrir le pack de démonstration" : "Rejouer l’ouverture du pack de démonstration"}>
+							disabled={demoPackRun > 0}
+							aria-label="Ouvrir le pack de démonstration">
 							<BrandMark compact />
 							<span>WIKICARD</span>
 							<strong>MYTHIC SAMPLE</strong>
