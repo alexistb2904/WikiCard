@@ -5,7 +5,7 @@ import { redis } from "../lib/redis.js";
 export const LIBRARY_SUMMARY_TTL_SECONDS = 7 * 24 * 60 * 60;
 export const LIBRARY_PAGE_TTL_SECONDS = 30 * 60;
 export const LIBRARY_PAGE_CACHE_MAX_PAGE = 8;
-export const LIBRARY_PAGE_CACHE_LIMITS = [24, 40] as const;
+export const LIBRARY_PAGE_CACHE_LIMITS = [24] as const;
 
 const CACHE_PREFIX = "wikicard:catalog:v1";
 const CACHE_VERSION_KEY = `${CACHE_PREFIX}:version`;
