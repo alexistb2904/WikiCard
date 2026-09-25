@@ -29,7 +29,7 @@ test("opponent profile opens its five-card showcase", async () => {
 	assert.match(source, /battle-showcase-popover/);
 	assert.match(source, /showcaseSlots/);
 	assert.match(source, /onMouseEnter=\{onOpen\}/);
-	assert.match(source, /onClick=\{onToggle\}/);
+	assert.match(source, /onClick=\{onOpen\}/);
 });
 
 test("battle notifications are silent when the relevant battle screen is already visible", async () => {
