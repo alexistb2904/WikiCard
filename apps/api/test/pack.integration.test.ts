@@ -120,6 +120,9 @@ test("register -> wallet -> open pack is idempotent", async () => {
 		assert.equal(first.statusCode, 200, first.body);
 		const firstBody = first.json();
 		assert.equal(firstBody.cards.length, 5);
+		assert.equal(firstBody.packBalance.count, maxBalance - 1);
+		assert.equal(firstBody.packBalance.max, maxBalance);
+		assert.ok(firstBody.packBalance.nextPackAt);
 		assert.equal(
 			new Set(firstBody.cards.map((card: { definition: { id: string } }) => card.definition.id)).size,
 			5,
