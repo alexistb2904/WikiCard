@@ -172,3 +172,30 @@ export async function getPublicDemoPack(now = Date.now()): Promise<PublicDemoPac
 
 	throw Object.assign(new Error("Demo pack is temporarily unavailable"), { statusCode: 503 });
 }
+
+
+export async function resetPublicDemoPack(now = Date.now()): Promise<PublicDemoPack> {
+	const bucket = bucketFor(now);
+	const key = cacheKey(bucket);
+	const guardKey = lockKey(bucket);
+
+	for (let attempt = 0; attempt < 8; attempt += 1) {
+		const token = randomUUID();
+		const lock = await redis.set(guardKey, token, "EX", LOCK_TTL_SECONDS, "NX");
+		if (lock !== "OK") {
+			await sleep(50 + attempt * 25);
+			continue;
+		}
+
+		try {
+			const cards = await selectMythicCards();
+			const payload = toPublicPayload(cards, now, bucket);
+			await redis.set(key, JSON.stringify(payload), "EX", CACHE_TTL_SECONDS);
+			return payload;
+		} finally {
+			await releaseLock(guardKey, token).catch(() => undefined);
+		}
+	}
+
+	throw Object.assign(new Error("Demo pack reset is temporarily unavailable"), { statusCode: 503 });
+}
