@@ -3,10 +3,13 @@ import { browserSupportsWebAuthn, startAuthentication } from "@simplewebauthn/br
 import type { PublicKeyCredentialRequestOptionsJSON } from "@simplewebauthn/browser";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ArrowRight, BookOpen, Gamepad2, KeyRound, Layers3, RefreshCw, ShieldCheck, Sparkles, Swords } from "lucide-react";
+import { ArrowRight, BookOpen, KeyRound, Layers3, RefreshCw, ShieldCheck, Sparkles, Swords } from "lucide-react";
 import { API_URL, api } from "../lib/api";
 import { BrandMark } from "../components/BrandMark";
+import { PackOpening } from "../components/PackOpening";
+import { PackVisual } from "../components/PackVisual";
 import { SiteFooter } from "../components/SiteFooter";
+import type { PackOpening as PackOpeningData } from "../lib/types";
 
 type AuthMode = "login" | "register";
 type CaptchaChallenge = { id: string; svg: string; expiresInSeconds: number };
@@ -27,6 +30,43 @@ type DemoPackPayload = {
 	cards: DemoPackCard[];
 };
 
+function toDemoOpening(payload: DemoPackPayload): PackOpeningData {
+	const seed = Date.parse(payload.generatedAt).toString(36);
+	return {
+		id: `demo-${seed}`,
+		bestRarity: "MYTHIC",
+		cards: payload.cards.map((card, index) => {
+			const localId = `demo-${seed}-${index}`;
+			return {
+				id: `${localId}-entry`,
+				position: index,
+				rarity: "MYTHIC",
+				cardInstanceId: `${localId}-instance`,
+				definition: {
+					id: `${localId}-definition`,
+					rarity: "MYTHIC",
+					attack: card.attack,
+					defense: card.defense,
+					power: card.power,
+					baseValue: "0",
+					marketValue: "0",
+					imageOverrideUrl: null,
+					article: {
+						id: `${localId}-article`,
+						title: card.title,
+						description: null,
+						imageUrl: card.imageUrl,
+						url: "",
+						tags: [],
+						avgDailyViews90d: 0,
+						avgDailyViews365d: 0,
+					},
+				},
+			};
+		}),
+	};
+}
+
 export function LoginPage() {
 	const [mode, setMode] = useState<AuthMode>("login");
 	const [error, setError] = useState("");
@@ -37,7 +77,7 @@ export function LoginPage() {
 	const [captchaLoading, setCaptchaLoading] = useState(false);
 	const [captchaError, setCaptchaError] = useState("");
 	const [ageConfirmed, setAgeConfirmed] = useState(false);
-	const [demoPackRun, setDemoPackRun] = useState(0);
+	const [demoOpeningVisible, setDemoOpeningVisible] = useState(false);
 	const navigate = useNavigate();
 	const queryClient = useQueryClient();
 	const providers = useQuery({
@@ -54,8 +94,8 @@ export function LoginPage() {
 		refetchOnWindowFocus: false,
 		retry: 1,
 	});
-	const demoCards = demoPack.data?.cards ?? [];
-	const demoReady = demoCards.length === 4;
+	const demoOpening = demoPack.data?.cards.length === 4 ? toDemoOpening(demoPack.data) : null;
+	const demoReady = demoOpening !== null;
 	const googleEnabled = providers.data?.google.enabled === true;
 	const discordEnabled = providers.data?.discord.enabled === true;
 	const hasOAuthProvider = googleEnabled || discordEnabled;
@@ -211,9 +251,6 @@ export function LoginPage() {
 			<main>
 				<section className="landing-hero" aria-labelledby="landing-title">
 					<div className="landing-hero-copy">
-						<span className="landing-kicker">
-							<span aria-hidden="true" /> L’ENCYCLOPÉDIE DEVIENT UN JEU DE CARTES
-						</span>
 						<h1 id="landing-title">
 							Le monde entier
 							<br /> tient dans <em>vos cartes.</em>
@@ -276,10 +313,6 @@ export function LoginPage() {
 							setError("");
 							mutation.mutate(new FormData(event.currentTarget));
 						}}>
-						<div className="landing-auth-topline">
-							<span className="landing-auth-spark"><Gamepad2 size={15} /></span>
-							ACCÈS AU JEU
-						</div>
 						<div className="landing-auth-heading">
 							<h2>{mode === "login" ? "Reprenez votre partie." : "Créez votre collection."}</h2>
 							<p>{mode === "login" ? "Connectez-vous pour retrouver vos cartes." : "Quelques secondes pour entrer dans le jeu."}</p>
@@ -465,54 +498,47 @@ export function LoginPage() {
 					</form>
 				</section>
 
-				<section className="landing-pack-demo" id="pack-demo" aria-labelledby="pack-demo-title">
+				<section className="landing-pack-demo landing-pack-demo-real" id="pack-demo" aria-labelledby="pack-demo-title">
 					<div className="landing-pack-demo-copy">
-						<h2 id="pack-demo-title">Pack démo</h2>
-						<button type="button" onClick={() => setDemoPackRun((run) => run + 1)} disabled={!demoReady}>
+						<span className="landing-section-index">PACK DÉMO</span>
+						<h2 id="pack-demo-title">
+							Tu veux essayer
+							<br />
+							<em>un opening ?</em>
+						</h2>
+						<p>
+							Lance une vraie ouverture WikiCard avec les mêmes animations que dans le jeu. Le pack démo utilise quatre cartes mythiques qui changent régulièrement.
+						</p>
+						<button type="button" onClick={() => setDemoOpeningVisible(true)} disabled={!demoReady}>
 							<Sparkles size={17} />
-							{demoPackRun === 0 ? "Ouvrir" : "Rejouer"}
+							{demoPack.isLoading ? "Chargement…" : demoPack.isError ? "Pack indisponible" : "Essayer l’ouverture"}
 						</button>
 					</div>
 
-					<div key={demoPackRun} className={`landing-demo-stage ${demoPackRun > 0 ? "is-open" : ""}`} aria-live="polite">
-						<span className="landing-demo-burst" aria-hidden="true" />
-						<div className="landing-demo-cards" aria-label={demoPackRun > 0 ? "Cartes mythiques révélées" : "Pack de démonstration fermé"}>
-							{demoCards.map((card) => (
-								<article className="landing-demo-card" key={card.title}>
-									<div className="landing-demo-card-shine" aria-hidden="true" />
-									<div className="landing-demo-card-top">
-										<span>MYTHIC</span>
-										<small>PWR {card.power}</small>
-									</div>
-									<div className="landing-demo-card-art">
-										{card.imageUrl ? (
-											<img src={card.imageUrl} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" />
-										) : (
-											<BookOpen size={48} strokeWidth={1.25} />
-										)}
-										<span aria-hidden="true" />
-									</div>
-									<div className="landing-demo-card-copy">
-										<strong>{card.title}</strong>
-										<small>
-											{card.attack} ATK · {card.defense} DEF
-										</small>
-									</div>
-								</article>
-							))}
-						</div>
-						<button
-							type="button"
-							className="landing-demo-pack"
-							onClick={() => setDemoPackRun((run) => run + 1)}
-							disabled={!demoReady || demoPackRun > 0}
-							aria-label="Ouvrir le pack de démonstration">
-							<BrandMark compact />
-							<span>WIKICARD</span>
-							<strong>PACK DÉMO</strong>
-						</button>
-					</div>
+					<button
+						type="button"
+						className="landing-demo-real-pack"
+						onClick={() => setDemoOpeningVisible(true)}
+						disabled={!demoReady}
+						aria-label="Essayer l’ouverture du pack démo">
+						<PackVisual cards={4} action={demoPack.isLoading ? "CHARGEMENT" : "OUVRIR"} />
+					</button>
 				</section>
+
+				{demoOpeningVisible && demoOpening && (
+					<PackOpening
+						opening={demoOpening}
+						onClose={() => setDemoOpeningVisible(false)}
+						onContinue={() => undefined}
+						canContinue={false}
+						continuePending={false}
+						demoMode
+						onCreateAccount={() => {
+							setDemoOpeningVisible(false);
+							window.setTimeout(() => focusForm("register"), 0);
+						}}
+					/>
+				)}
 
 				<section className="landing-features" id="concept" aria-labelledby="features-title">
 					<div className="landing-section-heading">
