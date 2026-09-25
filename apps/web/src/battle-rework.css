@@ -3617,3 +3617,41 @@ button.deck-slot:hover {
 		animation: none !important;
 	}
 }
+
+
+.battle-card-signal {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 7px;
+	min-height: 29px;
+	padding: 5px 7px;
+	border: 1px solid rgba(241, 189, 99, 0.2);
+	border-radius: 10px;
+	background: rgba(241, 189, 99, 0.055);
+}
+
+.battle-card-signal span {
+	color: #80928b;
+	font:
+		800 6px "IBM Plex Mono",
+		monospace;
+	text-transform: uppercase;
+	letter-spacing: 0.05em;
+}
+
+.battle-card-signal strong {
+	color: var(--battle-gold);
+	font:
+		900 8px "IBM Plex Mono",
+		monospace;
+}
+
+.battle-hand-card.locked .battle-card-signal {
+	border-color: rgba(130, 216, 183, 0.32);
+	background: rgba(130, 216, 183, 0.07);
+}
+
+.battle-hand-card.locked .battle-card-signal strong {
+	color: var(--battle-mint);
+}
