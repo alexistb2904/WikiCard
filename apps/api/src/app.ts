@@ -39,6 +39,22 @@ function parseCookie(header: string | undefined): Record<string, string> {
 	return Object.fromEntries(entries);
 }
 
+function scheduleSocketExpiry(socket: Parameters<SocketIOServer["on"]>[1] extends (socket: infer T) => void ? T : never, expiresAt: number) {
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	const schedule = () => {
+		const remaining = expiresAt - Date.now();
+		if (remaining <= 0) {
+			socket.disconnect(true);
+			return;
+		}
+		timer = setTimeout(schedule, Math.min(remaining, 24 * 60 * 60 * 1000));
+	};
+	schedule();
+	socket.once("disconnect", () => {
+		if (timer) clearTimeout(timer);
+	});
+}
+
 export async function buildApp(options: { enableRealtime?: boolean } = {}) {
 	const app = Fastify({
 		trustProxy: true,
@@ -110,6 +126,7 @@ export async function buildApp(options: { enableRealtime?: boolean } = {}) {
 				if (!raw) return next(new Error("unauthorized"));
 				const authenticated = await authenticateAccessToken(raw);
 				socket.data.userId = authenticated.user.id;
+				socket.data.sessionExpiresAt = Math.min(authenticated.expiresAt, authenticated.refreshExpiresAt);
 				next();
 			} catch {
 				next(new Error("unauthorized"));
@@ -118,12 +135,27 @@ export async function buildApp(options: { enableRealtime?: boolean } = {}) {
 
 		io.on("connection", (socket) => {
 			const userId = String(socket.data.userId);
+			const sessionExpiresAt = Number(socket.data.sessionExpiresAt);
+			if (Number.isFinite(sessionExpiresAt)) scheduleSocketExpiry(socket, sessionExpiresAt);
 			void socket.join(`user:${userId}`);
+
+			const reauthenticate = async () => {
+				const raw = parseCookie(socket.request.headers.cookie)[env.SESSION_COOKIE_NAME];
+				if (!raw) throw new Error("unauthorized");
+				const authenticated = await authenticateAccessToken(raw);
+				if (authenticated.user.id !== userId) throw new Error("unauthorized");
+				return authenticated;
+			};
 			socket.on("battle:join", async (battleId: string, ack?: (payload: unknown) => void) => {
-				const battle = await prisma.battle.findUnique({ where: { id: battleId }, select: { challengerId: true, opponentId: true } }).catch(() => null);
-				if (!battle || (battle.challengerId !== userId && battle.opponentId !== userId)) return ack?.({ ok: false });
-				await socket.join(`battle:${battleId}`);
-				ack?.({ ok: true });
+				try {
+					await reauthenticate();
+					const battle = await prisma.battle.findUnique({ where: { id: battleId }, select: { challengerId: true, opponentId: true } });
+					if (!battle || (battle.challengerId !== userId && battle.opponentId !== userId)) return ack?.({ ok: false });
+					await socket.join(`battle:${battleId}`);
+					ack?.({ ok: true });
+				} catch {
+					ack?.({ ok: false });
+				}
 			});
 			socket.on("battle:leave", async (battleId: string) => {
 				if (typeof battleId !== "string") return;
@@ -131,6 +163,7 @@ export async function buildApp(options: { enableRealtime?: boolean } = {}) {
 			});
 			socket.on("battle:action", async (payload: { battleId: string; cardInstanceId: string }, ack?: (payload: unknown) => void) => {
 				try {
+					await reauthenticate();
 					const result = await submitBattleAction({ battleId: payload.battleId, userId, cardInstanceId: payload.cardInstanceId });
 					io?.to(`battle:${payload.battleId}`).emit("battle:update", result);
 					ack?.({ ok: true, result });
