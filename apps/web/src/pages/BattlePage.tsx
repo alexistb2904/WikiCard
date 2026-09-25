@@ -170,6 +170,31 @@ export function BattlePage() {
 
 	const selectedIds = useMemo(() => new Set(selectedCards.map((card) => card.id)), [selectedCards]);
 
+	const inspectedDeckStats = useMemo(
+		() =>
+			(inspectedDeck.data?.cards ?? []).reduce(
+				(totals, entry) => ({
+					power: totals.power + entry.cardInstance.definition.power,
+					attack: totals.attack + entry.cardInstance.definition.attack,
+					defense: totals.defense + entry.cardInstance.definition.defense,
+				}),
+				{ power: 0, attack: 0, defense: 0 },
+			),
+		[inspectedDeck.data],
+	);
+	const selectedDeckStats = useMemo(
+		() =>
+			selectedCards.reduce(
+				(totals, card) => ({
+					power: totals.power + card.definition.power,
+					attack: totals.attack + card.definition.attack,
+					defense: totals.defense + card.definition.defense,
+				}),
+				{ power: 0, attack: 0, defense: 0 },
+			),
+		[selectedCards],
+	);
+
 	const challenge = useMutation({
 		mutationFn: () => api("/battles", { method: "POST", body: JSON.stringify({ opponentUsername: opponent.trim(), deckId: deck }) }),
 		onSuccess: async () => {
@@ -413,34 +438,51 @@ export function BattlePage() {
 				) : (
 					<div className="deck-detail-view">
 						<header className="deck-detail-hero">
-							<div>
-								<span className="eyebrow">LOADOUT</span>
+							<div className="deck-detail-heading">
+								<span className="eyebrow">LOADOUT DE COMBAT</span>
 								<h2>{inspectedDeck.data.name}</h2>
-								<p>{inspectedDeck.data.cards.length}/5 cartes prêtes au combat</p>
+								<p>Une composition de cinq cartes prête pour les duels.</p>
 							</div>
-							{inspectedDeck.data.active && <span className="deck-active-badge">ACTIF</span>}
+							<div className="deck-detail-status">
+								<span className="deck-card-count">{inspectedDeck.data.cards.length}/5 CARTES</span>
+								{inspectedDeck.data.active && <span className="deck-active-badge">ACTIF</span>}
+							</div>
 						</header>
-						<div className="deck-detail-cards">
-							{inspectedDeck.data.cards.map((entry) => (
-								<div className="deck-detail-card" key={entry.id}>
-									<span>{String(entry.slot + 1).padStart(2, "0")}</span>
-									<WikiCard card={entry.cardInstance.definition} compact />
-								</div>
-							))}
+
+						<div className="deck-detail-stats" aria-label="Statistiques du deck">
+							<div>
+								<span>PWR TOTAL</span>
+								<strong>{inspectedDeckStats.power.toLocaleString("fr-FR")}</strong>
+							</div>
+							<div>
+								<span>ATK TOTAL</span>
+								<strong>{inspectedDeckStats.attack.toLocaleString("fr-FR")}</strong>
+							</div>
+							<div>
+								<span>DEF TOTAL</span>
+								<strong>{inspectedDeckStats.defense.toLocaleString("fr-FR")}</strong>
+							</div>
 						</div>
+
+						<section className="deck-detail-board">
+							<div className="deck-detail-board-head">
+								<div>
+									<span className="eyebrow">COMPOSITION</span>
+									<h3>Les cinq cartes du deck</h3>
+								</div>
+								<small>Ordre de jeu libre pendant le combat</small>
+							</div>
+							<div className="deck-detail-cards">
+								{inspectedDeck.data.cards.map((entry) => (
+									<div className="deck-detail-card" key={entry.id}>
+										<span>{String(entry.slot + 1).padStart(2, "0")}</span>
+										<WikiCard card={entry.cardInstance.definition} compact />
+									</div>
+								))}
+							</div>
+						</section>
+
 						<footer className="deck-detail-actions">
-							<Button onClick={() => openEditDeck(inspectedDeck.data)}>
-								<Pencil size={15} />
-								Modifier le deck
-							</Button>
-							{!inspectedDeck.data.active && (
-								<button
-									type="button"
-									disabled={activate.isPending || inspectedDeck.data.cards.length !== 5}
-									onClick={() => activate.mutate(inspectedDeck.data.id)}>
-									Activer
-								</button>
-							)}
 							<button
 								type="button"
 								className="danger"
@@ -455,6 +497,20 @@ export function BattlePage() {
 								}>
 								Supprimer
 							</button>
+							<div>
+								{!inspectedDeck.data.active && (
+									<button
+										type="button"
+										disabled={activate.isPending || inspectedDeck.data.cards.length !== 5}
+										onClick={() => activate.mutate(inspectedDeck.data.id)}>
+										Activer
+									</button>
+								)}
+								<Button onClick={() => openEditDeck(inspectedDeck.data)}>
+									<Pencil size={15} />
+									Modifier le deck
+								</Button>
+							</div>
 						</footer>
 					</div>
 				)}
@@ -511,6 +567,12 @@ export function BattlePage() {
 									<h3>Vos 5 emplacements</h3>
 								</div>
 								<small>Touchez une carte pour la retirer</small>
+							</div>
+
+							<div className="deck-loadout-stats" aria-label="Statistiques de la sélection">
+								<span><small>PWR</small><b>{selectedDeckStats.power.toLocaleString("fr-FR")}</b></span>
+								<span><small>ATK</small><b>{selectedDeckStats.attack.toLocaleString("fr-FR")}</b></span>
+								<span><small>DEF</small><b>{selectedDeckStats.defense.toLocaleString("fr-FR")}</b></span>
 							</div>
 
 							<div className="deck-builder-slots">

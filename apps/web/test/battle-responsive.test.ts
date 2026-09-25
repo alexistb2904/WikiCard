@@ -57,3 +57,15 @@ test("mobile battle UI keeps six nav items on one row and turns hands into swipe
 	assert.match(css, /\.battle-showcase-popover[\s\S]*?position: fixed/);
 	assert.match(css, /\.battle-scoreboard\.showcase-open[\s\S]*?z-index: 210/);
 });
+
+test("deck management UI exposes composition and tactical stats", async () => {
+	const [source, css] = await Promise.all([readFile(lobbyUrl, "utf8"), readFile(cssUrl, "utf8")]);
+	assert.match(source, /deck-detail-stats/);
+	assert.match(source, /deck-detail-board/);
+	assert.match(source, /deck-loadout-stats/);
+	assert.match(source, /inspectedDeckStats\.power/);
+	assert.match(source, /selectedDeckStats\.defense/);
+	assert.match(css, /\.deck-detail-cards[\s\S]*?repeat\(5, minmax\(0, 1fr\)\)/);
+	assert.match(css, /\.deck-picker-visual[\s\S]*?repeat\(4, minmax\(0, 1fr\)\)/);
+});
+
