@@ -412,13 +412,77 @@ export async function guildRoutes(app: FastifyInstance) {
 		});
 	});
 
+	app.delete("/guilds/:id/members/:memberId", async (request) => {
+		const user = await requireUser(request);
+		const { id, memberId } = z.object({ id: z.string().uuid(), memberId: z.string().uuid() }).parse(request.params);
+		const guild = await prisma.guild.findFirst({ where: { id, active: true }, select: { ownerId: true } });
+		if (!guild) throw Object.assign(new Error("Guild not found"), { statusCode: 404 });
+		if (guild.ownerId !== user.id) throw Object.assign(new Error("Guild owner permission required"), { statusCode: 403 });
+		const target = await prisma.guildMember.findFirst({ where: { id: memberId, guildId: id }, select: { id: true, userId: true, role: true } });
+		if (!target) throw Object.assign(new Error("Guild member not found"), { statusCode: 404 });
+		if (target.role === "OWNER" || target.userId === user.id) throw Object.assign(new Error("The guild owner cannot be removed"), { statusCode: 409 });
+
+		await prisma.$transaction([
+			prisma.guildWishlistItem.deleteMany({ where: { guildId: id, userId: target.userId, fulfilledAt: null } }),
+			prisma.guildMember.delete({ where: { id: target.id } }),
+		]);
+		return { ok: true };
+	});
+
+	app.post("/guilds/:id/owner", async (request) => {
+		const user = await requireUser(request);
+		const { id } = z.object({ id: z.string().uuid() }).parse(request.params);
+		const { memberId } = z.object({ memberId: z.string().uuid() }).parse(request.body);
+
+		return prisma.$transaction(async (tx) => {
+			await tx.$queryRaw`SELECT "id" FROM "Guild" WHERE "id" = ${id}::uuid FOR UPDATE`;
+			const guild = await tx.guild.findFirst({ where: { id, active: true }, select: { id: true, ownerId: true } });
+			if (!guild) throw Object.assign(new Error("Guild not found"), { statusCode: 404 });
+			if (guild.ownerId !== user.id) throw Object.assign(new Error("Guild owner permission required"), { statusCode: 403 });
+
+			const [currentOwner, target] = await Promise.all([
+				tx.guildMember.findFirst({ where: { guildId: id, userId: user.id }, select: { id: true, userId: true, role: true } }),
+				tx.guildMember.findFirst({ where: { guildId: id, id: memberId }, select: { id: true, userId: true, role: true } }),
+			]);
+			if (!currentOwner || currentOwner.role !== "OWNER") throw Object.assign(new Error("Guild ownership is inconsistent"), { statusCode: 409 });
+			if (!target) throw Object.assign(new Error("Guild member not found"), { statusCode: 404 });
+			if (target.userId === user.id || target.role === "OWNER") throw Object.assign(new Error("Choose another guild member"), { statusCode: 409 });
+
+			await tx.guild.update({ where: { id }, data: { ownerId: target.userId } });
+			await tx.guildMember.update({ where: { id: currentOwner.id }, data: { role: "OFFICER" } });
+			await tx.guildMember.update({ where: { id: target.id }, data: { role: "OWNER" } });
+			return { ok: true, ownerId: target.userId };
+		});
+	});
+
+	app.delete("/guilds/:id", async (request) => {
+		const user = await requireUser(request);
+		const { id } = z.object({ id: z.string().uuid() }).parse(request.params);
+
+		return prisma.$transaction(async (tx) => {
+			await tx.$queryRaw`SELECT "id" FROM "Guild" WHERE "id" = ${id}::uuid FOR UPDATE`;
+			const guild = await tx.guild.findFirst({ where: { id, active: true }, select: { ownerId: true } });
+			if (!guild) throw Object.assign(new Error("Guild not found"), { statusCode: 404 });
+			if (guild.ownerId !== user.id) throw Object.assign(new Error("Guild owner permission required"), { statusCode: 403 });
+
+			await tx.guildWishlistItem.deleteMany({ where: { guildId: id, fulfilledAt: null } });
+			await tx.guildInvitation.updateMany({ where: { guildId: id, status: "PENDING" }, data: { status: "EXPIRED" } });
+			await tx.guildMember.deleteMany({ where: { guildId: id } });
+			await tx.guild.update({ where: { id }, data: { active: false } });
+			return { ok: true };
+		});
+	});
+
 	app.post("/guilds/:id/leave", async (request) => {
 		const user = await requireUser(request);
 		const { id } = z.object({ id: z.string().uuid() }).parse(request.params);
 		const member = await prisma.guildMember.findFirst({ where: { guildId: id, userId: user.id } });
 		if (!member) throw Object.assign(new Error("Not a guild member"), { statusCode: 404 });
 		if (member.role === "OWNER") throw Object.assign(new Error("The owner must transfer ownership before leaving"), { statusCode: 409 });
-		await prisma.guildMember.delete({ where: { id: member.id } });
+		await prisma.$transaction([
+			prisma.guildWishlistItem.deleteMany({ where: { guildId: id, userId: user.id, fulfilledAt: null } }),
+			prisma.guildMember.delete({ where: { id: member.id } }),
+		]);
 		return { ok: true };
 	});
 }
