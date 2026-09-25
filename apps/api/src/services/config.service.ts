@@ -1,4 +1,4 @@
-import { DEFAULT_DROP_RATES, DEFAULT_GAME_CONFIG, type PackDropRates, type PackGrade, type PackGradeRule } from "@wikicard/shared";
+import { DEFAULT_DROP_RATES, DEFAULT_GAME_CONFIG, type PackDropRates, type PackGrade, type PackGradeRule, type RecycleRewardRule } from "@wikicard/shared";
 import { prisma } from "../lib/prisma.js";
 import { redis } from "../lib/redis.js";
 
@@ -35,10 +35,29 @@ export async function getRuntimeGameConfig(): Promise<RuntimeGameConfig> {
 		})
 	) as Record<PackGrade, PackGradeRule>;
 
+	const rawRecycleRewards =
+		overrides.recycleRewards && typeof overrides.recycleRewards === "object" && !Array.isArray(overrides.recycleRewards)
+			? (overrides.recycleRewards as Partial<RecycleRewardRule>)
+			: {};
+	const fallbackRecycleRewards = DEFAULT_GAME_CONFIG.recycleRewards;
+	const parsedRecycleMin = Number(rawRecycleRewards.minCredits);
+	const parsedRecycleMax = Number(rawRecycleRewards.maxCredits);
+	const parsedRecycleDivisor = Number(rawRecycleRewards.statDivisor);
+	const minCredits = Number.isFinite(parsedRecycleMin) ? Math.min(50, Math.max(1, Math.floor(parsedRecycleMin))) : fallbackRecycleRewards.minCredits;
+	const maxCandidate = Number.isFinite(parsedRecycleMax) ? Math.min(100, Math.max(1, Math.floor(parsedRecycleMax))) : fallbackRecycleRewards.maxCredits;
+	const recycleRewards: RecycleRewardRule = {
+		minCredits,
+		maxCredits: Math.max(minCredits, maxCandidate),
+		statDivisor: Number.isFinite(parsedRecycleDivisor)
+			? Math.min(100_000, Math.max(250, Math.floor(parsedRecycleDivisor)))
+			: fallbackRecycleRewards.statDivisor,
+	};
+
 	const config: RuntimeGameConfig = {
 		...DEFAULT_GAME_CONFIG,
 		...overrides,
 		packRulesByRole,
+		recycleRewards,
 		dropRates,
 	} as RuntimeGameConfig;
 	await redis.set(CONFIG_CACHE_KEY, JSON.stringify(config), "EX", 60).catch(() => undefined);
