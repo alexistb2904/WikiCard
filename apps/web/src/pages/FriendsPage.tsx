@@ -250,6 +250,8 @@ export function FriendsPage() {
 	const collection = useQuery({
 		queryKey: ["social", "trade-cards"],
 		queryFn: () => api<{ items: CardInstance[] }>("/collection/instances?usable=true&page=1&limit=100"),
+		enabled: Boolean(tradeTarget || respondTrade),
+		staleTime: 10_000,
 	});
 	const adminTrades = useQuery({
 		queryKey: ["social", "admin-trades"],
