@@ -15,6 +15,8 @@ test("WikiCard batches pointer parallax work and exposes effect contexts", async
 	assert.match(card, /data-card-effect=\{effect\}/);
 	assert.match(card, /\(hover: hover\) and \(pointer: fine\) and \(min-width: 761px\)/);
 	assert.match(card, /onPointerCancel=\{resetParallax\}/);
+	assert.match(card, /prefers-reduced-motion: reduce/);
+	assert.doesNotMatch(card, /framer-motion|motion\.button|useReducedMotion/);
 	assert.match(card, /--art-x/);
 	assert.match(card, /--art-y/);
 });
@@ -34,6 +36,8 @@ test("rarity materials include top-tier distinct finishes and adaptive motion gu
 	assert.match(css, /data-rarity="LEGENDARY"[\s\S]*?card-holo/);
 	assert.match(css, /data-rarity="MYTHIC"[\s\S]*?conic-gradient/);
 	assert.match(css, /data-tilt="active"[\s\S]*?will-change:\s*transform/);
+	assert.match(css, /data-card-effect="catalog"\]\:\:after[\s\S]*?inset 0 0 0 1px/);
+	assert.match(css, /--press-scale:\s*0\.985/);
 	assert.match(css, /@media \(prefers-reduced-motion: reduce\), \(max-width: 760px\), \(hover: none\) and \(pointer: coarse\)/);
 	assert.match(css, /animation:\s*none\s*!important/);
 });
