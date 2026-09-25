@@ -2376,10 +2376,6 @@ button.deck-slot:hover {
 		grid-template-columns: 1fr 1fr;
 	}
 
-	.deck-filter-grid label:nth-child(3) {
-		display: none;
-	}
-
 	.deck-filter-reset {
 		width: 100%;
 	}
