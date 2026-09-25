@@ -164,10 +164,10 @@ export async function recycleCardsBulk(input: { userId: string; cardDefinitionId
 			deckCard: { is: null },
 			OR: [
 				{ auction: { is: null } },
-				{ auction: { is: { status: { in: ["CANCELLED", "SETTLED"] as const } } } },
+				{ auction: { is: { status: { in: ["CANCELLED", "SETTLED"] } } } },
 			],
 			tradeItems: {
-				none: { trade: { status: { in: ["PENDING_RECIPIENT", "PENDING_FINAL_CONFIRMATION"] as const } } },
+				none: { trade: { status: { in: ["PENDING_RECIPIENT", "PENDING_FINAL_CONFIRMATION"] } } },
 			},
 		} satisfies Prisma.CardInstanceWhereInput;
 
