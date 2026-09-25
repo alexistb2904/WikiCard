@@ -34,6 +34,13 @@ function cacheableResponse(response) {
 	return response.ok || response.type === "opaque";
 }
 
+async function trimCache(cacheName, maxEntries) {
+	const cache = await caches.open(cacheName);
+	const keys = await cache.keys();
+	const overflow = keys.length - maxEntries;
+	if (overflow > 0) await Promise.all(keys.slice(0, overflow).map((request) => cache.delete(request)));
+}
+
 async function cacheRequest(cache, request) {
 	try {
 		const response = await fetch(request, { cache: "reload" });
@@ -95,7 +102,11 @@ async function cacheCollectionApi(apiUrl, userId) {
 	try {
 		const request = new Request(url.href, { credentials: "include" });
 		const response = await fetch(request);
-		if (response.ok) await (await caches.open(privateCacheName(userId))).put(request, response.clone());
+		if (response.ok) {
+			const cacheName = privateCacheName(userId);
+			await (await caches.open(cacheName)).put(request, response.clone());
+			await trimCache(cacheName, 80);
+		}
 	} catch {
 		// The live page already has the data; this refresh is only to prepare offline access.
 	}
@@ -105,7 +116,11 @@ async function collectionDataStrategy(request) {
 	const userId = await getActiveUser();
 	try {
 		const response = await fetch(request);
-		if (response.ok && userId) await (await caches.open(privateCacheName(userId))).put(request, response.clone());
+		if (response.ok && userId) {
+			const cacheName = privateCacheName(userId);
+			await (await caches.open(cacheName)).put(request, response.clone());
+			await trimCache(cacheName, 80);
+		}
 		return response;
 	} catch (error) {
 		if (!userId) throw error;
@@ -120,12 +135,16 @@ async function trackCurrentUser(request) {
 	if (response.ok) {
 		try {
 			const user = await response.clone().json();
-			if (typeof user?.id === "string" && user.id) await setActiveUser(user.id);
+			if (typeof user?.id === "string" && user.id) {
+				const previousUser = await getActiveUser();
+				if (previousUser && previousUser !== user.id) await caches.delete(privateCacheName(previousUser));
+				await setActiveUser(user.id);
+			}
 		} catch {
 			// Ignore malformed profile responses.
 		}
 	} else if (response.status === 401) {
-		await setActiveUser(null);
+		await clearActiveUser(true);
 	}
 	return response;
 }
@@ -187,7 +206,10 @@ async function collectionImageStrategy(event, request) {
 	const cached = await cache.match(request);
 	try {
 		const response = await fetch(request);
-		if (cacheableResponse(response)) await cache.put(request, response.clone());
+		if (cacheableResponse(response)) {
+			await cache.put(request, response.clone());
+			await trimCache(MEDIA_CACHE, 300);
+		}
 		return response;
 	} catch (error) {
 		if (cached) return cached;
