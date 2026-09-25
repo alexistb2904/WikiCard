@@ -59,7 +59,7 @@ export async function guildRoutes(app: FastifyInstance) {
 								xp: true,
 								wins: true,
 								losses: true,
-								_count: { select: { cards: true, decks: true } },
+								_count: { select: { cards: { where: { recycledAt: null } }, decks: true } },
 							},
 						},
 					},
