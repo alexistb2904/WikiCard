@@ -1,4 +1,5 @@
 import { prisma } from "../lib/prisma.js";
+import { invalidateLibraryCache } from "./catalog-cache.service.js";
 
 export interface CardPurgeResult {
 	definitions: number;
@@ -12,7 +13,7 @@ export async function purgeCardDefinitions(cardDefinitionIds?: string[]): Promis
 	const ids = cardDefinitionIds?.filter(Boolean);
 	const scoped = Boolean(ids?.length);
 
-	return prisma.$transaction(async (tx) => {
+	const result = await prisma.$transaction(async (tx) => {
 		const definitionWhere = scoped ? { id: { in: ids! } } : {};
 		const instanceWhere = scoped ? { cardDefinitionId: { in: ids! } } : {};
 		const dependentInstanceWhere = scoped ? { cardInstance: { cardDefinitionId: { in: ids! } } } : {};
@@ -35,4 +36,6 @@ export async function purgeCardDefinitions(cardDefinitionIds?: string[]): Promis
 			packCards: packCards.count,
 		};
 	});
+	if (result.definitions > 0) await invalidateLibraryCache();
+	return result;
 }
