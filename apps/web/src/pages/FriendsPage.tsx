@@ -307,7 +307,7 @@ export function FriendsPage() {
 	}
 
 	function removeFriend(user: SocialUser) {
-		if (!window.confirm(`Retirer @${user.username} de vos amis ? Les échanges en attente entre vous seront annulés.`)) return;
+		if (!window.confirm(`Retirer @${user.username} de vos amis ? Votre conversation sera supprimée et les échanges en attente seront annulés.`)) return;
 		void action(() => api(`/friends/${user.id}`, { method: "DELETE" }).then(() => undefined), "Ami retiré.");
 	}
 
@@ -386,7 +386,7 @@ export function FriendsPage() {
 				<div>
 					<span className="eyebrow">ESPACE SOCIAL</span>
 					<h1>Amis & échanges</h1>
-					<p>Ajoutez des joueurs de confiance, découvrez leur vitrine et échangez vos cartes avec une double validation.</p>
+					<p>Ajoutez des joueurs de confiance, discutez simplement avec eux et échangez vos cartes avec une double validation.</p>
 				</div>
 				<div className="social-hero-mark">
 					<Handshake />
@@ -546,7 +546,7 @@ export function FriendsPage() {
 				</section>
 			)}
 
-			<Modal open={Boolean(chatTarget)} onClose={() => setChatTarget(null)} title={chatTarget ? `@ ${chatTarget.username}`.replace("@ ", "@") : "Messages"} className="friend-chat-modal">
+			<Modal open={Boolean(chatTarget)} onClose={() => setChatTarget(null)} title={chatTarget ? `@${chatTarget.username}` : "Messages"} className="friend-chat-modal">
 				{chatTarget && (
 					<div className="friend-chat">
 						<div className="friend-chat-retention">
@@ -558,7 +558,8 @@ export function FriendsPage() {
 						</div>
 						<div className="friend-chat-log" role="log" aria-live="polite">
 							{chat.isLoading && <div className="friend-chat-empty">Chargement…</div>}
-							{!chat.isLoading && !(chat.data?.messages.length ?? 0) && <div className="friend-chat-empty">Aucun message récent. Dites simplement bonjour.</div>}
+							{chat.isError && <div className="friend-chat-empty">Impossible de charger cette conversation.</div>}
+							{!chat.isLoading && !chat.isError && !(chat.data?.messages.length ?? 0) && <div className="friend-chat-empty">Aucun message récent. Dites simplement bonjour.</div>}
 							{chat.data?.messages.map((message) => {
 								const mine = message.senderId === me.data?.id;
 								return (
@@ -595,7 +596,7 @@ export function FriendsPage() {
 				</div>
 				<CardPicker items={collection.data?.items ?? []} selected={selectedCards} onToggle={toggleCard} />
 				<label className="trade-message-field">
-					<span>Message avec la demande <small>optionnel</small></span>
+					<span>Message avec la demande <small>optionnel · conservé avec le reçu</small></span>
 					<textarea value={tradeMessage} onChange={(event) => setTradeMessage(event.target.value)} maxLength={500} rows={2} placeholder="Ex. Je cherche surtout ta carte légendaire…" />
 					<small>{tradeMessage.length}/500</small>
 				</label>
@@ -618,7 +619,7 @@ export function FriendsPage() {
 						</div>
 						<CardPicker items={collection.data?.items ?? []} selected={selectedCards} onToggle={toggleCard} allowEmpty />
 						<label className="trade-message-field">
-							<span>Message avec votre réponse <small>optionnel</small></span>
+							<span>Message avec votre réponse <small>optionnel · conservé avec le reçu</small></span>
 							<textarea value={responseMessage} onChange={(event) => setResponseMessage(event.target.value)} maxLength={500} rows={2} placeholder="Ajouter un mot à votre réponse…" />
 							<small>{responseMessage.length}/500</small>
 						</label>
