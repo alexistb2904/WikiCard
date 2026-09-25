@@ -328,7 +328,10 @@ model CardDefinition {
   packCards          PackOpeningCard[]
 
   @@index([rarity, active, selectionKey])
+  @@index([rarityScore(sort: Desc)])
   @@index([power(sort: Desc)])
+  @@index([attack(sort: Desc)])
+  @@index([defense(sort: Desc)])
   @@index([marketValue(sort: Desc)])
 }
 
@@ -349,6 +352,7 @@ model CardInstance {
 
   @@index([ownerId, cardDefinitionId])
   @@index([ownerId, status])
+  @@index([ownerId, status, mintedAt(sort: Desc)])
 }
 
 model PackOpening {

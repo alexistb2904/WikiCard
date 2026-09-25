@@ -111,7 +111,7 @@ export function BattleDetailPage() {
 	const qc = useQueryClient();
 	const [showcaseOpen, setShowcaseOpen] = useState<"challenger" | "opponent" | null>(null);
 	const me = useQuery({ queryKey: ["me"], queryFn: () => api<any>("/me") });
-	const battle = useQuery({ queryKey: ["battle", id], queryFn: () => api<any>(`/battles/${id}`), refetchInterval: 2500 });
+	const battle = useQuery({ queryKey: ["battle", id], queryFn: () => api<any>(`/battles/${id}`), refetchInterval: 30_000 });
 	const decks = useQuery({ queryKey: ["decks"], queryFn: () => api<any[]>("/decks") });
 
 	const accept = useMutation({
@@ -220,7 +220,7 @@ export function BattleDetailPage() {
 					</div>
 					<div className="deck-choices">
 						{decks.data
-							?.filter((deck) => deck.cards.length === 5)
+							?.filter((deck) => deck.cardCount === 5)
 							.map((deck) => (
 								<Button key={deck.id} disabled={accept.isPending} onClick={() => accept.mutate(deck.id)}>
 									{deck.name}

@@ -3,8 +3,10 @@ import { z } from "zod";
 import { prisma } from "../lib/prisma.js";
 import { redis } from "../lib/redis.js";
 import { jsonSafe } from "../lib/json.js";
+import { emitToBattle } from "../lib/realtime.js";
 import { requireUser } from "../services/auth.service.js";
 import { acceptBattle, createBattleChallenge, submitBattleAction } from "../services/battle.service.js";
+import { createNotification } from "../services/notification.service.js";
 
 export async function battleRoutes(app: FastifyInstance) {
 	app.get("/battles", async (request) => {
@@ -29,23 +31,31 @@ export async function battleRoutes(app: FastifyInstance) {
 		const user = await requireUser(request);
 		const { id } = z.object({ id: z.string().uuid() }).parse(request.params);
 		const { deckId } = z.object({ deckId: z.string().uuid() }).parse(request.body);
-		return acceptBattle({ battleId: id, userId: user.id, deckId });
+		const accepted = await acceptBattle({ battleId: id, userId: user.id, deckId });
+		emitToBattle(id, "battle:update", { status: "ACTIVE" });
+		return accepted;
 	});
 
 	app.post("/battles/:id/decline", async (request) => {
 		const user = await requireUser(request);
 		const { id } = z.object({ id: z.string().uuid() }).parse(request.params);
-		return prisma.$transaction(async (tx) => {
+		const outcome = await prisma.$transaction(async (tx) => {
 			await tx.$queryRaw`SELECT id FROM "Battle" WHERE id = ${id}::uuid FOR UPDATE`;
 			const battle = await tx.battle.findUniqueOrThrow({ where: { id } });
 			if (battle.opponentId !== user.id) throw Object.assign(new Error("This challenge is not for you"), { statusCode: 403 });
 			if (battle.status !== "PENDING") throw Object.assign(new Error("Challenge is no longer pending"), { statusCode: 409 });
 			const updated = await tx.battle.update({ where: { id }, data: { status: "CANCELLED" } });
-			await tx.notification.create({
-				data: { userId: battle.challengerId, type: "BATTLE_DECLINED", title: "Défi refusé", body: "Votre adversaire a refusé le duel.", metadata: { battleId: id } },
-			});
-			return updated;
+			return { updated, challengerId: battle.challengerId };
 		});
+		await createNotification({
+			userId: outcome.challengerId,
+			type: "BATTLE_DECLINED",
+			title: "Défi refusé",
+			body: "Votre adversaire a refusé le duel.",
+			metadata: { battleId: id },
+		});
+		emitToBattle(id, "battle:update", { status: "CANCELLED" });
+		return outcome.updated;
 	});
 
 	app.post("/battles/:id/cancel", async (request) => {
@@ -53,6 +63,7 @@ export async function battleRoutes(app: FastifyInstance) {
 		const { id } = z.object({ id: z.string().uuid() }).parse(request.params);
 		const result = await prisma.battle.updateMany({ where: { id, challengerId: user.id, status: "PENDING" }, data: { status: "CANCELLED" } });
 		if (!result.count) throw Object.assign(new Error("This pending challenge cannot be cancelled"), { statusCode: 409 });
+		emitToBattle(id, "battle:update", { status: "CANCELLED" });
 		return { ok: true };
 	});
 
@@ -60,7 +71,9 @@ export async function battleRoutes(app: FastifyInstance) {
 		const user = await requireUser(request);
 		const { id } = z.object({ id: z.string().uuid() }).parse(request.params);
 		const { cardInstanceId } = z.object({ cardInstanceId: z.string().uuid() }).parse(request.body);
-		return jsonSafe(await submitBattleAction({ battleId: id, userId: user.id, cardInstanceId }));
+		const result = await submitBattleAction({ battleId: id, userId: user.id, cardInstanceId });
+		emitToBattle(id, "battle:update", result);
+		return jsonSafe(result);
 	});
 
 	app.get("/battles/:id", async (request) => {
