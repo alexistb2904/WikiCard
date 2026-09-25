@@ -11,7 +11,7 @@ export function SiteFooter() {
 					<small>JEU TCG</small>
 				</div>
 			</div>
-			<nav aria-label="Informations légales">
+			<nav aria-label="Navigation secondaire">
 				<Link to="/privacy">Confidentialité</Link>
 				<Link to="/data-rights">Vos droits & données</Link>
 				<Link to="/cookies">Cookies & stockage</Link>
