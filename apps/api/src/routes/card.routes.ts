@@ -56,6 +56,7 @@ export async function cardRoutes(app: FastifyInstance) {
 
 		const where: Prisma.CardInstanceWhereInput = {
 			ownerId: user.id,
+			recycledAt: null,
 			definition,
 			...(query.usable === "true"
 				? currentDeckCardIds.length
@@ -127,7 +128,8 @@ export async function cardRoutes(app: FastifyInstance) {
 			})
 			.parse(request.query);
 
-		const ownership = query.owned === "true" ? { some: { ownerId: user.id } } : query.owned === "false" ? { none: { ownerId: user.id } } : undefined;
+		const ownedInstanceWhere = { ownerId: user.id, recycledAt: null } satisfies Prisma.CardInstanceWhereInput;
+		const ownership = query.owned === "true" ? { some: ownedInstanceWhere } : query.owned === "false" ? { none: ownedInstanceWhere } : undefined;
 		const orderBy: Record<string, "asc" | "desc"> =
 			query.sort === "name"
 				? { article: "asc" }
@@ -217,7 +219,7 @@ export async function cardRoutes(app: FastifyInstance) {
 			const ownedRows = definitionIds.length
 				? await prisma.cardInstance.groupBy({
 						by: ["cardDefinitionId"],
-						where: { ownerId: user.id, cardDefinitionId: { in: definitionIds } },
+						where: { ownerId: user.id, recycledAt: null, cardDefinitionId: { in: definitionIds } },
 						_count: { _all: true },
 					})
 				: [];
@@ -238,7 +240,7 @@ export async function cardRoutes(app: FastifyInstance) {
 				orderBy: definitionOrderBy,
 				select: {
 					...staticSelect,
-					_count: { select: { instances: { where: { ownerId: user.id } } } },
+					_count: { select: { instances: { where: ownedInstanceWhere } } },
 				},
 			}),
 			prisma.cardDefinition.count({ where }),
@@ -262,7 +264,7 @@ export async function cardRoutes(app: FastifyInstance) {
 				marketValue: true,
 				imageOverrideUrl: true,
 				article: true,
-				instances: { where: { ownerId: user.id }, select: { id: true, serialNumber: true, status: true, favorite: true, mintedAt: true } },
+				instances: { where: { ownerId: user.id, recycledAt: null }, select: { id: true, serialNumber: true, status: true, favorite: true, mintedAt: true } },
 			},
 		});
 		return jsonSafe(card);
@@ -273,7 +275,7 @@ export async function cardRoutes(app: FastifyInstance) {
 		const { instanceId } = z.object({ instanceId: z.string().uuid() }).parse(request.params);
 		const body = z.object({ favorite: z.boolean().optional() }).parse(request.body);
 		const instance = await prisma.cardInstance.findUniqueOrThrow({ where: { id: instanceId } });
-		if (instance.ownerId !== user.id) throw Object.assign(new Error("Card does not belong to you"), { statusCode: 403 });
+		if (instance.ownerId !== user.id || instance.recycledAt) throw Object.assign(new Error("Card does not belong to you"), { statusCode: 403 });
 		const data = body.favorite === undefined ? {} : { favorite: body.favorite };
 		return prisma.cardInstance.update({ where: { id: instanceId }, data });
 	});
