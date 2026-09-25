@@ -6,6 +6,7 @@ const socialRoutesUrl = new URL("../src/routes/social.routes.ts", import.meta.ur
 const schemaUrl = new URL("../prisma/schema.prisma", import.meta.url);
 const migrationUrl = new URL("../prisma/migrations/20260925014500_social_friends_trades/migration.sql", import.meta.url);
 const messagingMigrationUrl = new URL("../prisma/migrations/20260925025500_friend_messaging/migration.sql", import.meta.url);
+const workerUrl = new URL("../src/jobs/worker.ts", import.meta.url);
 
 test("friendships require an explicit pending to accepted transition", async () => {
 	const source = await readFile(socialRoutesUrl, "utf8");
@@ -43,10 +44,11 @@ test("social schema and migration enforce a five-slot showcase", async () => {
 
 
 test("friend messages are friend-only, capped and retained for seven days", async () => {
-	const [source, schema, migration] = await Promise.all([
+	const [source, schema, migration, worker] = await Promise.all([
 		readFile(socialRoutesUrl, "utf8"),
 		readFile(schemaUrl, "utf8"),
 		readFile(messagingMigrationUrl, "utf8"),
+		readFile(workerUrl, "utf8"),
 	]);
 	assert.match(source, /FRIEND_MESSAGE_RETENTION_DAYS = 7/);
 	assert.match(source, /socialMessage = z\.string\(\)\.trim\(\)\.min\(1\)\.max\(500\)/);
@@ -58,6 +60,9 @@ test("friend messages are friend-only, capped and retained for seven days", asyn
 	assert.match(schema, /@@index\(\[createdAt\]\)/);
 	assert.match(migration, /CREATE TABLE "FriendMessage"/);
 	assert.match(migration, /VARCHAR\(500\)/);
+	assert.match(worker, /friend-message-retention/);
+	assert.match(worker, /prisma\.friendMessage\.deleteMany/);
+	assert.match(worker, /every: 60 \* 60_000/);
 });
 
 test("trade requests and responses can carry optional receipt messages", async () => {
