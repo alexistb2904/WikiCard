@@ -317,20 +317,20 @@ export async function socialRoutes(app: FastifyInstance) {
 		if (!user) throw Object.assign(new Error("Joueur introuvable."), { statusCode: 404 });
 
 		const [copies, distinct, showcase, collection] = await Promise.all([
-			prisma.cardInstance.count({ where: { ownerId: friendId } }),
-			prisma.cardInstance.groupBy({ by: ["cardDefinitionId"], where: { ownerId: friendId }, _count: true }),
+			prisma.cardInstance.count({ where: { ownerId: friendId, recycledAt: null } }),
+			prisma.cardInstance.groupBy({ by: ["cardDefinitionId"], where: { ownerId: friendId, recycledAt: null }, _count: true }),
 			prisma.profileShowcaseSlot.findMany({
-				where: { userId: friendId, cardInstance: { ownerId: friendId } },
+				where: { userId: friendId, cardInstance: { ownerId: friendId, recycledAt: null } },
 				orderBy: { slot: "asc" },
 				include: { cardInstance: { select: { id: true, serialNumber: true, definition: { select: cardDefinitionSelect } } } },
 			}),
 			prisma.cardDefinition.findMany({
-				where: { active: true, instances: { some: { ownerId: friendId } } },
+				where: { active: true, instances: { some: { ownerId: friendId, recycledAt: null } } },
 				orderBy: [{ rarityScore: "desc" }, { id: "asc" }],
 				take: 48,
 				select: {
 					...cardDefinitionSelect,
-					_count: { select: { instances: { where: { ownerId: friendId } } } },
+					_count: { select: { instances: { where: { ownerId: friendId, recycledAt: null } } } },
 				},
 			}),
 		]);
@@ -346,7 +346,7 @@ export async function socialRoutes(app: FastifyInstance) {
 		const user = await requireUser(request);
 		return jsonSafe(
 			await prisma.profileShowcaseSlot.findMany({
-				where: { userId: user.id, cardInstance: { ownerId: user.id } },
+				where: { userId: user.id, cardInstance: { ownerId: user.id, recycledAt: null } },
 				orderBy: { slot: "asc" },
 				include: { cardInstance: { select: { id: true, serialNumber: true, definition: { select: cardDefinitionSelect } } } },
 			})
@@ -358,7 +358,7 @@ export async function socialRoutes(app: FastifyInstance) {
 		const parsed = z.object({ cardInstanceIds: z.array(z.string().uuid()).max(5) }).parse(request.body);
 		const ids = uniqueIds(parsed.cardInstanceIds);
 		if (ids.length !== parsed.cardInstanceIds.length) throw Object.assign(new Error("Une même carte ne peut apparaître qu’une fois dans la vitrine."), { statusCode: 400 });
-		const owned = ids.length ? await prisma.cardInstance.count({ where: { id: { in: ids }, ownerId: user.id } }) : 0;
+		const owned = ids.length ? await prisma.cardInstance.count({ where: { id: { in: ids }, ownerId: user.id, recycledAt: null } }) : 0;
 		if (owned !== ids.length) throw Object.assign(new Error("Une carte sélectionnée ne vous appartient plus."), { statusCode: 409 });
 
 		await prisma.$transaction(async (tx) => {
