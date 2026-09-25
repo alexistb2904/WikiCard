@@ -863,3 +863,313 @@
 		height: 14px;
 	}
 }
+
+
+/* -------------------------------------------------------------------------- */
+/* Mobile auction board — compact game-market layout                           */
+/* -------------------------------------------------------------------------- */
+@media (max-width: 620px) {
+	.market-page {
+		width: min(100%, calc(100vw - 18px));
+	}
+
+	.market-page .page-header {
+		gap: 10px;
+		margin-bottom: 12px;
+	}
+
+	.market-page .page-header h1 {
+		font-size: clamp(36px, 12vw, 48px);
+	}
+
+	.market-page .page-header p {
+		max-width: 38ch;
+		font-size: 10px;
+		line-height: 1.5;
+	}
+
+	.market-page .page-header .wc-button {
+		min-height: 44px;
+	}
+
+	.market-ticker {
+		margin-bottom: 9px;
+		border-radius: 16px;
+		box-shadow: 0 3px 0 #07100e;
+	}
+
+	.market-ticker > div {
+		min-height: 50px;
+		padding: 6px 4px;
+		border-radius: 11px;
+	}
+
+	.market-ticker small {
+		font-size: 5.5px;
+		line-height: 1.15;
+	}
+
+	.market-ticker strong {
+		font-size: 17px;
+	}
+
+	.market-toolbar-rework {
+		gap: 6px;
+		margin-bottom: 10px;
+		padding: 7px;
+		border-radius: 14px;
+	}
+
+	.market-search,
+	.market-sort {
+		height: 38px;
+		border-radius: 10px;
+	}
+
+	.market-view-tabs {
+		width: 100%;
+		padding: 2px;
+		border-radius: 10px;
+		scrollbar-width: none;
+	}
+
+	.market-view-tabs::-webkit-scrollbar {
+		display: none;
+	}
+
+	.market-view-tabs button {
+		height: 31px;
+		padding-inline: 9px;
+		border-radius: 8px;
+		font-size: 7.5px;
+	}
+
+	.market-sort {
+		padding-inline: 10px;
+	}
+
+	.market-sort select {
+		font-size: 8px;
+	}
+
+	.market-page .market-grid.market-grid-rework {
+		gap: 10px;
+	}
+
+	.auction-lot {
+		min-height: 0;
+		grid-template-columns: clamp(108px, 31vw, 122px) minmax(0, 1fr);
+		gap: 11px;
+		align-items: start;
+		padding: 12px;
+		border-radius: 19px;
+		box-shadow: 0 4px 0 #07100e;
+	}
+
+	.auction-lot::after {
+		width: 78px;
+		height: 78px;
+		right: -34px;
+		bottom: -34px;
+		opacity: .7;
+	}
+
+	.auction-lot:hover {
+		transform: none;
+		box-shadow: 0 4px 0 #07100e;
+	}
+
+	.auction-lot-number {
+		display: none;
+	}
+
+	.auction-lot-card {
+		align-self: start;
+		align-content: start;
+		gap: 6px;
+		padding: 1px 0 0;
+	}
+
+	.auction-lot-card > .wiki-card {
+		width: 100%;
+		max-width: 122px;
+		margin: 0;
+	}
+
+	.auction-lot-card > .wiki-card.compact .card-copy h3 {
+		font-size: 11px;
+	}
+
+	.auction-card-open-hint {
+		min-height: 27px;
+		padding: 3px 5px;
+		font-size: 6px;
+	}
+
+	.auction-lot-body {
+		min-width: 0;
+		display: grid;
+		grid-template-rows: auto auto auto;
+		gap: 8px;
+		padding: 1px 0 0;
+	}
+
+	.auction-lot-head {
+		display: grid;
+		gap: 4px;
+	}
+
+	.auction-rarity {
+		margin-bottom: 2px;
+		font-size: 6px;
+	}
+
+	.auction-lot-head h2 {
+		max-width: 100%;
+		font-size: 15px;
+		line-height: 1.05;
+	}
+
+	.auction-lot-badges {
+		min-height: 0;
+		gap: 3px;
+		justify-content: flex-start;
+	}
+
+	.auction-lot-badges > span {
+		min-height: 19px;
+		padding-inline: 6px;
+		font-size: 6px;
+	}
+
+	.auction-lot-stats {
+		grid-template-columns: 1fr 1fr;
+		gap: 5px;
+	}
+
+	.auction-lot-stats > div {
+		min-height: 45px;
+		padding: 7px 8px;
+		border-radius: 10px;
+	}
+
+	.auction-lot-stats > div:first-child {
+		grid-column: 1 / -1;
+		min-height: 49px;
+	}
+
+	.auction-lot-stats small {
+		margin-bottom: 3px;
+		font-size: 5.5px;
+	}
+
+	.auction-lot-stats strong {
+		gap: 4px;
+		font-size: 10px;
+	}
+
+	.auction-lot-stats > div:first-child strong {
+		font-size: 16px;
+	}
+
+	.auction-lot-footer {
+		min-height: 0;
+		display: grid;
+		grid-template-columns: 1fr;
+		gap: 6px;
+		padding-top: 7px;
+		border-top-color: #294138;
+	}
+
+	.auction-seller-link {
+		width: auto;
+		max-width: 100%;
+		min-height: 29px;
+		gap: 6px;
+		padding: 1px 2px;
+		border-radius: 8px;
+	}
+
+	.auction-seller-avatar {
+		width: 25px;
+		height: 25px;
+		flex-basis: 25px;
+		border-radius: 8px;
+		font-size: 8px;
+	}
+
+	.auction-seller-link small {
+		font-size: 5.5px;
+	}
+
+	.auction-seller-link b {
+		max-width: 17ch;
+		font-size: 8px;
+	}
+
+	.auction-lot .auction-bid {
+		width: 100%;
+		min-width: 0;
+		min-height: 42px;
+		height: 42px;
+		padding: 0 9px;
+		border-radius: 12px;
+		font-size: 7.5px;
+		box-shadow: 0 3px 0 #765321;
+	}
+
+	.auction-lot .auction-bid svg {
+		width: 14px;
+		height: 14px;
+	}
+
+	.auction-lot.own .auction-bid {
+		box-shadow: none;
+	}
+
+	.market-no-results {
+		min-height: 160px;
+		border-radius: 16px;
+	}
+}
+
+@media (max-width: 390px) {
+	.market-page {
+		width: min(100%, calc(100vw - 14px));
+	}
+
+	.auction-lot {
+		grid-template-columns: clamp(100px, 30vw, 112px) minmax(0, 1fr);
+		gap: 9px;
+		padding: 10px;
+		border-radius: 17px;
+	}
+
+	.auction-lot-card > .wiki-card {
+		max-width: 112px;
+	}
+
+	.auction-lot-head h2 {
+		font-size: 13.5px;
+	}
+
+	.auction-lot-stats > div {
+		padding-inline: 6px;
+	}
+
+	.auction-lot-stats strong {
+		font-size: 9.5px;
+	}
+
+	.auction-lot-stats > div:first-child strong {
+		font-size: 15px;
+	}
+
+	.auction-seller-link b {
+		max-width: 13ch;
+	}
+
+	.auction-lot .auction-bid {
+		font-size: 7px;
+	}
+}
