@@ -481,7 +481,7 @@ export function FriendsPage() {
 				<section className="trades-section admin-trades">
 					<div className="section-heading"><div><span className="eyebrow">ADMINISTRATION</span><h2>Journal des échanges</h2></div><p>Vue globale destinée au support et à la vérification des reçus.</p></div>
 					<div className="trade-stack">
-						{adminTrades.data?.map((trade) => <TradeReceipt key={trade.id} trade={trade} meId={me.data.id} admin />)}
+						{adminTrades.data?.map((trade) => <TradeReceipt key={trade.id} trade={trade} meId={me.data?.id ?? ""} admin />)}
 					</div>
 				</section>
 			)}
