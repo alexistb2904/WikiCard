@@ -67,12 +67,15 @@ test("WikiMaster comparison has crawlable copy, canonical metadata and a public 
 	assert.match(html, /wiki-masters\.com/);
 	assert.match(html, /rel="canonical" href="%VITE_SITE_URL%\/alternative-wikimaster"/);
 	assert.match(html, /FAQPage/);
+	assert.match(html, /Quelle alternative à WikiMaster existe en 2026/);
+	assert.match(html, /alternative gratuite à WikiMaster/);
 	assert.match(html, /Pas d’achat|ne vend pas de cartes/);
 	assert.match(page, /Pourquoi essayer WikiCard comme alternative à WikiMaster/);
 	assert.match(page, /Une alternative à WikiMasters/);
 	assert.match(router, /path: "\/alternative-wikimaster"/);
 	assert.match(seo, /Alternative à WikiMaster : WikiCard face à WikiMasters/);
 	assert.match(nginx, /alternative-wikimaster/);
+	assert.match(nginx, /return 301 \/alternative-wikimaster/);
 	assert.match(nginx, /<priority>0\.9<\/priority>/);
 	assert.match(vite, /wikimasterComparison/);
 });
