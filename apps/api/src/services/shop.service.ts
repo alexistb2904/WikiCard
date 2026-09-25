@@ -221,8 +221,9 @@ export async function purchaseShopItem(input: { userId: string; sku: string; qua
 			return;
 		}
 
-		let wallet = await tx.wallet.findUnique({ where: { userId: input.userId } });
-		if (!wallet) wallet = await tx.wallet.create({ data: { userId: input.userId } });
+		await tx.wallet.upsert({ where: { userId: input.userId }, create: { userId: input.userId }, update: {} });
+		await tx.$queryRaw`SELECT id FROM "Wallet" WHERE "userId" = ${input.userId}::uuid FOR UPDATE`;
+		const wallet = await tx.wallet.findUniqueOrThrow({ where: { userId: input.userId } });
 
 		let unitPrice: bigint;
 		let totalPrice: bigint;
