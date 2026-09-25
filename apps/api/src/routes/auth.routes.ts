@@ -8,6 +8,7 @@ import { jsonSafe } from "../lib/json.js";
 import { hashToken, secureToken } from "../lib/security.js";
 import { env } from "../lib/config.js";
 import { redis } from "../lib/redis.js";
+import { disconnectUserSockets } from "../lib/realtime.js";
 import { createSession, hashPassword, invalidateUserSessionCache, requireUser, revokeCurrentSession, rotateSession, verifyPassword } from "../services/auth.service.js";
 import { createCaptchaChallenge, verifyCaptchaChallenge, type CaptchaPurpose } from "../services/captcha.service.js";
 import {
@@ -356,6 +357,7 @@ export async function authRoutes(app: FastifyInstance) {
 			prisma.session.updateMany({ where: { userId: token.userId, revokedAt: null }, data: { revokedAt: new Date() } }),
 		]);
 		await invalidateUserSessionCache(token.userId);
+		disconnectUserSockets(token.userId);
 		return { ok: true };
 	});
 
