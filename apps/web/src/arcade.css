@@ -2020,6 +2020,13 @@ select option:disabled {
 /* --------------------------------------------------------------------------
    Sound design control deck
    -------------------------------------------------------------------------- */
+.audio-settings-backdrop {
+	position: fixed;
+	z-index: 329;
+	inset: 0;
+	background: transparent;
+}
+
 .audio-settings-popover {
 	position: fixed;
 	z-index: 330;
@@ -2733,5 +2740,22 @@ select option:disabled {
 	.library-rarity-overview button {
 		animation: none !important;
 		transition: none !important;
+	}
+}
+
+
+@media (max-width: 860px) {
+	.audio-settings-backdrop {
+		background: rgba(4, 10, 8, 0.5);
+		backdrop-filter: blur(3px);
+	}
+
+	.audio-settings-popover {
+		top: auto;
+		right: 10px;
+		bottom: calc(88px + env(safe-area-inset-bottom));
+		left: 10px;
+		width: auto;
+		max-height: calc(100dvh - 112px - env(safe-area-inset-bottom));
 	}
 }
