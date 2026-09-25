@@ -5,6 +5,7 @@ import test from "node:test";
 const authUrl = new URL("../src/services/auth.service.ts", import.meta.url);
 const appUrl = new URL("../src/app.ts", import.meta.url);
 const marketUrl = new URL("../src/services/market.service.ts", import.meta.url);
+const realtimeUrl = new URL("../src/lib/realtime.ts", import.meta.url);
 
 test("authenticated hot paths use redis before PostgreSQL and throttle lastSeen writes", async () => {
 	const source = await readFile(authUrl, "utf8");
@@ -29,6 +30,16 @@ test("market emits differential events and settlement transitions only once", as
 	assert.match(source, /kind: "bid"/);
 	assert.match(source, /kind: "removed"/);
 	assert.match(source, /let didSettle = false/);
-	assert.match(source, /if \(didSettle\) emitToAll/);
+	assert.match(source, /if \(didSettle\) emitToMarket/);
 	assert.match(source, /createNotification\(push\)/);
+});
+
+test("worker-originated realtime events bridge through redis without global socket fanout", async () => {
+	const [realtime, app] = await Promise.all([readFile(realtimeUrl, "utf8"), readFile(appUrl, "utf8")]);
+	assert.match(realtime, /REALTIME_REDIS_CHANNEL/);
+	assert.match(realtime, /publishFallback/);
+	assert.match(realtime, /io\.local\.to\(room\)\.emit/);
+	assert.match(app, /subscribe\(REALTIME_REDIS_CHANNEL\)/);
+	assert.match(app, /market:join/);
+	assert.match(app, /market:leave/);
 });
