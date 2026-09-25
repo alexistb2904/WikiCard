@@ -174,22 +174,21 @@ export async function moderationRoutes(app: FastifyInstance) {
 			details: z.string().trim().max(1200).optional(),
 		}).parse(request.body);
 
-		const openCount = await prisma.moderationReport.count({
-			where: { reporterId: reporter.id, status: { in: ["OPEN", "IN_REVIEW"] } },
-		});
-		if (openCount >= 20) throw Object.assign(new Error("Trop de signalements sont déjà en cours de traitement."), { statusCode: 429 });
-
 		const duplicate = await prisma.moderationReport.findFirst({
 			where: {
 				reporterId: reporter.id,
 				targetType: input.targetType,
 				targetId: input.targetId,
 				status: { in: ["OPEN", "IN_REVIEW"] },
-				createdAt: { gte: new Date(Date.now() - 12 * 60 * 60 * 1000) },
 			},
 			select: { id: true, status: true, createdAt: true },
 		});
 		if (duplicate) return reply.code(200).send({ ok: true, report: duplicate, duplicate: true });
+
+		const openCount = await prisma.moderationReport.count({
+			where: { reporterId: reporter.id, status: { in: ["OPEN", "IN_REVIEW"] } },
+		});
+		if (openCount >= 20) throw Object.assign(new Error("Trop de signalements sont déjà en cours de traitement."), { statusCode: 429 });
 
 		const { snapshot, targetOwnerId, targetLabel } = await buildSnapshot(reporter.id, input.targetType, input.targetId);
 		const report = await prisma.moderationReport.create({
