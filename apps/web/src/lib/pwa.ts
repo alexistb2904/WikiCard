@@ -161,6 +161,23 @@ export async function enablePushNotifications(): Promise<PushNotificationState> 
 	return "subscribed";
 }
 
+export function requestPushNotificationsFromGameplayAction() {
+	if (typeof window === "undefined" || !("Notification" in window) || !("PushManager" in window) || !("serviceWorker" in navigator)) return;
+	if (Notification.permission === "denied") return;
+
+	if (Notification.permission === "default") {
+		void enablePushNotifications().catch(() => undefined);
+		return;
+	}
+
+	void navigator.serviceWorker.ready
+		.then(async (registration) => {
+			const subscription = await registration.pushManager.getSubscription();
+			if (!subscription) await enablePushNotifications();
+		})
+		.catch(() => undefined);
+}
+
 export async function disablePushNotifications(): Promise<PushNotificationState> {
 	if (!("serviceWorker" in navigator)) return "unsupported";
 	const registration = await pushRegistration();
