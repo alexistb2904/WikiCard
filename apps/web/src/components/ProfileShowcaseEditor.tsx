@@ -47,18 +47,21 @@ export function ProfileShowcaseEditor() {
 	});
 
 	useEffect(() => {
-		const timer = window.setTimeout(() => setDebouncedSearch(search.trim()), 250);
+		const timer = window.setTimeout(() => {
+			setPage(1);
+			setDebouncedSearch(search.trim());
+		}, 250);
 		return () => window.clearTimeout(timer);
 	}, [search]);
 
 	useEffect(() => {
 		if (!editing) return;
 		setPage(1);
-	}, [editing, rarity, debouncedSearch]);
+	}, [editing, rarity]);
 
 	useEffect(() => {
 		if (!editing) return;
-		setSelected((showcase.data ?? []).sort((a, b) => a.slot - b.slot).map((slot) => slot.cardInstance));
+		setSelected([...(showcase.data ?? [])].sort((a, b) => a.slot - b.slot).map((slot) => slot.cardInstance));
 	}, [editing, showcase.data]);
 
 	const selectedIds = useMemo(() => new Set(selected.map((card) => card.id)), [selected]);
@@ -162,6 +165,9 @@ export function ProfileShowcaseEditor() {
 							</div>
 						</div>
 						<div className="showcase-library-toolbar">
+							<select value={rarity} onChange={(event) => setRarity(event.currentTarget.value as RarityFilter)} aria-label="Filtrer la vitrine par rareté">
+								{rarityOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+							</select>
 							<label className="showcase-search">
 								<Search size={15} aria-hidden="true" />
 								<input
@@ -173,9 +179,6 @@ export function ProfileShowcaseEditor() {
 									aria-label="Rechercher une carte dans votre collection"
 								/>
 							</label>
-							<select value={rarity} onChange={(event) => setRarity(event.currentTarget.value as RarityFilter)} aria-label="Filtrer la vitrine par rareté">
-								{rarityOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-							</select>
 						</div>
 						<div className="showcase-library-grid">
 							{collection.data?.items.map((card) => {
