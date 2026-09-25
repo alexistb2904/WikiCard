@@ -55,10 +55,10 @@ const PUBLIC_PAGES: Record<string, SeoPage> = {
 		canonicalPath: "/legal",
 		indexable: true,
 	},
-	"/wikimaster-vs-wikicard": {
-		title: "WikiMaster vs WikiCard : quelle alternative à WikiMasters ?",
-		description: "WikiMaster vs WikiCard : comparatif entre WikiMasters (wiki-masters.com) et WikiCard. Interface, packs, combats, decks et gratuité.",
-		canonicalPath: "/wikimaster-vs-wikicard",
+	"/alternative-wikimaster": {
+		title: "Alternative à WikiMaster : WikiCard face à WikiMasters",
+		description: "Alternative à WikiMaster : découvrez WikiCard, une alternative indépendante à WikiMasters avec packs, collection, decks, combats et progression gratuite.",
+		canonicalPath: "/alternative-wikimaster",
 		indexable: true,
 	},
 };
@@ -139,7 +139,7 @@ function structuredData(page: SeoPage, origin: string) {
 			},
 		];
 	}
-	if (page.canonicalPath === "/wikimaster-vs-wikicard") {
+	if (page.canonicalPath === "/alternative-wikimaster") {
 		return [
 			{
 				"@context": "https://schema.org",
@@ -149,6 +149,11 @@ function structuredData(page: SeoPage, origin: string) {
 				description: page.description,
 				inLanguage: "fr-FR",
 				isPartOf: { "@type": "WebSite", name: "WikiCard", url: `${origin}/` },
+				keywords: ["alternative WikiMaster", "alternative à WikiMaster", "alternative WikiMasters", "WikiMaster alternative", "WikiCard", "WikiMasters"],
+				about: [
+					{ "@type": "VideoGame", name: "WikiCard", url: `${origin}/` },
+					{ "@type": "VideoGame", name: "WikiMasters", url: "https://www.wiki-masters.com/" },
+				],
 			},
 			{
 				"@context": "https://schema.org",
@@ -156,8 +161,8 @@ function structuredData(page: SeoPage, origin: string) {
 				mainEntity: [
 					{
 						"@type": "Question",
-						name: "WikiCard est-il une alternative à WikiMaster / WikiMasters ?",
-						acceptedAnswer: { "@type": "Answer", text: "Oui. WikiCard est un service indépendant qui transforme lui aussi des sujets Wikipédia en cartes à collectionner, avec ses propres règles et fonctionnalités." },
+						name: "Quelle alternative à WikiMaster existe en 2026 ?",
+						acceptedAnswer: { "@type": "Answer", text: "WikiCard est une alternative indépendante à WikiMaster / WikiMasters qui transforme elle aussi des sujets Wikipédia en cartes à collectionner, avec ses propres règles et fonctionnalités." },
 					},
 					{
 						"@type": "Question",
