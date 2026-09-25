@@ -24,9 +24,10 @@ export async function createSession(userId: string, request: FastifyRequest, rep
 	const refresh = secureToken(48);
 	const now = Date.now();
 	const rememberMe = options.rememberMe ?? false;
-	const refreshExpiresAt = options.refreshExpiresAt ?? new Date(now + (rememberMe ? env.REFRESH_TTL_SECONDS : 12 * 60 * 60) * 1000);
-	const accessSeconds = Math.max(1, Math.min(env.SESSION_TTL_SECONDS, Math.floor((refreshExpiresAt.getTime() - now) / 1000)));
-	const expiresAt = new Date(now + accessSeconds * 1000);
+	const sessionTtlSeconds = rememberMe ? env.REFRESH_TTL_SECONDS : env.SESSION_TTL_SECONDS;
+	const refreshExpiresAt = options.refreshExpiresAt ?? new Date(now + sessionTtlSeconds * 1000);
+	const remainingSeconds = Math.max(1, Math.floor((refreshExpiresAt.getTime() - now) / 1000));
+	const expiresAt = new Date(now + remainingSeconds * 1000);
 
 	await prisma.session.create({
 		data: {
@@ -40,8 +41,8 @@ export async function createSession(userId: string, request: FastifyRequest, rep
 			userAgent: request.headers["user-agent"]?.slice(0, 500) ?? null,
 		},
 	});
-	reply.setCookie(env.SESSION_COOKIE_NAME, access, { ...cookieBase, ...(rememberMe ? { maxAge: accessSeconds } : {}) });
-	reply.setCookie(env.REFRESH_COOKIE_NAME, refresh, { ...cookieBase, ...(rememberMe ? { maxAge: Math.max(1, Math.floor((refreshExpiresAt.getTime() - now) / 1000)) } : {}) });
+	reply.setCookie(env.SESSION_COOKIE_NAME, access, { ...cookieBase, maxAge: remainingSeconds });
+	reply.setCookie(env.REFRESH_COOKIE_NAME, refresh, { ...cookieBase, maxAge: remainingSeconds });
 }
 
 export async function requireUser(request: FastifyRequest): Promise<{ id: string; role: "USER" | "VIP" | "ADMIN"; username: string }> {
