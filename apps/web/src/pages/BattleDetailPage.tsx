@@ -1,8 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useParams } from "@tanstack/react-router";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { io } from "socket.io-client";
-import { Check, Clock3, Crown, Shield, Sparkles, Swords, Trophy, X } from "lucide-react";
+import { Check, Clock3, Crown, Eye, Shield, Sparkles, Swords, Trophy, UserRound, X } from "lucide-react";
 import { api, SOCKET_URL } from "../lib/api";
 import { WikiCard } from "../components/WikiCard";
 import { Button, Panel } from "../components/ui";
@@ -16,12 +16,106 @@ const ROUND_RULES = [
 	{ key: "FINAL", label: "Final", description: "Toutes les statistiques comptent.", icon: Trophy, stat: "TOUT" },
 ] as const;
 
+function BattleShowcase({ user, onClose }: { user: any; onClose(): void }) {
+	const slots = user?.showcaseSlots ?? [];
+	return (
+		<section className="battle-showcase-popover" aria-label={`Vitrine de ${user?.username ?? "l’adversaire"}`}>
+			<header>
+				<div>
+					<span className="eyebrow">VITRINE JOUEUR</span>
+					<strong>@{user?.username}</strong>
+					<small>Niv. {user?.level ?? 1} · {user?.wins ?? 0} victoire{user?.wins === 1 ? "" : "s"}</small>
+				</div>
+				<button type="button" onClick={onClose} aria-label="Fermer la vitrine">
+					<X size={15} />
+				</button>
+			</header>
+			{slots.length ? (
+				<div className="battle-showcase-grid">
+					{slots.map((slot: any) => (
+						<div className="battle-showcase-card" key={slot.id}>
+							<span>#{slot.slot + 1}</span>
+							<WikiCard card={slot.cardInstance.definition} compact />
+						</div>
+					))}
+				</div>
+			) : (
+				<div className="battle-showcase-empty">
+					<UserRound size={20} />
+					<b>Vitrine vide</b>
+					<span>Ce joueur n’a pas encore choisi ses cartes en vedette.</span>
+				</div>
+			)}
+		</section>
+	);
+}
+
+function BattlePlayerSide({
+	label,
+	user,
+	score,
+	winner,
+	isSelf,
+	showcaseOpen,
+	onOpen,
+	onClose,
+	onToggle,
+}: {
+	label: string;
+	user: any;
+	score: number;
+	winner: boolean;
+	isSelf: boolean;
+	showcaseOpen: boolean;
+	onOpen(): void;
+	onClose(): void;
+	onToggle(): void;
+}) {
+	const avatar = user?.avatarUrl;
+	const identity = (
+		<>
+			<span className="battle-player-avatar">{avatar ? <img src={avatar} alt="" /> : (user?.username?.slice(0, 1).toUpperCase() ?? "?")}</span>
+			<span className="battle-player-copy">
+				<b>@{user?.username}</b>
+				<small>{isSelf ? "VOUS" : `NIV. ${user?.level ?? 1}`}</small>
+			</span>
+			{!isSelf && <Eye className="battle-player-eye" size={15} />}
+		</>
+	);
+
+	return (
+		<div className={`battle-player-side ${winner ? "winner" : ""} ${isSelf ? "is-self" : "is-opponent"}`} onMouseLeave={!isSelf ? onClose : undefined}>
+			<span className="battle-player-role">{label}</span>
+			<div className="battle-player-main">
+				{isSelf ? (
+					<div className="battle-player-identity">{identity}</div>
+				) : (
+					<button
+						type="button"
+						className="battle-player-profile-trigger"
+						onMouseEnter={onOpen}
+						onFocus={onOpen}
+						onClick={onToggle}
+						aria-expanded={showcaseOpen}
+						aria-label={`Voir la vitrine de ${user?.username}`}>
+						{identity}
+					</button>
+				)}
+				<strong className="battle-player-score">{score}</strong>
+			</div>
+			{!isSelf && showcaseOpen && <BattleShowcase user={user} onClose={onClose} />}
+		</div>
+	);
+}
+
 export function BattleDetailPage() {
 	const { id } = useParams({ strict: false }) as { id: string };
 	const qc = useQueryClient();
+	const [showcaseOpen, setShowcaseOpen] = useState<"challenger" | "opponent" | null>(null);
 	const me = useQuery({ queryKey: ["me"], queryFn: () => api<any>("/me") });
 	const battle = useQuery({ queryKey: ["battle", id], queryFn: () => api<any>(`/battles/${id}`), refetchInterval: 2500 });
 	const decks = useQuery({ queryKey: ["decks"], queryFn: () => api<any[]>("/decks") });
+
 	const accept = useMutation({
 		mutationFn: (deckId: string) => api(`/battles/${id}/accept`, { method: "POST", body: JSON.stringify({ deckId }) }),
 		onSuccess: () => {
@@ -54,13 +148,19 @@ export function BattleDetailPage() {
 		data?.turns?.forEach((turn: any) => Object.values(turn.actions as Record<string, string>).forEach((value) => set.add(value)));
 		return set;
 	}, [data?.turns]);
+
 	const play = useMutation({
 		mutationFn: (cardInstanceId: string) => api(`/battles/${id}/actions`, { method: "POST", body: JSON.stringify({ cardInstanceId }) }),
 		onSuccess: async () => {
-			playTone("battle");
 			await qc.invalidateQueries({ queryKey: ["battle", id] });
 		},
 	});
+
+	function playCard(cardInstanceId: string) {
+		if (play.isPending) return;
+		playTone("cardPlay");
+		play.mutate(cardInstanceId);
+	}
 
 	if (!data)
 		return (
@@ -75,26 +175,44 @@ export function BattleDetailPage() {
 	const rule = ROUND_RULES[nextRound - 1]!;
 	const RuleIcon = rule.icon;
 	const actionLocked = Boolean(data.pendingActionCardId);
-	const winnerName = data.winnerId === data.challengerId ? data.challenger.username : data.winnerId === data.opponentId ? data.opponent.username : null;
+	const challengerIsSelf = data.challengerId === me.data?.id;
+	const opponentIsSelf = data.opponentId === me.data?.id;
+	const resultState = !data.winnerId ? "draw" : !me.data?.id ? "pending" : data.winnerId === me.data.id ? "win" : "loss";
+	const resultTitle =
+		resultState === "win" ? "Vous avez gagné !" : resultState === "loss" ? "Vous avez perdu" : resultState === "draw" ? "Égalité parfaite" : "Combat terminé";
 
 	return (
 		<div className="page battle-detail-page">
-			<header className="battle-scoreboard">
-				<div className={data.winnerId === data.challengerId ? "winner" : ""}>
-					<span>CHALLENGER</span>
-					<h2>@{data.challenger.username}</h2>
-					<strong>{data.challengerScore}</strong>
-				</div>
+			<header className="battle-scoreboard" aria-label="Tableau de score">
+				<BattlePlayerSide
+					label={challengerIsSelf ? "VOTRE CAMP" : "CHALLENGER"}
+					user={data.challenger}
+					score={data.challengerScore}
+					winner={data.winnerId === data.challengerId}
+					isSelf={challengerIsSelf}
+					showcaseOpen={showcaseOpen === "challenger"}
+					onOpen={() => setShowcaseOpen("challenger")}
+					onClose={() => setShowcaseOpen(null)}
+					onToggle={() => setShowcaseOpen((current) => (current === "challenger" ? null : "challenger"))}
+				/>
 				<div className="battle-scoreboard-center">
-					<Swords />
-					<small>{data.status === "ACTIVE" ? `Tour ${nextRound}/5` : data.status}</small>
+					<span className="battle-versus-icon">
+						<Swords size={20} />
+					</span>
+					<small>{data.status === "ACTIVE" ? `MANCHE ${nextRound}/5` : data.status === "COMPLETED" ? "TERMINÉ" : data.status}</small>
 					<b>VS</b>
 				</div>
-				<div className={data.winnerId === data.opponentId ? "winner" : ""}>
-					<span>ADVERSAIRE</span>
-					<h2>@{data.opponent.username}</h2>
-					<strong>{data.opponentScore}</strong>
-				</div>
+				<BattlePlayerSide
+					label={opponentIsSelf ? "VOTRE CAMP" : "ADVERSAIRE"}
+					user={data.opponent}
+					score={data.opponentScore}
+					winner={data.winnerId === data.opponentId}
+					isSelf={opponentIsSelf}
+					showcaseOpen={showcaseOpen === "opponent"}
+					onOpen={() => setShowcaseOpen("opponent")}
+					onClose={() => setShowcaseOpen(null)}
+					onToggle={() => setShowcaseOpen((current) => (current === "opponent" ? null : "opponent"))}
+				/>
 			</header>
 
 			{needsAccept && (
@@ -148,73 +266,94 @@ export function BattleDetailPage() {
 			)}
 
 			{data.status === "ACTIVE" && own?.deck?.cards && (
-				<>
-					<section className="battle-rule-card">
-						<div className="battle-rule-icon">
-							<RuleIcon />
-						</div>
-						<div>
-							<span className="eyebrow">RÈGLE DU TOUR {nextRound}</span>
-							<h2>{rule.label}</h2>
-							<p>{rule.description}</p>
-						</div>
-						<strong>{rule.stat}</strong>
-					</section>
-
-					{actionLocked && (
-						<div className="battle-locked-banner">
-							<Check />
-							<div>
-								<b>Carte verrouillée</b>
-								<span>Votre choix est envoyé. En attente de l’adversaire…</span>
+				<section className="battle-arena">
+					<div className="battle-arena-top">
+						<section className="battle-rule-card">
+							<div className="battle-rule-icon">
+								<RuleIcon />
 							</div>
+							<div>
+								<span className="eyebrow">RÈGLE DE LA MANCHE {nextRound}</span>
+								<h2>{rule.label}</h2>
+								<p>{rule.description}</p>
+							</div>
+							<strong>{rule.stat}</strong>
+						</section>
+
+						{actionLocked && (
+							<div className="battle-locked-banner">
+								<Check />
+								<div>
+									<b>Carte verrouillée</b>
+									<span>Votre choix est envoyé. En attente de l’adversaire…</span>
+								</div>
+							</div>
+						)}
+					</div>
+
+					<div className="battle-hand-heading">
+						<div>
+							<span className="eyebrow">VOTRE MAIN</span>
+							<h2>Choisissez votre carte</h2>
 						</div>
-					)}
+						<span>{5 - used.size / 2 > 0 ? "Une carte ne peut être jouée qu’une fois" : "Dernière manche"}</span>
+					</div>
 
 					<div className="battle-hand">
 						{own.deck.cards.map((entry: any) => {
 							const wasUsed = used.has(entry.cardInstance.id);
 							const isLocked = data.pendingActionCardId === entry.cardInstance.id;
+							const canPlay = !wasUsed && !actionLocked && !play.isPending;
 							return (
 								<div className={`battle-hand-card ${wasUsed ? "used" : ""} ${isLocked ? "locked" : ""}`} key={entry.id}>
 									<div className="battle-card-slot">
-										<span>{entry.slot + 1}</span>
-										{isLocked && <b>CHOIX DU TOUR</b>}
+										<span>{String(entry.slot + 1).padStart(2, "0")}</span>
+										{isLocked ? <b>CHOIX DU TOUR</b> : wasUsed ? <b>JOUÉE</b> : <small>DISPONIBLE</small>}
 									</div>
-									<WikiCard card={entry.cardInstance.definition} compact />
-									<Button disabled={wasUsed || actionLocked || play.isPending} onClick={() => play.mutate(entry.cardInstance.id)}>
+									<WikiCard card={entry.cardInstance.definition} compact onClick={canPlay ? () => playCard(entry.cardInstance.id) : undefined} />
+									<button
+										type="button"
+										className="battle-play-card-button"
+										disabled={!canPlay}
+										onClick={() => canPlay && playCard(entry.cardInstance.id)}>
 										{wasUsed ? (
 											<>
-												<Check /> Jouée
+												<Check size={15} /> Déjà jouée
 											</>
 										) : isLocked ? (
-											"En attente…"
+											<>
+												<Clock3 size={15} /> En attente…
+											</>
 										) : (
-											"Jouer cette carte"
+											<>
+												<Swords size={15} /> Jouer cette carte
+											</>
 										)}
-									</Button>
+									</button>
 								</div>
 							);
 						})}
 					</div>
 					{play.isError && (
-						<Panel>
+						<Panel className="battle-action-error">
 							<p className="form-error">{play.error.message}</p>
 						</Panel>
 					)}
-				</>
+				</section>
 			)}
 
 			{data.status === "COMPLETED" && (
-				<Panel className="battle-result">
-					<Trophy />
+				<Panel className={`battle-result battle-result-${resultState}`}>
+					<span className="battle-result-trophy">
+						{resultState === "loss" ? <Swords /> : <Trophy />}
+					</span>
 					<span className="eyebrow">COMBAT TERMINÉ</span>
-					<h2>{winnerName ? `Victoire de @${winnerName}` : "Égalité parfaite"}</h2>
+					<h2>{resultTitle}</h2>
 					<p>
-						Score final : {data.challengerScore} - {data.opponentScore}
+						Score final : <strong>{data.challengerScore}</strong> - <strong>{data.opponentScore}</strong>
 					</p>
-					{data.winnerId === me.data?.id && <strong>+50 XP</strong>}
-					{data.winnerId && data.winnerId !== me.data?.id && <strong>+15 XP</strong>}
+					{data.winnerId === me.data?.id && <b>+50 XP</b>}
+					{data.winnerId && data.winnerId !== me.data?.id && <b>+15 XP</b>}
 				</Panel>
 			)}
 
@@ -229,12 +368,13 @@ export function BattleDetailPage() {
 					{ROUND_RULES.map((roundRule, index) => {
 						const turn = data.turns[index];
 						const Icon = roundRule.icon;
+						const wonByMe = turn?.result?.winnerId && turn.result.winnerId === me.data?.id;
 						return (
 							<article
 								className={`battle-round-summary ${turn ? "resolved" : ""} ${data.status === "ACTIVE" && index === data.turns.length ? "current" : ""}`}
 								key={roundRule.key}>
 								<div>
-									<span>{index + 1}</span>
+									<span>{String(index + 1).padStart(2, "0")}</span>
 									<Icon size={16} />
 								</div>
 								<b>{turn?.result?.ruleLabel ?? roundRule.label}</b>
@@ -243,7 +383,7 @@ export function BattleDetailPage() {
 										<strong>
 											{turn.result.firstScore} - {turn.result.secondScore}
 										</strong>
-										<small>{turn.result.winnerId ? "Manche remportée" : "Égalité"}</small>
+										<small>{!turn.result.winnerId ? "Égalité" : wonByMe ? "Manche gagnée" : "Manche perdue"}</small>
 									</>
 								) : (
 									<small>{roundRule.description}</small>
