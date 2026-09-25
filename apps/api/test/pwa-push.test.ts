@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 
 const schemaUrl = new URL("../prisma/schema.prisma", import.meta.url);
-const migrationUrl = new URL("../prisma/migrations/20260925090500_pwa_push_notifications/migration.sql", import.meta.url);
+const migrationUrl = new URL("../prisma/migrations/20260925100500_pwa_push_notifications/migration.sql", import.meta.url);
 const profileRoutesUrl = new URL("../src/routes/profile.routes.ts", import.meta.url);
 const pushServiceUrl = new URL("../src/services/push.service.ts", import.meta.url);
 const notificationServiceUrl = new URL("../src/services/notification.service.ts", import.meta.url);
