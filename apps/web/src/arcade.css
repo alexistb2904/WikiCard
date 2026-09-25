@@ -1749,11 +1749,7 @@ select option:disabled {
 
 @media (max-width: 720px) {
 	.wc-modal-backdrop {
-		padding:
-			max(8px, env(safe-area-inset-top))
-			max(8px, env(safe-area-inset-right))
-			max(8px, env(safe-area-inset-bottom))
-			max(8px, env(safe-area-inset-left));
+		padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
 		align-items: end;
 	}
 
@@ -2486,7 +2482,6 @@ select option:disabled {
 	}
 }
 
-
 /* --------------------------------------------------------------------------
    Rare reveal alignment + library rarity overview
    Keep every reveal effect physically anchored to the card instead of viewport.
@@ -2498,8 +2493,7 @@ select option:disabled {
 .pack-stage.phase-revealing::before {
 	background:
 		radial-gradient(circle at var(--reveal-focus-x) 50%, color-mix(in srgb, var(--rarity-accent) 15%, transparent), transparent 24%),
-		radial-gradient(circle at 14% 82%, rgba(101, 213, 165, 0.045), transparent 28%),
-		#0b1715;
+		radial-gradient(circle at 14% 82%, rgba(101, 213, 165, 0.045), transparent 28%), #0b1715;
 }
 
 .pack-stage.phase-revealing.reveal-epic::after,
@@ -2561,7 +2555,7 @@ select option:disabled {
 
 .reveal-card-visual .rarity-field i {
 	--angle: calc(var(--i) * 21deg);
-	--particle-distance: clamp(118px, 11vw, 195px);
+	--particle-distance: clamp(130px, 14vw, 230px);
 	position: absolute;
 	left: 50%;
 	top: 50%;
@@ -2684,13 +2678,27 @@ select option:disabled {
 	letter-spacing: -0.045em;
 }
 
-.library-rarity-overview button[data-rarity="BASIC"] { --rarity-chip: #9aa39f; }
-.library-rarity-overview button[data-rarity="COMMON"] { --rarity-chip: #88d88e; }
-.library-rarity-overview button[data-rarity="ULTRA_COMMON"] { --rarity-chip: var(--arcade-mint); }
-.library-rarity-overview button[data-rarity="RARE"] { --rarity-chip: #79b8ff; }
-.library-rarity-overview button[data-rarity="ULTRA_RARE"] { --rarity-chip: #56d5c8; }
-.library-rarity-overview button[data-rarity="LEGENDARY"] { --rarity-chip: var(--arcade-gold); }
-.library-rarity-overview button[data-rarity="MYTHIC"] { --rarity-chip: #ff8d91; }
+.library-rarity-overview button[data-rarity="BASIC"] {
+	--rarity-chip: #9aa39f;
+}
+.library-rarity-overview button[data-rarity="COMMON"] {
+	--rarity-chip: #88d88e;
+}
+.library-rarity-overview button[data-rarity="ULTRA_COMMON"] {
+	--rarity-chip: var(--arcade-mint);
+}
+.library-rarity-overview button[data-rarity="RARE"] {
+	--rarity-chip: #79b8ff;
+}
+.library-rarity-overview button[data-rarity="ULTRA_RARE"] {
+	--rarity-chip: #56d5c8;
+}
+.library-rarity-overview button[data-rarity="LEGENDARY"] {
+	--rarity-chip: var(--arcade-gold);
+}
+.library-rarity-overview button[data-rarity="MYTHIC"] {
+	--rarity-chip: #ff8d91;
+}
 
 @media (max-width: 1050px) {
 	.pack-stage.phase-revealing {
@@ -2742,7 +2750,6 @@ select option:disabled {
 		transition: none !important;
 	}
 }
-
 
 @media (max-width: 860px) {
 	.audio-settings-backdrop {
