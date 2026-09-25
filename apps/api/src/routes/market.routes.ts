@@ -85,7 +85,7 @@ export async function marketRoutes(app: FastifyInstance) {
 			},
 		});
 		const definitionMap = new Map(
-			definitions.map(({ instances, ...definition }) => [definition.id, { definition, instances }]),
+			definitions.map(({ instances, ...definition }) => [definition.id, { definition, instances }] as const),
 		);
 		return jsonSafe({
 			items: pageRows.flatMap((row) => {
