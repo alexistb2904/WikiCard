@@ -118,7 +118,7 @@ export function OpeningCardStack({
 									? { duration: 0 }
 									: { duration: quickMode ? 0.1 : 0.28, ease: [0.16, 1, 0.3, 1] }
 							}
-							onAnimationComplete={current ? onRevealComplete : undefined}>
+							{...(current ? { onAnimationComplete: () => onRevealComplete() } : {})}>
 							{current ? (
 								<div className="opening-hand-front">{children}</div>
 							) : (
