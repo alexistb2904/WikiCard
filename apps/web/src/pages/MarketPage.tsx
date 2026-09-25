@@ -97,10 +97,7 @@ export function MarketPage() {
 					});
 					return changed ? { ...current, items } : current;
 				}
-				if (update.kind === "listed") {
-					const total = current.total + update.auctionIds.length;
-					return { ...current, total, pages: Math.max(1, Math.ceil(total / MARKET_PAGE_SIZE)) };
-				}
+				if (update.kind === "listed") return current;
 				const hadAuction = current.items.some((auction) => auction.id === update.auctionId);
 				const total = Math.max(0, current.total - 1);
 				return {
