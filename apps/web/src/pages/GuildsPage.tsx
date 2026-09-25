@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { api } from "../lib/api";
 import type { CardDefinition } from "../lib/types";
 import { WikiCard } from "../components/WikiCard";
+import { CardDetailModal } from "../components/CardDetailModal";
 import { Button, Modal, Panel } from "../components/ui";
 
 interface Guild {
@@ -149,6 +150,7 @@ export function GuildsPage() {
 	const [wishSearch, setWishSearch] = useState("");
 	const [selectedGuildId, setSelectedGuildId] = useState<string | null>(null);
 	const [selectedMember, setSelectedMember] = useState<string | null>(null);
+	const [detailCard, setDetailCard] = useState<CardDefinition | null>(null);
 
 	const guilds = useQuery({ queryKey: ["guilds"], queryFn: () => api<Guild[]>("/guilds") });
 	const mine = useQuery({ queryKey: ["guild-me"], queryFn: () => api<Membership | null>("/guilds/me") });
@@ -554,7 +556,7 @@ export function GuildsPage() {
 								<section>
 									<div className="guild-dossier-title"><h3>Collection récente</h3><span>{memberDetail.data.cards.total} cartes</span></div>
 									<div className="guild-card-gallery">
-										{memberDetail.data.cards.items.map((card) => <WikiCard key={card.id} card={card.definition} compact />)}
+										{memberDetail.data.cards.items.map((card) => <WikiCard key={card.id} card={card.definition} compact onClick={() => setDetailCard(card.definition)} />)}
 									</div>
 								</section>
 							</>
@@ -562,6 +564,7 @@ export function GuildsPage() {
 					</div>
 				)}
 			</Modal>
+			<CardDetailModal card={detailCard} onClose={() => setDetailCard(null)} contextLabel={selectedMember ? `Collection de @${selectedMember}` : "Collection joueur"} />
 		</div>
 	);
 }
