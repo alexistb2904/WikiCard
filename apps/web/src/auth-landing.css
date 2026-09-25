@@ -1673,25 +1673,6 @@
 }
 
 
-.landing-compare-link {
-	width: min(1280px, calc(100% - 64px));
-	margin: 22px auto 0;
-	color: #71877d;
-	font-size: 10px;
-	line-height: 1.6;
-	text-align: center;
-}
-.landing-compare-link a {
-	color: #8de0b8;
-	font-weight: 800;
-	text-decoration: underline;
-	text-underline-offset: 3px;
-}
-@media (max-width: 760px) {
-	.landing-compare-link {
-		width: calc(100% - 40px);
-	}
-}
 
 
 /* --------------------------------------------------------------------------
@@ -1820,7 +1801,7 @@
 .landing-pack-demo-copy > p {
 	max-width: 470px;
 	margin: 0;
-	color: #9cafA6;
+	color: #9cafa6;
 	font-size: 13px;
 	line-height: 1.72;
 }
@@ -2316,5 +2297,23 @@
 
 	.landing-demo-stage.is-open .landing-demo-card:nth-child(4) {
 		--demo-x: 67px;
+	}
+}
+
+
+@media (prefers-reduced-motion: reduce) {
+	.landing-demo-stage.is-open .landing-demo-pack,
+	.landing-demo-stage.is-open .landing-demo-card,
+	.landing-demo-stage.is-open .landing-demo-card-shine,
+	.landing-demo-stage.is-open .landing-demo-burst {
+		animation-delay: 0ms !important;
+	}
+
+	.landing-demo-stage.is-open .landing-demo-pack {
+		opacity: 0;
+	}
+
+	.landing-demo-stage.is-open .landing-demo-card {
+		opacity: 1;
 	}
 }
