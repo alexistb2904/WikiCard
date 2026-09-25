@@ -4,6 +4,7 @@ import { prisma } from "../lib/prisma.js";
 import { jsonSafe } from "../lib/json.js";
 import { requireUser } from "../services/auth.service.js";
 import { createNotification } from "../services/notification.service.js";
+import { guildWeekPeriod, guildWeeklyQuests, recordGuildActivityTx } from "../services/guild-competition.service.js";
 
 export async function guildRoutes(app: FastifyInstance) {
 	app.get("/guilds/me", async (request) => {
@@ -128,6 +129,217 @@ export async function guildRoutes(app: FastifyInstance) {
 			decks,
 			cards: { items: cards, total: cardTotal, page: query.page, pages: Math.ceil(cardTotal / query.limit) },
 		});
+	});
+
+
+	app.get("/guilds/:id/competition", async (request) => {
+		await requireUser(request);
+		const { id } = z.object({ id: z.string().uuid() }).parse(request.params);
+		const period = guildWeekPeriod();
+		const guild = await prisma.guild.findFirst({ where: { id, active: true }, select: { id: true } });
+		if (!guild) throw Object.assign(new Error("Guild not found"), { statusCode: 404 });
+
+		const [score, progress] = await Promise.all([
+			prisma.guildWeeklyScore.findUnique({ where: { guildId_periodKey: { guildId: id, periodKey: period.key } } }),
+			prisma.guildWeeklyQuestProgress.findMany({ where: { guildId: id, periodKey: period.key } }),
+		]);
+		const progressByKey = new Map(progress.map((item) => [item.questKey, item]));
+		const quests = guildWeeklyQuests().map((quest) => {
+			const state = progressByKey.get(quest.key);
+			return {
+				...quest,
+				progress: Math.min(quest.target, state?.progress ?? 0),
+				completedAt: state?.completedAt ?? null,
+				completed: Boolean(state?.completedAt),
+			};
+		});
+
+		return {
+			period: { key: period.key, startsAt: period.startsAt, endsAt: period.endsAt },
+			points: {
+				victory: score?.victoryPoints ?? 0,
+				victoryCount: score?.victoryCount ?? 0,
+				sales: score?.salePoints ?? 0,
+				saleCount: score?.saleCount ?? 0,
+				community: score?.communityPoints ?? 0,
+				communityCount: score?.communityCount ?? 0,
+				quests: score?.questPoints ?? 0,
+				total: score?.totalPoints ?? 0,
+			},
+			quests,
+			reward: { packsPerMember: 20, awardedOnce: true },
+		};
+	});
+
+	app.get("/guilds/:id/wishlist", async (request) => {
+		const user = await requireUser(request);
+		const { id } = z.object({ id: z.string().uuid() }).parse(request.params);
+		const membership = await prisma.guildMember.findFirst({ where: { guildId: id, userId: user.id }, select: { id: true } });
+		if (!membership) throw Object.assign(new Error("Guild member access required"), { statusCode: 403 });
+
+		const dayKey = new Date().toISOString().slice(0, 10);
+		const [items, giftToday] = await Promise.all([
+			prisma.guildWishlistItem.findMany({
+				where: { guildId: id, fulfilledAt: null },
+				orderBy: { createdAt: "desc" },
+				take: 200,
+				include: {
+					requester: { select: { id: true, username: true, avatarUrl: true, level: true } },
+					definition: {
+						select: {
+							id: true,
+							rarity: true,
+							power: true,
+							article: { select: { title: true, imageUrl: true } },
+						},
+					},
+				},
+			}),
+			prisma.guildCardGift.findUnique({ where: { senderId_dayKey: { senderId: user.id, dayKey } }, select: { id: true } }),
+		]);
+
+		const definitionIds = [...new Set(items.filter((item) => item.userId !== user.id).map((item) => item.cardDefinitionId))];
+		const owned = definitionIds.length
+			? await prisma.cardInstance.findMany({
+					where: { ownerId: user.id, status: "AVAILABLE", cardDefinitionId: { in: definitionIds } },
+					distinct: ["cardDefinitionId"],
+					select: { cardDefinitionId: true },
+				})
+			: [];
+		const ownedDefinitionIds = new Set(owned.map((item) => item.cardDefinitionId));
+
+		return jsonSafe({
+			giftAvailableToday: !giftToday,
+			dailyGiftLimit: 1,
+			items: items.map((item) => ({
+				...item,
+				mine: item.userId === user.id,
+				canGift: item.userId !== user.id && !giftToday && ownedDefinitionIds.has(item.cardDefinitionId),
+			})),
+		});
+	});
+
+	app.get("/guilds/:id/wishlist/catalog", async (request) => {
+		const user = await requireUser(request);
+		const { id } = z.object({ id: z.string().uuid() }).parse(request.params);
+		const { q } = z.object({ q: z.string().trim().min(2).max(80) }).parse(request.query);
+		const membership = await prisma.guildMember.findFirst({ where: { guildId: id, userId: user.id }, select: { id: true } });
+		if (!membership) throw Object.assign(new Error("Guild member access required"), { statusCode: 403 });
+
+		return prisma.cardDefinition.findMany({
+			where: {
+				active: true,
+				article: { title: { contains: q, mode: "insensitive" } },
+			},
+			orderBy: [{ rarityScore: "desc" }, { id: "asc" }],
+			take: 20,
+			select: {
+				id: true,
+				rarity: true,
+				power: true,
+				article: { select: { title: true, imageUrl: true } },
+			},
+		});
+	});
+
+	app.post("/guilds/:id/wishlist", async (request, reply) => {
+		const user = await requireUser(request);
+		const { id } = z.object({ id: z.string().uuid() }).parse(request.params);
+		const { cardDefinitionId } = z.object({ cardDefinitionId: z.string().uuid() }).parse(request.body);
+		const membership = await prisma.guildMember.findFirst({ where: { guildId: id, userId: user.id }, select: { id: true } });
+		if (!membership) throw Object.assign(new Error("Guild member access required"), { statusCode: 403 });
+		const definition = await prisma.cardDefinition.findFirst({ where: { id: cardDefinitionId, active: true }, select: { id: true } });
+		if (!definition) throw Object.assign(new Error("Card not found"), { statusCode: 404 });
+		const existing = await prisma.guildWishlistItem.findFirst({
+			where: { guildId: id, userId: user.id, cardDefinitionId, fulfilledAt: null },
+			select: { id: true },
+		});
+		if (existing) throw Object.assign(new Error("Cette carte est déjà dans votre liste de souhaits."), { statusCode: 409 });
+		const item = await prisma.guildWishlistItem.create({ data: { guildId: id, userId: user.id, cardDefinitionId } });
+		reply.code(201).send(item);
+	});
+
+	app.delete("/guilds/:id/wishlist/:wishlistId", async (request) => {
+		const user = await requireUser(request);
+		const { id, wishlistId } = z.object({ id: z.string().uuid(), wishlistId: z.string().uuid() }).parse(request.params);
+		const membership = await prisma.guildMember.findFirst({ where: { guildId: id, userId: user.id }, select: { id: true } });
+		if (!membership) throw Object.assign(new Error("Guild member access required"), { statusCode: 403 });
+		const deleted = await prisma.guildWishlistItem.deleteMany({ where: { id: wishlistId, guildId: id, userId: user.id, fulfilledAt: null } });
+		if (deleted.count !== 1) throw Object.assign(new Error("Souhait introuvable ou déjà exaucé."), { statusCode: 404 });
+		return { ok: true };
+	});
+
+	app.post("/guilds/:id/wishlist/:wishlistId/gift", async (request) => {
+		const user = await requireUser(request);
+		const { id, wishlistId } = z.object({ id: z.string().uuid(), wishlistId: z.string().uuid() }).parse(request.params);
+		const dayKey = new Date().toISOString().slice(0, 10);
+
+		const gift = await prisma.$transaction(
+			async (tx) => {
+				const membership = await tx.guildMember.findFirst({ where: { guildId: id, userId: user.id }, select: { id: true } });
+				if (!membership) throw Object.assign(new Error("Guild member access required"), { statusCode: 403 });
+
+				await tx.$queryRaw\`SELECT "id" FROM "GuildWishlistItem" WHERE "id" = \${wishlistId}::uuid FOR UPDATE\`;
+				const wish = await tx.guildWishlistItem.findUnique({
+					where: { id: wishlistId },
+					include: {
+						requester: { select: { id: true, username: true } },
+						definition: { select: { id: true, article: { select: { title: true } } } },
+					},
+				});
+				if (!wish || wish.guildId !== id || wish.fulfilledAt) throw Object.assign(new Error("Ce souhait n'est plus disponible."), { statusCode: 409 });
+				if (wish.userId === user.id) throw Object.assign(new Error("Vous ne pouvez pas exaucer votre propre souhait."), { statusCode: 400 });
+				const recipientMembership = await tx.guildMember.findFirst({ where: { guildId: id, userId: wish.userId }, select: { id: true } });
+				if (!recipientMembership) throw Object.assign(new Error("Le membre n'appartient plus à cette guilde."), { statusCode: 409 });
+
+				const alreadyGifted = await tx.guildCardGift.findUnique({ where: { senderId_dayKey: { senderId: user.id, dayKey } }, select: { id: true } });
+				if (alreadyGifted) throw Object.assign(new Error("Vous avez déjà offert une carte aujourd'hui. Limite : 1 don par jour."), { statusCode: 409 });
+
+				const card = await tx.cardInstance.findFirst({
+					where: { ownerId: user.id, cardDefinitionId: wish.cardDefinitionId, status: "AVAILABLE" },
+					orderBy: { mintedAt: "asc" },
+					select: { id: true },
+				});
+				if (!card) throw Object.assign(new Error("Vous ne possédez plus d'exemplaire disponible de cette carte."), { statusCode: 409 });
+
+				await tx.profileShowcaseSlot.deleteMany({ where: { cardInstanceId: card.id } });
+				const moved = await tx.cardInstance.updateMany({
+					where: { id: card.id, ownerId: user.id, status: "AVAILABLE" },
+					data: { ownerId: wish.userId, favorite: false },
+				});
+				if (moved.count !== 1) throw Object.assign(new Error("La carte vient d'être utilisée ailleurs. Réessayez."), { statusCode: 409 });
+
+				const created = await tx.guildCardGift.create({
+					data: {
+						guildId: id,
+						senderId: user.id,
+						recipientId: wish.userId,
+						cardInstanceId: card.id,
+						cardDefinitionId: wish.cardDefinitionId,
+						wishlistItemId: wish.id,
+						dayKey,
+					},
+				});
+				await tx.guildWishlistItem.update({ where: { id: wish.id }, data: { fulfilledById: user.id, fulfilledAt: new Date() } });
+				await recordGuildActivityTx(tx, {
+					userId: user.id,
+					type: "GUILD_CARD_GIFT",
+					idempotencyKey: \`guild-card-gift:\${created.id}\`,
+				});
+				await tx.notification.create({
+					data: {
+						userId: wish.userId,
+						type: "GUILD_WISH_FULFILLED",
+						title: "Souhait exaucé",
+						body: \`@\${user.username} vous a offert « \${wish.definition.article.title} » via votre guilde.\`,
+						metadata: { guildId: id, wishlistItemId: wish.id, giftId: created.id },
+					},
+				});
+				return { ...created, cardTitle: wish.definition.article.title, recipient: wish.requester.username };
+			},
+			{ isolationLevel: "Serializable" }
+		);
+		return gift;
 	});
 
 	app.post("/guilds", async (request, reply) => {
