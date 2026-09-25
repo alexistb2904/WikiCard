@@ -244,6 +244,77 @@ test("completed trade history does not block recycling", async () => {
 	}
 });
 
+test("recycle errors explain deck, auction and pending trade blockers", async () => {
+	const owner = await register(app, "recycleblocked");
+	const recipient = await register(app, "recycleblockedother");
+	const deckCard = await createOwnedCard(owner.user.id, "deck-block");
+	const auctionCard = await createOwnedCard(owner.user.id, "auction-block");
+	const tradeCard = await createOwnedCard(owner.user.id, "trade-block");
+	const deck = await prisma.deck.create({ data: { userId: owner.user.id, name: "Deck principal" } });
+	await prisma.deckCard.create({ data: { deckId: deck.id, cardInstanceId: deckCard.instance.id, slot: 0 } });
+	await prisma.cardInstance.update({ where: { id: deckCard.instance.id }, data: { status: "IN_DECK" } });
+	const auction = await createAuction({ sellerId: owner.user.id, cardInstanceId: auctionCard.instance.id, startingPrice: 10n, durationMinutes: 60 });
+	const trade = await prisma.trade.create({
+		data: {
+			initiatorId: owner.user.id,
+			recipientId: recipient.user.id,
+			status: "PENDING_RECIPIENT",
+			items: {
+				create: {
+					offeredById: owner.user.id,
+					cardInstanceId: tradeCard.instance.id,
+					side: "INITIATOR",
+					snapshot: { title: tradeCard.article.title, serialNumber: tradeCard.instance.serialNumber.toString() },
+				},
+			},
+		},
+	});
+	await prisma.cardInstance.update({ where: { id: tradeCard.instance.id }, data: { status: "LOCKED" } });
+
+	try {
+		const deckPreview = await app.inject({
+			method: "GET",
+			url: `/collection/recycle-preview/${deckCard.definition.id}`,
+			headers: { cookie: owner.cookie },
+		});
+		assert.equal(deckPreview.statusCode, 409, deckPreview.body);
+		assert.match(deckPreview.json().message, /deck « Deck principal »/);
+
+		const auctionPreview = await app.inject({
+			method: "GET",
+			url: `/collection/recycle-preview/${auctionCard.definition.id}`,
+			headers: { cookie: owner.cookie },
+		});
+		assert.equal(auctionPreview.statusCode, 409, auctionPreview.body);
+		assert.match(auctionPreview.json().message, /enchère active/);
+
+		const tradePreview = await app.inject({
+			method: "GET",
+			url: `/collection/recycle-preview/${tradeCard.definition.id}`,
+			headers: { cookie: owner.cookie },
+		});
+		assert.equal(tradePreview.statusCode, 409, tradePreview.body);
+		assert.match(tradePreview.json().message, /échange en attente de réponse/);
+
+		const directDeckRecycle = await app.inject({
+			method: "POST",
+			url: `/collection/${deckCard.instance.id}/recycle`,
+			headers: { cookie: owner.cookie, "idempotency-key": randomUUID() },
+		});
+		assert.equal(directDeckRecycle.statusCode, 409, directDeckRecycle.body);
+		assert.match(directDeckRecycle.json().message, /deck « Deck principal »/);
+	} finally {
+		await prisma.trade.deleteMany({ where: { id: trade.id } });
+		await prisma.auction.deleteMany({ where: { id: auction.id } });
+		await prisma.deck.deleteMany({ where: { id: deck.id } });
+		await Promise.all([cleanupUser(owner.user.id), cleanupUser(recipient.user.id)]);
+		for (const owned of [deckCard, auctionCard, tradeCard]) {
+			await prisma.cardDefinition.delete({ where: { id: owned.definition.id } }).catch(() => undefined);
+			await prisma.wikipediaArticle.delete({ where: { id: owned.article.id } }).catch(() => undefined);
+		}
+	}
+});
+
 test("recycling rejects foreign and unavailable cards without paying", async () => {
 	const owner = await register(app, "recycleowner");
 	const other = await register(app, "recycleother");
