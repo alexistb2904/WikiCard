@@ -31,3 +31,15 @@ test("recycle UI keeps one stable idempotency key per card retry", async () => {
 	assert.match(opening, /recycleKeys\.current\.set\(cardInstanceId, key\)/);
 	assert.match(opening, /recycleCard\.mutate\(\{ cardInstanceId: trashCard\.cardInstanceId, key: recycleKey\(trashCard\.cardInstanceId\) \}\)/);
 });
+
+
+test("demo pack mode reuses the opening while removing inventory actions", async () => {
+	const opening = await readFile(openingUrl, "utf8");
+	assert.match(opening, /demoMode = false/);
+	assert.match(opening, /!demoMode && \(actionState/);
+	assert.match(opening, /!demoMode && auctionCard/);
+	assert.match(opening, /!demoMode && trashCard/);
+	assert.match(opening, /CRÉER UN COMPTE/);
+	assert.match(opening, /onCreateAccount \?\? closeOpening/);
+	assert.match(opening, /summary-actions-demo/);
+});
