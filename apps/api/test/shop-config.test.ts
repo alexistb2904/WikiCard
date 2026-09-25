@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import test from "node:test";
 import { prisma } from "../src/lib/prisma.js";
-import { DEFAULT_SHOP_CATALOG, computeShopEffects, getShopCatalog, purchaseShopItem, shopCatalogSchema } from "../src/services/shop.service.js";
+import { DEFAULT_SHOP_CATALOG, computeShopEffects, getShopCatalog, purchaseShopItem, repriceLegacyShopCatalog, shopCatalogSchema } from "../src/services/shop.service.js";
 
 test("default shop catalog is valid and every pack has 100 percent drop rates", () => {
 	const parsed = shopCatalogSchema.parse(DEFAULT_SHOP_CATALOG);
@@ -14,6 +14,16 @@ test("default shop catalog is valid and every pack has 100 percent drop rates", 
 	assert.ok(refill);
 	assert.equal(refill.price, 250_000);
 	assert.equal(refill.effect, "REFILL_STANDARD_PACKS");
+});
+
+test("legacy v3 shop catalog receives the refill service", () => {
+	const legacy = structuredClone(DEFAULT_SHOP_CATALOG) as any;
+	legacy.version = 3;
+	delete legacy.consumables;
+	const parsed = shopCatalogSchema.parse(legacy);
+	const migrated = repriceLegacyShopCatalog(parsed);
+	assert.equal(migrated.version, 4);
+	assert.equal(migrated.consumables.find((item) => item.sku === "standard-pack-refill")?.price, 250_000);
 });
 
 test("shop upgrades use the configured cumulative level value", () => {
