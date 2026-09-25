@@ -9,7 +9,6 @@ interface CardDetailModalProps {
 	card: CardDefinition | null;
 	onClose(): void;
 	contextLabel?: string;
-	ownedCount?: number;
 	className?: string;
 }
 
@@ -28,7 +27,7 @@ function formatNumber(value: number | string) {
 	return Number.isFinite(parsed) ? new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 }).format(parsed) : String(value);
 }
 
-export function CardDetailModal({ card, onClose, contextLabel, ownedCount, className }: CardDetailModalProps) {
+export function CardDetailModal({ card, onClose, contextLabel, className }: CardDetailModalProps) {
 	const me = useQuery({
 		queryKey: ["me"],
 		queryFn: () => api<{ role: "USER" | "VIP" | "ADMIN" }>("/me"),
@@ -36,7 +35,7 @@ export function CardDetailModal({ card, onClose, contextLabel, ownedCount, class
 		enabled: Boolean(card),
 	});
 	const isAdmin = me.data?.role === "ADMIN";
-	const resolvedOwnedCount = ownedCount ?? card?._count?.instances;
+	const resolvedOwnedCount = card?._count?.instances;
 
 	return (
 		<Modal
