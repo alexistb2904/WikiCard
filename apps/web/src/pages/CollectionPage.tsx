@@ -86,6 +86,13 @@ export function CollectionPage({ library = false }: { library?: boolean }) {
 		cacheCollectionForOffline(`${API_URL}/cards?${params}`, me.id);
 	}, [library, me?.id, online, params, query.dataUpdatedAt]);
 
+	const libraryHeaderTotal =
+		debouncedQ || owned !== "all"
+			? query.data?.total
+			: rarity === "ALL"
+				? librarySummaryQuery.data?.total ?? query.data?.total
+				: librarySummaryQuery.data?.byRarity[rarity] ?? query.data?.total;
+
 	const changeFilter = (callback: () => void) => {
 		callback();
 		setPage(1);
@@ -104,7 +111,7 @@ export function CollectionPage({ library = false }: { library?: boolean }) {
 					<h1>{library ? "Librairie" : "Collection"}</h1>
 					<p>
 						{library ? "Découvrez toutes les cartes disponibles dans WikiCard." : "Les cartes que vous avez réellement découvertes."}{" "}
-						<strong>{formatNumber(library ? (librarySummaryQuery.data?.total ?? query.data?.total ?? "…") : (query.data?.total ?? "…"))} cartes</strong>
+						<strong>{formatNumber(library ? (libraryHeaderTotal ?? "…") : (query.data?.total ?? "…"))} cartes</strong>
 					</p>
 					{!library && !online && (
 						<div className="collection-offline-status" role="status">
