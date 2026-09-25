@@ -28,6 +28,7 @@ export async function packRoutes(app: FastifyInstance) {
 			.string()
 			.uuid()
 			.parse(Array.isArray(header) ? header[0] : header);
-		return jsonSafe(await openPack(user.id, key));
+		const body = z.object({ packKey: z.string().trim().min(2).max(32).default("STANDARD") }).parse(request.body ?? {});
+		return jsonSafe(await openPack(user.id, key, body.packKey));
 	});
 }
