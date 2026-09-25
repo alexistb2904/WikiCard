@@ -55,3 +55,15 @@ test("collection does not pass an explicitly undefined optional ownedCount", asy
 	const collection = await readFile(collectionUrl, "utf8");
 	assert.doesNotMatch(collection, /ownedCount=\{selected\?\._count\?\.instances\}/);
 });
+
+
+test("shared card detail API does not keep an unused ownedCount override", async () => {
+	const shared = await readFile(sharedUrl, "utf8");
+	assert.doesNotMatch(shared, /ownedCount\??:/);
+	assert.match(shared, /card\?\._count\?\.instances/);
+});
+
+test("guild member modal yields while a card detail modal is open", async () => {
+	const guilds = await readFile(guildsUrl, "utf8");
+	assert.match(guilds, /open=\{Boolean\(selectedMember\) && !detailCard\}/);
+});
