@@ -8,7 +8,7 @@ import { jsonSafe } from "../lib/json.js";
 import { hashToken, secureToken } from "../lib/security.js";
 import { env } from "../lib/config.js";
 import { redis } from "../lib/redis.js";
-import { disconnectUserSockets } from "../lib/realtime.js";
+import { disconnectSessionSockets, disconnectUserSockets } from "../lib/realtime.js";
 import { createSession, hashPassword, invalidateUserSessionCache, requireUser, revokeCurrentSession, rotateSession, verifyPassword } from "../services/auth.service.js";
 import { createCaptchaChallenge, verifyCaptchaChallenge, type CaptchaPurpose } from "../services/captcha.service.js";
 import {
@@ -175,6 +175,11 @@ export async function authRoutes(app: FastifyInstance) {
 		if (user.passwordEnabled && !(await verifyPassword(user.passwordHash, currentPassword))) {
 			throw Object.assign(new Error("Mot de passe actuel incorrect"), { statusCode: 403 });
 		}
+		const currentAccessHash = hashToken(request.cookies[env.SESSION_COOKIE_NAME] ?? "");
+		const revokedSessions = await prisma.session.findMany({
+			where: { userId: auth.id, revokedAt: null, accessTokenHash: { not: currentAccessHash } },
+			select: { id: true },
+		});
 		await prisma.$transaction([
 			prisma.user.update({ where: { id: auth.id }, data: { passwordHash: await hashPassword(newPassword), passwordEnabled: true } }),
 			prisma.session.updateMany({
@@ -183,6 +188,7 @@ export async function authRoutes(app: FastifyInstance) {
 			}),
 		]);
 		await invalidateUserSessionCache(auth.id);
+		disconnectSessionSockets(revokedSessions.map((session) => session.id));
 		return { ok: true };
 	});
 
