@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import type { ReactNode } from "react";
 import { BookOpen, Coins, ExternalLink, Image as ImageIcon, Info, ShieldCheck, Sparkles, Sword, TrendingUp } from "lucide-react";
 import { api } from "../lib/api";
 import type { CardDefinition } from "../lib/types";
@@ -11,6 +12,7 @@ interface CardDetailModalProps {
 	onClose(): void;
 	contextLabel?: string;
 	className?: string;
+	actions?: ReactNode;
 }
 
 const rarityNames: Record<CardDefinition["rarity"], string> = {
@@ -28,7 +30,7 @@ function formatNumber(value: number | string) {
 	return Number.isFinite(parsed) ? new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 }).format(parsed) : String(value);
 }
 
-export function CardDetailModal({ card, onClose, contextLabel, className }: CardDetailModalProps) {
+export function CardDetailModal({ card, onClose, contextLabel, className, actions }: CardDetailModalProps) {
 	const me = useQuery({
 		queryKey: ["me"],
 		queryFn: () => api<{ role: "USER" | "VIP" | "ADMIN" }>("/me"),
@@ -145,6 +147,7 @@ export function CardDetailModal({ card, onClose, contextLabel, className }: Card
 
 						<div className="card-detail-report-row">
 							<ReportAction targetType="CARD" targetId={card.id} label="Signaler cette carte" />
+							{actions}
 						</div>
 
 						{isAdmin && card.rarityScore !== undefined && card.rarityFactors && (
