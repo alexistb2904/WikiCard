@@ -156,35 +156,45 @@ export async function recycleCardsBulk(input: { userId: string; cardDefinitionId
 		const initialReplay = await replayBulkResult(tx, input.userId, input.idempotencyKey);
 		if (initialReplay) return initialReplay;
 
-		const candidates = await tx.cardInstance.findMany({
-			where: {
-				ownerId: input.userId,
-				cardDefinitionId: { in: definitionIds },
-				status: "AVAILABLE",
-				recycledAt: null,
+		const eligibleWhere = {
+			ownerId: input.userId,
+			cardDefinitionId: { in: definitionIds },
+			status: "AVAILABLE" as const,
+			recycledAt: null,
+			deckCard: { is: null },
+			OR: [
+				{ auction: { is: null } },
+				{ auction: { is: { status: { in: ["CANCELLED", "SETTLED"] as const } } } },
+			],
+			tradeItems: {
+				none: { trade: { status: { in: ["PENDING_RECIPIENT", "PENDING_FINAL_CONFIRMATION"] as const } } },
 			},
-			orderBy: [{ mintedAt: "desc" }, { id: "desc" }],
-			include: {
-				auction: { select: { id: true, status: true } },
-				deckCard: { select: { id: true, deck: { select: { name: true } } } },
-				tradeItems: { select: { id: true, trade: { select: { status: true } } } },
-				definition: { select: { attack: true, defense: true, power: true } },
-			},
+		} satisfies Prisma.CardInstanceWhereInput;
+
+		// Keep the first pass bounded to one candidate per selected definition.
+		// serialNumber is globally unique and monotonic, so grouping avoids loading
+		// every duplicate a collector may own just to recycle one copy.
+		const latestPerDefinition = await tx.cardInstance.groupBy({
+			by: ["cardDefinitionId"],
+			where: eligibleWhere,
+			_max: { serialNumber: true },
 		});
+		const candidateSerials = latestPerDefinition
+			.map((row) => row._max.serialNumber)
+			.filter((serial): serial is bigint => serial !== null);
+		if (!candidateSerials.length) throw conflict("Aucun exemplaire libre parmi les cartes sélectionnées");
 
-		const pickedByDefinition = new Map<string, (typeof candidates)[number]>();
+		const candidates = await tx.cardInstance.findMany({
+			where: { ...eligibleWhere, serialNumber: { in: candidateSerials } },
+			select: { id: true, cardDefinitionId: true },
+			orderBy: { id: "asc" },
+		});
 		for (const card of candidates) {
-			if (!pickedByDefinition.has(card.cardDefinitionId) && !recycleBlockReason(card)) pickedByDefinition.set(card.cardDefinitionId, card);
-		}
-		const picked = [...pickedByDefinition.values()].sort((a, b) => a.id.localeCompare(b.id));
-		if (!picked.length) throw conflict("Aucun exemplaire libre parmi les cartes sélectionnées");
-
-		for (const card of picked) {
 			await tx.$queryRaw`SELECT id FROM "CardInstance" WHERE id = ${card.id}::uuid FOR UPDATE`;
 		}
 
 		const lockedCards = await tx.cardInstance.findMany({
-			where: { id: { in: picked.map((card) => card.id) } },
+			where: { id: { in: candidates.map((card) => card.id) } },
 			include: {
 				auction: { select: { id: true, status: true } },
 				deckCard: { select: { id: true, deck: { select: { name: true } } } },
