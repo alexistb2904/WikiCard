@@ -87,6 +87,16 @@ export async function submitBattleAction(input: { battleId: string; userId: stri
 		if (existing !== input.cardInstanceId) throw Object.assign(new Error("Action already locked for this turn"), { statusCode: 409 });
 	}
 	const actions = await redis.hgetall(key);
+	if (inserted && Object.keys(actions).length === 1) {
+		const otherUserId = input.userId === battle.challengerId ? battle.opponentId : battle.challengerId;
+		await createNotification({
+			userId: otherUserId,
+			type: "BATTLE_MOVE",
+			title: "Votre adversaire a joué",
+			body: `Manche ${turnNumber} : sa carte est verrouillée. À vous de jouer.`,
+			metadata: { battleId: battle.id, turn: turnNumber },
+		}).catch(() => undefined);
+	}
 	if (Object.keys(actions).length < 2) return { status: "WAITING" as const, turn: turnNumber };
 	return resolvePendingTurn(battle.id, turnNumber, key);
 }
