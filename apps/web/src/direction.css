@@ -1051,7 +1051,7 @@ h3,
 		bottom: max(12px, env(safe-area-inset-bottom));
 		height: 66px;
 		display: grid;
-		grid-template-columns: repeat(5, 1fr);
+		grid-template-columns: repeat(6, minmax(0, 1fr));
 		padding: 6px;
 		border: 1px solid #2b312e;
 		border-radius: 18px;
