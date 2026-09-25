@@ -4,6 +4,7 @@ import { api } from "../lib/api";
 import type { CardDefinition } from "../lib/types";
 import { WikiCard } from "./WikiCard";
 import { Modal } from "./ui";
+import { ReportAction } from "./ReportAction";
 
 interface CardDetailModalProps {
 	card: CardDefinition | null;
@@ -150,6 +151,10 @@ export function CardDetailModal({ card, onClose, contextLabel, className }: Card
 								)}
 							</div>
 						</section>
+
+						<div className="card-detail-report-row">
+							<ReportAction targetType="CARD" targetId={card.id} label="Signaler cette carte" />
+						</div>
 
 						{isAdmin && card.rarityScore !== undefined && card.rarityFactors && (
 							<details className="rarity-admin-debug">

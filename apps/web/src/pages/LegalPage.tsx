@@ -82,7 +82,7 @@ const content: Record<
 							<li>les sessions ouvertes</li>
 							<li>la date de création et de dernière utilisation d’une session</li>
 							<li>la date d’expiration ou de révocation d’une session</li>
-							<li>une empreinte cryptographique de l’adresse IP utilisée lors de la création d’une session</li>
+							<li>une empreinte cryptographique de l’adresse IP utilisée lors de la création d’un compte ou d’une session, à des fins de sécurité et de prévention des abus</li>
 							<li>le user-agent du navigateur</li>
 							<li>
 								lorsque les notifications PWA sont activées, l’identifiant d’abonnement push de l’appareil ainsi que les clés techniques nécessaires au chiffrement
@@ -260,6 +260,9 @@ const content: Record<
 							Les messages de la messagerie entre amis sont éphémères : ils deviennent inaccessibles au bout de sept jours et sont supprimés automatiquement. La suppression
 							d’une relation d’amitié entraîne également la suppression de la conversation correspondante. Les messages optionnels joints à une proposition ou à une réponse
 							d’échange font partie du reçu d’échange et peuvent être conservés avec cet historique.
+						</p>
+						<p>
+							Lorsqu’un message est signalé depuis la messagerie, une copie du message concerné et du contexte précédent de cette conversation sur une durée maximale de vingt-quatre heures peut être conservée dans le dossier de modération afin de permettre son examen, y compris si les messages ordinaires expirent ensuite.
 						</p>
 						<p>
 							Les données de jeu historiques peuvent rester associées à un identifiant technique après anonymisation lorsqu’elles sont nécessaires à la cohérence des

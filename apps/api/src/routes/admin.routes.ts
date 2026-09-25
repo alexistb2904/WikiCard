@@ -17,7 +17,7 @@ export async function adminRoutes(app: FastifyInstance) {
 	app.get("/admin/dashboard", async (request) => {
 		await requireAdmin(request);
 		const since24h = new Date(Date.now() - 86_400_000);
-		const [users, activeUsers, newUsers, packs, cards, auctions, battles, guilds, wallet, transactions, rarityDistribution, queueCounts] = await Promise.all([
+		const [users, activeUsers, newUsers, packs, cards, auctions, battles, guilds, wallet, transactions, rarityDistribution, queueCounts, openReports] = await Promise.all([
 			prisma.user.count(),
 			prisma.session.count({ where: { lastSeenAt: { gte: since24h }, revokedAt: null } }),
 			prisma.user.count({ where: { createdAt: { gte: since24h } } }),
@@ -30,6 +30,7 @@ export async function adminRoutes(app: FastifyInstance) {
 			prisma.walletTransaction.count({ where: { createdAt: { gte: since24h } } }),
 			prisma.cardDefinition.groupBy({ by: ["rarity"], _count: { _all: true } }),
 			Promise.all([getWikipediaQueue().getJobCounts(), getAuctionQueue().getJobCounts(), getMaintenanceQueue().getJobCounts()]),
+			prisma.moderationReport.count({ where: { status: { in: ["OPEN", "IN_REVIEW"] } } }),
 		]);
 		return jsonSafe({
 			users,
@@ -42,6 +43,7 @@ export async function adminRoutes(app: FastifyInstance) {
 			guilds,
 			creditsInCirculation: wallet._sum.balance ?? 0n,
 			transactions24h: transactions,
+			openModerationReports: openReports,
 			rarityDistribution,
 			queues: { wikipedia: queueCounts[0], auction: queueCounts[1], maintenance: queueCounts[2] },
 		});
@@ -309,7 +311,7 @@ export async function adminRoutes(app: FastifyInstance) {
 		const { id } = z.object({ id: z.string().uuid() }).parse(request.params);
 		const change = z
 			.object({
-				username: z.string().trim().min(3).max(24).optional(),
+				username: z.string().trim().min(3).max(24).regex(/^[\p{L}\p{N}_-]+$/u).optional(),
 				email: z
 					.string()
 					.trim()
@@ -327,6 +329,14 @@ export async function adminRoutes(app: FastifyInstance) {
 			throw Object.assign(new Error("You cannot remove your own admin access"), { statusCode: 409 });
 		const before = await prisma.user.findUniqueOrThrow({ where: { id }, select: { username: true, email: true, avatarUrl: true, role: true, status: true } });
 		if (before.status === "DELETED") throw Object.assign(new Error("Deleted accounts cannot be reactivated or edited"), { statusCode: 409 });
+		if (change.username !== undefined && change.username !== before.username) {
+			const usernameOwner = await prisma.user.findUnique({ where: { username: change.username }, select: { id: true } });
+			if (usernameOwner && usernameOwner.id !== id) throw Object.assign(new Error("Ce pseudo est déjà utilisé"), { statusCode: 409 });
+		}
+		if (change.email !== undefined && change.email !== before.email) {
+			const emailOwner = await prisma.user.findUnique({ where: { email: change.email }, select: { id: true } });
+			if (emailOwner && emailOwner.id !== id) throw Object.assign(new Error("Cette adresse e-mail est déjà utilisée"), { statusCode: 409 });
+		}
 		const after = await prisma.user.update({
 			where: { id },
 			data: {

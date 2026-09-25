@@ -24,6 +24,8 @@ import { profileRoutes } from "./routes/profile.routes.js";
 import { socialRoutes } from "./routes/social.routes.js";
 import { leaderboardRoutes } from "./routes/leaderboard.routes.js";
 import { adminRoutes } from "./routes/admin.routes.js";
+import { moderationRoutes } from "./routes/moderation.routes.js";
+import { validateUserGeneratedBody } from "./services/content-moderation.service.js";
 import { submitBattleAction } from "./services/battle.service.js";
 import { authenticateAccessToken } from "./services/auth.service.js";
 import { bindRealtimeServer, dispatchRedisRealtimeMessage, REALTIME_REDIS_CHANNEL } from "./lib/realtime.js";
@@ -60,6 +62,7 @@ export async function buildApp(options: { enableRealtime?: boolean } = {}) {
 		trustProxy: true,
 		genReqId: () => randomUUID(),
 		logger: { level: env.NODE_ENV === "development" ? "debug" : "info", redact: ["req.headers.authorization", "req.headers.cookie", "res.headers.set-cookie"] },
+		bodyLimit: 1_048_576,
 	});
 
 	if (redis.status === "wait") await redis.connect();
@@ -67,6 +70,16 @@ export async function buildApp(options: { enableRealtime?: boolean } = {}) {
 	await app.register(cors, { origin: env.WEB_ORIGIN, credentials: true, methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"] });
 	await app.register(helmet, { contentSecurityPolicy: { directives: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] } } });
 	if (env.NODE_ENV !== "test") await app.register(rateLimit, { max: 240, timeWindow: "1 minute", redis });
+
+	const browserOrigin = new URL(env.WEB_ORIGIN).origin;
+	app.addHook("preValidation", async (request) => {
+		if (!["POST", "PUT", "PATCH", "DELETE"].includes(request.method)) return;
+		const origin = request.headers.origin;
+		if (origin && origin !== browserOrigin) {
+			throw Object.assign(new Error("Origine de requête non autorisée"), { statusCode: 403 });
+		}
+		validateUserGeneratedBody(request.url, request.body);
+	});
 
 	app.get("/health", async () => ({ status: "ok", service: "wikicard-api" }));
 	app.get("/ready", async (_request, reply) => {
@@ -93,6 +106,7 @@ export async function buildApp(options: { enableRealtime?: boolean } = {}) {
 	await app.register(guildRoutes);
 	await app.register(profileRoutes);
 	await app.register(socialRoutes);
+	await app.register(moderationRoutes);
 	await app.register(leaderboardRoutes);
 	await app.register(adminRoutes);
 

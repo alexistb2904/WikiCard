@@ -383,7 +383,7 @@ export function LoginPage() {
 							<div className="landing-captcha-challenge">
 								<div className="landing-captcha-image" aria-label="Code visuel à recopier">
 									{captcha ? (
-										<span dangerouslySetInnerHTML={{ __html: captcha.svg }} />
+										<img src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(captcha.svg)}`} alt="" />
 									) : (
 										<span className="captcha-placeholder">{captchaLoading ? "Chargement…" : "Indisponible"}</span>
 									)}
