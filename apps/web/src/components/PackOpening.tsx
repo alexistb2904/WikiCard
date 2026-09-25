@@ -77,6 +77,7 @@ export function PackOpening({ opening, onClose, onContinue, canContinue, continu
     onSuccess: async (_result, variables) => {
       playTone("success");
       setCardActionState((current) => ({ ...current, [variables.cardInstanceId]: "auctioned" }));
+      setMobileActionCardId(null);
       setAuctionCardId(null);
       setStartingPrice("");
       setDurationMinutes(1440);
@@ -98,6 +99,7 @@ export function PackOpening({ opening, onClose, onContinue, canContinue, continu
     onSuccess: async (_result, variables) => {
       playTone("coin");
       setCardActionState((current) => ({ ...current, [variables.cardInstanceId]: "recycled" }));
+      setMobileActionCardId(null);
       setTrashCardId(null);
       await Promise.all([
         qc.invalidateQueries({ queryKey: ["me"] }),
@@ -449,6 +451,7 @@ export function PackOpening({ opening, onClose, onContinue, canContinue, continu
                   className="pack-card-action auction"
                   disabled={quickMode}
                   onClick={() => {
+                    createAuction.reset();
                     setAuctionCardId(entry.cardInstanceId);
                     setStartingPrice("");
                     setDurationMinutes(1440);
@@ -460,7 +463,10 @@ export function PackOpening({ opening, onClose, onContinue, canContinue, continu
                   type="button"
                   className="pack-card-action trash"
                   disabled={quickMode}
-                  onClick={() => setTrashCardId(entry.cardInstanceId)}
+                  onClick={() => {
+                    recycleCard.reset();
+                    setTrashCardId(entry.cardInstanceId);
+                  }}
                 >
                   <Trash2 size={14}/> Poubelle <span>+1 C</span>
                 </button>
@@ -492,7 +498,7 @@ export function PackOpening({ opening, onClose, onContinue, canContinue, continu
         <p>Cette carte sera immédiatement verrouillée dans le marché, comme depuis le menu Enchères.</p>
         <form onSubmit={(event) => {
           event.preventDefault();
-          if (!startingPrice || !/^\\d+$/.test(startingPrice) || BigInt(startingPrice) <= 0n) return;
+          if (!startingPrice || !/^\d+$/.test(startingPrice) || BigInt(startingPrice) <= 0n) return;
           requestPushNotificationsFromGameplayAction();
           createAuction.mutate({ cardInstanceId: auctionCard.cardInstanceId, price: startingPrice, duration: durationMinutes });
         }}>
