@@ -301,7 +301,7 @@ export async function cardRoutes(app: FastifyInstance) {
 		return jsonSafe(await recycleCardsBulk({ userId: user.id, cardDefinitionIds: definitionIds, idempotencyKey }));
 	});
 
-app.post("/collection/:instanceId/recycle", { config: { rateLimit: { max: 30, timeWindow: "1 minute" } } }, async (request) => {
+	app.post("/collection/:instanceId/recycle", { config: { rateLimit: { max: 30, timeWindow: "1 minute" } } }, async (request) => {
 		const user = await requireUser(request);
 		const { instanceId } = z.object({ instanceId: z.string().uuid() }).parse(request.params);
 		const rawKey = request.headers["idempotency-key"];
