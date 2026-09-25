@@ -244,6 +244,12 @@
 	filter: drop-shadow(0 18px 28px rgba(161, 119, 255, 0.3));
 }
 
+.home-pack-button.pack-kind-lucky,
+.home-pack-button.pack-kind-elite {
+	position: relative;
+	isolation: isolate;
+}
+
 .home-pack-button.pack-kind-lucky::after,
 .home-pack-button.pack-kind-elite::after {
 	content: "";
