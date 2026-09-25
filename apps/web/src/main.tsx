@@ -14,6 +14,7 @@ import "./casino.css";
 import "./admin-cards.css";
 import "./arcade.css";
 import "./auth-landing.css";
+import "./compare.css";
 import "./social-rework.css";
 import "./navbar-fix.css";
 import "./market-sell-fix.css";
