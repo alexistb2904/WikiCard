@@ -9,6 +9,8 @@ const pushServiceUrl = new URL("../src/services/push.service.ts", import.meta.ur
 const notificationServiceUrl = new URL("../src/services/notification.service.ts", import.meta.url);
 const marketServiceUrl = new URL("../src/services/market.service.ts", import.meta.url);
 const questServiceUrl = new URL("../src/services/quest.service.ts", import.meta.url);
+const guildRoutesUrl = new URL("../src/routes/guild.routes.ts", import.meta.url);
+const guildCompetitionUrl = new URL("../src/services/guild-competition.service.ts", import.meta.url);
 const packageUrl = new URL("../package.json", import.meta.url);
 
 test("push subscriptions and stable VAPID keys are persisted", async () => {
@@ -46,14 +48,18 @@ test("push delivery removes expired endpoints and targets useful routes", async 
 });
 
 test("all existing notification families feed PWA push delivery", async () => {
-	const [notifications, market, quests] = await Promise.all([
+	const [notifications, market, quests, guildRoutes, guildCompetition] = await Promise.all([
 		readFile(notificationServiceUrl, "utf8"),
 		readFile(marketServiceUrl, "utf8"),
 		readFile(questServiceUrl, "utf8"),
+		readFile(guildRoutesUrl, "utf8"),
+		readFile(guildCompetitionUrl, "utf8"),
 	]);
 	assert.match(notifications, /sendNotificationPush/);
 	assert.match(market, /AUCTION_OUTBID[\s\S]*sendNotificationPush/);
 	assert.match(market, /AUCTION_WON/);
 	assert.match(market, /CARD_SOLD/);
 	assert.match(quests, /QUEST_COMPLETE[\s\S]*sendNotificationPush/);
+	assert.match(guildRoutes, /GUILD_WISH_FULFILLED[\s\S]*sendPushNotification/);
+	assert.match(guildCompetition, /GUILD_WEEK_WINNER[\s\S]*sendPushNotification/);
 });
