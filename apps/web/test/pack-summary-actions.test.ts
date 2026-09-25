@@ -4,6 +4,7 @@ import test from "node:test";
 
 const openingUrl = new URL("../src/components/PackOpening.tsx", import.meta.url);
 const cssUrl = new URL("../src/direction.css", import.meta.url);
+const cardEffectsUrl = new URL("../src/card-effects.css", import.meta.url);
 
 test("pack summary exposes auction and recycle actions", async () => {
 	const opening = await readFile(openingUrl, "utf8");
@@ -42,4 +43,14 @@ test("demo pack mode reuses the opening while removing inventory actions", async
 	assert.match(opening, /CRÉER UN COMPTE/);
 	assert.match(opening, /onCreateAccount \?\? closeOpening/);
 	assert.match(opening, /summary-actions-demo/);
+});
+
+
+test("pack recycle reward is no longer hard-coded and long titles have a fixed reveal slot", async () => {
+	const [opening, effects] = await Promise.all([readFile(openingUrl, "utf8"), readFile(cardEffectsUrl, "utf8")]);
+	assert.doesNotMatch(opening, /Poubelle <span>\+1 C<\/span>/);
+	assert.match(opening, /recycleRewards\[entry\.cardInstanceId\]/);
+	assert.match(opening, /className="reveal-title-slot"/);
+	assert.match(effects, /\.reveal-title-slot\s*\{[\s\S]*?height:\s*clamp\(124px, 16vh, 172px\)/i);
+	assert.match(effects, /\.pack-stage\.rarity-ultra-rare\s*\{[\s\S]*?--rarity-accent:\s*#c7a9ef/i);
 });
