@@ -102,14 +102,29 @@ export function MarketPage() {
 				}
 				if (update.kind === "listed") return current;
 				const hadAuction = current.items.some((auction) => auction.id === update.auctionId);
+				if (!hadAuction) return current;
 				const total = Math.max(0, current.total - 1);
 				return {
 					...current,
 					total,
 					pages: Math.max(1, Math.ceil(total / MARKET_PAGE_SIZE)),
-					items: hadAuction ? current.items.filter((auction) => auction.id !== update.auctionId) : current.items,
+					items: current.items.filter((auction) => auction.id !== update.auctionId),
 				};
 			});
+			if (update.kind === "bid") {
+				setSelected((current) =>
+					current?.id === update.auctionId
+						? {
+							...current,
+							currentPrice: update.currentPrice,
+							endsAt: update.endsAt,
+							_count: { bids: current._count.bids + 1 },
+						}
+						: current,
+				);
+			} else if (update.kind === "removed") {
+				setSelected((current) => (current?.id === update.auctionId ? null : current));
+			}
 		};
 		socket.on("market:update", onMarketUpdate);
 		return () => {
