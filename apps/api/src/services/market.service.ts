@@ -174,6 +174,7 @@ export async function placeBid(input: {
 
 export async function settleAuction(auctionId: string) {
 	const pushes: Array<{ userId: string; type: string; title: string; body: string; metadata: Record<string, unknown> }> = [];
+	let didSettle = false;
 	const auction = await prisma.$transaction(async (tx) => {
 		await tx.$queryRaw`SELECT id FROM "Auction" WHERE id = ${auctionId}::uuid FOR UPDATE`;
 		const auction = await tx.auction.findUniqueOrThrow({ where: { id: auctionId }, include: { cardInstance: true } });
@@ -181,9 +182,10 @@ export async function settleAuction(auctionId: string) {
 		if (auction.status !== "ACTIVE" || auction.endsAt > new Date()) return auction;
 
 		if (!auction.winnerId) {
-			await tx.auction.update({ where: { id: auction.id }, data: { status: "SETTLED", settledAt: new Date() } });
+			const settled = await tx.auction.update({ where: { id: auction.id }, data: { status: "SETTLED", settledAt: new Date() } });
 			await tx.cardInstance.update({ where: { id: auction.cardInstanceId }, data: { status: "AVAILABLE" } });
-			return auction;
+			didSettle = true;
+			return { ...auction, ...settled };
 		}
 
 		await tx.$queryRaw`SELECT id FROM "Wallet" WHERE "userId" = ${auction.sellerId}::uuid FOR UPDATE`;
@@ -205,7 +207,8 @@ export async function settleAuction(auctionId: string) {
 			update: {},
 		});
 		await tx.cardInstance.update({ where: { id: auction.cardInstanceId }, data: { ownerId: auction.winnerId, status: "AVAILABLE" } });
-		await tx.auction.update({ where: { id: auction.id }, data: { status: "SETTLED", settledAt: new Date() } });
+		const settled = await tx.auction.update({ where: { id: auction.id }, data: { status: "SETTLED", settledAt: new Date() } });
+		didSettle = true;
 		pushes.push(
 			{
 				userId: auction.sellerId,
@@ -222,9 +225,9 @@ export async function settleAuction(auctionId: string) {
 				metadata: { auctionId: auction.id },
 			},
 		);
-		return auction;
+		return { ...auction, ...settled };
 	});
-	if (auction.status === "SETTLED" && auction.winnerId) {
+	if (didSettle && auction.status === "SETTLED" && auction.winnerId) {
 		await Promise.all([
 			recordGameEvent({ userId: auction.sellerId, eventType: "SELL_CARD", idempotencyKey: `auction-sale:${auction.id}` }),
 			recordGuildActivity({ userId: auction.sellerId, type: "SELL_CARD", idempotencyKey: `guild-auction-sale:${auction.id}` }),
@@ -232,7 +235,7 @@ export async function settleAuction(auctionId: string) {
 		]);
 	}
 	for (const push of pushes) void createNotification(push).catch(() => undefined);
-	if (auction.status === "SETTLED") emitToAll("market:update", { kind: "removed", auctionId: auction.id });
+	if (didSettle) emitToAll("market:update", { kind: "removed", auctionId: auction.id });
 	return auction;
 }
 
