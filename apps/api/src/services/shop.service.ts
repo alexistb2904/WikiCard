@@ -163,8 +163,13 @@ const CACHE_KEY = "shop:catalog:v1";
 export async function getShopCatalog(): Promise<ShopCatalog> {
 	const cached = await redis.get(CACHE_KEY).catch(() => null);
 	if (cached) {
-		const parsed = shopCatalogSchema.safeParse(JSON.parse(cached));
-		if (parsed.success) return parsed.data;
+		try {
+			const parsed = shopCatalogSchema.safeParse(JSON.parse(cached));
+			if (parsed.success) return parsed.data;
+		} catch {
+			// Ignore malformed cache payloads and rebuild from PostgreSQL below.
+		}
+		await redis.del(CACHE_KEY).catch(() => undefined);
 	}
 	const row = await prisma.gameConfig.findUnique({ where: { key: "shopCatalog" } });
 	const parsed = shopCatalogSchema.safeParse(row?.value);
