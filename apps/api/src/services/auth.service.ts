@@ -29,6 +29,16 @@ function sessionCacheKey(accessTokenHash: string) {
 	return `${SESSION_CACHE_PREFIX}${accessTokenHash}`;
 }
 
+export async function invalidateUserSessionCache(userId: string) {
+	const sessions = await prisma.session.findMany({
+		where: { userId },
+		select: { id: true, accessTokenHash: true },
+	});
+	if (!sessions.length) return;
+	const keys = sessions.flatMap((session) => [sessionCacheKey(session.accessTokenHash), `wikicard:session:last-seen:${session.id}`]);
+	await redis.del(...keys).catch(() => undefined);
+}
+
 async function cacheSession(accessTokenHash: string, session: CachedSession) {
 	const remainingSeconds = Math.floor((Math.min(session.expiresAt, session.refreshExpiresAt) - Date.now()) / 1000);
 	if (remainingSeconds <= 0) return;
