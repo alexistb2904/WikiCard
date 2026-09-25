@@ -1,10 +1,11 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { browserSupportsWebAuthn, startRegistration } from "@simplewebauthn/browser";
 import type { PublicKeyCredentialCreationOptionsJSON } from "@simplewebauthn/browser";
-import { KeyRound, ShieldCheck, Trash2, UserRound } from "lucide-react";
+import { Download, KeyRound, ShieldCheck, Smartphone, Trash2, UserRound } from "lucide-react";
 import { api } from "../lib/api";
+import { getPwaInstallState, promptPwaInstall, subscribePwaInstall } from "../lib/pwa";
 import "./profile.css";
 import { ProfileShowcaseEditor } from "../components/ProfileShowcaseEditor";
 
@@ -20,6 +21,9 @@ export function ProfilePage() {
 	const [error, setError] = useState("");
 	const [busy, setBusy] = useState(false);
 	const [confirmDelete, setConfirmDelete] = useState(false);
+	const [pwaState, setPwaState] = useState(() => getPwaInstallState());
+
+	useEffect(() => subscribePwaInstall(() => setPwaState(getPwaInstallState())), []);
 
 	async function run(action: () => Promise<void>) {
 		setBusy(true);
@@ -77,6 +81,15 @@ export function ProfilePage() {
 			form.reset();
 			await qc.invalidateQueries({ queryKey: ["passkeys"] });
 			setMessage("Passkey ajoutée. Vous pouvez maintenant l’utiliser pour vous connecter.");
+		});
+	}
+
+	function installPwa() {
+		void run(async () => {
+			const outcome = await promptPwaInstall();
+			if (outcome === "accepted") setMessage("WikiCard a été ajoutée à votre appareil.");
+			else if (outcome === "dismissed") setMessage("Installation annulée.");
+			else setMessage("Utilisez le menu d’installation de votre navigateur pour ajouter WikiCard.");
 		});
 	}
 
@@ -196,7 +209,26 @@ export function ProfilePage() {
 						<p>Ce navigateur ne prend pas en charge les passkeys.</p>
 					)}
 				</section>
-				<section className="wc-panel profile-section profile-danger">
+				<section className="wc-panel profile-section profile-pwa">
+					<h2>
+						<Smartphone size={22} /> Application WikiCard
+					</h2>
+					{pwaState === "installed" ? (
+						<p>WikiCard est installée sur cet appareil. Le jeu reste connecté au serveur ; seule votre collection déjà enregistrée peut être consultée sans connexion.</p>
+					) : (
+						<p>Installez WikiCard comme une application depuis votre navigateur. Aucun bandeau d’installation n’est affiché dans le jeu.</p>
+					)}
+					{pwaState === "available" ? (
+						<button type="button" className="wc-button profile-install-button" onClick={installPwa} disabled={busy}>
+							<Download size={17} /> Installer WikiCard
+						</button>
+					) : pwaState === "browser" ? (
+						<p className="profile-auth-note">L’installation est gérée par votre navigateur. Utilisez son menu « Installer l’application » ou « Ajouter à l’écran d’accueil » lorsqu’il le propose.</p>
+					) : (
+						<p className="profile-auth-note">Mode application actif. Hors connexion, WikiCard vous ramène uniquement vers votre collection enregistrée.</p>
+					)}
+				</section>
+								<section className="wc-panel profile-section profile-danger">
 					<h2>
 						<Trash2 size={22} /> Supprimer le compte
 					</h2>
