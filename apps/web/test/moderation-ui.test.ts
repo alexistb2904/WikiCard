@@ -8,6 +8,8 @@ const cardModalUrl = new URL("../src/components/CardDetailModal.tsx", import.met
 const publicProfileUrl = new URL("../src/pages/PublicProfilePage.tsx", import.meta.url);
 const adminUrl = new URL("../src/components/AdminModerationPanel.tsx", import.meta.url);
 const loginUrl = new URL("../src/pages/LoginPage.tsx", import.meta.url);
+const moderationCssUrl = new URL("../src/moderation.css", import.meta.url);
+const adminModerationCssUrl = new URL("../src/admin-moderation.css", import.meta.url);
 
 test("shared report action posts structured reports with optional context", async () => {
 	const source = await readFile(reportUrl, "utf8");
@@ -48,4 +50,16 @@ test("login no longer injects captcha SVG as raw HTML", async () => {
 	const source = await readFile(loginUrl, "utf8");
 	assert.doesNotMatch(source, /dangerouslySetInnerHTML/);
 	assert.match(source, /data:image\/svg\+xml/);
+});
+
+
+test("moderation surfaces keep arcade contrast instead of falling back to light cards", async () => {
+	const [reportCss, adminCss] = await Promise.all([readFile(moderationCssUrl, "utf8"), readFile(adminModerationCssUrl, "utf8")]);
+	assert.match(reportCss, /\.report-action-trigger:hover[\s\S]*?--arcade-gold/);
+	assert.match(reportCss, /\.report-modal\s*\{[\s\S]*?background:\s*#14231f/);
+	assert.match(reportCss, /\.report-form-actions \.wc-button[\s\S]*?background:\s*var\(--arcade-gold/);
+	assert.match(adminCss, /--mod-surface:\s*#142522/);
+	assert.match(adminCss, /\.moderation-queue,[\s\S]*?background:\s*#111f1c/);
+	assert.doesNotMatch(adminCss, /var\(--surface\s*,\s*#fff\)/i);
+	assert.doesNotMatch(adminCss, /var\(--text\s*,\s*#26342c\)/i);
 });
