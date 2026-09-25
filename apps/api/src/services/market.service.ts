@@ -91,7 +91,13 @@ export async function placeBid(input: {
 		const minimum = previous ? previous.amount + auction.minimumIncrement : auction.startingPrice;
 		if (input.amount < minimum) throw Object.assign(new Error(`Bid must be at least ${minimum}`), { statusCode: 409 });
 
-		await tx.$queryRaw`SELECT id FROM "Wallet" WHERE "userId" = ${input.bidderId}::uuid FOR UPDATE`;
+		const walletUserIds = [
+			input.bidderId,
+			...(previous && previous.bidderId !== input.bidderId ? [previous.bidderId] : []),
+		].sort();
+		for (const walletUserId of walletUserIds) {
+			await tx.$queryRaw`SELECT id FROM "Wallet" WHERE "userId" = ${walletUserId}::uuid FOR UPDATE`;
+		}
 		const bidderWallet = await tx.wallet.findUniqueOrThrow({ where: { userId: input.bidderId } });
 		const sameBidder = previous?.bidderId === input.bidderId;
 		const debit = sameBidder ? input.amount - (previous?.amount ?? 0n) : input.amount;
@@ -113,7 +119,6 @@ export async function placeBid(input: {
 		});
 
 		if (previous && previous.bidderId !== input.bidderId) {
-			await tx.$queryRaw`SELECT id FROM "Wallet" WHERE "userId" = ${previous.bidderId}::uuid FOR UPDATE`;
 			const priorWallet = await tx.wallet.findUniqueOrThrow({ where: { userId: previous.bidderId } });
 			const priorAfter = priorWallet.balance + previous.amount;
 			await tx.wallet.update({ where: { id: priorWallet.id }, data: { balance: priorAfter, version: { increment: 1 } } });
