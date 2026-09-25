@@ -5,7 +5,7 @@ import { SiteFooter } from "../components/SiteFooter";
 
 export type LegalKind = "privacy" | "data-rights" | "cookies" | "terms" | "community" | "legal";
 
-const DATA_PROTECTION_CONTACT = "contact@alexistb.com";
+const DATA_PROTECTION_CONTACT = "wikicard@alexistb.com";
 
 const content: Record<
 	LegalKind,
