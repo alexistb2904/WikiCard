@@ -4,6 +4,7 @@ import { z } from "zod";
 import { prisma } from "../lib/prisma.js";
 import { jsonSafe } from "../lib/json.js";
 import { requireAdmin, requireUser } from "../services/auth.service.js";
+import { getCollectionCounts } from "../services/collection.service.js";
 import { createNotification } from "../services/notification.service.js";
 
 const userSummarySelect = {
@@ -313,9 +314,8 @@ export async function socialRoutes(app: FastifyInstance) {
 		});
 		if (!user) throw Object.assign(new Error("Joueur introuvable."), { statusCode: 404 });
 
-		const [copies, distinct, showcase, collection] = await Promise.all([
-			prisma.cardInstance.count({ where: { ownerId: friendId } }),
-			prisma.cardInstance.groupBy({ by: ["cardDefinitionId"], where: { ownerId: friendId }, _count: true }),
+		const [counts, showcase, collection] = await Promise.all([
+			getCollectionCounts(friendId),
 			prisma.profileShowcaseSlot.findMany({
 				where: { userId: friendId, cardInstance: { ownerId: friendId } },
 				orderBy: { slot: "asc" },
@@ -334,7 +334,7 @@ export async function socialRoutes(app: FastifyInstance) {
 
 		return jsonSafe({
 			user,
-			collection: { copies, discovered: distinct.length, items: collection },
+			collection: { copies: counts.copies, discovered: counts.discovered, items: collection },
 			showcase,
 		});
 	});
