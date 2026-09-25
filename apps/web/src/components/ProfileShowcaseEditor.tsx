@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowDown, ArrowUp, Check, Sparkles, Star, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, Search, Sparkles, Star, X } from "lucide-react";
 import { api } from "../lib/api";
 import type { CardDefinition, CardInstance } from "../lib/types";
 import { WikiCard } from "./WikiCard";
@@ -9,11 +9,26 @@ import { Button, Panel } from "./ui";
 
 type ShowcaseSlot = { id: string; slot: number; cardInstance: CardInstance };
 type CollectionPage = { items: CardInstance[]; total: number; pages: number };
+type RarityFilter = "ALL" | "BASIC" | "COMMON" | "ULTRA_COMMON" | "RARE" | "ULTRA_RARE" | "LEGENDARY" | "MYTHIC";
+
+const rarityOptions: Array<{ value: RarityFilter; label: string }> = [
+	{ value: "ALL", label: "Toutes les raretés" },
+	{ value: "BASIC", label: "Basic" },
+	{ value: "COMMON", label: "Commune" },
+	{ value: "ULTRA_COMMON", label: "Ultra commune" },
+	{ value: "RARE", label: "Rare" },
+	{ value: "ULTRA_RARE", label: "Ultra rare" },
+	{ value: "LEGENDARY", label: "Légendaire" },
+	{ value: "MYTHIC", label: "Mythique" },
+];
 
 export function ProfileShowcaseEditor() {
 	const qc = useQueryClient();
 	const [editing, setEditing] = useState(false);
 	const [page, setPage] = useState(1);
+	const [search, setSearch] = useState("");
+	const [debouncedSearch, setDebouncedSearch] = useState("");
+	const [rarity, setRarity] = useState<RarityFilter>("ALL");
 	const [selected, setSelected] = useState<CardInstance[]>([]);
 	const [feedback, setFeedback] = useState("");
 	const [error, setError] = useState("");
@@ -21,10 +36,25 @@ export function ProfileShowcaseEditor() {
 	const [detailCard, setDetailCard] = useState<CardDefinition | null>(null);
 	const showcase = useQuery({ queryKey: ["showcase"], queryFn: () => api<ShowcaseSlot[]>("/showcase") });
 	const collection = useQuery({
-		queryKey: ["showcase", "collection", page],
-		queryFn: () => api<CollectionPage>(`/collection/instances?page=${page}&limit=24`),
+		queryKey: ["showcase", "collection", page, rarity, debouncedSearch],
+		queryFn: () => {
+			const params = new URLSearchParams({ page: String(page), limit: "24" });
+			if (rarity !== "ALL") params.set("rarity", rarity);
+			if (debouncedSearch) params.set("q", debouncedSearch);
+			return api<CollectionPage>(`/collection/instances?${params.toString()}`);
+		},
 		enabled: editing,
 	});
+
+	useEffect(() => {
+		const timer = window.setTimeout(() => setDebouncedSearch(search.trim()), 250);
+		return () => window.clearTimeout(timer);
+	}, [search]);
+
+	useEffect(() => {
+		if (!editing) return;
+		setPage(1);
+	}, [editing, rarity, debouncedSearch]);
 
 	useEffect(() => {
 		if (!editing) return;
@@ -125,11 +155,27 @@ export function ProfileShowcaseEditor() {
 
 					<section className="showcase-library">
 						<div className="showcase-order-head">
-							<div><b>Votre collection</b><small>Page {page} sur {collection.data?.pages || 1}</small></div>
+							<div><b>Votre collection</b><small>{collection.data?.total ?? 0} carte{(collection.data?.total ?? 0) > 1 ? "s" : ""} · page {page}/{collection.data?.pages || 1}</small></div>
 							<div className="showcase-page-actions">
-								<button type="button" disabled={page <= 1} onClick={() => setPage((value) => value - 1)}>Préc.</button>
-								<button type="button" disabled={page >= (collection.data?.pages ?? 1)} onClick={() => setPage((value) => value + 1)}>Suiv.</button>
+								<button type="button" disabled={page <= 1 || collection.isFetching} onClick={() => setPage((value) => value - 1)}>Préc.</button>
+								<button type="button" disabled={page >= (collection.data?.pages ?? 1) || collection.isFetching} onClick={() => setPage((value) => value + 1)}>Suiv.</button>
 							</div>
+						</div>
+						<div className="showcase-library-toolbar">
+							<label className="showcase-search">
+								<Search size={15} aria-hidden="true" />
+								<input
+									type="search"
+									value={search}
+									onChange={(event) => setSearch(event.currentTarget.value)}
+									placeholder="Rechercher une carte…"
+									maxLength={120}
+									aria-label="Rechercher une carte dans votre collection"
+								/>
+							</label>
+							<select value={rarity} onChange={(event) => setRarity(event.currentTarget.value as RarityFilter)} aria-label="Filtrer la vitrine par rareté">
+								{rarityOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+							</select>
 						</div>
 						<div className="showcase-library-grid">
 							{collection.data?.items.map((card) => {
@@ -146,6 +192,9 @@ export function ProfileShowcaseEditor() {
 									</button>
 								);
 							})}
+							{!collection.isFetching && collection.data?.items.length === 0 && (
+								<div className="showcase-library-empty">Aucune carte ne correspond à ces filtres.</div>
+							)}
 						</div>
 					</section>
 
