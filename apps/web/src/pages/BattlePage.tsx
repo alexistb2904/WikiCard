@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { BellRing, BookOpen, Check, ChevronLeft, ChevronRight, Eye, Layers3, Pencil, Plus, RotateCcw, Search, Shield, Swords, UserRoundSearch, Users, X, Zap } from "lucide-react";
+import { BellRing, BookOpen, Check, ChevronLeft, ChevronRight, Eye, Layers3, Pencil, Plus, RotateCcw, Search, Shield, Swords, UserRoundSearch, X, Zap } from "lucide-react";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { api } from "../lib/api";
 import { BACKGROUND_RESYNC_MS } from "../lib/realtime";
