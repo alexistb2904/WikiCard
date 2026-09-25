@@ -74,3 +74,25 @@ test("social surfaces use the current arcade design system without legacy violet
 	assert.match(socialSection, /color:\s*var\(--arcade-gold\)/);
 	assert.match(socialSection, /box-shadow:\s*var\(--arcade-depth-soft\)/);
 });
+
+
+test("friends page exposes a minimal seven-day chat", async () => {
+	const [source, css] = await Promise.all([readFile(friendsUrl, "utf8"), readFile(socialCssUrl, "utf8")]);
+	assert.match(source, /\/friends\/\$\{chatTarget!\.id\}\/messages/);
+	assert.match(source, /Messages éphémères · 7 jours/);
+	assert.match(source, /Retirer cet ami efface aussi la conversation/);
+	assert.match(source, /maxLength=\{500\}/);
+	assert.match(source, /MessageCircle/);
+	assert.match(css, /\.friend-chat-log/);
+	assert.match(css, /\.friend-message\.mine/);
+});
+
+test("trade UI supports optional messages on proposals and responses", async () => {
+	const source = await readFile(friendsUrl, "utf8");
+	assert.match(source, /message: tradeMessage\.trim\(\) \|\| undefined/);
+	assert.match(source, /message: responseMessage\.trim\(\) \|\| undefined/);
+	assert.match(source, /Message avec la demande/);
+	assert.match(source, /Message avec votre réponse/);
+	assert.match(source, /trade\.initiatorMessage/);
+	assert.match(source, /trade\.recipientMessage/);
+});
