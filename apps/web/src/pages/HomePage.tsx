@@ -36,7 +36,7 @@ export function HomePage() {
 	const queryClient = useQueryClient();
 	const [opening, setOpening] = useState<PackOpeningData | null>(null);
 	const [now, setNow] = useState(() => Date.now());
-	const packsQuery = useQuery({ queryKey: ["packs"], queryFn: async () => ({ ...(await api<PackBalance>("/packs")), syncedAt: Date.now() }), refetchInterval: 15_000 });
+	const packsQuery = useQuery({ queryKey: ["packs"], queryFn: async () => ({ ...(await api<PackBalance>("/packs")), syncedAt: Date.now() }), refetchInterval: 60_000, staleTime: 10_000 });
 	const open = useMutation({
 		mutationFn: () => api<PackOpeningData>("/packs/open", { method: "POST", headers: { "idempotency-key": idempotencyKey() } }),
 		onSuccess: async (data) => {
@@ -46,7 +46,7 @@ export function HomePage() {
 	});
 
 	useEffect(() => {
-		const timer = window.setInterval(() => setNow(Date.now()), 250);
+		const timer = window.setInterval(() => setNow(Date.now()), 1_000);
 		return () => window.clearInterval(timer);
 	}, []);
 
