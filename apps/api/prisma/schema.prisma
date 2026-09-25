@@ -129,6 +129,7 @@ model User {
   xp                   Int                     @default(0)
   level                Int                     @default(1)
   packCount            Int                     @default(5)
+  bonusPackCount       Int                     @default(0)
   lastPackGenerationAt DateTime                @default(now())
   pityCounter          Int                     @default(0)
   wins                 Int                     @default(0)
@@ -165,6 +166,11 @@ model User {
   receivedTrades       Trade[]                 @relation("TradeRecipient")
   offeredTradeItems    TradeItem[]             @relation("TradeItemOfferedBy")
   gameEvents           GameEvent[]
+  guildWishlistItems   GuildWishlistItem[]      @relation("GuildWishlistRequester")
+  fulfilledGuildWishes GuildWishlistItem[]      @relation("GuildWishlistFulfiller")
+  sentGuildCardGifts   GuildCardGift[]          @relation("GuildGiftSender")
+  receivedGuildCardGifts GuildCardGift[]        @relation("GuildGiftRecipient")
+  guildPointEvents     GuildPointEvent[]
   adminActions         AuditLog[]               @relation("AuditActor")
 
   @@index([status, createdAt])
@@ -328,6 +334,8 @@ model CardDefinition {
   article            WikipediaArticle @relation(fields: [wikipediaArticleId], references: [id], onDelete: Cascade)
   instances          CardInstance[]
   packCards          PackOpeningCard[]
+  guildWishlistItems GuildWishlistItem[]
+  guildCardGifts     GuildCardGift[]
 
   @@index([rarity, active, selectionKey])
   @@index([rarityScore(sort: Desc)])
@@ -351,6 +359,7 @@ model CardInstance {
   deckCard         DeckCard?
   showcaseSlot     ProfileShowcaseSlot?
   tradeItems       TradeItem[]
+  guildCardGifts   GuildCardGift[]
 
   @@index([ownerId, cardDefinitionId])
   @@index([ownerId, status])
@@ -542,8 +551,13 @@ model Guild {
   active      Boolean  @default(true)
   createdAt   DateTime @default(now())
   owner       User     @relation("GuildOwner", fields: [ownerId], references: [id], onDelete: Restrict)
-  members     GuildMember[]
-  invitations GuildInvitation[]
+  members       GuildMember[]
+  invitations   GuildInvitation[]
+  weeklyScores  GuildWeeklyScore[]
+  wishlistItems GuildWishlistItem[]
+  cardGifts     GuildCardGift[]
+  questProgress GuildWeeklyQuestProgress[]
+  pointEvents   GuildPointEvent[]
 
   @@index([power(sort: Desc)])
 }
@@ -560,6 +574,101 @@ model GuildMember {
   @@unique([guildId, userId])
   @@unique([userId])
   @@index([guildId, role])
+}
+
+model GuildWeeklyScore {
+  id              String   @id @default(uuid()) @db.Uuid
+  guildId         String   @db.Uuid
+  periodKey       String
+  victoryPoints   Int      @default(0)
+  victoryCount    Int      @default(0)
+  salePoints      Int      @default(0)
+  saleCount       Int      @default(0)
+  communityPoints Int      @default(0)
+  communityCount  Int      @default(0)
+  questPoints     Int      @default(0)
+  totalPoints     Int      @default(0)
+  rewardGrantedAt DateTime?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  guild           Guild    @relation(fields: [guildId], references: [id], onDelete: Cascade)
+
+  @@unique([guildId, periodKey])
+  @@index([periodKey, totalPoints(sort: Desc)])
+}
+
+model GuildWeeklyQuestProgress {
+  id           String   @id @default(uuid()) @db.Uuid
+  guildId      String   @db.Uuid
+  periodKey    String
+  questKey     String
+  eventType    String
+  target       Int
+  progress     Int      @default(0)
+  pointsReward Int      @default(0)
+  completedAt  DateTime?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  guild        Guild    @relation(fields: [guildId], references: [id], onDelete: Cascade)
+
+  @@unique([guildId, periodKey, questKey])
+  @@index([periodKey, guildId])
+}
+
+model GuildWishlistItem {
+  id               String         @id @default(uuid()) @db.Uuid
+  guildId          String         @db.Uuid
+  userId           String         @db.Uuid
+  cardDefinitionId String         @db.Uuid
+  fulfilledById    String?        @db.Uuid
+  fulfilledAt      DateTime?
+  createdAt        DateTime       @default(now())
+  guild            Guild          @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  requester        User           @relation("GuildWishlistRequester", fields: [userId], references: [id], onDelete: Cascade)
+  fulfilledBy      User?          @relation("GuildWishlistFulfiller", fields: [fulfilledById], references: [id], onDelete: SetNull)
+  definition       CardDefinition @relation(fields: [cardDefinitionId], references: [id], onDelete: Cascade)
+  gift             GuildCardGift?
+
+  @@index([guildId, fulfilledAt, createdAt(sort: Desc)])
+  @@index([userId, fulfilledAt])
+}
+
+model GuildCardGift {
+  id               String            @id @default(uuid()) @db.Uuid
+  guildId          String            @db.Uuid
+  senderId         String            @db.Uuid
+  recipientId      String            @db.Uuid
+  cardInstanceId   String            @db.Uuid
+  cardDefinitionId String            @db.Uuid
+  wishlistItemId   String            @unique @db.Uuid
+  dayKey           String
+  createdAt        DateTime          @default(now())
+  guild            Guild             @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  sender           User              @relation("GuildGiftSender", fields: [senderId], references: [id], onDelete: Restrict)
+  recipient        User              @relation("GuildGiftRecipient", fields: [recipientId], references: [id], onDelete: Restrict)
+  cardInstance     CardInstance      @relation(fields: [cardInstanceId], references: [id], onDelete: Restrict)
+  definition       CardDefinition    @relation(fields: [cardDefinitionId], references: [id], onDelete: Restrict)
+  wishlistItem     GuildWishlistItem @relation(fields: [wishlistItemId], references: [id], onDelete: Restrict)
+
+  @@unique([senderId, dayKey])
+  @@index([guildId, createdAt(sort: Desc)])
+  @@index([recipientId, createdAt(sort: Desc)])
+}
+
+model GuildPointEvent {
+  id             String   @id @default(uuid()) @db.Uuid
+  guildId        String   @db.Uuid
+  userId         String   @db.Uuid
+  periodKey      String
+  type           String
+  points         Int
+  idempotencyKey String   @unique
+  createdAt      DateTime @default(now())
+  guild          Guild    @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([periodKey, guildId])
+  @@index([userId, createdAt(sort: Desc)])
 }
 
 model GuildInvitation {

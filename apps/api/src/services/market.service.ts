@@ -1,5 +1,6 @@
 import { prisma } from "../lib/prisma.js";
 import { recordGameEvent } from "./quest.service.js";
+import { recordGuildActivity } from "./guild-competition.service.js";
 
 function requirePositiveCredits(value: bigint, label: string) {
 	if (value <= 0n) throw Object.assign(new Error(`${label} must be positive`), { statusCode: 400 });
@@ -214,6 +215,7 @@ export async function settleAuction(auctionId: string) {
 	if (auction.status === "SETTLED" && auction.winnerId) {
 		await Promise.all([
 			recordGameEvent({ userId: auction.sellerId, eventType: "SELL_CARD", idempotencyKey: `auction-sale:${auction.id}` }),
+			recordGuildActivity({ userId: auction.sellerId, type: "SELL_CARD", idempotencyKey: `guild-auction-sale:${auction.id}` }),
 			recordGameEvent({ userId: auction.winnerId, eventType: "BUY_CARD", idempotencyKey: `auction-buy:${auction.id}` }),
 		]);
 	}

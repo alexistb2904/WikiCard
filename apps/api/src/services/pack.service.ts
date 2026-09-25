@@ -80,13 +80,13 @@ export async function getPackBalance(userId: string) {
 	const now = new Date();
 	return prisma.$transaction(async (tx) => {
 		await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId}::uuid FOR UPDATE`;
-		const user = await tx.user.findUniqueOrThrow({ where: { id: userId }, select: { packCount: true, lastPackGenerationAt: true, role: true } });
+		const user = await tx.user.findUniqueOrThrow({ where: { id: userId }, select: { packCount: true, bonusPackCount: true, lastPackGenerationAt: true, role: true } });
 		const rule = config.packRulesByRole[user.role];
 		const state = computePackState(user.packCount, user.lastPackGenerationAt, now, rule.maxPacks, 1 / Math.max(0.01, rule.packEveryMinutes));
 		if (state.packCount !== user.packCount || state.lastPackGenerationAt.getTime() !== user.lastPackGenerationAt.getTime()) {
 			await tx.user.update({ where: { id: userId }, data: { packCount: state.packCount, lastPackGenerationAt: state.lastPackGenerationAt } });
 		}
-		return { count: state.packCount, max: rule.maxPacks, nextPackAt: state.nextPackAt, packEveryMinutes: rule.packEveryMinutes };
+		return { count: state.packCount + user.bonusPackCount, regularCount: state.packCount, bonus: user.bonusPackCount, max: rule.maxPacks, nextPackAt: state.nextPackAt, packEveryMinutes: rule.packEveryMinutes };
 	});
 }
 
@@ -117,10 +117,11 @@ export async function openPack(userId: string, idempotencyKey: string) {
 			if (replay.userId !== userId) throw Object.assign(new Error("Idempotency key already used"), { statusCode: 409 });
 			return { id: replay.id, created: false };
 		}
-		const user = await tx.user.findUniqueOrThrow({ where: { id: userId }, select: { packCount: true, lastPackGenerationAt: true, pityCounter: true, role: true } });
+		const user = await tx.user.findUniqueOrThrow({ where: { id: userId }, select: { packCount: true, bonusPackCount: true, lastPackGenerationAt: true, pityCounter: true, role: true } });
 		const rule = config.packRulesByRole[user.role];
 		const state = computePackState(user.packCount, user.lastPackGenerationAt, now, rule.maxPacks, 1 / Math.max(0.01, rule.packEveryMinutes));
-		if (state.packCount < 1) throw Object.assign(new Error("No pack available yet"), { statusCode: 409 });
+		const useBonusPack = user.bonusPackCount > 0;
+		if (!useBonusPack && state.packCount < 1) throw Object.assign(new Error("No pack available yet"), { statusCode: 409 });
 
 		const picked = selected.slice();
 		const highest = bestRarity(picked.map((item) => item.rarity));
@@ -160,7 +161,8 @@ export async function openPack(userId: string, idempotencyKey: string) {
 		await tx.user.update({
 			where: { id: userId },
 			data: {
-				packCount: state.packCount - 1,
+				packCount: useBonusPack ? state.packCount : state.packCount - 1,
+				bonusPackCount: useBonusPack ? user.bonusPackCount - 1 : user.bonusPackCount,
 				lastPackGenerationAt: state.lastPackGenerationAt,
 				pityCounter: isHigh ? 0 : user.pityCounter + 1,
 			},
