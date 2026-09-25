@@ -117,8 +117,9 @@ test("audio engine keeps real sound effects without background music", async () 
 	assert.doesNotMatch(audio, /MUSIC_FILE/);
 	assert.doesNotMatch(audio, /musicEnabled/);
 	assert.doesNotMatch(audio, /setMusic/);
-	assert.match(audio, /paper_ripped_-_1\.mp3/);
-	assert.match(audio, /contact1\.wav/);
+	assert.match(audio, /cards-pack-open-/);
+	assert.match(audio, /card-slide-/);
+	assert.match(audio, /cards-pack-take-out-/);
 	assert.match(audio, /coin_drop_0\.mp3/);
 	assert.match(audio, /new Audio\(/);
 	assert.doesNotMatch(audio, /createOscillator/);

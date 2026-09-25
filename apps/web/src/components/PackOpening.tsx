@@ -8,7 +8,7 @@ import { api, idempotencyKey } from "../lib/api";
 import { requestPushNotificationsFromGameplayAction } from "../lib/pwa";
 import type { PackOpening as PackOpeningData, Rarity } from "../lib/types";
 import { playCardReveal, playTone } from "../stores/audio";
-import { PackVisual } from "./PackVisual";
+import { OpeningCardStack, PackOpeningBooster } from "./PackOpeningVisuals";
 import { WikiCard } from "./WikiCard";
 import { Button } from "./ui";
 
@@ -48,7 +48,7 @@ export function PackOpening({
 }) {
 	const [flow, setFlow] = useState<OpeningState>(() => initialOpeningState());
 	const [transitioning, setTransitioning] = useState(false);
-	const [tearFlash, setTearFlash] = useState(false);
+	const [tearing, setTearing] = useState(false);
 	const [quickMode, setQuickMode] = useState(false);
 	const [mobileActionCardId, setMobileActionCardId] = useState<string | null>(null);
 	const [auctionCardId, setAuctionCardId] = useState<string | null>(null);
@@ -60,6 +60,7 @@ export function PackOpening({
 	const qc = useQueryClient();
 	const stageRef = useRef<HTMLDivElement>(null);
 	const gatherTimer = useRef<number | null>(null);
+	const tearTimer = useRef<number | null>(null);
 	const quickTimer = useRef<number | null>(null);
 	const reduceMotion = useReducedMotion();
 	const cards = opening?.cards ?? [];
@@ -127,6 +128,12 @@ export function PackOpening({
 		gatherTimer.current = null;
 	}
 
+	function clearTearTimer() {
+		if (tearTimer.current === null) return;
+		window.clearTimeout(tearTimer.current);
+		tearTimer.current = null;
+	}
+
 	function clearQuickTimer() {
 		if (quickTimer.current === null) return;
 		window.clearTimeout(quickTimer.current);
@@ -136,10 +143,11 @@ export function PackOpening({
 	useEffect(() => {
 		if (!opening) return;
 		clearGatherTimer();
+		clearTearTimer();
 		clearQuickTimer();
 		setFlow(initialOpeningState());
 		setTransitioning(false);
-		setTearFlash(false);
+		setTearing(false);
 		setMobileActionCardId(null);
 		setAuctionCardId(null);
 		setTrashCardId(null);
@@ -149,6 +157,7 @@ export function PackOpening({
 		recycleKeys.current.clear();
 		return () => {
 			clearGatherTimer();
+			clearTearTimer();
 			clearQuickTimer();
 		};
 	}, [opening?.id]);
@@ -181,6 +190,8 @@ export function PackOpening({
 
 	function finish(playSound = true) {
 		clearGatherTimer();
+		clearTearTimer();
+		setTearing(false);
 		setTransitioning(false);
 		setFlow({ phase: "summary", index: Math.max(flow.index, cards.length - 1), gathering: false });
 		if (playSound) playTone("complete");
@@ -188,7 +199,9 @@ export function PackOpening({
 
 	function closeOpening() {
 		clearGatherTimer();
+		clearTearTimer();
 		clearQuickTimer();
+		setTearing(false);
 		setQuickMode(false);
 		setAuctionCardId(null);
 		setTrashCardId(null);
@@ -202,27 +215,41 @@ export function PackOpening({
 	}
 
 	function tear() {
-		if (transitioning || flow.phase !== "sealed") return;
+		if (transitioning || tearing || flow.phase !== "sealed") return;
 		const first = cards[0];
 		if (!first) {
 			setFlow(beginOpening(0));
 			return;
 		}
+
+		clearTearTimer();
 		playTone("packTear");
-		playCardReveal(first.definition.rarity, true);
-		setTearFlash(true);
+		setTearing(true);
 		setTransitioning(!reduceMotion);
-		setFlow(beginOpening(cards.length));
-		if (reduceMotion && cards.length === 1) {
-			gatherTimer.current = window.setTimeout(
-				() => {
-					gatherTimer.current = null;
-					setFlow((state) => completeGathering(state));
-					playTone("complete");
-				},
-				quickMode ? 40 : 100
-			);
-		}
+
+		const revealFirstCard = () => {
+			tearTimer.current = null;
+			setTearing(false);
+			setFlow(beginOpening(cards.length));
+			playCardReveal(first.definition.rarity, true);
+
+			if (reduceMotion) {
+				setTransitioning(false);
+				if (cards.length === 1) {
+					gatherTimer.current = window.setTimeout(
+						() => {
+							gatherTimer.current = null;
+							setFlow((state) => completeGathering(state));
+							playTone("complete");
+						},
+						quickMode ? 40 : 100
+					);
+				}
+			}
+		};
+
+		if (reduceMotion) revealFirstCard();
+		else tearTimer.current = window.setTimeout(revealFirstCard, quickMode ? 360 : 2050);
 	}
 
 	function draw() {
@@ -249,7 +276,6 @@ export function PackOpening({
 
 	function revealFinished() {
 		setTransitioning(false);
-		if (tearFlash) setTearFlash(false);
 		if (!flow.gathering || gatherTimer.current !== null) return;
 		gatherTimer.current = window.setTimeout(
 			() => {
@@ -341,7 +367,6 @@ export function PackOpening({
 
 	if (!opening) return null;
 
-	const packAction = flow.phase === "sealed" ? "DÉCHIRER" : flow.gathering ? "ASSEMBLAGE" : remaining > 0 ? "SUIVANTE" : "VIDE";
 	const sharedLastId = cards.length ? `pack-final-${opening.id}-${cards[cards.length - 1]!.id}` : undefined;
 
 	const stage = (
@@ -384,59 +409,33 @@ export function PackOpening({
 					<X size={20} />
 				</button>
 
-				{flow.phase !== "summary" && (
+				{flow.phase === "sealed" && (
 					<motion.button
-						className={`pack-visual-button opening-physical-pack ${flow.phase === "sealed" ? "is-sealed" : "is-open"}`}
+						layoutId="active-pack"
+						className={`pack-visual-button opening-physical-pack ${tearing ? "is-tearing" : "is-sealed"}`}
 						type="button"
 						data-opening-primary="true"
-						onClick={flow.phase === "sealed" ? tear : draw}
-						disabled={transitioning || flow.gathering || (flow.phase === "revealing" && remaining === 0)}
-						aria-label={
-							flow.phase === "sealed"
-								? "Déchirer le paquet"
-								: flow.gathering
-									? "Assemblage du tirage"
-									: remaining
-										? `Révéler la carte ${revealedCount + 1}`
-										: "Paquet vide"
-						}
+						onClick={tear}
+						disabled={transitioning || tearing}
+						aria-label={tearing ? "Ouverture du paquet en cours" : "Déchirer le paquet"}
+						initial={false}
 						animate={
-							flow.phase === "sealed"
-								? { x: 0, y: 0, rotate: -2, scale: 1, opacity: 1 }
-								: { x: reduceMotion ? 0 : "var(--open-pack-x)", y: reduceMotion ? 0 : 38, rotate: -7, scale: 0.61, opacity: flow.gathering ? 0.2 : 1 }
+							tearing && !reduceMotion
+								? { scale: [1, 1.025, 1], rotate: [-2, -1.2, -2] }
+								: { scale: 1, rotate: -2 }
 						}
-						transition={
-							reduceMotion
-								? { duration: 0 }
-								: quickMode
-									? { type: "spring", stiffness: 650, damping: 39, mass: 0.42 }
-									: { type: "spring", stiffness: 330, damping: 31, mass: 0.72 }
-						}>
-						<PackVisual
-							cards={flow.phase === "sealed" ? cards.length : remaining}
-							action={packAction}
+						transition={reduceMotion ? { duration: 0 } : { duration: quickMode ? 0.22 : 0.46, ease: [0.16, 1, 0.3, 1] }}>
+						<PackOpeningBooster
 							packKey={opening?.packKey ?? "STANDARD"}
-							compact={flow.phase === "revealing"}
-							torn={flow.phase === "revealing"}
-							{...(flow.phase === "sealed" ? { layoutId: "active-pack" } : {})}
+							opening={tearing}
+							cardCount={cards.length}
+							quickMode={quickMode}
 						/>
 					</motion.button>
 				)}
 
-				{tearFlash && !reduceMotion && (
-					<motion.div
-						className="tear-flare"
-						aria-hidden="true"
-						initial={{ opacity: 0, scaleX: 0.4 }}
-						animate={{ opacity: [0, 1, 0], scaleX: [0.4, 1, 1.25] }}
-						transition={{ duration: quickMode ? 0.12 : 0.25 }}
-						onAnimationComplete={() => setTearFlash(false)}>
-						<span />
-					</motion.div>
-				)}
-
 				{flow.phase === "sealed" && (
-					<motion.div className="opening-sealed-copy" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
+					<motion.div className={`opening-sealed-copy ${tearing ? "is-tearing" : ""}`} initial={{ opacity: 0, y: 12 }} animate={{ opacity: tearing ? 0.48 : 1, y: 0 }}>
 						<span className="opening-kicker">WIKI DROP / {cards.length} CARTES</span>
 						<h2>
 							Déchirez.
@@ -454,7 +453,7 @@ export function PackOpening({
 							key={current.id}
 							{...(flow.gathering && sharedLastId ? { layoutId: sharedLastId } : {})}
 							data-rarity={rarity}
-							initial={reduceMotion ? false : { opacity: 0.98, x: -34, y: 10, rotateZ: -1.1, scale: 0.965, filter: "brightness(1.08)" }}
+							initial={reduceMotion ? false : { opacity: 0.98, x: quickMode ? 26 : 58, y: 10, rotateZ: quickMode ? 1.2 : 3.2, scale: 0.965, filter: "brightness(1.08)" }}
 							animate={reduceMotion ? { opacity: 1 } : { opacity: 1, x: 0, y: 0, rotateZ: 0, scale: 1, filter: "brightness(1)" }}
 							transition={
 								reduceMotion
@@ -494,7 +493,9 @@ export function PackOpening({
 										</div>
 									</>
 								)}
-								<WikiCard card={current.definition} effect="opening" />
+								<OpeningCardStack remaining={remaining}>
+									<WikiCard card={current.definition} effect="opening" />
+								</OpeningCardStack>
 							</div>
 						</motion.div>
 
