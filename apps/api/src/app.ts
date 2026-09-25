@@ -108,7 +108,10 @@ export async function buildApp(options: { enableRealtime?: boolean } = {}) {
 				const cookies = parseCookie(socket.request.headers.cookie);
 				const raw = cookies[env.SESSION_COOKIE_NAME];
 				if (!raw) return next(new Error("unauthorized"));
-				const session = await prisma.session.findUnique({ where: { accessTokenHash: hashToken(raw) }, include: { user: { select: { id: true, status: true } } } });
+				const session = await prisma.session.findUnique({
+					where: { accessTokenHash: hashToken(raw) },
+					select: { userId: true, revokedAt: true, expiresAt: true, user: { select: { status: true } } },
+				});
 				if (!session || session.revokedAt || session.expiresAt <= new Date() || session.user.status !== "ACTIVE") return next(new Error("unauthorized"));
 				socket.data.userId = session.userId;
 				next();
