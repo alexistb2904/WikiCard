@@ -11,6 +11,7 @@ type QueueReport = {
 	id: string;
 	targetType: ReportTarget;
 	targetId: string;
+	targetLabel?: string | null;
 	targetOwnerId?: string | null;
 	reason: string;
 	details?: string | null;
@@ -79,6 +80,7 @@ function relativeDate(value: string) {
 }
 
 function reportTitle(report: QueueReport) {
+	if (report.targetLabel) return report.targetLabel;
 	if (report.targetOwner?.username) return `@${report.targetOwner.username}`;
 	return `${typeLabels[report.targetType]} · ${report.targetId.slice(0, 8)}`;
 }
