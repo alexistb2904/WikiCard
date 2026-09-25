@@ -60,6 +60,24 @@ const tradeInclude = {
 } as const;
 
 const tradeCardIds = z.array(z.string().uuid()).max(20);
+const socialMessage = z.string().trim().min(1).max(500);
+const optionalTradeMessage = z.string().trim().max(500).optional();
+const FRIEND_MESSAGE_RETENTION_DAYS = 7;
+const FRIEND_MESSAGE_RETENTION_MS = FRIEND_MESSAGE_RETENTION_DAYS * 24 * 60 * 60 * 1000;
+const FRIEND_MESSAGE_CLEANUP_INTERVAL_MS = 60 * 60 * 1000;
+let nextFriendMessageCleanupAt = 0;
+
+async function purgeExpiredFriendMessages() {
+	const now = Date.now();
+	if (now < nextFriendMessageCleanupAt) return;
+	nextFriendMessageCleanupAt = now + FRIEND_MESSAGE_CLEANUP_INTERVAL_MS;
+	try {
+		await prisma.friendMessage.deleteMany({ where: { createdAt: { lt: new Date(now - FRIEND_MESSAGE_RETENTION_MS) } } });
+	} catch (error) {
+		nextFriendMessageCleanupAt = 0;
+		throw error;
+	}
+}
 
 function uniqueIds(ids: string[]) {
 	return [...new Set(ids)];
@@ -214,6 +232,14 @@ export async function socialRoutes(app: FastifyInstance) {
 
 		await prisma.$transaction(async (tx) => {
 			await tx.friendship.update({ where: { id: friendship.id }, data: { status: "CANCELLED" } });
+			await tx.friendMessage.deleteMany({
+				where: {
+					OR: [
+						{ senderId: user.id, recipientId: friendId },
+						{ senderId: friendId, recipientId: user.id },
+					],
+				},
+			});
 			const activeTrades = await tx.trade.findMany({
 				where: {
 					status: { in: ["PENDING_RECIPIENT", "PENDING_FINAL_CONFIRMATION"] },
@@ -229,6 +255,43 @@ export async function socialRoutes(app: FastifyInstance) {
 			if (ids.length) await tx.trade.updateMany({ where: { id: { in: ids } }, data: { status: "CANCELLED" } });
 		});
 		return { ok: true };
+	});
+
+	app.get("/friends/:friendId/messages", async (request) => {
+		const user = await requireUser(request);
+		const { friendId } = z.object({ friendId: z.string().uuid() }).parse(request.params);
+		const query = z.object({ limit: z.coerce.number().int().min(1).max(100).default(100) }).parse(request.query);
+		if (!(await areFriends(user.id, friendId))) throw Object.assign(new Error("La messagerie est réservée aux amis."), { statusCode: 403 });
+
+		await purgeExpiredFriendMessages();
+		const cutoff = new Date(Date.now() - FRIEND_MESSAGE_RETENTION_MS);
+		const latest = await prisma.friendMessage.findMany({
+			where: {
+				createdAt: { gte: cutoff },
+				OR: [
+					{ senderId: user.id, recipientId: friendId },
+					{ senderId: friendId, recipientId: user.id },
+				],
+			},
+			orderBy: { createdAt: "desc" },
+			take: query.limit,
+			select: { id: true, senderId: true, recipientId: true, body: true, createdAt: true },
+		});
+		return { retentionDays: FRIEND_MESSAGE_RETENTION_DAYS, messages: latest.reverse() };
+	});
+
+	app.post("/friends/:friendId/messages", async (request, reply) => {
+		const user = await requireUser(request);
+		const { friendId } = z.object({ friendId: z.string().uuid() }).parse(request.params);
+		const { body } = z.object({ body: socialMessage }).parse(request.body);
+		if (!(await areFriends(user.id, friendId))) throw Object.assign(new Error("La messagerie est réservée aux amis."), { statusCode: 403 });
+
+		await purgeExpiredFriendMessages();
+		const message = await prisma.friendMessage.create({
+			data: { senderId: user.id, recipientId: friendId, body },
+			select: { id: true, senderId: true, recipientId: true, body: true, createdAt: true },
+		});
+		reply.code(201).send(message);
 	});
 
 	app.get("/friends/:friendId/profile", async (request) => {
@@ -321,7 +384,7 @@ export async function socialRoutes(app: FastifyInstance) {
 
 	app.post("/trades", async (request, reply) => {
 		const user = await requireUser(request);
-		const parsed = z.object({ friendId: z.string().uuid(), cardInstanceIds: tradeCardIds.min(1) }).parse(request.body);
+		const parsed = z.object({ friendId: z.string().uuid(), cardInstanceIds: tradeCardIds.min(1), message: optionalTradeMessage }).parse(request.body);
 		const ids = uniqueIds(parsed.cardInstanceIds);
 		if (ids.length !== parsed.cardInstanceIds.length) throw Object.assign(new Error("Une carte est présente plusieurs fois dans l’offre."), { statusCode: 400 });
 		if (!(await areFriends(user.id, parsed.friendId))) throw Object.assign(new Error("Les échanges sont réservés aux amis."), { statusCode: 403 });
@@ -342,6 +405,7 @@ export async function socialRoutes(app: FastifyInstance) {
 					data: {
 						initiatorId: user.id,
 						recipientId: parsed.friendId,
+						initiatorMessage: parsed.message || null,
 						items: {
 							create: cards.map((card) => ({
 								offeredById: user.id,
@@ -369,7 +433,7 @@ export async function socialRoutes(app: FastifyInstance) {
 	app.post("/trades/:id/respond", async (request) => {
 		const user = await requireUser(request);
 		const { id } = z.object({ id: z.string().uuid() }).parse(request.params);
-		const parsed = z.object({ accept: z.boolean(), cardInstanceIds: tradeCardIds.default([]) }).parse(request.body);
+		const parsed = z.object({ accept: z.boolean(), cardInstanceIds: tradeCardIds.default([]), message: optionalTradeMessage }).parse(request.body);
 		const ids = uniqueIds(parsed.cardInstanceIds);
 		if (ids.length !== parsed.cardInstanceIds.length) throw Object.assign(new Error("Une carte est présente plusieurs fois dans votre réponse."), { statusCode: 400 });
 
@@ -383,7 +447,11 @@ export async function socialRoutes(app: FastifyInstance) {
 
 				if (!parsed.accept) {
 					await unlockTrades(tx, [id]);
-					return tx.trade.update({ where: { id }, data: { status: "DECLINED", recipientRespondedAt: new Date() }, include: tradeInclude });
+					return tx.trade.update({
+						where: { id },
+						data: { status: "DECLINED", recipientRespondedAt: new Date(), recipientMessage: parsed.message || null },
+						include: tradeInclude,
+					});
 				}
 
 				if (ids.length) {
@@ -409,7 +477,7 @@ export async function socialRoutes(app: FastifyInstance) {
 				}
 				return tx.trade.update({
 					where: { id },
-					data: { status: "PENDING_FINAL_CONFIRMATION", recipientRespondedAt: new Date() },
+					data: { status: "PENDING_FINAL_CONFIRMATION", recipientRespondedAt: new Date(), recipientMessage: parsed.message || null },
 					include: tradeInclude,
 				});
 			},
