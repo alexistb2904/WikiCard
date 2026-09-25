@@ -61,3 +61,16 @@ test("social UI has responsive dedicated surfaces", async () => {
 	assert.match(css, /\.friend-showcase-row/);
 	assert.match(css, /@media \(max-width: 680px\)/);
 });
+
+
+test("social surfaces use the current arcade design system without legacy violet accents", async () => {
+	const css = await readFile(socialCssUrl, "utf8");
+	const socialSection = css.slice(css.indexOf(".social-page,\n.friend-profile-page"));
+	assert.ok(socialSection.length > 0);
+	assert.doesNotMatch(socialSection, /#8b5cf6|#9d78ff|#ff72b4|#5ee7ff|#d7c7ff|#cdbbff|#c8b7fa/i);
+	assert.doesNotMatch(socialSection, /rgba\(139,\s*92,\s*246|rgba\(94,\s*231,\s*255|rgba\(255,\s*94,\s*168/i);
+	assert.match(socialSection, /--social-surface: var\(--arcade-surface\)/);
+	assert.match(socialSection, /background:\s*var\(--arcade-cream\)/);
+	assert.match(socialSection, /color:\s*var\(--arcade-gold\)/);
+	assert.match(socialSection, /box-shadow:\s*var\(--arcade-depth-soft\)/);
+});
