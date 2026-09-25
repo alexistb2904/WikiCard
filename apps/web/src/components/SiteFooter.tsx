@@ -18,6 +18,7 @@ export function SiteFooter() {
 				<Link to="/terms">CGU</Link>
 				<Link to="/community-rules">Règles de la communauté</Link>
 				<Link to="/legal">Mentions légales</Link>
+				<Link to="/wikimaster-vs-wikicard">WikiMaster vs WikiCard</Link>
 			</nav>
 			<small>© {new Date().getFullYear()} WikiCard · Projet indépendant, non affilié à Wikimedia Foundation.</small>
 		</footer>
