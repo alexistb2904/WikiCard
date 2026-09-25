@@ -65,6 +65,17 @@ test("market mobile lots use a compact two-column layout with restrained actions
 	assert.match(mobile, /\.auction-lot-stats > div:first-child\s*\{[\s\S]*?grid-column:\s*1 \/ -1/);
 });
 
+test("desktop market uses two unclipped auction columns with compact actions", async () => {
+	const css = await readFile(marketCssUrl, "utf8");
+	const responsive = css.slice(css.lastIndexOf("Auction cards — clean responsive layout"));
+	assert.match(responsive, /@media \(min-width: 861px\)/);
+	assert.match(responsive, /grid-template-columns:\s*repeat\(2, minmax\(0, 1fr\)\)/);
+	assert.match(responsive, /\.auction-lot\s*\{[\s\S]*?grid-template-columns:\s*142px minmax\(0, 1fr\)/);
+	assert.match(responsive, /\.auction-lot-number\s*\{[\s\S]*?display:\s*none/);
+	assert.match(responsive, /\.auction-lot \.auction-bid\s*\{[\s\S]*?height:\s*38px/);
+	assert.match(responsive, /\.auction-lot-stats\s*\{[\s\S]*?minmax\(104px, \.9fr\)/);
+});
+
 test("password authentication includes local captcha, honeypot and adult confirmation", async () => {
 	const login = await readFile(loginUrl, "utf8");
 	assert.match(login, /\/auth\/captcha\?purpose=/);
