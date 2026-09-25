@@ -63,3 +63,11 @@ test("all existing notification families feed PWA push delivery", async () => {
 	assert.match(guildRoutes, /GUILD_WISH_FULFILLED[\s\S]*sendPushNotification/);
 	assert.match(guildCompetition, /GUILD_WEEK_WINNER[\s\S]*sendPushNotification/);
 });
+
+
+test("viewed notifications are removed instead of kept as history", async () => {
+	const source = await readFile(profileRoutesUrl, "utf8");
+	assert.match(source, /findMany\(\{ where: \{ userId: user\.id, readAt: null \}/);
+	assert.match(source, /notification\.deleteMany\(\{ where: \{ userId: user\.id \} \}\)/);
+	assert.match(source, /notification\.deleteMany\(\{ where: \{ id, userId: user\.id \} \}\)/);
+});
