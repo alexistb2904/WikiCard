@@ -3,6 +3,7 @@ import type { Prisma } from "../../generated/prisma/client.js";
 import { prisma } from "../lib/prisma.js";
 import { env } from "../lib/config.js";
 import { evaluateWikipediaEligibility, evaluateWikipediaPreflight, type WikipediaRejectionReason } from "./wikipedia-eligibility.js";
+import { invalidateLibraryCache } from "./catalog-cache.service.js";
 
 const MEDIAWIKI_API = "https://fr.wikipedia.org/w/api.php";
 const WIKIDATA_API = "https://www.wikidata.org/w/api.php";
@@ -519,7 +520,7 @@ export class WikipediaService {
 						.replace(/\s+/g, " ")
 						.trim() || null;
 				const imageUrl = evaluateWikipediaPreflight(preflightPage).imageUrl ?? null;
-				await prisma.$transaction(async (tx) => {
+				const deactivated = await prisma.$transaction(async (tx) => {
 					await tx.wikipediaArticle.update({
 						where: { id: existing.id },
 						data: {
@@ -534,11 +535,13 @@ export class WikipediaService {
 							statsUpdatedAt: new Date(),
 						},
 					});
-					await tx.cardDefinition.updateMany({
+					const result = await tx.cardDefinition.updateMany({
 						where: { wikipediaArticleId: existing.id },
 						data: { active: false },
 					});
+					return result.count;
 				});
+				if (deactivated > 0) await invalidateLibraryCache();
 			}
 			return { status: "skipped" as const, reason, title: canonicalTitle };
 		}
@@ -720,7 +723,7 @@ export class WikipediaService {
 		const effectiveDefense = existingCard?.defenseOverride ?? stats.defense;
 		const effectivePower = Math.min(10_000, Math.round(effectiveAttack * 0.46 + effectiveDefense * 0.46 + (1 - Math.abs(effectiveAttack - effectiveDefense) / 10_000) * 800));
 		const effectiveValue = existingCard?.baseValueOverride ?? baseValue;
-		return prisma.cardDefinition.upsert({
+		const card = await prisma.cardDefinition.upsert({
 			where: { wikipediaArticleId: article.id },
 			create: {
 				wikipediaArticleId: article.id,
@@ -749,6 +752,8 @@ export class WikipediaService {
 			},
 			include: { article: true },
 		});
+		await invalidateLibraryCache();
+		return card;
 	}
 }
 
