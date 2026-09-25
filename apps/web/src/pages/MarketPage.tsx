@@ -80,6 +80,9 @@ export function MarketPage() {
 
 	useEffect(() => {
 		const socket = getRealtimeSocket();
+		const joinMarket = () => socket.emit("market:join");
+		if (socket.connected) joinMarket();
+		socket.on("connect", joinMarket);
 		const onMarketUpdate = (update: MarketUpdate) => {
 			qc.setQueriesData<MarketPayload>({ queryKey: ["market"] }, (current) => {
 				if (!current) return current;
@@ -110,7 +113,9 @@ export function MarketPage() {
 		};
 		socket.on("market:update", onMarketUpdate);
 		return () => {
+			socket.off("connect", joinMarket);
 			socket.off("market:update", onMarketUpdate);
+			if (socket.connected) socket.emit("market:leave");
 		};
 	}, [qc]);
 	const selectedGroup = useMemo(() => sellable.data?.items.find((group) => group.definition.id === selectedDefinitionId) ?? null, [sellable.data, selectedDefinitionId]);
