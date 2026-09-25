@@ -1,24 +1,64 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { BookOpen, Check, Layers3, Plus, Search, Swords, UserRoundSearch, X, Zap } from "lucide-react";
+import {
+	BookOpen,
+	Check,
+	ChevronLeft,
+	ChevronRight,
+	Eye,
+	Layers3,
+	Pencil,
+	Plus,
+	RotateCcw,
+	Search,
+	SlidersHorizontal,
+	Swords,
+	UserRoundSearch,
+	X,
+	Zap,
+} from "lucide-react";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { api } from "../lib/api";
-import type { CardDefinition } from "../lib/types";
+import type { CardDefinition, Rarity } from "../lib/types";
 import { WikiCard } from "../components/WikiCard";
 import { Button, Modal, Panel } from "../components/ui";
 import { playTone } from "../stores/audio";
 
-interface Deck {
+interface DeckSummary {
 	id: string;
 	name: string;
 	active: boolean;
-	cards: unknown[];
+	cardCount: number;
+	updatedAt: string;
 }
+
 interface AvailableCard {
 	id: string;
 	serialNumber: string;
+	status?: string;
 	definition: CardDefinition;
 }
+
+interface DeckCardEntry {
+	id: string;
+	slot: number;
+	cardInstance: AvailableCard;
+}
+
+interface DeckDetail {
+	id: string;
+	name: string;
+	active: boolean;
+	cards: DeckCardEntry[];
+}
+
+interface CollectionPage {
+	items: AvailableCard[];
+	total: number;
+	page: number;
+	pages: number;
+}
+
 interface Battle {
 	id: string;
 	status: string;
@@ -28,38 +68,98 @@ interface Battle {
 	opponentScore: number;
 }
 
+type DeckSort = "recent" | "power" | "attack" | "defense" | "rarity" | "name";
+type RarityFilter = Rarity | "ALL";
+
+const RARITIES: Array<{ value: RarityFilter; label: string }> = [
+	{ value: "ALL", label: "Toutes les raretés" },
+	{ value: "BASIC", label: "Basique" },
+	{ value: "COMMON", label: "Commun" },
+	{ value: "ULTRA_COMMON", label: "Ultra commun" },
+	{ value: "RARE", label: "Rare" },
+	{ value: "ULTRA_RARE", label: "Ultra rare" },
+	{ value: "LEGENDARY", label: "Légendaire" },
+	{ value: "MYTHIC", label: "Mythique" },
+];
+
+const SORTS: Array<{ value: DeckSort; label: string }> = [
+	{ value: "recent", label: "Plus récentes" },
+	{ value: "power", label: "Puissance" },
+	{ value: "attack", label: "Attaque" },
+	{ value: "defense", label: "Défense" },
+	{ value: "rarity", label: "Rareté" },
+	{ value: "name", label: "Nom A → Z" },
+];
+
 export function BattlePage() {
 	const qc = useQueryClient();
 	const [opponent, setOpponent] = useState("");
 	const [deck, setDeck] = useState("");
 	const [buildOpen, setBuildOpen] = useState(false);
-	const [remove, setRemove] = useState<Deck | null>(null);
-	const [selected, setSelected] = useState<string[]>([]);
+	const [inspectDeckId, setInspectDeckId] = useState<string | null>(null);
+	const [editingDeckId, setEditingDeckId] = useState<string | null>(null);
+	const [remove, setRemove] = useState<DeckSummary | null>(null);
+	const [selectedCards, setSelectedCards] = useState<AvailableCard[]>([]);
+	const [deckName, setDeckName] = useState("");
 	const [cardSearch, setCardSearch] = useState("");
-	const decks = useQuery({ queryKey: ["decks"], queryFn: () => api<Deck[]>("/decks") });
-	const battles = useQuery({ queryKey: ["battles"], queryFn: () => api<Battle[]>("/battles"), refetchInterval: 10_000 });
-	const cards = useQuery({
-		queryKey: ["deck-available-cards"],
-		queryFn: () => api<{ items: AvailableCard[]; total: number }>("/collection/instances?usable=true&limit=100"),
-		enabled: buildOpen,
+	const [debouncedSearch, setDebouncedSearch] = useState("");
+	const [rarityFilter, setRarityFilter] = useState<RarityFilter>("ALL");
+	const [sort, setSort] = useState<DeckSort>("recent");
+	const [minPower, setMinPower] = useState("");
+	const [cardPage, setCardPage] = useState(1);
+
+	const decks = useQuery({
+		queryKey: ["decks"],
+		queryFn: () => api<DeckSummary[]>("/decks"),
+		staleTime: 15_000,
 	});
+	const battles = useQuery({
+		queryKey: ["battles"],
+		queryFn: () => api<Battle[]>("/battles"),
+		refetchInterval: 30_000,
+		staleTime: 5_000,
+	});
+	const inspectedDeck = useQuery({
+		queryKey: ["deck", inspectDeckId],
+		queryFn: () => api<DeckDetail>(`/decks/${inspectDeckId}`),
+		enabled: Boolean(inspectDeckId),
+		staleTime: 15_000,
+	});
+
 	useEffect(() => {
 		if (!deck && decks.data?.length) setDeck(decks.data.find((item) => item.active)?.id ?? decks.data[0]?.id ?? "");
 	}, [decks.data, deck]);
 
-	const filteredCards = useMemo(() => {
-		const query = cardSearch.trim().toLocaleLowerCase("fr");
-		if (!query) return cards.data?.items ?? [];
-		return (cards.data?.items ?? []).filter((card) => {
-			const haystack = `${card.definition.article.title} ${card.definition.article.description ?? ""} ${card.definition.rarity}`.toLocaleLowerCase("fr");
-			return haystack.includes(query);
-		});
-	}, [cards.data?.items, cardSearch]);
+	useEffect(() => {
+		const timer = window.setTimeout(() => {
+			setDebouncedSearch(cardSearch.trim());
+			setCardPage(1);
+		}, 250);
+		return () => window.clearTimeout(timer);
+	}, [cardSearch]);
 
-	const selectedCards = useMemo(
-		() => selected.map((id) => cards.data?.items.find((card) => card.id === id)).filter((card): card is AvailableCard => Boolean(card)),
-		[selected, cards.data?.items],
-	);
+	const cards = useQuery({
+		queryKey: ["deck-inventory", editingDeckId ?? "new", debouncedSearch, rarityFilter, sort, minPower, cardPage],
+		queryFn: () => {
+			const params = new URLSearchParams({
+				usable: "true",
+				page: String(cardPage),
+				limit: "24",
+				sort,
+			});
+			if (editingDeckId) params.set("deckId", editingDeckId);
+			if (debouncedSearch) params.set("q", debouncedSearch);
+			if (rarityFilter !== "ALL") params.set("rarity", rarityFilter);
+			const parsedPower = Number(minPower);
+			if (minPower.trim() && Number.isFinite(parsedPower) && parsedPower >= 0) params.set("minPower", String(Math.trunc(parsedPower)));
+			return api<CollectionPage>(`/collection/instances?${params.toString()}`);
+		},
+		enabled: buildOpen,
+		placeholderData: (previous) => previous,
+		staleTime: 10_000,
+	});
+
+	const selectedIds = useMemo(() => new Set(selectedCards.map((card) => card.id)), [selectedCards]);
 
 	const challenge = useMutation({
 		mutationFn: () => api("/battles", { method: "POST", body: JSON.stringify({ opponentUsername: opponent.trim(), deckId: deck }) }),
@@ -69,48 +169,96 @@ export function BattlePage() {
 			await qc.invalidateQueries({ queryKey: ["battles"] });
 		},
 	});
+
 	const activate = useMutation({
 		mutationFn: (id: string) => api(`/decks/${id}/active`, { method: "PATCH", body: "{}" }),
 		onSuccess: async (_, id) => {
 			playTone("success");
 			setDeck(id);
 			await qc.invalidateQueries({ queryKey: ["decks"] });
+			if (inspectDeckId === id) await qc.invalidateQueries({ queryKey: ["deck", id] });
 		},
 	});
+
 	const deleteDeck = useMutation({
 		mutationFn: (id: string) => api(`/decks/${id}`, { method: "DELETE" }),
 		onSuccess: async (_, id) => {
 			if (deck === id) setDeck("");
 			setRemove(null);
-			await Promise.all([qc.invalidateQueries({ queryKey: ["decks"] }), qc.invalidateQueries({ queryKey: ["deck-available-cards"] })]);
-		},
-	});
-	const compose = useMutation({
-		mutationFn: async (name: string) => {
-			const created = await api<{ id: string }>("/decks", { method: "POST", body: JSON.stringify({ name }) });
-			await api(`/decks/${created.id}/cards`, { method: "PUT", body: JSON.stringify({ cardInstanceIds: selected }) });
-			await api(`/decks/${created.id}/active`, { method: "PATCH", body: JSON.stringify({}) });
-			return created;
-		},
-		onSuccess: async (created) => {
-			playTone("success");
-			setDeck(created.id);
-			setBuildOpen(false);
-			setSelected([]);
-			setCardSearch("");
-			await qc.invalidateQueries({ queryKey: ["decks"] });
-			await qc.invalidateQueries({ queryKey: ["deck-available-cards"] });
+			setInspectDeckId(null);
+			await Promise.all([
+				qc.invalidateQueries({ queryKey: ["decks"] }),
+				qc.invalidateQueries({ queryKey: ["deck-inventory"] }),
+			]);
 		},
 	});
 
-	function toggle(id: string) {
-		const isSelected = selected.includes(id);
-		if (!isSelected && selected.length >= 5) {
+	const saveDeck = useMutation({
+		mutationFn: async () => {
+			const cardInstanceIds = selectedCards.map((card) => card.id);
+			if (editingDeckId) {
+				return api<DeckDetail>(`/decks/${editingDeckId}`, {
+					method: "PUT",
+					body: JSON.stringify({ name: deckName.trim(), cardInstanceIds }),
+				});
+			}
+			return api<DeckDetail>("/decks", {
+				method: "POST",
+				body: JSON.stringify({ name: deckName.trim(), cardInstanceIds, active: true }),
+			});
+		},
+		onSuccess: async (saved) => {
+			playTone("success");
+			if (!editingDeckId) setDeck(saved.id);
+			setBuildOpen(false);
+			setEditingDeckId(null);
+			setSelectedCards([]);
+			setDeckName("");
+			setCardSearch("");
+			setDebouncedSearch("");
+			setCardPage(1);
+			await Promise.all([
+				qc.invalidateQueries({ queryKey: ["decks"] }),
+				qc.invalidateQueries({ queryKey: ["deck", saved.id] }),
+				qc.invalidateQueries({ queryKey: ["deck-inventory"] }),
+			]);
+		},
+	});
+
+	function resetFilters() {
+		setCardSearch("");
+		setDebouncedSearch("");
+		setRarityFilter("ALL");
+		setSort("recent");
+		setMinPower("");
+		setCardPage(1);
+	}
+
+	function openCreateDeck() {
+		setEditingDeckId(null);
+		setSelectedCards([]);
+		setDeckName("");
+		resetFilters();
+		setBuildOpen(true);
+	}
+
+	function openEditDeck(detail: DeckDetail) {
+		setEditingDeckId(detail.id);
+		setDeckName(detail.name);
+		setSelectedCards(detail.cards.map((entry) => entry.cardInstance));
+		resetFilters();
+		setInspectDeckId(null);
+		setBuildOpen(true);
+	}
+
+	function toggle(card: AvailableCard) {
+		const isSelected = selectedIds.has(card.id);
+		if (!isSelected && selectedCards.length >= 5) {
 			playTone("error");
 			return;
 		}
 		playTone(isSelected ? "cardSlide" : "cardFlip");
-		setSelected((current) => (isSelected ? current.filter((item) => item !== id) : [...current, id]));
+		setSelectedCards((current) => (isSelected ? current.filter((item) => item.id !== card.id) : [...current, card]));
 	}
 
 	return (
@@ -121,13 +269,7 @@ export function BattlePage() {
 					<h1>Combat</h1>
 					<p>Préparez votre escouade de cinq cartes, lancez un duel et remportez trois manches.</p>
 				</div>
-				<Button
-					className="battle-compose-cta"
-					onClick={() => {
-						setSelected([]);
-						setCardSearch("");
-						setBuildOpen(true);
-					}}>
+				<Button className="battle-compose-cta" onClick={openCreateDeck}>
 					<Plus size={17} />
 					Composer un deck
 				</Button>
@@ -145,25 +287,28 @@ export function BattlePage() {
 					<div className="deck-list battle-deck-list">
 						{decks.data?.map((item, index) => (
 							<div className={`deck-list-row battle-deck-row ${item.active ? "active" : ""}`} key={item.id}>
-								<span className="battle-deck-index">{String(index + 1).padStart(2, "0")}</span>
-								<div className="battle-deck-copy">
-									<div>
-										<b>{item.name}</b>
-										{item.active && <span>ACTIF</span>}
-									</div>
-									<div className="battle-deck-pips" aria-label={`${item.cards.length} cartes sur 5`}>
-										{Array.from({ length: 5 }).map((_, slot) => (
-											<i key={slot} className={slot < item.cards.length ? "filled" : ""} />
-										))}
-									</div>
-								</div>
+								<button type="button" className="battle-deck-open" onClick={() => setInspectDeckId(item.id)}>
+									<span className="battle-deck-index">{String(index + 1).padStart(2, "0")}</span>
+									<span className="battle-deck-copy">
+										<span>
+											<b>{item.name}</b>
+											{item.active && <i>ACTIF</i>}
+										</span>
+										<span className="battle-deck-pips" aria-label={`${item.cardCount} cartes sur 5`}>
+											{Array.from({ length: 5 }).map((_, slot) => (
+												<i key={slot} className={slot < item.cardCount ? "filled" : ""} />
+											))}
+										</span>
+									</span>
+									<Eye size={16} />
+								</button>
 								<div className="deck-list-actions">
 									{!item.active && (
-										<button disabled={activate.isPending} onClick={() => activate.mutate(item.id)}>
+										<button disabled={activate.isPending || item.cardCount !== 5} onClick={() => activate.mutate(item.id)}>
 											Activer
 										</button>
 									)}
-									<button onClick={() => setRemove(item)}>Supprimer</button>
+									<button onClick={() => setInspectDeckId(item.id)}>Voir</button>
 								</div>
 							</div>
 						))}
@@ -194,8 +339,8 @@ export function BattlePage() {
 						<select value={deck} onChange={(event) => setDeck(event.target.value)}>
 							<option value="">Choisir un deck</option>
 							{decks.data?.map((item) => (
-								<option key={item.id} value={item.id}>
-									{item.name} · {item.cards.length}/5
+								<option key={item.id} value={item.id} disabled={item.cardCount !== 5}>
+									{item.name} · {item.cardCount}/5
 								</option>
 							))}
 						</select>
@@ -247,30 +392,86 @@ export function BattlePage() {
 				</Panel>
 			</div>
 
-			<Modal open={buildOpen} onClose={() => setBuildOpen(false)} title="Atelier de deck" className="deck-builder-modal">
+			<Modal open={Boolean(inspectDeckId)} onClose={() => setInspectDeckId(null)} title="Votre deck" className="deck-detail-modal">
+				{inspectedDeck.isPending || !inspectedDeck.data ? (
+					<div className="deck-detail-loading">Chargement du deck…</div>
+				) : (
+					<div className="deck-detail-view">
+						<header className="deck-detail-hero">
+							<div>
+								<span className="eyebrow">LOADOUT</span>
+								<h2>{inspectedDeck.data.name}</h2>
+								<p>{inspectedDeck.data.cards.length}/5 cartes prêtes au combat</p>
+							</div>
+							{inspectedDeck.data.active && <span className="deck-active-badge">ACTIF</span>}
+						</header>
+						<div className="deck-detail-cards">
+							{inspectedDeck.data.cards.map((entry) => (
+								<div className="deck-detail-card" key={entry.id}>
+									<span>{String(entry.slot + 1).padStart(2, "0")}</span>
+									<WikiCard card={entry.cardInstance.definition} compact />
+								</div>
+							))}
+						</div>
+						<footer className="deck-detail-actions">
+							<Button onClick={() => openEditDeck(inspectedDeck.data)}>
+								<Pencil size={15} />
+								Modifier le deck
+							</Button>
+							{!inspectedDeck.data.active && (
+								<button
+									type="button"
+									disabled={activate.isPending || inspectedDeck.data.cards.length !== 5}
+									onClick={() => activate.mutate(inspectedDeck.data.id)}>
+									Activer
+								</button>
+							)}
+							<button
+								type="button"
+								className="danger"
+								onClick={() =>
+									setRemove({
+										id: inspectedDeck.data.id,
+										name: inspectedDeck.data.name,
+										active: inspectedDeck.data.active,
+										cardCount: inspectedDeck.data.cards.length,
+										updatedAt: "",
+									})
+								}>
+								Supprimer
+							</button>
+						</footer>
+					</div>
+				)}
+			</Modal>
+
+			<Modal
+				open={buildOpen}
+				onClose={() => setBuildOpen(false)}
+				title={editingDeckId ? "Modifier le deck" : "Atelier de deck"}
+				className="deck-builder-modal">
 				<form
 					className="deck-builder-form"
 					onSubmit={(event: FormEvent<HTMLFormElement>) => {
 						event.preventDefault();
-						const name = String(new FormData(event.currentTarget).get("name")).trim();
-						if (selected.length === 5) compose.mutate(name);
+						if (selectedCards.length === 5 && deckName.trim()) saveDeck.mutate();
 					}}>
 					<header className="deck-builder-hero">
 						<div>
-							<span className="eyebrow">PRÉPARATION DE COMBAT</span>
-							<h2>Assemblez votre escouade</h2>
-							<p>Cinq cartes, cinq manches maximum. Composez un deck lisible en un coup d’œil.</p>
+							<span className="eyebrow">{editingDeckId ? "RÉGLAGES DU LOADOUT" : "PRÉPARATION DE COMBAT"}</span>
+							<h2>{editingDeckId ? "Ajustez votre escouade" : "Assemblez votre escouade"}</h2>
+							<p>Cinq cartes, cinq manches maximum. Les filtres sont appliqués côté serveur pour garder l’atelier rapide même avec une grosse collection.</p>
 						</div>
-						<div className={`deck-builder-counter ${selected.length === 5 ? "complete" : ""}`}>
-							<strong>{selected.length}</strong>
+						<div className={`deck-builder-counter ${selectedCards.length === 5 ? "complete" : ""}`}>
+							<strong>{selectedCards.length}</strong>
 							<span>/ 5</span>
-							<small>{selected.length === 5 ? "PRÊT" : "CARTES"}</small>
+							<small>{selectedCards.length === 5 ? "PRÊT" : "CARTES"}</small>
 						</div>
 					</header>
 
 					<div className="deck-builder-progress" aria-hidden="true">
 						{Array.from({ length: 5 }).map((_, index) => (
-							<span key={index} className={index < selected.length ? "filled" : ""} />
+							<span key={index} className={index < selectedCards.length ? "filled" : ""} />
 						))}
 					</div>
 
@@ -278,7 +479,15 @@ export function BattlePage() {
 						<aside className="deck-loadout">
 							<label className="deck-name-field">
 								<span>Nom du deck</span>
-								<input name="name" minLength={1} maxLength={40} required placeholder="Ex. Les explorateurs" autoComplete="off" />
+								<input
+									value={deckName}
+									onChange={(event) => setDeckName(event.target.value)}
+									minLength={1}
+									maxLength={40}
+									required
+									placeholder="Ex. Les explorateurs"
+									autoComplete="off"
+								/>
 							</label>
 
 							<div className="deck-loadout-heading">
@@ -286,7 +495,7 @@ export function BattlePage() {
 									<span className="eyebrow">LOADOUT</span>
 									<h3>Vos 5 emplacements</h3>
 								</div>
-								<small>Cliquez pour retirer</small>
+								<small>Touchez une carte pour la retirer</small>
 							</div>
 
 							<div className="deck-builder-slots">
@@ -294,14 +503,14 @@ export function BattlePage() {
 									const card = selectedCards[index];
 									const image = card ? card.definition.imageOverrideUrl ?? card.definition.article.imageUrl : null;
 									return card ? (
-										<button type="button" className="deck-slot filled" key={card.id} onClick={() => toggle(card.id)}>
+										<button type="button" className="deck-slot filled" key={card.id} onClick={() => toggle(card)}>
 											<span className="deck-slot-number">{String(index + 1).padStart(2, "0")}</span>
-											<span className="deck-slot-art">
-												{image ? <img src={image} alt="" /> : <BookOpen size={17} />}
-											</span>
+											<span className="deck-slot-art">{image ? <img src={image} alt="" /> : <BookOpen size={17} />}</span>
 											<span className="deck-slot-copy">
 												<b>{card.definition.article.title}</b>
-												<small>{card.definition.power} PWR · {card.definition.rarity.replaceAll("_", " ")}</small>
+												<small>
+													{card.definition.power} PWR · {card.definition.rarity.replaceAll("_", " ")}
+												</small>
 											</span>
 											<X size={14} />
 										</button>
@@ -319,11 +528,6 @@ export function BattlePage() {
 									);
 								})}
 							</div>
-
-							<div className="deck-loadout-tip">
-								<Check size={16} />
-								<span>Une carte ajoutée disparaît de vos autres decks disponibles tant qu’elle est utilisée ici.</span>
-							</div>
 						</aside>
 
 						<section className="deck-inventory">
@@ -332,22 +536,74 @@ export function BattlePage() {
 									<span className="eyebrow">COLLECTION DISPONIBLE</span>
 									<h3>Choisissez vos cartes</h3>
 								</div>
-								<span>{filteredCards.length} affichée{filteredCards.length > 1 ? "s" : ""}</span>
+								<span>{cards.data ? `${cards.data.total} résultat${cards.data.total > 1 ? "s" : ""}` : "Chargement…"}</span>
 							</div>
 
-							<label className="deck-search">
-								<Search size={16} />
-								<input
-									value={cardSearch}
-									onChange={(event) => setCardSearch(event.target.value)}
-									placeholder="Rechercher un nom, une rareté…"
-									aria-label="Rechercher une carte pour le deck"
-								/>
-							</label>
+							<div className="deck-inventory-tools">
+								<label className="deck-search">
+									<Search size={16} />
+									<input
+										value={cardSearch}
+										onChange={(event) => setCardSearch(event.target.value)}
+										placeholder="Rechercher un nom, une rareté…"
+										aria-label="Rechercher une carte pour le deck"
+									/>
+								</label>
+								<div className="deck-filter-grid">
+									<label>
+										<span>Rareté</span>
+										<select
+											value={rarityFilter}
+											onChange={(event) => {
+												setRarityFilter(event.target.value as RarityFilter);
+												setCardPage(1);
+											}}>
+											{RARITIES.map((option) => (
+												<option value={option.value} key={option.value}>
+													{option.label}
+												</option>
+											))}
+										</select>
+									</label>
+									<label>
+										<span>Trier par</span>
+										<select
+											value={sort}
+											onChange={(event) => {
+												setSort(event.target.value as DeckSort);
+												setCardPage(1);
+											}}>
+											{SORTS.map((option) => (
+												<option value={option.value} key={option.value}>
+													{option.label}
+												</option>
+											))}
+										</select>
+									</label>
+									<label>
+										<span>PWR min.</span>
+										<input
+											type="number"
+											min={0}
+											inputMode="numeric"
+											value={minPower}
+											onChange={(event) => {
+												setMinPower(event.target.value);
+												setCardPage(1);
+											}}
+											placeholder="0"
+										/>
+									</label>
+									<button type="button" className="deck-filter-reset" onClick={resetFilters} title="Réinitialiser les filtres">
+										<RotateCcw size={15} />
+										<span>Reset</span>
+									</button>
+								</div>
+							</div>
 
-							<div className="deck-picker deck-picker-visual">
-								{filteredCards.map((card) => {
-									const selectedIndex = selected.indexOf(card.id);
+							<div className="deck-picker deck-picker-visual" aria-busy={cards.isFetching}>
+								{cards.data?.items.map((card) => {
+									const selectedIndex = selectedCards.findIndex((item) => item.id === card.id);
 									const active = selectedIndex !== -1;
 									return (
 										<div key={card.id} className={`deck-picker-card ${active ? "selected" : ""}`}>
@@ -357,7 +613,7 @@ export function BattlePage() {
 													{selectedIndex + 1}
 												</span>
 											)}
-											<WikiCard card={card.definition} compact onClick={() => toggle(card.id)} />
+											<WikiCard card={card.definition} compact onClick={() => toggle(card)} />
 											<div className="deck-picker-meta">
 												<span>{active ? "Dans le deck" : "Ajouter"}</span>
 												<small>n°{card.serialNumber}</small>
@@ -366,31 +622,56 @@ export function BattlePage() {
 									);
 								})}
 								{cards.isPending && <p className="deck-builder-empty">Chargement de vos cartes…</p>}
-								{!cards.isPending && filteredCards.length === 0 && (
+								{!cards.isPending && cards.data?.items.length === 0 && (
 									<div className="deck-builder-empty">
 										<BookOpen size={22} />
-										<b>{cardSearch ? "Aucune carte trouvée" : "Collection vide"}</b>
-										<span>{cardSearch ? "Essayez une autre recherche." : "Ouvrez des packs pour obtenir des cartes."}</span>
+										<b>Aucune carte trouvée</b>
+										<span>Modifiez les filtres ou ouvrez de nouveaux packs.</span>
 									</div>
 								)}
+							</div>
+
+							<div className="deck-pagination">
+								<button
+									type="button"
+									disabled={!cards.data || cards.data.page <= 1 || cards.isFetching}
+									onClick={() => setCardPage((page) => Math.max(1, page - 1))}>
+									<ChevronLeft size={15} />
+									Précédent
+								</button>
+								<span>
+									Page <b>{cards.data?.page ?? cardPage}</b> / {cards.data?.pages ?? 1}
+								</span>
+								<button
+									type="button"
+									disabled={!cards.data || cards.data.page >= cards.data.pages || cards.isFetching}
+									onClick={() => setCardPage((page) => page + 1)}>
+									Suivant
+									<ChevronRight size={15} />
+								</button>
 							</div>
 						</section>
 					</div>
 
-					{(cards.data?.total ?? 0) > 100 && <p className="muted deck-builder-limit">Les 100 cartes disponibles les plus récentes sont affichées.</p>}
-					{compose.isError && (
-						<p className="form-error" role="alert">
-							{compose.error.message}
+					{saveDeck.isError && (
+						<p className="form-error deck-builder-error" role="alert">
+							{saveDeck.error.message}
 						</p>
 					)}
 
 					<footer className="deck-builder-footer">
 						<div>
-							<strong>{selected.length === 5 ? "Deck prêt à être enregistré" : `${5 - selected.length} carte${5 - selected.length > 1 ? "s" : ""} à choisir`}</strong>
-							<span>Le nouveau deck deviendra automatiquement votre deck actif.</span>
+							<strong>
+								{selectedCards.length === 5
+									? editingDeckId
+										? "Modifications prêtes"
+										: "Deck prêt à être enregistré"
+									: `${5 - selectedCards.length} carte${5 - selectedCards.length > 1 ? "s" : ""} à choisir`}
+							</strong>
+							<span>{editingDeckId ? "Le deck conserve son statut actif ou inactif." : "Le nouveau deck deviendra automatiquement votre deck actif."}</span>
 						</div>
-						<Button disabled={selected.length !== 5 || compose.isPending}>
-							{compose.isPending ? "Enregistrement…" : "Enregistrer et activer"}
+						<Button disabled={selectedCards.length !== 5 || !deckName.trim() || saveDeck.isPending}>
+							{saveDeck.isPending ? "Enregistrement…" : editingDeckId ? "Enregistrer les modifications" : "Créer et activer"}
 						</Button>
 					</footer>
 				</form>
