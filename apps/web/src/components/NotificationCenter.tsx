@@ -107,7 +107,9 @@ export function NotificationCenter({ realtime = true, variant = "desktop" }: Not
 				const battleId = notification.metadata?.battleId;
 				if (typeof battleId === "string") void qc.invalidateQueries({ queryKey: ["battle", battleId] });
 			}
-			void qc.invalidateQueries({ queryKey: ["social"] });
+			if (notification.type.startsWith("FRIEND_") || notification.type.startsWith("TRADE_")) {
+				void qc.invalidateQueries({ queryKey: ["social"] });
+			}
 			if (inserted && !alreadyVisible) playTone("tap");
 		};
 		socket.on("notification:new", onNotification);
