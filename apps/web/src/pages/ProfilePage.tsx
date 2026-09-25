@@ -3,9 +3,9 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { browserSupportsWebAuthn, startRegistration } from "@simplewebauthn/browser";
 import type { PublicKeyCredentialCreationOptionsJSON } from "@simplewebauthn/browser";
-import { Download, KeyRound, ShieldCheck, Smartphone, Trash2, UserRound } from "lucide-react";
+import { BellOff, BellRing, Download, KeyRound, ShieldCheck, Smartphone, Trash2, UserRound } from "lucide-react";
 import { api } from "../lib/api";
-import { getPwaInstallState, promptPwaInstall, subscribePwaInstall } from "../lib/pwa";
+import { disablePushNotifications, enablePushNotifications, getPushNotificationState, getPwaInstallState, promptPwaInstall, subscribePushState, subscribePwaInstall, type PushNotificationState } from "../lib/pwa";
 import "./profile.css";
 import { ProfileShowcaseEditor } from "../components/ProfileShowcaseEditor";
 
@@ -22,8 +22,14 @@ export function ProfilePage() {
 	const [busy, setBusy] = useState(false);
 	const [confirmDelete, setConfirmDelete] = useState(false);
 	const [pwaState, setPwaState] = useState(() => getPwaInstallState());
+	const [pushState, setPushState] = useState<PushNotificationState>("unsupported");
 
 	useEffect(() => subscribePwaInstall(() => setPwaState(getPwaInstallState())), []);
+	useEffect(() => {
+		const refresh = () => void getPushNotificationState().then(setPushState).catch(() => setPushState("unsupported"));
+		refresh();
+		return subscribePushState(refresh);
+	}, []);
 
 	async function run(action: () => Promise<void>) {
 		setBusy(true);
@@ -90,6 +96,23 @@ export function ProfilePage() {
 			if (outcome === "accepted") setMessage("WikiCard a été ajoutée à votre appareil.");
 			else if (outcome === "dismissed") setMessage("Installation annulée.");
 			else setMessage("Utilisez le menu d’installation de votre navigateur pour ajouter WikiCard.");
+		});
+	}
+
+	function enablePush() {
+		void run(async () => {
+			const state = await enablePushNotifications();
+			setPushState(state);
+			if (state === "subscribed") setMessage("Notifications WikiCard activées sur cet appareil.");
+			else if (state === "denied") setError("Les notifications sont bloquées dans les réglages du navigateur.");
+		});
+	}
+
+	function disablePush() {
+		void run(async () => {
+			const state = await disablePushNotifications();
+			setPushState(state);
+			setMessage("Notifications WikiCard désactivées sur cet appareil.");
 		});
 	}
 
@@ -216,7 +239,7 @@ export function ProfilePage() {
 					{pwaState === "installed" ? (
 						<p>WikiCard est installée sur cet appareil. Le jeu reste connecté au serveur ; seule votre collection déjà enregistrée peut être consultée sans connexion.</p>
 					) : (
-						<p>Installez WikiCard comme une application depuis votre navigateur. Aucun bandeau d’installation n’est affiché dans le jeu.</p>
+						<p>Installez WikiCard comme une application depuis votre navigateur. Une banderole discrète peut aussi proposer l’installation et se masque en un clic.</p>
 					)}
 					{pwaState === "available" ? (
 						<button type="button" className="wc-button profile-install-button" onClick={installPwa} disabled={busy}>
@@ -228,6 +251,28 @@ export function ProfilePage() {
 					) : (
 						<p className="profile-auth-note">Mode application actif. Hors connexion, WikiCard vous ramène uniquement vers votre collection enregistrée.</p>
 					)}
+					<div className="profile-push-control">
+						<div>
+							<BellRing size={18} />
+							<span>
+								<strong>Notifications</strong>
+								<small>Défis, échanges, guildes, quêtes et marché, même lorsque l’app est fermée.</small>
+							</span>
+						</div>
+						{pushState === "subscribed" ? (
+							<button type="button" onClick={disablePush} disabled={busy}>
+								<BellOff size={15} /> Désactiver
+							</button>
+						) : pushState === "available" ? (
+							<button type="button" className="wc-button" onClick={enablePush} disabled={busy}>
+								<BellRing size={15} /> Activer
+							</button>
+						) : pushState === "denied" ? (
+							<small className="profile-push-blocked">Bloquées par le navigateur</small>
+						) : (
+							<small className="profile-push-blocked">Non disponibles sur ce navigateur</small>
+						)}
+					</div>
 				</section>
 				<section className="wc-panel profile-section profile-danger">
 					<h2>
