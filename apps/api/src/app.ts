@@ -22,9 +22,11 @@ import { battleRoutes } from "./routes/battle.routes.js";
 import { questRoutes } from "./routes/quest.routes.js";
 import { guildRoutes } from "./routes/guild.routes.js";
 import { profileRoutes } from "./routes/profile.routes.js";
+import { socialRoutes } from "./routes/social.routes.js";
 import { leaderboardRoutes } from "./routes/leaderboard.routes.js";
 import { adminRoutes } from "./routes/admin.routes.js";
 import { submitBattleAction } from "./services/battle.service.js";
+import { bindRealtimeServer } from "./lib/realtime.js";
 
 function parseCookie(header: string | undefined): Record<string, string> {
 	if (!header) return {};
@@ -74,6 +76,7 @@ export async function buildApp(options: { enableRealtime?: boolean } = {}) {
 	await app.register(questRoutes);
 	await app.register(guildRoutes);
 	await app.register(profileRoutes);
+	await app.register(socialRoutes);
 	await app.register(leaderboardRoutes);
 	await app.register(adminRoutes);
 
@@ -94,6 +97,7 @@ export async function buildApp(options: { enableRealtime?: boolean } = {}) {
 
 	if (enableRealtime) {
 		io = new SocketIOServer(app.server, { cors: { origin: env.WEB_ORIGIN, credentials: true }, transports: ["websocket", "polling"], pingTimeout: 20_000 });
+		bindRealtimeServer(io);
 		pub = redis.duplicate();
 		sub = redis.duplicate();
 		await Promise.all([pub.connect(), sub.connect()]);
@@ -135,6 +139,7 @@ export async function buildApp(options: { enableRealtime?: boolean } = {}) {
 	}
 
 	app.addHook("onClose", async () => {
+		bindRealtimeServer(null);
 		await closeApiQueues();
 		const closers: Array<Promise<unknown>> = [prisma.$disconnect(), redis.quit()];
 		if (io) closers.push(io.close());

@@ -1,13 +1,14 @@
 import { Link, Outlet, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowRight, BookOpen, Boxes, Coins, Crown, Home, LogOut, Menu, ShieldCheck, Swords, Trophy, UserRound, Users, Volume2, VolumeX, X } from "lucide-react";
+import { ArrowRight, BookOpen, Boxes, Coins, Crown, Handshake, Home, LogOut, Menu, ShieldCheck, Swords, Trophy, UserRound, Users, Volume2, VolumeX, X } from "lucide-react";
 import { useState } from "react";
 import { api } from "../lib/api";
 import { playTone, useAudioStore } from "../stores/audio";
 import { SiteFooter } from "./SiteFooter";
 import { BrandMark } from "./BrandMark";
 import { AudioSettingsPopover } from "./AudioSettings";
+import { NotificationCenter } from "./NotificationCenter";
 
 interface Me {
 	username: string;
@@ -23,6 +24,7 @@ const nav = [
 	["/collection", "Collection", Boxes],
 	["/library", "Librairie", BookOpen],
 	["/market", "Marché", Coins],
+	["/friends", "Amis", Handshake],
 	["/quests", "Quêtes", BookOpen],
 	["/profile", "Profil", UserRound],
 	["/battle", "Combat", Swords],
@@ -30,7 +32,7 @@ const nav = [
 	["/leaderboard", "Classement", Trophy],
 ] as const;
 
-const primaryRoutes = nav.filter(([to]) => ["/play", "/collection", "/market", "/battle"].includes(to));
+const primaryRoutes = nav.filter(([to]) => ["/play", "/collection", "/market", "/friends", "/battle"].includes(to));
 const explorerRoutes = nav.filter(([to]) => to !== "/profile");
 
 export function AppShell() {
@@ -123,6 +125,7 @@ export function AppShell() {
 						</Link>
 					)}
 					<div className="atlas-actions">
+						<NotificationCenter />
 						{me?.role === "ADMIN" && (
 							<Link
 								to="/admin"

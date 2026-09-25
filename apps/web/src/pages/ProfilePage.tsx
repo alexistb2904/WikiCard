@@ -6,6 +6,7 @@ import type { PublicKeyCredentialCreationOptionsJSON } from "@simplewebauthn/bro
 import { KeyRound, ShieldCheck, Trash2, UserRound } from "lucide-react";
 import { api } from "../lib/api";
 import "./profile.css";
+import { ProfileShowcaseEditor } from "../components/ProfileShowcaseEditor";
 
 type Me = { username: string; email: string; createdAt: string; passwordEnabled: boolean };
 type Passkey = { id: string; createdAt: string; lastUsedAt: string | null };
@@ -109,6 +110,7 @@ export function ProfilePage() {
 					{message}
 				</p>
 			)}
+			<ProfileShowcaseEditor />
 			<div className="profile-grid">
 				<section className="wc-panel profile-section">
 					<h2>Identité</h2>

@@ -96,6 +96,26 @@ enum PackOpeningStatus {
   REVEALED
 }
 
+enum FriendshipStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+  CANCELLED
+}
+
+enum TradeStatus {
+  PENDING_RECIPIENT
+  PENDING_FINAL_CONFIRMATION
+  COMPLETED
+  DECLINED
+  CANCELLED
+}
+
+enum TradeSide {
+  INITIATOR
+  RECIPIENT
+}
+
 model User {
   id                   String                  @id @default(uuid()) @db.Uuid
   email                String                  @unique
@@ -136,6 +156,12 @@ model User {
   sentGuildInvites     GuildInvitation[]        @relation("GuildInviter")
   receivedGuildInvites GuildInvitation[]        @relation("GuildInvitee")
   notifications        Notification[]
+  sentFriendships      Friendship[]            @relation("FriendshipRequester")
+  receivedFriendships  Friendship[]            @relation("FriendshipAddressee")
+  showcaseSlots        ProfileShowcaseSlot[]
+  initiatedTrades      Trade[]                 @relation("TradeInitiator")
+  receivedTrades       Trade[]                 @relation("TradeRecipient")
+  offeredTradeItems    TradeItem[]             @relation("TradeItemOfferedBy")
   gameEvents           GameEvent[]
   adminActions         AuditLog[]               @relation("AuditActor")
 
@@ -318,6 +344,8 @@ model CardInstance {
   owner            User               @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   auction          Auction?
   deckCard         DeckCard?
+  showcaseSlot     ProfileShowcaseSlot?
+  tradeItems       TradeItem[]
 
   @@index([ownerId, cardDefinitionId])
   @@index([ownerId, status])
@@ -541,6 +569,69 @@ model GuildInvitation {
   invitee   User                    @relation("GuildInvitee", fields: [inviteeId], references: [id], onDelete: Cascade)
 
   @@index([inviteeId, status])
+}
+
+model Friendship {
+  id          String           @id @default(uuid()) @db.Uuid
+  requesterId String           @db.Uuid
+  addresseeId String           @db.Uuid
+  status      FriendshipStatus @default(PENDING)
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+  requester   User             @relation("FriendshipRequester", fields: [requesterId], references: [id], onDelete: Cascade)
+  addressee   User             @relation("FriendshipAddressee", fields: [addresseeId], references: [id], onDelete: Cascade)
+
+  @@unique([requesterId, addresseeId])
+  @@index([requesterId, status, updatedAt(sort: Desc)])
+  @@index([addresseeId, status, updatedAt(sort: Desc)])
+}
+
+model ProfileShowcaseSlot {
+  id             String       @id @default(uuid()) @db.Uuid
+  userId         String       @db.Uuid
+  cardInstanceId String       @unique @db.Uuid
+  slot           Int
+  createdAt      DateTime     @default(now())
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  cardInstance   CardInstance @relation(fields: [cardInstanceId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, slot])
+  @@index([userId, slot])
+}
+
+model Trade {
+  id                   String      @id @default(uuid()) @db.Uuid
+  initiatorId          String      @db.Uuid
+  recipientId          String      @db.Uuid
+  status               TradeStatus @default(PENDING_RECIPIENT)
+  recipientRespondedAt DateTime?
+  completedAt          DateTime?
+  createdAt            DateTime    @default(now())
+  updatedAt            DateTime    @updatedAt
+  initiator            User        @relation("TradeInitiator", fields: [initiatorId], references: [id], onDelete: Restrict)
+  recipient            User        @relation("TradeRecipient", fields: [recipientId], references: [id], onDelete: Restrict)
+  items                TradeItem[]
+
+  @@index([initiatorId, status, updatedAt(sort: Desc)])
+  @@index([recipientId, status, updatedAt(sort: Desc)])
+  @@index([status, updatedAt(sort: Desc)])
+}
+
+model TradeItem {
+  id             String       @id @default(uuid()) @db.Uuid
+  tradeId        String       @db.Uuid
+  offeredById    String       @db.Uuid
+  cardInstanceId String       @db.Uuid
+  side           TradeSide
+  snapshot       Json
+  createdAt      DateTime     @default(now())
+  trade          Trade        @relation(fields: [tradeId], references: [id], onDelete: Cascade)
+  offeredBy      User         @relation("TradeItemOfferedBy", fields: [offeredById], references: [id], onDelete: Restrict)
+  cardInstance   CardInstance @relation(fields: [cardInstanceId], references: [id], onDelete: Restrict)
+
+  @@unique([tradeId, cardInstanceId])
+  @@index([tradeId, side])
+  @@index([cardInstanceId, createdAt(sort: Desc)])
 }
 
 model Notification {

@@ -4,6 +4,7 @@ import { BATTLE_ENGINE_VERSION, DEFAULT_GAME_CONFIG, LEGACY_BATTLE_ENGINE_VERSIO
 import { prisma } from "../lib/prisma.js";
 import { redis } from "../lib/redis.js";
 import { recordGameEvent } from "./quest.service.js";
+import { createNotification } from "./notification.service.js";
 
 async function validateDeck(userId: string, deckId: string) {
 	const deck = await prisma.deck.findUnique({ where: { id: deckId }, include: { cards: { include: { cardInstance: true } } } });
@@ -31,26 +32,35 @@ export async function createBattleChallenge(input: { challengerId: string; oppon
 			players: { create: { userId: input.challengerId, deckId: input.deckId } },
 		},
 	});
-	await prisma.notification.create({
-		data: { userId: opponent.id, type: "BATTLE_CHALLENGE", title: "Nouveau défi", body: "Un joueur vous défie en duel WikiCard.", metadata: { battleId: battle.id } },
+	await createNotification({
+		userId: opponent.id,
+		type: "BATTLE_CHALLENGE",
+		title: "Nouveau défi",
+		body: "Un joueur vous défie en duel WikiCard.",
+		metadata: { battleId: battle.id },
 	});
 	return battle;
 }
 
 export async function acceptBattle(input: { battleId: string; userId: string; deckId: string }) {
 	await validateDeck(input.userId, input.deckId);
-	return prisma.$transaction(async (tx) => {
+	const battle = await prisma.$transaction(async (tx) => {
 		await tx.$queryRaw`SELECT id FROM "Battle" WHERE id = ${input.battleId}::uuid FOR UPDATE`;
-		const battle = await tx.battle.findUniqueOrThrow({ where: { id: input.battleId } });
-		if (battle.opponentId !== input.userId) throw Object.assign(new Error("This challenge is not for you"), { statusCode: 403 });
-		if (battle.status !== "PENDING") throw Object.assign(new Error("Challenge is no longer pending"), { statusCode: 409 });
-		await tx.battlePlayer.create({ data: { battleId: battle.id, userId: input.userId, deckId: input.deckId } });
-		await tx.battle.update({ where: { id: battle.id }, data: { status: "ACTIVE", acceptedAt: new Date() } });
-		await tx.notification.create({
-			data: { userId: battle.challengerId, type: "BATTLE_ACCEPTED", title: "Défi accepté", body: "Votre duel peut commencer.", metadata: { battleId: battle.id } },
-		});
-		return tx.battle.findUniqueOrThrow({ where: { id: battle.id }, include: { players: true } });
+		const current = await tx.battle.findUniqueOrThrow({ where: { id: input.battleId } });
+		if (current.opponentId !== input.userId) throw Object.assign(new Error("This challenge is not for you"), { statusCode: 403 });
+		if (current.status !== "PENDING") throw Object.assign(new Error("Challenge is no longer pending"), { statusCode: 409 });
+		await tx.battlePlayer.create({ data: { battleId: current.id, userId: input.userId, deckId: input.deckId } });
+		await tx.battle.update({ where: { id: current.id }, data: { status: "ACTIVE", acceptedAt: new Date() } });
+		return tx.battle.findUniqueOrThrow({ where: { id: current.id }, include: { players: true } });
 	});
+	await createNotification({
+		userId: battle.challengerId,
+		type: "BATTLE_ACCEPTED",
+		title: "Défi accepté",
+		body: "Votre duel peut commencer.",
+		metadata: { battleId: battle.id },
+	});
+	return battle;
 }
 
 export async function submitBattleAction(input: { battleId: string; userId: string; cardInstanceId: string }) {
@@ -151,17 +161,29 @@ async function resolvePendingTurn(battleId: string, turnNumber: number, redisKey
 				const loserXp = loser.xp + 15;
 				await tx.user.update({ where: { id: winnerId }, data: { wins: { increment: 1 }, xp: winnerXp, level: levelFromXp(winnerXp) } });
 				await tx.user.update({ where: { id: loserId }, data: { losses: { increment: 1 }, xp: loserXp, level: levelFromXp(loserXp) } });
-				await tx.notification.createMany({
-					data: [
-						{ userId: winnerId, type: "BATTLE_RESULT", title: "Victoire", body: "Vous remportez le duel WikiCard.", metadata: { battleId } },
-						{ userId: loserId, type: "BATTLE_RESULT", title: "Défaite", body: "Le duel est terminé. Revanche ?", metadata: { battleId } },
-					],
-				});
+
 			}
 			return { battle: { ...battle, challengerScore, opponentScore }, turn, completed, winnerId };
 		});
 		if (outcome.completed && outcome.winnerId) {
-			await recordGameEvent({ userId: outcome.winnerId, eventType: "BATTLE_WIN", idempotencyKey: `battle-win:${battleId}` });
+			const loserId = outcome.winnerId === outcome.battle.challengerId ? outcome.battle.opponentId : outcome.battle.challengerId;
+			await Promise.all([
+				recordGameEvent({ userId: outcome.winnerId, eventType: "BATTLE_WIN", idempotencyKey: `battle-win:${battleId}` }),
+				createNotification({
+					userId: outcome.winnerId,
+					type: "BATTLE_RESULT",
+					title: "Victoire",
+					body: "Vous remportez le duel WikiCard.",
+					metadata: { battleId },
+				}),
+				createNotification({
+					userId: loserId,
+					type: "BATTLE_RESULT",
+					title: "Défaite",
+					body: "Le duel est terminé. Revanche ?",
+					metadata: { battleId },
+				}),
+			]);
 		}
 		await redis.del(redisKey);
 		return { status: outcome.completed ? ("COMPLETED" as const) : ("RESOLVED" as const), turn: turnNumber, result: outcome.turn.result, winnerId: outcome.winnerId };

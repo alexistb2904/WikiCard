@@ -61,6 +61,17 @@ export async function profileRoutes(app: FastifyInstance) {
 		return prisma.notification.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" }, take: 100 });
 	});
 
+	app.get("/notifications/unread-count", async (request) => {
+		const user = await requireUser(request);
+		return { count: await prisma.notification.count({ where: { userId: user.id, readAt: null } }) };
+	});
+
+	app.post("/notifications/read-all", async (request) => {
+		const user = await requireUser(request);
+		const result = await prisma.notification.updateMany({ where: { userId: user.id, readAt: null }, data: { readAt: new Date() } });
+		return { ok: true, count: result.count };
+	});
+
 	app.post("/notifications/:id/read", async (request) => {
 		const user = await requireUser(request);
 		const { id } = z.object({ id: z.string().uuid() }).parse(request.params);

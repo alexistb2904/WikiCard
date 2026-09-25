@@ -12,6 +12,8 @@ const LibraryPage = lazy(() => import("./pages/CollectionPage").then((module) =>
 const MarketPage = lazy(() => import("./pages/MarketPage").then((module) => ({ default: module.MarketPage })));
 const QuestsPage = lazy(() => import("./pages/QuestsPage").then((module) => ({ default: module.QuestsPage })));
 const ProfilePage = lazy(() => import("./pages/ProfilePage").then((module) => ({ default: module.ProfilePage })));
+const FriendsPage = lazy(() => import("./pages/FriendsPage").then((module) => ({ default: module.FriendsPage })));
+const FriendProfilePage = lazy(() => import("./pages/FriendsPage").then((module) => ({ default: module.FriendProfilePage })));
 const BattlePage = lazy(() => import("./pages/BattlePage").then((module) => ({ default: module.BattlePage })));
 const BattleDetailPage = lazy(() => import("./pages/BattleDetailPage").then((module) => ({ default: module.BattleDetailPage })));
 const GuildsPage = lazy(() => import("./pages/GuildsPage").then((module) => ({ default: module.GuildsPage })));
@@ -75,6 +77,8 @@ const libraryRoute = createRoute({ getParentRoute: () => authenticated, path: "/
 const marketRoute = createRoute({ getParentRoute: () => authenticated, path: "/market", component: MarketPage });
 const questsRoute = createRoute({ getParentRoute: () => authenticated, path: "/quests", component: QuestsPage });
 const profileRoute = createRoute({ getParentRoute: () => authenticated, path: "/profile", component: ProfilePage });
+const friendsRoute = createRoute({ getParentRoute: () => authenticated, path: "/friends", component: FriendsPage });
+const friendProfileRoute = createRoute({ getParentRoute: () => authenticated, path: "/friends/$userId", component: FriendProfilePage });
 const battleRoute = createRoute({ getParentRoute: () => authenticated, path: "/battle", component: BattlePage });
 const battleDetailRoute = createRoute({ getParentRoute: () => authenticated, path: "/battle/$id", component: BattleDetailPage });
 const guildsRoute = createRoute({ getParentRoute: () => authenticated, path: "/guilds", component: GuildsPage });
@@ -109,6 +113,8 @@ const routeTree = rootRoute.addChildren([
 		marketRoute,
 		questsRoute,
 		profileRoute,
+		friendsRoute,
+		friendProfileRoute,
 		battleRoute,
 		battleDetailRoute,
 		guildsRoute,
