@@ -8,7 +8,7 @@ import { jsonSafe } from "../lib/json.js";
 import { hashToken, secureToken } from "../lib/security.js";
 import { env } from "../lib/config.js";
 import { redis } from "../lib/redis.js";
-import { createSession, hashPassword, requireUser, revokeCurrentSession, rotateSession, verifyPassword } from "../services/auth.service.js";
+import { createSession, hashPassword, invalidateUserSessionCache, requireUser, revokeCurrentSession, rotateSession, verifyPassword } from "../services/auth.service.js";
 import { createCaptchaChallenge, verifyCaptchaChallenge, type CaptchaPurpose } from "../services/captcha.service.js";
 import {
 	buildOAuthAuthorizationUrl,
@@ -160,7 +160,9 @@ export async function authRoutes(app: FastifyInstance) {
 		const { username } = z.object({ username: credentials.shape.username }).parse(request.body);
 		const existing = await prisma.user.findUnique({ where: { username }, select: { id: true } });
 		if (existing && existing.id !== auth.id) throw Object.assign(new Error("Ce pseudo est déjà utilisé"), { statusCode: 409 });
-		return prisma.user.update({ where: { id: auth.id }, data: { username }, select: { username: true } });
+		const updated = await prisma.user.update({ where: { id: auth.id }, data: { username }, select: { username: true } });
+		await invalidateUserSessionCache(auth.id);
+		return updated;
 	});
 
 	app.patch("/me/password", { config: { rateLimit: { max: 5, timeWindow: "10 minutes" } } }, async (request) => {
@@ -179,6 +181,7 @@ export async function authRoutes(app: FastifyInstance) {
 				data: { revokedAt: new Date() },
 			}),
 		]);
+		await invalidateUserSessionCache(auth.id);
 		return { ok: true };
 	});
 
@@ -352,6 +355,7 @@ export async function authRoutes(app: FastifyInstance) {
 			prisma.passwordResetToken.update({ where: { id: token.id }, data: { usedAt: new Date() } }),
 			prisma.session.updateMany({ where: { userId: token.userId, revokedAt: null }, data: { revokedAt: new Date() } }),
 		]);
+		await invalidateUserSessionCache(token.userId);
 		return { ok: true };
 	});
 
@@ -384,6 +388,7 @@ export async function authRoutes(app: FastifyInstance) {
 		if (current.passwordEnabled && !(await verifyPassword(current.passwordHash, password))) {
 			throw Object.assign(new Error("Mot de passe incorrect"), { statusCode: 403 });
 		}
+		await invalidateUserSessionCache(auth.id);
 		await prisma.$transaction(async (tx) => {
 			await tx.user.update({
 				where: { id: auth.id },
