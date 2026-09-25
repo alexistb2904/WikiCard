@@ -2456,3 +2456,260 @@ select option:disabled {
 		transition: none !important;
 	}
 }
+
+
+/* --------------------------------------------------------------------------
+   Rare reveal alignment + library rarity overview
+   Keep every reveal effect physically anchored to the card instead of viewport.
+   -------------------------------------------------------------------------- */
+.pack-stage.phase-revealing {
+	--reveal-focus-x: calc(50% - clamp(220px, 24vw, 310px));
+}
+
+.pack-stage.phase-revealing::before {
+	background:
+		radial-gradient(circle at var(--reveal-focus-x) 50%, color-mix(in srgb, var(--rarity-accent) 15%, transparent), transparent 24%),
+		radial-gradient(circle at 14% 82%, rgba(101, 213, 165, 0.045), transparent 28%),
+		#0b1715;
+}
+
+.pack-stage.phase-revealing.reveal-epic::after,
+.pack-stage.phase-revealing.reveal-jackpot::after {
+	content: none;
+}
+
+.reveal-card-visual {
+	position: relative;
+	isolation: isolate;
+}
+
+.reveal-card-visual > .wiki-card {
+	position: relative;
+	z-index: 2;
+}
+
+.reveal-card-aura {
+	position: absolute;
+	z-index: 0;
+	left: 50%;
+	top: 50%;
+	width: 155%;
+	aspect-ratio: 1;
+	translate: -50% -50%;
+	border-radius: 50%;
+	border: 1px solid color-mix(in srgb, var(--rarity-accent) 26%, transparent);
+	background: radial-gradient(circle, color-mix(in srgb, var(--rarity-accent) 12%, transparent), transparent 66%);
+	box-shadow: 0 0 90px color-mix(in srgb, var(--rarity-accent) 14%, transparent);
+	animation: reveal-aura-in 0.48s cubic-bezier(0.16, 1, 0.3, 1) both;
+	pointer-events: none;
+}
+
+.reveal-card-aura.aura-rare {
+	width: 138%;
+	opacity: 0.55;
+}
+
+.reveal-card-aura.aura-epic {
+	width: 158%;
+	opacity: 0.78;
+}
+
+.reveal-card-aura.aura-jackpot {
+	width: 184%;
+	border-width: 2px;
+	opacity: 1;
+}
+
+.reveal-card-visual .rarity-field {
+	position: absolute;
+	z-index: 1;
+	inset: 0;
+	left: auto;
+	top: auto;
+	opacity: 1;
+	pointer-events: none;
+}
+
+.reveal-card-visual .rarity-field i {
+	--angle: calc(var(--i) * 21deg);
+	--particle-distance: clamp(118px, 11vw, 195px);
+	position: absolute;
+	left: 50%;
+	top: 50%;
+	width: 2px;
+	height: 28px;
+	margin: -14px 0 0 -1px;
+	background: var(--rarity-accent);
+	box-shadow: 0 0 14px var(--rarity-accent);
+	opacity: 0;
+	transform-origin: 50% 50%;
+	transform: rotate(var(--angle)) translateY(calc(var(--particle-distance) * -1)) scaleY(0.45);
+	animation: reveal-particle-in 0.56s cubic-bezier(0.16, 1, 0.3, 1) both;
+	animation-delay: calc(var(--i) * 8ms);
+}
+
+.reveal-card-visual .field-rare i {
+	opacity: 0.42;
+}
+
+.reveal-card-visual .field-epic i {
+	opacity: 0.68;
+}
+
+.reveal-card-visual .field-jackpot i {
+	height: 34px;
+	opacity: 0.92;
+}
+
+@keyframes reveal-aura-in {
+	from {
+		opacity: 0;
+		scale: 0.74;
+	}
+	to {
+		scale: 1;
+	}
+}
+
+@keyframes reveal-particle-in {
+	0% {
+		opacity: 0;
+		transform: rotate(var(--angle)) translateY(calc(var(--particle-distance) * -0.55)) scaleY(0.2);
+	}
+	45% {
+		opacity: 0.95;
+	}
+	100% {
+		transform: rotate(var(--angle)) translateY(calc(var(--particle-distance) * -1)) scaleY(1);
+	}
+}
+
+.library-rarity-overview {
+	display: grid;
+	grid-template-columns: repeat(7, minmax(0, 1fr));
+	gap: 8px;
+	margin: 0 0 14px;
+}
+
+.library-rarity-overview button {
+	--rarity-chip: #92a099;
+	position: relative;
+	min-width: 0;
+	min-height: 74px;
+	padding: 12px 13px;
+	overflow: hidden;
+	display: grid;
+	align-content: space-between;
+	gap: 8px;
+	text-align: left;
+	border: 1px solid #314840;
+	border-radius: 18px;
+	background: linear-gradient(145deg, #182d27, #13241f);
+	color: var(--arcade-cream);
+	box-shadow: 0 4px 0 #081310;
+	cursor: pointer;
+	transition:
+		translate 0.16s ease,
+		border-color 0.16s ease,
+		background 0.16s ease;
+}
+
+.library-rarity-overview button::before {
+	content: "";
+	position: absolute;
+	inset: 0 auto 0 0;
+	width: 4px;
+	background: var(--rarity-chip);
+	opacity: 0.9;
+}
+
+.library-rarity-overview button:hover,
+.library-rarity-overview button.active {
+	translate: 0 -2px;
+	border-color: color-mix(in srgb, var(--rarity-chip) 60%, #314840);
+	background: #1d342d;
+}
+
+.library-rarity-overview button.active {
+	box-shadow:
+		0 4px 0 #081310,
+		inset 0 0 0 1px color-mix(in srgb, var(--rarity-chip) 46%, transparent);
+}
+
+.library-rarity-overview span {
+	overflow: hidden;
+	color: #8ea198;
+	font:
+		700 7px/1.15 "IBM Plex Mono",
+		monospace;
+	letter-spacing: 0.08em;
+	text-overflow: ellipsis;
+	text-transform: uppercase;
+	white-space: nowrap;
+}
+
+.library-rarity-overview strong {
+	font:
+		800 clamp(20px, 2vw, 30px)/1 "Bricolage Grotesque",
+		sans-serif;
+	letter-spacing: -0.045em;
+}
+
+.library-rarity-overview button[data-rarity="BASIC"] { --rarity-chip: #9aa39f; }
+.library-rarity-overview button[data-rarity="COMMON"] { --rarity-chip: #88d88e; }
+.library-rarity-overview button[data-rarity="ULTRA_COMMON"] { --rarity-chip: var(--arcade-mint); }
+.library-rarity-overview button[data-rarity="RARE"] { --rarity-chip: #79b8ff; }
+.library-rarity-overview button[data-rarity="ULTRA_RARE"] { --rarity-chip: #56d5c8; }
+.library-rarity-overview button[data-rarity="LEGENDARY"] { --rarity-chip: var(--arcade-gold); }
+.library-rarity-overview button[data-rarity="MYTHIC"] { --rarity-chip: #ff8d91; }
+
+@media (max-width: 1050px) {
+	.pack-stage.phase-revealing {
+		--reveal-focus-x: calc(50% - clamp(170px, 23vw, 250px));
+	}
+
+	.library-rarity-overview {
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+	}
+}
+
+@media (max-width: 720px) {
+	.pack-stage.phase-revealing {
+		--reveal-focus-x: 50%;
+	}
+
+	.reveal-card-aura.aura-rare {
+		width: 130%;
+	}
+
+	.reveal-card-aura.aura-epic {
+		width: 144%;
+	}
+
+	.reveal-card-aura.aura-jackpot {
+		width: 160%;
+	}
+
+	.reveal-card-visual .rarity-field i {
+		--particle-distance: clamp(92px, 29vw, 145px);
+	}
+
+	.library-rarity-overview {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 7px;
+	}
+
+	.library-rarity-overview button {
+		min-height: 64px;
+		border-radius: 15px;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.reveal-card-aura,
+	.reveal-card-visual .rarity-field i,
+	.library-rarity-overview button {
+		animation: none !important;
+		transition: none !important;
+	}
+}
