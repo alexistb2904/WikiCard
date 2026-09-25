@@ -201,7 +201,7 @@ export function ProfilePage() {
 					<label className="profile-privacy-option">
 						<span>
 							<strong>Afficher ma photo publiquement</strong>
-							<small>Si désactivé, votre avatar est remplacé par une icône sur votre profil public et dans le classement.</small>
+							<small>Si désactivé, votre avatar est masqué sur les surfaces publiques comme le profil, le classement, le marché et les guildes.</small>
 						</span>
 						<input
 							type="checkbox"
