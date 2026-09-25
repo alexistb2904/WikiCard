@@ -72,3 +72,22 @@ test("a successful authentication re-arms session expiration notifications", asy
 	await assert.rejects(client("/me"));
 	assert.equal(expired, 2);
 });
+
+
+test("transient refresh failure never expires the session", async () => {
+	let expired = 0;
+	let calls = 0;
+	const fetcher: typeof fetch = async (input) => {
+		calls++;
+		const url = String(input);
+		if (url.endsWith("/auth/refresh")) return response(503, { message: "Service temporarily unavailable" });
+		return response(401, { message: "Session expired" });
+	};
+	const client = createApiClient("http://api.local", fetcher, () => {
+		expired++;
+	});
+
+	await assert.rejects(client("/me"), (error: unknown) => error instanceof Error && error.message === "Impossible de renouveler la session");
+	assert.equal(calls, 2);
+	assert.equal(expired, 0);
+});

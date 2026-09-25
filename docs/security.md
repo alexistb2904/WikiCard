@@ -4,9 +4,10 @@
 
 - Passwords : Argon2id.
 - Sessions : tokens opaques aléatoires, seuls leurs hashes sont stockés.
-- Durée standard : 10 heures ; avec « Rester connecté » : jusqu’à 30 jours.
+- Jeton d’accès : 4 heures maximum par défaut, renouvelé de manière transparente.
+- Durée totale : 10 heures sans « Rester connecté » ; jusqu’à 30 jours avec l’option activée.
 - Cookies : HttpOnly, SameSite=Lax, Secure en production, avec une expiration explicite pour survivre aux redémarrages normaux du navigateur et aux redéploiements.
-- Rotation du refresh token lorsqu’un renouvellement est nécessaire et révocation des sessions après changement de mot de passe/suspension.
+- Les refresh simultanés entre onglets sont coordonnés côté client ; un échec temporaire de renouvellement ne révoque pas la session.
 - Réponses de reset non énumérables.
 
 ## API
