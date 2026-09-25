@@ -297,6 +297,7 @@ model WalletTransaction {
   wallet        Wallet                @relation(fields: [walletId], references: [id], onDelete: Restrict)
 
   @@index([walletId, createdAt(sort: Desc)])
+  @@index([createdAt(sort: Desc), type])
   @@index([originType, originId])
 }
 
@@ -506,7 +507,10 @@ model Auction {
   cardInstance     CardInstance  @relation(fields: [cardInstanceId], references: [id], onDelete: Restrict)
   bids             AuctionBid[]
 
+  @@index([createdAt(sort: Desc)])
   @@index([status, endsAt])
+  @@index([status, createdAt(sort: Desc)])
+  @@index([status, settledAt(sort: Desc)])
   @@index([sellerId, createdAt(sort: Desc)])
 }
 
@@ -521,7 +525,9 @@ model AuctionBid {
   bidder         User     @relation(fields: [bidderId], references: [id], onDelete: Restrict)
 
   @@index([auctionId, amount(sort: Desc)])
+  @@index([auctionId, createdAt(sort: Desc)])
   @@index([bidderId, createdAt(sort: Desc)])
+  @@index([createdAt(sort: Desc)])
 }
 
 model Battle {
@@ -542,9 +548,10 @@ model Battle {
   players             BattlePlayer[]
   turns               BattleTurn[]
 
+  @@index([createdAt(sort: Desc)])
   @@index([challengerId, createdAt(sort: Desc)])
   @@index([opponentId, createdAt(sort: Desc)])
-  @@index([status])
+  @@index([status, createdAt(sort: Desc)])
 }
 
 model BattlePlayer {
