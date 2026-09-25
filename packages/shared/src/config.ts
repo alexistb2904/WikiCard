@@ -6,6 +6,12 @@ export type PackGradeRule = {
 	packEveryMinutes: number;
 };
 
+export type RecycleRewardRule = {
+	minCredits: number;
+	maxCredits: number;
+	statDivisor: number;
+};
+
 export const DEFAULT_PACK_RULES: Record<PackGrade, PackGradeRule> = Object.freeze({
 	USER: Object.freeze({ maxPacks: 20, packEveryMinutes: 0.5 }),
 	VIP: Object.freeze({ maxPacks: 30, packEveryMinutes: 0.5 }),
@@ -22,6 +28,11 @@ export const DEFAULT_GAME_CONFIG = Object.freeze({
 	auctionAntiSnipeWindowSeconds: 30,
 	auctionAntiSnipeExtensionSeconds: 45,
 	battleDeckSize: 5,
+	recycleRewards: Object.freeze({
+		minCredits: 1,
+		maxCredits: 10,
+		statDivisor: 3000,
+	} satisfies RecycleRewardRule),
 });
 
 export const DEFAULT_DROP_RATES: PackDropRates = Object.freeze({
