@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Crown, Eye, Mail, Plus, Shield, Swords, Users } from "lucide-react";
+import { Crown, Eye, Gift, Heart, Mail, Plus, Search, Shield, ShoppingBag, Sparkles, Swords, Target, Trophy, Users, X } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { api } from "../lib/api";
 import type { CardDefinition } from "../lib/types";
@@ -68,13 +68,88 @@ interface MemberDetail {
 		pages: number;
 	};
 }
+interface PublicProfile {
+	id: string;
+	username: string;
+	avatarUrl: string | null;
+	role: string;
+	level: number;
+	xp: number;
+	wins: number;
+	losses: number;
+	createdAt: string;
+	collection: { copies: number; discovered: number };
+	guildMemberships: Array<{ role: string; guild: { name: string; tag: string; logoUrl: string | null } }>;
+}
+interface GuildCompetition {
+	period: { key: string; startsAt: string; endsAt: string };
+	points: {
+		victory: number;
+		victoryCount: number;
+		sales: number;
+		saleCount: number;
+		community: number;
+		communityCount: number;
+		quests: number;
+		total: number;
+	};
+	quests: Array<{
+		key: string;
+		title: string;
+		description: string;
+		eventType: "BATTLE_WIN" | "SELL_CARD" | "GUILD_CARD_GIFT";
+		target: number;
+		pointsReward: number;
+		progress: number;
+		completedAt: string | null;
+		completed: boolean;
+	}>;
+	reward: { packsPerMember: number; awardedOnce: boolean };
+}
+interface WishlistCard {
+	id: string;
+	rarity: string;
+	power: number;
+	article: { title: string; imageUrl: string | null };
+}
+interface WishlistItem {
+	id: string;
+	userId: string;
+	cardDefinitionId: string;
+	createdAt: string;
+	mine: boolean;
+	canGift: boolean;
+	requester: { id: string; username: string; avatarUrl: string | null; level: number };
+	definition: WishlistCard;
+}
+interface WishlistPayload {
+	giftAvailableToday: boolean;
+	dailyGiftLimit: number;
+	items: WishlistItem[];
+}
+
+function GuildAvatar({ src, label, large = false }: { src?: string | null; label: string; large?: boolean }) {
+	return (
+		<span className={`guild-member-avatar ${large ? "big" : ""} ${src ? "has-image" : ""}`}>
+			{src ? <img src={src} alt="" /> : label.slice(0, 1).toUpperCase()}
+		</span>
+	);
+}
+
+function ProgressBar({ value, max }: { value: number; max: number }) {
+	const percent = Math.max(0, Math.min(100, max ? (value / max) * 100 : 0));
+	return <span className="guild-progress-track"><i style={{ width: `${percent}%` }} /></span>;
+}
 
 export function GuildsPage() {
 	const qc = useQueryClient();
 	const [createOpen, setCreateOpen] = useState(false);
 	const [inviteOpen, setInviteOpen] = useState(false);
+	const [wishlistOpen, setWishlistOpen] = useState(false);
+	const [wishSearch, setWishSearch] = useState("");
 	const [selectedGuildId, setSelectedGuildId] = useState<string | null>(null);
 	const [selectedMember, setSelectedMember] = useState<string | null>(null);
+
 	const guilds = useQuery({ queryKey: ["guilds"], queryFn: () => api<Guild[]>("/guilds") });
 	const mine = useQuery({ queryKey: ["guild-me"], queryFn: () => api<Membership | null>("/guilds/me") });
 	const invitations = useQuery({ queryKey: ["guild-invitations"], queryFn: () => api<Invitation[]>("/guild-invitations") });
@@ -83,11 +158,31 @@ export function GuildsPage() {
 		queryFn: () => api<GuildDetail>(`/guilds/${selectedGuildId}`),
 		enabled: Boolean(selectedGuildId),
 	});
-	const canInspectMembers = Boolean(mine.data?.guild.id && selectedGuildId === mine.data.guild.id);
+	const competition = useQuery({
+		queryKey: ["guild-competition", selectedGuildId],
+		queryFn: () => api<GuildCompetition>(`/guilds/${selectedGuildId}/competition`),
+		enabled: Boolean(selectedGuildId),
+	});
+	const isOwnGuild = Boolean(mine.data?.guild.id && selectedGuildId === mine.data.guild.id);
 	const memberDetail = useQuery({
 		queryKey: ["guild-member-detail", selectedGuildId, selectedMember],
 		queryFn: () => api<MemberDetail>(`/guilds/${selectedGuildId}/members/${encodeURIComponent(selectedMember!)}`),
-		enabled: Boolean(selectedGuildId && selectedMember && canInspectMembers),
+		enabled: Boolean(selectedGuildId && selectedMember && isOwnGuild),
+	});
+	const publicProfile = useQuery({
+		queryKey: ["public-player-profile", selectedMember],
+		queryFn: () => api<PublicProfile>(`/user/${encodeURIComponent(selectedMember!)}`),
+		enabled: Boolean(selectedMember),
+	});
+	const wishlist = useQuery({
+		queryKey: ["guild-wishlist", mine.data?.guild.id],
+		queryFn: () => api<WishlistPayload>(`/guilds/${mine.data!.guild.id}/wishlist`),
+		enabled: Boolean(mine.data?.guild.id),
+	});
+	const wishlistCatalog = useQuery({
+		queryKey: ["guild-wishlist-catalog", mine.data?.guild.id, wishSearch],
+		queryFn: () => api<WishlistCard[]>(`/guilds/${mine.data!.guild.id}/wishlist/catalog?q=${encodeURIComponent(wishSearch.trim())}`),
+		enabled: Boolean(mine.data?.guild.id && wishlistOpen && wishSearch.trim().length >= 2),
 	});
 
 	useEffect(() => {
@@ -100,6 +195,17 @@ export function GuildsPage() {
 			qc.invalidateQueries({ queryKey: ["guild-me"] }),
 			qc.invalidateQueries({ queryKey: ["guild-invitations"] }),
 			qc.invalidateQueries({ queryKey: ["guild-detail"] }),
+			qc.invalidateQueries({ queryKey: ["guild-competition"] }),
+			qc.invalidateQueries({ queryKey: ["leaderboard"] }),
+		]);
+	};
+	const refreshCommunity = async () => {
+		await Promise.all([
+			qc.invalidateQueries({ queryKey: ["guild-wishlist"] }),
+			qc.invalidateQueries({ queryKey: ["guild-competition"] }),
+			qc.invalidateQueries({ queryKey: ["guild-member-detail"] }),
+			qc.invalidateQueries({ queryKey: ["public-player-profile"] }),
+			qc.invalidateQueries({ queryKey: ["leaderboard"] }),
 		]);
 	};
 	const create = useMutation({
@@ -126,6 +232,26 @@ export function GuildsPage() {
 			await refresh();
 		},
 	});
+	const addWish = useMutation({
+		mutationFn: (cardDefinitionId: string) =>
+			api(`/guilds/${mine.data?.guild.id}/wishlist`, { method: "POST", body: JSON.stringify({ cardDefinitionId }) }),
+		onSuccess: async () => {
+			setWishlistOpen(false);
+			setWishSearch("");
+			await refreshCommunity();
+		},
+	});
+	const removeWish = useMutation({
+		mutationFn: (wishlistId: string) => api(`/guilds/${mine.data?.guild.id}/wishlist/${wishlistId}`, { method: "DELETE" }),
+		onSuccess: refreshCommunity,
+	});
+	const giftWish = useMutation({
+		mutationFn: (wishlistId: string) => api(`/guilds/${mine.data?.guild.id}/wishlist/${wishlistId}/gift`, { method: "POST", body: "{}" }),
+		onSuccess: refreshCommunity,
+	});
+
+	const ownCompetition = mine.data?.guild.id === selectedGuildId ? competition.data : undefined;
+	const endsAt = ownCompetition ? new Date(ownCompetition.period.endsAt) : null;
 
 	return (
 		<div className="page guilds-page guild-hall">
@@ -133,7 +259,7 @@ export function GuildsPage() {
 				<div>
 					<span className="eyebrow">HALL DES GUILDES</span>
 					<h1>Guildes</h1>
-					<p>Créez un groupe, invitez vos amis et comparez vos collections. Un joueur ne peut appartenir qu’à une seule guilde.</p>
+					<p>Jouez ensemble, exaucez les souhaits de vos membres et faites progresser votre guilde chaque semaine.</p>
 				</div>
 				{!mine.data && (
 					<Button onClick={() => setCreateOpen(true)}>
@@ -157,23 +283,123 @@ export function GuildsPage() {
 			)}
 
 			{mine.data && (
-				<Panel className="my-guild-banner">
-					<div className="guild-emblem large">{mine.data.guild.tag.slice(0, 2)}</div>
-					<div className="my-guild-copy">
-						<span className="eyebrow">VOTRE GUILDE · {mine.data.role}</span>
-						<h2>[{mine.data.guild.tag}] {mine.data.guild.name}</h2>
-						<p>{mine.data.guild.description || "Votre quartier général WikiCard."}</p>
-					</div>
-					<div className="my-guild-stats">
-						<span><Shield size={16} /><b>{Math.round(mine.data.guild.power)}</b><small>Puissance</small></span>
-						<span><Crown size={16} /><b>{mine.data.guild.level}</b><small>Niveau</small></span>
-					</div>
-					<div className="guild-home-actions">
-						<Button onClick={() => setSelectedGuildId(mine.data!.guild.id)}><Eye size={16} /> Voir les membres</Button>
-						{["OWNER", "OFFICER"].includes(mine.data.role) && <Button onClick={() => setInviteOpen(true)}><Mail size={16} /> Inviter</Button>}
-						{mine.data.role !== "OWNER" && <button onClick={() => leave.mutate()} disabled={leave.isPending}>Quitter</button>}
-					</div>
-				</Panel>
+				<>
+					<Panel className="my-guild-banner">
+						<div className="guild-emblem large">{mine.data.guild.tag.slice(0, 2)}</div>
+						<div className="my-guild-copy">
+							<span className="eyebrow">VOTRE GUILDE · {mine.data.role}</span>
+							<h2>[{mine.data.guild.tag}] {mine.data.guild.name}</h2>
+							<p>{mine.data.guild.description || "Votre quartier général WikiCard."}</p>
+						</div>
+						<div className="my-guild-stats">
+							<span><Shield size={16} /><b>{Math.round(mine.data.guild.power)}</b><small>Puissance</small></span>
+							<span><Crown size={16} /><b>{mine.data.guild.level}</b><small>Niveau</small></span>
+						</div>
+						<div className="guild-home-actions">
+							<Button onClick={() => setSelectedGuildId(mine.data!.guild.id)}><Eye size={16} /> Membres</Button>
+							{["OWNER", "OFFICER"].includes(mine.data.role) && <Button onClick={() => setInviteOpen(true)}><Mail size={16} /> Inviter</Button>}
+							{mine.data.role !== "OWNER" && <button onClick={() => leave.mutate()} disabled={leave.isPending}>Quitter</button>}
+						</div>
+					</Panel>
+
+					<section className="guild-competition-board">
+						<div className="guild-section-head">
+							<div>
+								<span className="eyebrow">SAISON HEBDOMADAIRE</span>
+								<h2>Points de guilde</h2>
+								<p>
+									Les activités de tous les membres s'additionnent.
+									{endsAt && <> Fin de la semaine {endsAt.toLocaleDateString("fr-FR", { weekday: "long", hour: "2-digit", minute: "2-digit" })}.</>}
+								</p>
+							</div>
+							<div className="guild-score-total">
+								<Trophy size={20} />
+								<strong>{ownCompetition?.points.total ?? 0}</strong>
+								<span>points</span>
+							</div>
+						</div>
+
+						<div className="guild-score-grid">
+							<article className="guild-score-card victory">
+								<span><Swords size={18} /></span>
+								<div><small>Victoires</small><strong>{ownCompetition?.points.victory ?? 0} pts</strong><p>{ownCompetition?.points.victoryCount ?? 0} combat(s) gagné(s) · +10 pts</p></div>
+							</article>
+							<article className="guild-score-card sales">
+								<span><ShoppingBag size={18} /></span>
+								<div><small>Ventes</small><strong>{ownCompetition?.points.sales ?? 0} pts</strong><p>{ownCompetition?.points.saleCount ?? 0} carte(s) vendue(s) · +5 pts</p></div>
+							</article>
+							<article className="guild-score-card community">
+								<span><Gift size={18} /></span>
+								<div><small>Communauté</small><strong>{ownCompetition?.points.community ?? 0} pts</strong><p>{ownCompetition?.points.communityCount ?? 0} souhait(s) exaucé(s) · +10 pts</p></div>
+							</article>
+							<article className="guild-score-card quests">
+								<span><Sparkles size={18} /></span>
+								<div><small>Quêtes</small><strong>{ownCompetition?.points.quests ?? 0} pts</strong><p>Bonus des objectifs communs de la semaine.</p></div>
+							</article>
+						</div>
+
+						<div className="guild-weekly-quests">
+							<div className="guild-subheading">
+								<div><Target size={17} /><div><b>Quêtes de guilde</b><small>Identiques pour toutes les guildes cette semaine</small></div></div>
+								<span>1re guilde : +20 packs / membre</span>
+							</div>
+							<div className="guild-quest-grid">
+								{ownCompetition?.quests.map((quest) => (
+									<article key={quest.key} className={`guild-quest-card ${quest.completed ? "complete" : ""}`}>
+										<div><b>{quest.title}</b><strong>+{quest.pointsReward} pts</strong></div>
+										<p>{quest.description}</p>
+										<ProgressBar value={quest.progress} max={quest.target} />
+										<small>{Math.min(quest.progress, quest.target)} / {quest.target}{quest.completed ? " · terminé" : ""}</small>
+									</article>
+								))}
+								{competition.isPending && <p className="muted">Chargement des objectifs…</p>}
+							</div>
+						</div>
+					</section>
+
+					<section className="guild-wishlist">
+						<div className="guild-section-head compact">
+							<div>
+								<span className="eyebrow">ENTRAIDE</span>
+								<h2>Liste de souhaits</h2>
+								<p>Demandez une carte précise. Un membre qui en possède un exemplaire disponible peut vous l'offrir.</p>
+							</div>
+							<Button onClick={() => setWishlistOpen(true)}><Heart size={16} /> Ajouter un souhait</Button>
+						</div>
+						<div className="guild-gift-rule">
+							<Gift size={16} />
+							<div>
+								<b>{wishlist.data?.giftAvailableToday ? "Votre don du jour est disponible" : "Don du jour déjà utilisé"}</b>
+								<span>Pour garder l'entraide équilibrée, chaque membre peut transférer au maximum 1 carte par jour via la liste de souhaits.</span>
+							</div>
+						</div>
+						<div className="guild-wishlist-list">
+							{wishlist.data?.items.map((wish) => (
+								<article className="guild-wishlist-row" key={wish.id}>
+									<div className="wishlist-card-thumb">
+										{wish.definition.article.imageUrl ? <img src={wish.definition.article.imageUrl} alt="" /> : <Heart size={18} />}
+									</div>
+									<div className="wishlist-card-copy">
+										<span>{wish.definition.rarity.replaceAll("_", " ")}</span>
+										<b>{wish.definition.article.title}</b>
+										<small>Demandée par @{wish.requester.username} · niv. {wish.requester.level}</small>
+									</div>
+									<div className="wishlist-power">PWR {wish.definition.power}</div>
+									{wish.mine ? (
+										<button className="wishlist-remove" title="Retirer le souhait" onClick={() => removeWish.mutate(wish.id)} disabled={removeWish.isPending}><X size={16} /></button>
+									) : (
+										<Button disabled={!wish.canGift || giftWish.isPending} onClick={() => giftWish.mutate(wish.id)}>
+											<Gift size={15} /> {wish.canGift ? "Offrir" : "Indisponible"}
+										</Button>
+									)}
+								</article>
+							))}
+							{wishlist.isPending && <Panel>Chargement des souhaits…</Panel>}
+							{wishlist.data?.items.length === 0 && <Panel><p className="muted">Aucun souhait actif. La guilde a tout trouvé pour le moment.</p></Panel>}
+							{giftWish.isError && <p className="form-error">{giftWish.error.message}</p>}
+						</div>
+					</section>
+				</>
 			)}
 
 			<div className="guild-browser">
@@ -208,27 +434,29 @@ export function GuildsPage() {
 						<Panel>
 							<div className="guild-roster-head">
 								<div><span className="eyebrow">[{guildDetail.data.tag}]</span><h2>{guildDetail.data.name}</h2></div>
-								<span>{guildDetail.data.members.length} membres</span>
+								<div className="guild-roster-meta">
+									<span>{guildDetail.data.members.length} membres</span>
+									<b>{competition.data?.points.total ?? 0} pts semaine</b>
+								</div>
 							</div>
 							<div className="guild-member-list">
 								{guildDetail.data.members.map((member) => (
 									<button
 										type="button"
 										key={member.id}
-										disabled={!canInspectMembers}
-										title={canInspectMembers ? "Voir ses stats, decks et cartes" : "Rejoignez cette guilde pour inspecter ses collections"}
-										onClick={() => canInspectMembers && setSelectedMember(member.user.username)}>
-										<div className="guild-member-avatar">{member.user.username.slice(0, 1).toUpperCase()}</div>
+										title="Voir le profil"
+										onClick={() => setSelectedMember(member.user.username)}>
+										<GuildAvatar src={member.user.avatarUrl} label={member.user.username} />
 										<div>
 											<b>@{member.user.username}</b>
 											<small>Niv. {member.user.level} · {member.role}</small>
 										</div>
 										<div className="guild-member-record"><Swords size={14} /> {member.user.wins}-{member.user.losses}</div>
-										{canInspectMembers && <Eye size={15} />}
+										<Eye size={15} />
 									</button>
 								))}
 							</div>
-							{!canInspectMembers && <p className="guild-private-note">Les collections détaillées sont visibles entre membres d’une même guilde.</p>}
+							{!isOwnGuild && <p className="guild-private-note">Le profil public est accessible ici. Les decks et la collection détaillée restent réservés aux membres de la même guilde.</p>}
 						</Panel>
 					)}
 				</aside>
@@ -247,51 +475,85 @@ export function GuildsPage() {
 			<Modal open={inviteOpen} onClose={() => setInviteOpen(false)} title="Inviter un joueur">
 				<form className="stack-form" onSubmit={(event: FormEvent<HTMLFormElement>) => { event.preventDefault(); invite.mutate(String(new FormData(event.currentTarget).get("username")).trim()); }}>
 					<label>Pseudo du joueur<input name="username" minLength={3} maxLength={24} required /></label>
-					<p className="muted">Le joueur doit ne faire partie d’aucune autre guilde.</p>
+					<p className="muted">Le joueur doit ne faire partie d'aucune autre guilde.</p>
 					{invite.isError && <p className="form-error">{invite.error.message}</p>}
-					<Button disabled={invite.isPending}>Envoyer l’invitation</Button>
+					<Button disabled={invite.isPending}>Envoyer l'invitation</Button>
 				</form>
+			</Modal>
+
+			<Modal open={wishlistOpen} onClose={() => { setWishlistOpen(false); setWishSearch(""); }} title="Ajouter un souhait" className="guild-wishlist-modal">
+				<div className="wishlist-search">
+					<label>
+						<span><Search size={15} /> Rechercher une carte</span>
+						<input value={wishSearch} onChange={(event) => setWishSearch(event.target.value)} placeholder="Ex. Tour Eiffel, Ada Lovelace…" autoFocus />
+					</label>
+					<small>Entrez au moins 2 caractères. Le souhait est visible uniquement par les membres de votre guilde.</small>
+				</div>
+				<div className="wishlist-search-results">
+					{wishlistCatalog.isFetching && <p className="muted">Recherche…</p>}
+					{wishlistCatalog.data?.map((card) => (
+						<button key={card.id} type="button" onClick={() => addWish.mutate(card.id)} disabled={addWish.isPending}>
+							<span className="wishlist-card-thumb">{card.article.imageUrl ? <img src={card.article.imageUrl} alt="" /> : <Heart size={17} />}</span>
+							<span><b>{card.article.title}</b><small>{card.rarity.replaceAll("_", " ")} · PWR {card.power}</small></span>
+							<Plus size={16} />
+						</button>
+					))}
+					{wishSearch.trim().length >= 2 && !wishlistCatalog.isFetching && wishlistCatalog.data?.length === 0 && <p className="muted">Aucune carte trouvée.</p>}
+				</div>
+				{addWish.isError && <p className="form-error">{addWish.error.message}</p>}
 			</Modal>
 
 			<Modal
 				open={Boolean(selectedMember)}
 				onClose={() => setSelectedMember(null)}
-				title={selectedMember ? `Dossier de @${selectedMember}` : "Membre"}
+				title={selectedMember ? `Profil de @${selectedMember}` : "Membre"}
 				className="guild-member-modal">
-				{memberDetail.isPending && <p>Chargement du membre…</p>}
-				{memberDetail.isError && <p className="form-error">{memberDetail.error.message}</p>}
-				{memberDetail.data && (
+				{publicProfile.isPending && <p>Chargement du profil…</p>}
+				{publicProfile.isError && <p className="form-error">{publicProfile.error.message}</p>}
+				{publicProfile.data && (
 					<div className="guild-member-dossier">
 						<div className="guild-member-profile">
-							<div className="guild-member-avatar big">{memberDetail.data.user.username.slice(0, 1).toUpperCase()}</div>
-							<div><span className="eyebrow">{memberDetail.data.role}</span><h2>@{memberDetail.data.user.username}</h2><p>Niveau {memberDetail.data.user.level} · {memberDetail.data.user.xp.toLocaleString("fr-FR")} XP</p></div>
+							<GuildAvatar src={publicProfile.data.avatarUrl} label={publicProfile.data.username} large />
+							<div>
+								<span className="eyebrow">{publicProfile.data.guildMemberships[0]?.role ?? publicProfile.data.role}</span>
+								<h2>@{publicProfile.data.username}</h2>
+								<p>
+									Niveau {publicProfile.data.level} · {publicProfile.data.xp.toLocaleString("fr-FR")} XP
+									{publicProfile.data.guildMemberships[0] ? ` · [${publicProfile.data.guildMemberships[0].guild.tag}] ${publicProfile.data.guildMemberships[0].guild.name}` : ""}
+								</p>
+							</div>
 							<div className="guild-member-kpis">
-								<span><b>{memberDetail.data.user.wins}</b><small>Victoires</small></span>
-								<span><b>{memberDetail.data.user.losses}</b><small>Défaites</small></span>
-								<span><b>{memberDetail.data.user.collection.discovered}</b><small>Découvertes</small></span>
-								<span><b>{memberDetail.data.user.collection.copies}</b><small>Cartes</small></span>
+								<span><b>{publicProfile.data.wins}</b><small>Victoires</small></span>
+								<span><b>{publicProfile.data.losses}</b><small>Défaites</small></span>
+								<span><b>{publicProfile.data.collection.discovered}</b><small>Découvertes</small></span>
+								<span><b>{publicProfile.data.collection.copies}</b><small>Cartes</small></span>
 							</div>
 						</div>
 
-						<section>
-							<div className="guild-dossier-title"><h3>Decks</h3><span>{memberDetail.data.decks.length}</span></div>
-							<div className="guild-deck-list">
-								{memberDetail.data.decks.map((deck) => (
-									<div key={deck.id} className="guild-deck-card">
-										<div><b>{deck.name}</b>{deck.active && <span>Actif</span>}</div>
-										<div>{deck.cards.map((entry) => <small key={entry.cardInstance.id}>{entry.slot + 1}. {entry.cardInstance.definition.article.title} · PWR {entry.cardInstance.definition.power}</small>)}</div>
+						{isOwnGuild && memberDetail.isPending && <p className="muted">Chargement des détails de guilde…</p>}
+						{isOwnGuild && memberDetail.data && (
+							<>
+								<section>
+									<div className="guild-dossier-title"><h3>Decks</h3><span>{memberDetail.data.decks.length}</span></div>
+									<div className="guild-deck-list">
+										{memberDetail.data.decks.map((deck) => (
+											<div key={deck.id} className="guild-deck-card">
+												<div><b>{deck.name}</b>{deck.active && <span>Actif</span>}</div>
+												<div>{deck.cards.map((entry) => <small key={entry.cardInstance.id}>{entry.slot + 1}. {entry.cardInstance.definition.article.title} · PWR {entry.cardInstance.definition.power}</small>)}</div>
+											</div>
+										))}
+										{memberDetail.data.decks.length === 0 && <p className="muted">Aucun deck créé.</p>}
 									</div>
-								))}
-								{memberDetail.data.decks.length === 0 && <p className="muted">Aucun deck créé.</p>}
-							</div>
-						</section>
+								</section>
 
-						<section>
-							<div className="guild-dossier-title"><h3>Collection récente</h3><span>{memberDetail.data.cards.total} cartes</span></div>
-							<div className="guild-card-gallery">
-								{memberDetail.data.cards.items.map((card) => <WikiCard key={card.id} card={card.definition} compact />)}
-							</div>
-						</section>
+								<section>
+									<div className="guild-dossier-title"><h3>Collection récente</h3><span>{memberDetail.data.cards.total} cartes</span></div>
+									<div className="guild-card-gallery">
+										{memberDetail.data.cards.items.map((card) => <WikiCard key={card.id} card={card.definition} compact />)}
+									</div>
+								</section>
+							</>
+						)}
 					</div>
 				)}
 			</Modal>
