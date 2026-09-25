@@ -5,6 +5,7 @@ import { RouterProvider } from "@tanstack/react-router";
 import { router } from "./router";
 import { AudioDirector } from "./components/AudioDirector";
 import { playTone } from "./stores/audio";
+import { registerWikiCardPwa } from "./lib/pwa";
 import "./styles.css";
 import "./experience.css";
 import "./atelier.css";
@@ -59,6 +60,8 @@ window.addEventListener("unhandledrejection", (event) => {
 	event.preventDefault();
 	reloadForFreshAssets(event.reason);
 });
+
+registerWikiCardPwa();
 
 const queryClient = new QueryClient({
 	mutationCache: new MutationCache({ onError: () => playTone("error") }),
