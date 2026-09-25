@@ -12,6 +12,12 @@ export const GUILD_ACTIVITY_POINTS: Record<GuildActivityType, number> = {
 	GUILD_CARD_GIFT: 10,
 };
 
+const GUILD_QUEST_BONUS_RATIO = 0.75;
+
+function guildQuestBonus(type: GuildActivityType, target: number): number {
+	return Math.round(GUILD_ACTIVITY_POINTS[type] * target * GUILD_QUEST_BONUS_RATIO);
+}
+
 export interface GuildWeekPeriod {
 	key: string;
 	startsAt: Date;
@@ -46,9 +52,11 @@ function weekSeed(period: GuildWeekPeriod): number {
 export function guildWeeklyQuests(now = new Date()): GuildQuestDefinition[] {
 	const period = guildWeekPeriod(now);
 	const seed = weekSeed(period);
-	const victoryTargets = [5, 8, 12];
-	const saleTargets = [4, 7, 10];
-	const communityTargets = [3, 5, 7];
+	// Guild quests are collective weekly objectives: harder than before, with a
+	// completion bonus proportional to the activity points needed to finish them.
+	const victoryTargets = [10, 15, 25];
+	const saleTargets = [10, 18, 30];
+	const communityTargets = [5, 8, 12];
 	const victoryTarget = victoryTargets[Math.abs(seed) % victoryTargets.length]!;
 	const saleTarget = saleTargets[Math.abs(seed + 1) % saleTargets.length]!;
 	const communityTarget = communityTargets[Math.abs(seed + 2) % communityTargets.length]!;
@@ -60,7 +68,7 @@ export function guildWeeklyQuests(now = new Date()): GuildQuestDefinition[] {
 			description: `Remportez ${victoryTarget} combats contre des joueurs extérieurs à la guilde.`,
 			eventType: "BATTLE_WIN",
 			target: victoryTarget,
-			pointsReward: 50,
+			pointsReward: guildQuestBonus("BATTLE_WIN", victoryTarget),
 		},
 		{
 			key: `${period.key}:market`,
@@ -68,7 +76,7 @@ export function guildWeeklyQuests(now = new Date()): GuildQuestDefinition[] {
 			description: `Vendez ${saleTarget} cartes aux enchères pendant la semaine.`,
 			eventType: "SELL_CARD",
 			target: saleTarget,
-			pointsReward: 50,
+			pointsReward: guildQuestBonus("SELL_CARD", saleTarget),
 		},
 		{
 			key: `${period.key}:community`,
@@ -76,7 +84,7 @@ export function guildWeeklyQuests(now = new Date()): GuildQuestDefinition[] {
 			description: `Offrez ${communityTarget} cartes via les souhaits des membres.`,
 			eventType: "GUILD_CARD_GIFT",
 			target: communityTarget,
-			pointsReward: 50,
+			pointsReward: guildQuestBonus("GUILD_CARD_GIFT", communityTarget),
 		},
 	];
 }
