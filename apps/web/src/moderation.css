@@ -1,0 +1,130 @@
+/* Shared moderation surfaces: intentionally quiet until the user needs them. */
+.report-action-trigger {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	border: 0;
+	background: transparent;
+	color: var(--text-muted, #7b827c);
+	font: inherit;
+	font-size: .78rem;
+	padding: 5px 7px;
+	border-radius: 8px;
+	cursor: pointer;
+	opacity: .82;
+}
+.report-action-trigger:hover,
+.report-action-trigger:focus-visible {
+	background: color-mix(in srgb, currentColor 9%, transparent);
+	color: var(--text, #24312b);
+	opacity: 1;
+}
+.report-action-trigger.compact {
+	width: 27px;
+	height: 27px;
+	justify-content: center;
+	padding: 0;
+	border-radius: 50%;
+}
+.report-form {
+	display: grid;
+	gap: 14px;
+}
+.report-help {
+	margin: 0;
+	color: var(--text-muted, #68736c);
+	line-height: 1.5;
+}
+.report-form label {
+	display: grid;
+	gap: 6px;
+	font-size: .86rem;
+	font-weight: 650;
+}
+.report-form label small {
+	font-weight: 500;
+	color: var(--text-muted, #7b827c);
+}
+.report-form select,
+.report-form textarea {
+	width: 100%;
+	box-sizing: border-box;
+}
+.report-counter {
+	justify-self: end;
+}
+.report-form-actions {
+	display: flex;
+	justify-content: flex-end;
+	gap: 9px;
+	align-items: center;
+}
+.report-form-actions > button:not(.button) {
+	border: 0;
+	background: transparent;
+	padding: 8px 10px;
+	cursor: pointer;
+}
+.report-success {
+	display: grid;
+	grid-template-columns: auto 1fr;
+	gap: 12px;
+	align-items: start;
+}
+.report-success > button {
+	grid-column: 2;
+	justify-self: start;
+}
+.report-success p {
+	margin: 4px 0 0;
+	color: var(--text-muted, #68736c);
+	line-height: 1.45;
+}
+.external-link-warning {
+	display: flex;
+	gap: 6px;
+	align-items: flex-start;
+	margin-top: 6px;
+	padding: 6px 8px;
+	border-radius: 8px;
+	background: color-mix(in srgb, #d99824 10%, transparent);
+	color: #73540f;
+	font-size: .7rem;
+	line-height: 1.35;
+}
+.friend-message-tools {
+	display: flex;
+	align-items: center;
+	justify-content: flex-end;
+	gap: 3px;
+	margin-top: 3px;
+}
+.friend-message:not(.mine) .friend-message-tools {
+	justify-content: flex-start;
+}
+.friend-message-tools .report-action-trigger {
+	opacity: .55;
+}
+.profile-report-action {
+	margin-left: auto;
+	align-self: flex-start;
+}
+.card-detail-report-row {
+	display: flex;
+	justify-content: flex-end;
+	padding-top: 3px;
+}
+@media (max-width: 700px) {
+	.report-action-trigger {
+		min-height: 32px;
+	}
+	.profile-report-action {
+		margin-left: 0;
+	}
+	.report-form-actions {
+		position: sticky;
+		bottom: 0;
+		padding-top: 8px;
+		background: inherit;
+	}
+}
