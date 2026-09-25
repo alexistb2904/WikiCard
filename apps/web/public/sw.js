@@ -290,8 +290,6 @@ self.addEventListener("fetch", (event) => {
 self.addEventListener("push", (event) => {
 	event.waitUntil(
 		(async () => {
-			const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
-			if (windows.some((client) => client.visibilityState === "visible")) return;
 			let payload = {};
 			try {
 				payload = event.data?.json() ?? {};
