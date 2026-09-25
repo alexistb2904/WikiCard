@@ -135,6 +135,54 @@ test("recycling a card is atomic and concurrent idempotent", async () => {
 	}
 });
 
+test("bulk recycling uses one idempotent wallet transaction for several selected cards", async () => {
+	const player = await register(app, "recyclebulk");
+	const first = await createOwnedCard(player.user.id, "bulk-a");
+	const second = await createOwnedCard(player.user.id, "bulk-b");
+	const key = randomUUID();
+
+	try {
+		const before = await prisma.wallet.findUniqueOrThrow({ where: { userId: player.user.id } });
+		const request = () =>
+			app.inject({
+				method: "POST",
+				url: "/collection/recycle/bulk",
+				headers: { cookie: player.cookie, "idempotency-key": key },
+				payload: { definitionIds: [first.definition.id, second.definition.id, first.definition.id] },
+			});
+
+		const [left, right] = await Promise.all([request(), request()]);
+		assert.equal(left.statusCode, 200, left.body);
+		assert.equal(right.statusCode, 200, right.body);
+		assert.equal(left.json().recycledCount, 2);
+		assert.equal(right.json().recycledCount, 2);
+
+		const reward = BigInt(left.json().reward);
+		const after = await prisma.wallet.findUniqueOrThrow({ where: { userId: player.user.id } });
+		assert.equal(after.balance, before.balance + reward);
+		assert.equal(
+			await prisma.walletTransaction.count({ where: { wallet: { userId: player.user.id }, originType: "CardRecycleBulk", idempotencyKey: key } }),
+			1,
+		);
+		for (const instanceId of [first.instance.id, second.instance.id]) {
+			const instance = await prisma.cardInstance.findUniqueOrThrow({ where: { id: instanceId } });
+			assert.equal(instance.status, "LOCKED");
+			assert.ok(instance.recycledAt);
+		}
+
+		const replay = await request();
+		assert.equal(replay.statusCode, 200, replay.body);
+		assert.equal(replay.json().replayed, true);
+		assert.equal((await prisma.wallet.findUniqueOrThrow({ where: { userId: player.user.id } })).balance, before.balance + reward);
+	} finally {
+		await cleanupUser(player.user.id);
+		for (const owned of [first, second]) {
+			await prisma.cardDefinition.delete({ where: { id: owned.definition.id } }).catch(() => undefined);
+			await prisma.wikipediaArticle.delete({ where: { id: owned.article.id } }).catch(() => undefined);
+		}
+	}
+});
+
 test("recycling credits an existing player whose wallet is missing", async () => {
 	const userId = randomUUID();
 	await prisma.user.create({ data: { id: userId, email: `recycle-${userId}@example.com`, username: `recycle_${userId.slice(0, 8)}`, passwordHash: "unused" } });
