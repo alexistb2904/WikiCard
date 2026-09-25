@@ -2385,3 +2385,244 @@
 .admin-trades .trade-receipt {
 	border-left-color: rgba(245, 184, 78, 0.36);
 }
+
+
+/* -------------------------------------------------------------------------- */
+/* Minimal friend messaging + exchange notes                                   */
+/* -------------------------------------------------------------------------- */
+
+.friend-card-actions {
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.friend-chat {
+	display: grid;
+	gap: 12px;
+	min-width: min(560px, calc(100vw - 48px));
+}
+
+.friend-chat-retention {
+	display: grid;
+	grid-template-columns: 34px 1fr;
+	align-items: center;
+	gap: 10px;
+	padding: 10px 12px;
+	border: 1px solid rgba(245, 184, 78, 0.16);
+	border-radius: 13px;
+	background: rgba(245, 184, 78, 0.05);
+	color: var(--arcade-gold);
+}
+
+.friend-chat-retention > svg {
+	width: 34px;
+	height: 34px;
+	padding: 8px;
+	border-radius: 10px;
+	background: #20372f;
+}
+
+.friend-chat-retention b,
+.friend-chat-retention span {
+	display: block;
+}
+
+.friend-chat-retention b {
+	font-size: 10px;
+}
+
+.friend-chat-retention span {
+	margin-top: 2px;
+	color: #8fa099;
+	font-size: 8px;
+	line-height: 1.4;
+}
+
+.friend-chat-log {
+	height: min(420px, 52vh);
+	overflow-y: auto;
+	display: flex;
+	flex-direction: column;
+	gap: 7px;
+	padding: 12px;
+	border: 1px solid #2f463e;
+	border-radius: 16px;
+	background: #0d1c18;
+	scrollbar-width: thin;
+	scrollbar-color: #40574f transparent;
+}
+
+.friend-chat-empty {
+	margin: auto;
+	padding: 24px;
+	color: #71847c;
+	text-align: center;
+	font-size: 9px;
+}
+
+.friend-message {
+	max-width: min(78%, 420px);
+	align-self: flex-start;
+	padding: 9px 11px 7px;
+	border: 1px solid #344b43;
+	border-radius: 13px 13px 13px 4px;
+	background: #182b25;
+}
+
+.friend-message.mine {
+	align-self: flex-end;
+	border-color: rgba(245, 184, 78, 0.22);
+	border-radius: 13px 13px 4px 13px;
+	background: rgba(245, 184, 78, 0.09);
+}
+
+.friend-message p {
+	margin: 0;
+	color: #efe5d2;
+	font-size: 11px;
+	line-height: 1.45;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+
+.friend-message time {
+	display: block;
+	margin-top: 4px;
+	color: #71847c;
+	font-size: 7px;
+	text-align: right;
+}
+
+.friend-chat-compose {
+	display: grid;
+	gap: 7px;
+}
+
+.friend-chat-compose textarea,
+.trade-message-field textarea {
+	width: 100%;
+	resize: vertical;
+	min-height: 64px;
+	max-height: 140px;
+	padding: 10px 12px;
+	border: 1px solid #395148;
+	border-radius: 13px;
+	outline: 0;
+	background: #0d1d19;
+	color: var(--arcade-cream);
+	font: inherit;
+	font-size: 11px;
+	line-height: 1.45;
+}
+
+.friend-chat-compose textarea:focus,
+.trade-message-field textarea:focus {
+	border-color: rgba(245, 184, 78, 0.44);
+	box-shadow: 0 0 0 3px rgba(245, 184, 78, 0.06);
+}
+
+.friend-chat-compose > div {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+}
+
+.friend-chat-compose small,
+.trade-message-field > small {
+	color: #71847c;
+	font-size: 8px;
+}
+
+.trade-message-field {
+	display: grid;
+	gap: 6px;
+	margin-top: 12px;
+}
+
+.trade-message-field > span {
+	display: flex;
+	align-items: center;
+	gap: 7px;
+	color: #d9cfbd;
+	font-size: 10px;
+	font-weight: 850;
+}
+
+.trade-message-field > span small {
+	padding: 2px 6px;
+	border-radius: 999px;
+	background: rgba(255, 255, 255, 0.04);
+	color: #71847c;
+	font-size: 7px;
+	font-weight: 700;
+}
+
+.trade-message-field > small {
+	justify-self: end;
+}
+
+.trade-notes {
+	display: grid;
+	gap: 7px;
+	padding: 0 17px 15px;
+}
+
+.trade-notes article {
+	padding: 9px 11px;
+	border: 1px solid #30483f;
+	border-radius: 12px;
+	background: #10211d;
+}
+
+.trade-notes span {
+	display: block;
+	margin-bottom: 4px;
+	color: var(--arcade-gold);
+	font-size: 8px;
+	font-weight: 900;
+}
+
+.trade-notes p {
+	margin: 0;
+	color: #b5c0ba;
+	font-size: 10px;
+	line-height: 1.45;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+
+@media (max-width: 680px) {
+	.friend-card-actions {
+		grid-template-columns: 1fr 1fr;
+	}
+
+	.friend-card-actions > :last-child {
+		grid-column: 1 / -1;
+	}
+
+	.friend-chat {
+		min-width: 0;
+	}
+
+	.friend-chat-log {
+		height: min(390px, 50vh);
+	}
+
+	.friend-message {
+		max-width: 88%;
+	}
+}
+
+@media (max-width: 440px) {
+	.friend-card-actions {
+		grid-template-columns: 1fr;
+	}
+
+	.friend-card-actions > :last-child {
+		grid-column: auto;
+	}
+
+	.friend-chat-retention {
+		grid-template-columns: 1fr;
+	}
+}
