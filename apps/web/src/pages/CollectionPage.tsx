@@ -7,7 +7,8 @@ import { playTone } from "../stores/audio";
 import { WikiCard } from "../components/WikiCard";
 import { Modal, Panel, Tabs } from "../components/ui";
 
-const rarities: Array<"ALL" | Rarity> = ["ALL", "BASIC", "COMMON", "ULTRA_COMMON", "RARE", "ULTRA_RARE", "LEGENDARY", "MYTHIC"];
+const rarityValues: Rarity[] = ["BASIC", "COMMON", "ULTRA_COMMON", "RARE", "ULTRA_RARE", "LEGENDARY", "MYTHIC"];
+const rarities: Array<"ALL" | Rarity> = ["ALL", ...rarityValues];
 const rarityNames: Record<Rarity, string> = {
 	BASIC: "Basique",
 	COMMON: "Commune",
@@ -34,6 +35,21 @@ export function CollectionPage({ library = false }: { library?: boolean }) {
 	const [selected, setSelected] = useState<CardDefinition | null>(null);
 	const { data: me } = useQuery({ queryKey: ["me"], queryFn: () => api<{ role: "USER" | "VIP" | "ADMIN" }>("/me"), staleTime: 60_000 });
 	const isAdmin = me?.role === "ADMIN";
+	const libraryRarityCountsQuery = useQuery({
+		queryKey: ["library-rarity-counts"],
+		enabled: library,
+		staleTime: 60_000,
+		queryFn: async () => {
+			const entries = await Promise.all(
+				rarityValues.map(async (item) => {
+					const search = new URLSearchParams({ rarity: item, page: "1", limit: "1" });
+					const result = await api<{ items: CardDefinition[]; total: number; pages: number }>(`/cards?${search.toString()}`);
+					return [item, result.total] as const;
+				}),
+			);
+			return Object.fromEntries(entries) as Record<Rarity, number>;
+		},
+	});
 
 	useEffect(() => {
 		const timer = window.setTimeout(() => setDebouncedQ(q.trim()), 250);
@@ -82,6 +98,25 @@ export function CollectionPage({ library = false }: { library?: boolean }) {
 				</div>
 				<div className="header-spark">{library ? <BookOpen /> : <Sparkles />}</div>
 			</header>
+
+
+			{library && (
+				<section className="library-rarity-overview" aria-label="Nombre de cartes par rareté">
+					{rarityValues.map((item) => (
+						<button
+							key={item}
+							type="button"
+							data-rarity={item}
+							className={rarity === item ? "active" : ""}
+							aria-pressed={rarity === item}
+							onClick={() => changeFilter(() => setRarity(rarity === item ? "ALL" : item))}
+						>
+							<span>{rarityNames[item]}</span>
+							<strong>{libraryRarityCountsQuery.isPending ? "…" : formatNumber(libraryRarityCountsQuery.data?.[item] ?? 0)}</strong>
+						</button>
+					))}
+				</section>
+			)}
 
 			<Panel className="collection-toolbar">
 				<label className="search-box">
