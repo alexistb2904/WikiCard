@@ -40,23 +40,42 @@ export async function guildRoutes(app: FastifyInstance) {
 	app.get("/guilds/:id", async (request) => {
 		await requireUser(request);
 		const { id } = z.object({ id: z.string().uuid() }).parse(request.params);
-		return jsonSafe(
-			await prisma.guild.findFirstOrThrow({
-				where: { id, active: true },
-				include: {
-					owner: { select: { username: true } },
-					members: {
-						orderBy: [{ role: "asc" }, { joinedAt: "asc" }],
-						select: {
-							id: true,
-							role: true,
-							joinedAt: true,
-							user: { select: { username: true, avatarUrl: true, level: true, xp: true, wins: true, losses: true, _count: { select: { cards: true, decks: true } } } },
+		const guild = await prisma.guild.findFirstOrThrow({
+			where: { id, active: true },
+			include: {
+				owner: { select: { username: true } },
+				members: {
+					orderBy: [{ role: "asc" }, { joinedAt: "asc" }],
+					select: {
+						id: true,
+						role: true,
+						joinedAt: true,
+						user: {
+							select: {
+								username: true,
+								avatarUrl: true,
+								publicAvatarVisible: true,
+								level: true,
+								xp: true,
+								wins: true,
+								losses: true,
+								_count: { select: { cards: true, decks: true } },
+							},
 						},
 					},
 				},
-			})
-		);
+			},
+		});
+		return jsonSafe({
+			...guild,
+			members: guild.members.map(({ user, ...membership }) => {
+				const { publicAvatarVisible, ...publicUser } = user;
+				return {
+					...membership,
+					user: { ...publicUser, avatarUrl: publicAvatarVisible ? publicUser.avatarUrl : null },
+				};
+			}),
+		});
 	});
 
 	app.get("/guilds/:id/members/:username", async (request) => {
