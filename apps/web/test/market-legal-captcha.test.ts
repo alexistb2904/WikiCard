@@ -76,6 +76,15 @@ test("desktop market uses two unclipped auction columns with compact actions", a
 	assert.match(responsive, /\.auction-lot-stats\s*\{[\s\S]*?minmax\(104px, \.9fr\)/);
 });
 
+test("desktop auction footer preserves seller profile beside a non-stretching CTA", async () => {
+	const css = await readFile(marketCssUrl, "utf8");
+	const footer = css.slice(css.lastIndexOf("Seller identity must never be swallowed"));
+	assert.match(footer, /grid-template-columns:\s*minmax\(0, 1fr\) auto/);
+	assert.match(footer, /\.auction-seller-link\s*\{[\s\S]*?width:\s*fit-content/);
+	assert.match(footer, /\.auction-lot \.auction-bid\s*\{[\s\S]*?width:\s*auto/);
+	assert.match(footer, /max-width:\s*180px/);
+});
+
 test("password authentication includes local captcha, honeypot and adult confirmation", async () => {
 	const login = await readFile(loginUrl, "utf8");
 	assert.match(login, /\/auth\/captcha\?purpose=/);
