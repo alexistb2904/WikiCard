@@ -1173,3 +1173,215 @@
 		font-size: 7px;
 	}
 }
+
+
+/* -------------------------------------------------------------------------- */
+/* Auction cards — clean responsive layout                                     */
+/* Desktop intentionally uses two columns: three columns made the auction body */
+/* too narrow and caused the timer / CTA to clip.                              */
+/* -------------------------------------------------------------------------- */
+@media (min-width: 861px) {
+	.market-page .market-grid.market-grid-rework {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 14px;
+	}
+
+	.auction-lot {
+		min-height: 244px;
+		grid-template-columns: 142px minmax(0, 1fr);
+		gap: 16px;
+		align-items: stretch;
+		padding: 14px;
+		border-radius: 18px;
+		background:
+			linear-gradient(135deg, rgba(245, 184, 78, 0.018), transparent 45%),
+			#12241f;
+		box-shadow: 0 4px 0 #07100e;
+	}
+
+	.auction-lot:hover {
+		transform: translateY(-2px);
+		border-color: #456057;
+		background:
+			linear-gradient(135deg, rgba(245, 184, 78, 0.03), transparent 45%),
+			#142821;
+		box-shadow:
+			0 6px 0 #07100e,
+			0 14px 28px rgba(0, 0, 0, 0.16);
+	}
+
+	.auction-lot-number {
+		display: none;
+	}
+
+	.auction-lot-card {
+		align-self: center;
+		align-content: center;
+		gap: 7px;
+		padding: 0;
+	}
+
+	.auction-lot-card > .wiki-card {
+		width: 136px;
+		max-width: 136px;
+		margin: 0 auto;
+	}
+
+	.auction-lot-card > .wiki-card.compact .card-copy h3 {
+		font-size: 11px;
+	}
+
+	.auction-card-open-hint {
+		min-height: 24px;
+		padding: 2px 5px;
+		font-size: 6px;
+		opacity: .82;
+	}
+
+	.auction-lot-body {
+		min-width: 0;
+		display: grid;
+		grid-template-rows: auto auto 1fr;
+		gap: 9px;
+		padding: 2px 0;
+	}
+
+	.auction-lot-head {
+		min-height: 38px;
+		align-items: flex-start;
+		gap: 8px;
+	}
+
+	.auction-rarity {
+		margin-bottom: 3px;
+		font-size: 6px;
+	}
+
+	.auction-lot-head h2 {
+		max-width: 28ch;
+		font-size: 15px;
+		line-height: 1.08;
+	}
+
+	.auction-lot-badges {
+		max-width: 48%;
+		gap: 4px;
+	}
+
+	.auction-lot-badges > span {
+		min-height: 21px;
+		padding: 0 7px;
+		font-size: 6px;
+	}
+
+	.auction-lot-stats {
+		grid-template-columns: minmax(0, 1.25fr) minmax(72px, .65fr) minmax(104px, .9fr);
+		gap: 6px;
+	}
+
+	.auction-lot-stats > div {
+		min-height: 54px;
+		padding: 8px 9px;
+		border-radius: 11px;
+	}
+
+	.auction-lot-stats small {
+		margin-bottom: 4px;
+		font-size: 5.5px;
+	}
+
+	.auction-lot-stats strong {
+		gap: 4px;
+		font-size: 11px;
+	}
+
+	.auction-lot-stats > div:first-child strong {
+		font-size: 16px;
+	}
+
+	.auction-lot-footer {
+		align-self: end;
+		min-height: 47px;
+		padding-top: 8px;
+		gap: 8px;
+	}
+
+	.auction-seller-link {
+		max-width: min(210px, 52%);
+		gap: 7px;
+		padding: 3px 5px 3px 3px;
+		border-radius: 9px;
+	}
+
+	.auction-seller-avatar {
+		width: 28px;
+		height: 28px;
+		flex-basis: 28px;
+		border-radius: 8px;
+		font-size: 9px;
+	}
+
+	.auction-seller-link small {
+		font-size: 5.5px;
+	}
+
+	.auction-seller-link b {
+		max-width: 18ch;
+		font-size: 8.5px;
+	}
+
+	.auction-lot .auction-bid {
+		flex: 0 0 auto;
+		min-width: 124px;
+		min-height: 38px;
+		height: 38px;
+		padding-inline: 12px;
+		border-radius: 11px;
+		font-size: 7px;
+	}
+
+	.auction-lot .auction-bid svg {
+		width: 14px;
+		height: 14px;
+	}
+
+	.auction-lot.hot .auction-bid:not(:disabled) {
+		box-shadow: 0 3px 0 #7c5a26;
+	}
+}
+
+@media (min-width: 861px) and (max-width: 1100px) {
+	.market-page .market-grid.market-grid-rework {
+		grid-template-columns: 1fr;
+	}
+
+	.auction-lot {
+		grid-template-columns: 138px minmax(0, 1fr);
+	}
+}
+
+/* Keep the phone version visually related to desktop while remaining compact. */
+@media (max-width: 620px) {
+	.auction-lot {
+		border-color: #30483f;
+		background:
+			linear-gradient(135deg, rgba(245, 184, 78, 0.018), transparent 46%),
+			#12241f;
+	}
+
+	.auction-lot-head h2 {
+		letter-spacing: -0.02em;
+	}
+
+	.auction-lot-stats > div {
+		background: #0d1e19;
+	}
+
+	.auction-lot-footer {
+		border-top-color: #2b4239;
+	}
+
+	.auction-card-open-hint {
+		opacity: .78;
+	}
+}
