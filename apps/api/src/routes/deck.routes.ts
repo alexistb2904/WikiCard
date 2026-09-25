@@ -72,11 +72,14 @@ async function replaceDeckCards(
 			data: { status: "AVAILABLE" },
 		});
 	}
-	await tx.deckCard.createMany({ data: cardInstanceIds.map((cardInstanceId, slot) => ({ deckId, cardInstanceId, slot })) });
-	await tx.cardInstance.updateMany({
-		where: { id: { in: cardInstanceIds }, ownerId: userId },
+	const claimed = await tx.cardInstance.updateMany({
+		where: { id: { in: cardInstanceIds }, ownerId: userId, status: "AVAILABLE" },
 		data: { status: "IN_DECK" },
 	});
+	if (claimed.count !== cardInstanceIds.length) {
+		throw Object.assign(new Error("One or more cards became unavailable"), { statusCode: 409 });
+	}
+	await tx.deckCard.createMany({ data: cardInstanceIds.map((cardInstanceId, slot) => ({ deckId, cardInstanceId, slot })) });
 }
 
 export async function deckRoutes(app: FastifyInstance) {
@@ -133,12 +136,15 @@ export async function deckRoutes(app: FastifyInstance) {
 				if (input.cardInstanceIds) await validateOwnedCards(tx, user.id, input.cardInstanceIds);
 				const deck = await tx.deck.create({ data: { userId: user.id, name: input.name } });
 				if (input.cardInstanceIds) {
-					await tx.deckCard.createMany({
-						data: input.cardInstanceIds.map((cardInstanceId, slot) => ({ deckId: deck.id, cardInstanceId, slot })),
-					});
-					await tx.cardInstance.updateMany({
+					const claimed = await tx.cardInstance.updateMany({
 						where: { id: { in: input.cardInstanceIds }, ownerId: user.id, status: "AVAILABLE" },
 						data: { status: "IN_DECK" },
+					});
+					if (claimed.count !== input.cardInstanceIds.length) {
+						throw Object.assign(new Error("One or more cards became unavailable"), { statusCode: 409 });
+					}
+					await tx.deckCard.createMany({
+						data: input.cardInstanceIds.map((cardInstanceId, slot) => ({ deckId: deck.id, cardInstanceId, slot })),
 					});
 				}
 				if (input.active) {
