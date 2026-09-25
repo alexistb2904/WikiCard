@@ -26,7 +26,7 @@ import { leaderboardRoutes } from "./routes/leaderboard.routes.js";
 import { adminRoutes } from "./routes/admin.routes.js";
 import { submitBattleAction } from "./services/battle.service.js";
 import { authenticateAccessToken } from "./services/auth.service.js";
-import { bindRealtimeServer } from "./lib/realtime.js";
+import { bindRealtimeServer, dispatchRedisRealtimeMessage, REALTIME_REDIS_CHANNEL } from "./lib/realtime.js";
 
 function parseCookie(header: string | undefined): Record<string, string> {
 	if (!header) return {};
@@ -110,6 +110,7 @@ export async function buildApp(options: { enableRealtime?: boolean } = {}) {
 	let io: SocketIOServer | undefined;
 	let pub: ReturnType<typeof redis.duplicate> | undefined;
 	let sub: ReturnType<typeof redis.duplicate> | undefined;
+	let realtimeSub: ReturnType<typeof redis.duplicate> | undefined;
 
 	if (enableRealtime) {
 		io = new SocketIOServer(app.server, { cors: { origin: env.WEB_ORIGIN, credentials: true }, transports: ["websocket"], pingTimeout: 20_000 });
@@ -118,6 +119,13 @@ export async function buildApp(options: { enableRealtime?: boolean } = {}) {
 		sub = redis.duplicate();
 		await Promise.all([pub.connect(), sub.connect()]);
 		io.adapter(createAdapter(pub, sub));
+
+		realtimeSub = redis.duplicate();
+		await realtimeSub.connect();
+		await realtimeSub.subscribe(REALTIME_REDIS_CHANNEL);
+		realtimeSub.on("message", (channel, message) => {
+			if (channel === REALTIME_REDIS_CHANNEL) dispatchRedisRealtimeMessage(message);
+		});
 
 		io.use(async (socket, next) => {
 			try {
@@ -161,6 +169,17 @@ export async function buildApp(options: { enableRealtime?: boolean } = {}) {
 				if (typeof battleId !== "string") return;
 				await socket.leave(`battle:${battleId}`);
 			});
+			socket.on("market:join", async () => {
+				try {
+					await reauthenticate();
+					await socket.join("market");
+				} catch {
+					socket.disconnect(true);
+				}
+			});
+			socket.on("market:leave", async () => {
+				await socket.leave("market");
+			});
 			socket.on("battle:action", async (payload: { battleId: string; cardInstanceId: string }, ack?: (payload: unknown) => void) => {
 				try {
 					await reauthenticate();
@@ -181,6 +200,7 @@ export async function buildApp(options: { enableRealtime?: boolean } = {}) {
 		if (io) closers.push(io.close());
 		if (pub) closers.push(pub.quit());
 		if (sub) closers.push(sub.quit());
+		if (realtimeSub) closers.push(realtimeSub.quit());
 		if (bullConnection.status === "wait") bullConnection.disconnect();
 		else if (bullConnection.status !== "end") closers.push(bullConnection.quit());
 		await Promise.allSettled(closers);
