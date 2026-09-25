@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
-import { BookOpen, Check, ChevronLeft, ChevronRight, Eye, Layers3, Pencil, Plus, RotateCcw, Search, Swords, UserRoundSearch, X, Zap } from "lucide-react";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { BellRing, BookOpen, Check, ChevronLeft, ChevronRight, Eye, Layers3, Pencil, Plus, RotateCcw, Search, Shield, Swords, UserRoundSearch, Users, X, Zap } from "lucide-react";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { api } from "../lib/api";
 import { BACKGROUND_RESYNC_MS } from "../lib/realtime";
@@ -48,10 +48,19 @@ interface CollectionPage {
 interface Battle {
 	id: string;
 	status: string;
-	challenger: { username: string };
-	opponent: { username: string };
+	challengerId: string;
+	opponentId: string;
+	challenger: { username: string; avatarUrl?: string | null };
+	opponent: { username: string; avatarUrl?: string | null };
 	challengerScore: number;
 	opponentScore: number;
+}
+
+interface FriendsResponse {
+	friends: Array<{
+		friendshipId: string;
+		user: { id: string; username: string; avatarUrl?: string | null; level: number; wins: number; losses: number };
+	}>;
 }
 
 type DeckSort = "recent" | "power" | "attack" | "defense" | "rarity" | "name";
@@ -79,6 +88,7 @@ const SORTS: Array<{ value: DeckSort; label: string }> = [
 
 export function BattlePage() {
 	const qc = useQueryClient();
+	const navigate = useNavigate();
 	const [opponent, setOpponent] = useState("");
 	const [deck, setDeck] = useState("");
 	const [buildOpen, setBuildOpen] = useState(false);
@@ -106,6 +116,16 @@ export function BattlePage() {
 		refetchInterval: BACKGROUND_RESYNC_MS,
 		refetchOnWindowFocus: true,
 		staleTime: 15_000,
+	});
+	const me = useQuery({
+		queryKey: ["me"],
+		queryFn: () => api<{ id: string; username: string }>("/me"),
+		staleTime: 60_000,
+	});
+	const friends = useQuery({
+		queryKey: ["friends"],
+		queryFn: () => api<FriendsResponse>("/friends"),
+		staleTime: 30_000,
 	});
 	const inspectedDeck = useQuery({
 		queryKey: ["deck", inspectDeckId],
@@ -169,6 +189,17 @@ export function BattlePage() {
 			),
 		[inspectedDeck.data]
 	);
+	const incomingInvitations = useMemo(
+		() => (battles.data ?? []).filter((battle) => battle.status === "PENDING" && battle.opponentId === me.data?.id),
+		[battles.data, me.data?.id]
+	);
+	const activeBattles = useMemo(() => (battles.data ?? []).filter((battle) => battle.status === "ACTIVE"), [battles.data]);
+	const outgoingInvitations = useMemo(
+		() => (battles.data ?? []).filter((battle) => battle.status === "PENDING" && battle.challengerId === me.data?.id),
+		[battles.data, me.data?.id]
+	);
+	const friendValue = friends.data?.friends.some((friend) => friend.user.username === opponent) ? opponent : "";
+
 	const selectedDeckStats = useMemo(
 		() =>
 			selectedCards.reduce(
@@ -187,6 +218,24 @@ export function BattlePage() {
 		onSuccess: async () => {
 			playTone("battle");
 			setOpponent("");
+			await qc.invalidateQueries({ queryKey: ["battles"] });
+		},
+	});
+
+	const acceptInvitation = useMutation({
+		mutationFn: ({ battleId, deckId }: { battleId: string; deckId: string }) =>
+			api(`/battles/${battleId}/accept`, { method: "POST", body: JSON.stringify({ deckId }) }),
+		onSuccess: async (_, input) => {
+			playTone("battle");
+			await qc.invalidateQueries({ queryKey: ["battles"] });
+			await navigate({ to: "/battle/$id", params: { id: input.battleId } });
+		},
+	});
+
+	const declineInvitation = useMutation({
+		mutationFn: (battleId: string) => api(`/battles/${battleId}/decline`, { method: "POST", body: "{}" }),
+		onSuccess: async () => {
+			playTone("cardSlide");
 			await qc.invalidateQueries({ queryKey: ["battles"] });
 		},
 	});
@@ -294,6 +343,76 @@ export function BattlePage() {
 				</Button>
 			</header>
 
+			<section className="battle-command-strip" aria-label="État de l’arène">
+				<article className={incomingInvitations.length ? "attention" : ""}>
+					<BellRing size={17} />
+					<div><span>Invitations</span><strong>{incomingInvitations.length}</strong></div>
+				</article>
+				<article>
+					<Swords size={17} />
+					<div><span>Combats actifs</span><strong>{activeBattles.length}</strong></div>
+				</article>
+				<article>
+					<Zap size={17} />
+					<div><span>Défis envoyés</span><strong>{outgoingInvitations.length}</strong></div>
+				</article>
+				<article>
+					<Shield size={17} />
+					<div><span>Format</span><strong>3 manches</strong></div>
+				</article>
+			</section>
+
+			{incomingInvitations.length > 0 && (
+				<Panel className="battle-pending-panel">
+					<div className="battle-pending-heading">
+						<div>
+							<span className="eyebrow">INVITATION EN ATTENTE</span>
+							<h2>Un joueur vous attend dans l’arène</h2>
+							<p>Acceptez directement ici avec un deck complet, sans ouvrir d’abord le détail du combat.</p>
+						</div>
+						<span className="battle-pending-count">{incomingInvitations.length}</span>
+					</div>
+					<div className="battle-pending-list">
+						{incomingInvitations.map((battle) => (
+							<article className="battle-pending-card" key={battle.id}>
+								<div className="battle-pending-player">
+									<span className="battle-pending-avatar">
+										{battle.challenger.avatarUrl ? <img src={battle.challenger.avatarUrl} alt="" /> : battle.challenger.username.slice(0, 1).toUpperCase()}
+									</span>
+									<div>
+										<small>CHALLENGER</small>
+										<strong>@{battle.challenger.username}</strong>
+									</div>
+								</div>
+								<label>
+									<span>Deck à engager</span>
+									<select value={deck} onChange={(event) => setDeck(event.target.value)}>
+										<option value="">Choisir un deck</option>
+										{decks.data?.map((item) => (
+											<option key={item.id} value={item.id} disabled={item.cardCount !== 5}>
+												{item.name} · {item.cardCount}/5
+											</option>
+										))}
+									</select>
+								</label>
+								<div className="battle-pending-actions">
+									<button type="button" disabled={declineInvitation.isPending || acceptInvitation.isPending} onClick={() => declineInvitation.mutate(battle.id)}>
+										<X size={15} /> Refuser
+									</button>
+									<Button
+										disabled={!deck || acceptInvitation.isPending || declineInvitation.isPending || !decks.data?.some((item) => item.id === deck && item.cardCount === 5)}
+										onClick={() => acceptInvitation.mutate({ battleId: battle.id, deckId: deck })}>
+										<Swords size={15} /> Accepter
+									</Button>
+								</div>
+							</article>
+						))}
+					</div>
+					{acceptInvitation.isError && <p className="form-error">{acceptInvitation.error.message}</p>}
+					{declineInvitation.isError && <p className="form-error">{declineInvitation.error.message}</p>}
+				</Panel>
+			)}
+
 			{Boolean(decks.data?.length) && (
 				<Panel className="decks-panel battle-loadouts-panel">
 					<div className="panel-title">
@@ -340,6 +459,20 @@ export function BattlePage() {
 				</Panel>
 			)}
 
+			<section className="battle-protocol" aria-label="Règles du duel">
+				<div>
+					<span className="eyebrow">DUEL V2</span>
+					<h2>Chaque manche change la meilleure carte à jouer.</h2>
+				</div>
+				<div className="battle-protocol-track">
+					<span><b>01</b> Assaut <small>ATK</small></span>
+					<span><b>02</b> Forteresse <small>DEF</small></span>
+					<span><b>03</b> Puissance <small>PWR</small></span>
+					<span><b>04</b> Tactique <small>ATK + DEF</small></span>
+					<span><b>05</b> Final <small>ÉQUILIBRE</small></span>
+				</div>
+			</section>
+
 			<div className="battle-layout">
 				<Panel className="challenge-panel">
 					<div className="panel-title">
@@ -350,8 +483,20 @@ export function BattlePage() {
 						<UserRoundSearch />
 					</div>
 					<label>
-						Pseudo adverse
-						<input value={opponent} onChange={(event) => setOpponent(event.target.value)} placeholder="Pseudo du joueur" />
+						Choisir un ami
+						<select value={friendValue} onChange={(event) => setOpponent(event.target.value)}>
+							<option value="">Sélectionner un ami</option>
+							{friends.data?.friends.map((friend) => (
+								<option key={friend.friendshipId} value={friend.user.username}>
+									@{friend.user.username} · niv. {friend.user.level}
+								</option>
+							))}
+						</select>
+					</label>
+					<div className="battle-challenge-separator"><span>ou</span></div>
+					<label>
+						Pseudo libre
+						<input value={opponent} onChange={(event) => setOpponent(event.target.value)} placeholder="Pseudo du joueur" autoComplete="off" />
 					</label>
 					<label>
 						Votre deck
