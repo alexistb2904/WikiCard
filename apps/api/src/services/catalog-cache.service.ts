@@ -84,16 +84,20 @@ async function loadAfterCacheMiss<T>(key: string, ttlSeconds: number, loader: ()
 	return loader();
 }
 
-async function getOrLoad<T>(key: string, ttlSeconds: number, loader: () => Promise<T>): Promise<T> {
+async function readOrLoad<T>(key: string, ttlSeconds: number, loader: () => Promise<T>): Promise<T> {
 	const cached = await readCache<T>(key);
 	if (cached !== null) return cached;
+	return loadAfterCacheMiss(key, ttlSeconds, loader);
+}
 
-	// Collapse a burst of identical requests inside each API process before
-	// using the Redis lock to coordinate with other replicas.
+async function getOrLoad<T>(key: string, ttlSeconds: number, loader: () => Promise<T>): Promise<T> {
+	// Collapse the whole cache lookup (including the first Redis GET) inside
+	// each API process. A cold burst therefore produces one Redis lookup/lock
+	// per process instead of one lookup per request.
 	const existing = inFlightLoads.get(key) as Promise<T> | undefined;
 	if (existing) return existing;
 
-	const pending = loadAfterCacheMiss(key, ttlSeconds, loader);
+	const pending = readOrLoad(key, ttlSeconds, loader);
 	inFlightLoads.set(key, pending);
 	try {
 		return await pending;
