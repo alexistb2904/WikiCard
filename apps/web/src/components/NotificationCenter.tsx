@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { Bell, Check, CheckCheck, Gavel, Sparkles, Swords, Users, X } from "lucide-react";
+import { Bell, CheckCheck, Gavel, Sparkles, Swords, Users, X } from "lucide-react";
 import { io } from "socket.io-client";
 import { api, SOCKET_URL } from "../lib/api";
 import { playTone } from "../stores/audio";
@@ -16,7 +16,6 @@ export interface WikiNotification {
 	createdAt: string;
 }
 
-type NotificationFilter = "all" | "unread";
 type NotificationKind = "social" | "battle" | "quest" | "market" | "system";
 
 function relativeDate(value: string) {
@@ -70,7 +69,6 @@ export function NotificationCenter({ realtime = true, variant = "desktop" }: Not
 	const navigate = useNavigate();
 	const rootRef = useRef<HTMLDivElement>(null);
 	const [open, setOpen] = useState(false);
-	const [filter, setFilter] = useState<NotificationFilter>("all");
 
 	const query = useQuery({
 		queryKey: ["notifications"],
@@ -86,26 +84,24 @@ export function NotificationCenter({ realtime = true, variant = "desktop" }: Not
 	});
 
 	const notifications = query.data ?? [];
-	const unread = unreadQuery.data?.count ?? notifications.filter((notification) => !notification.readAt).length;
-	const visibleNotifications = useMemo(
-		() => (filter === "unread" ? notifications.filter((notification) => !notification.readAt) : notifications),
-		[filter, notifications],
-	);
+	const unread = unreadQuery.data?.count ?? notifications.length;
 
 	useEffect(() => {
 		if (!realtime) return;
 		const socket = io(SOCKET_URL, { withCredentials: true });
 		socket.on("notification:new", (notification: WikiNotification) => {
 			const alreadyVisible = battleNotificationIsInView(notification);
-			const incoming = alreadyVisible && !notification.readAt ? { ...notification, readAt: new Date().toISOString() } : notification;
+			const shouldDisplay = !notification.readAt && !alreadyVisible;
 			let inserted = false;
-			qc.setQueryData<WikiNotification[]>(["notifications"], (current = []) => {
-				if (current.some((item) => item.id === notification.id)) return current;
-				inserted = true;
-				return [incoming, ...current].slice(0, 100);
-			});
-			if (inserted && !incoming.readAt) {
-				qc.setQueryData<{ count: number }>(["notifications", "unread-count"], (current) => ({ count: (current?.count ?? 0) + 1 }));
+			if (shouldDisplay) {
+				qc.setQueryData<WikiNotification[]>(["notifications"], (current = []) => {
+					if (current.some((item) => item.id === notification.id)) return current;
+					inserted = true;
+					return [notification, ...current].slice(0, 100);
+				});
+				if (inserted) {
+					qc.setQueryData<{ count: number }>(["notifications", "unread-count"], (current) => ({ count: (current?.count ?? 0) + 1 }));
+				}
 			}
 			if (alreadyVisible && !notification.readAt) {
 				void api(`/notifications/${notification.id}/read`, { method: "POST", body: "{}" }).catch(() => {
@@ -142,15 +138,11 @@ export function NotificationCenter({ realtime = true, variant = "desktop" }: Not
 		};
 	}, [open]);
 
-	async function markRead(id: string) {
+	async function consumeNotification(id: string) {
 		const cached = qc.getQueryData<WikiNotification[]>(["notifications"]) ?? [];
-		const target = cached.find((notification) => notification.id === id);
-		if (!target || target.readAt) return;
+		if (!cached.some((notification) => notification.id === id)) return;
 
-		const readAt = new Date().toISOString();
-		qc.setQueryData<WikiNotification[]>(["notifications"], (current = []) =>
-			current.map((notification) => (notification.id === id ? { ...notification, readAt } : notification)),
-		);
+		qc.setQueryData<WikiNotification[]>(["notifications"], (current = []) => current.filter((notification) => notification.id !== id));
 		qc.setQueryData<{ count: number }>(["notifications", "unread-count"], (current) => ({
 			count: Math.max(0, (current?.count ?? 1) - 1),
 		}));
@@ -164,13 +156,10 @@ export function NotificationCenter({ realtime = true, variant = "desktop" }: Not
 		}
 	}
 
-	async function markAllRead() {
-		if (unread === 0) return;
+	async function clearAllNotifications() {
+		if (notifications.length === 0 && unread === 0) return;
 		const cached = qc.getQueryData<WikiNotification[]>(["notifications"]) ?? [];
-		const now = new Date().toISOString();
-		qc.setQueryData<WikiNotification[]>(["notifications"], (current = []) =>
-			current.map((notification) => ({ ...notification, readAt: notification.readAt ?? now })),
-		);
+		qc.setQueryData<WikiNotification[]>(["notifications"], []);
 		qc.setQueryData(["notifications", "unread-count"], { count: 0 });
 
 		try {
@@ -183,7 +172,7 @@ export function NotificationCenter({ realtime = true, variant = "desktop" }: Not
 	}
 
 	async function openNotification(notification: WikiNotification) {
-		if (!notification.readAt) await markRead(notification.id);
+		await consumeNotification(notification.id);
 		const metadata = notification.metadata ?? {};
 
 		if (notification.type.startsWith("BATTLE_") && typeof metadata.battleId === "string") {
@@ -245,9 +234,9 @@ export function NotificationCenter({ realtime = true, variant = "desktop" }: Not
 						</div>
 						<div className="notification-head-actions">
 							{unread > 0 && (
-								<button type="button" className="notification-mark-all" onClick={() => void markAllRead()} title="Tout marquer comme lu">
+								<button type="button" className="notification-mark-all" onClick={() => void clearAllNotifications()} title="Effacer toutes les notifications">
 									<CheckCheck size={15} />
-									<span>Tout lire</span>
+									<span>Tout effacer</span>
 								</button>
 							)}
 							<button type="button" className="notification-close" onClick={() => setOpen(false)} aria-label="Fermer">
@@ -256,40 +245,20 @@ export function NotificationCenter({ realtime = true, variant = "desktop" }: Not
 						</div>
 					</header>
 
-					<div className="notification-toolbar">
-						<div className="notification-filters" role="tablist" aria-label="Filtrer les notifications">
-							<button
-								type="button"
-								className={filter === "all" ? "active" : ""}
-								onClick={() => setFilter("all")}
-								role="tab"
-								aria-selected={filter === "all"}>
-								Toutes
-								<span>{notifications.length}</span>
-							</button>
-							<button
-								type="button"
-								className={filter === "unread" ? "active" : ""}
-								onClick={() => setFilter("unread")}
-								role="tab"
-								aria-selected={filter === "unread"}>
-								Non lues
-								{unread > 0 && <span>{unread}</span>}
-							</button>
-						</div>
-						<p>{unread > 0 ? `${unread} notification${unread > 1 ? "s" : ""} à consulter` : "Vous êtes à jour"}</p>
+					<div className="notification-toolbar notification-toolbar-simple">
+						<strong>{unread > 0 ? `${unread} notification${unread > 1 ? "s" : ""} à consulter` : "Vous êtes à jour"}</strong>
+						<p>Une notification disparaît après consultation.</p>
 					</div>
 
 					<div className="notification-list">
-						{visibleNotifications.length ? (
-							visibleNotifications.slice(0, 50).map((notification) => {
+						{notifications.length ? (
+							notifications.slice(0, 50).map((notification) => {
 								const kind = notificationKind(notification.type);
-								const isUnread = !notification.readAt;
 								return (
 									<button
 										type="button"
 										key={notification.id}
-										className={isUnread ? `notification-item unread kind-${kind}` : `notification-item read kind-${kind}`}
+										className={`notification-item unread kind-${kind}`}
 										onClick={() => void openNotification(notification)}>
 										<span className="notification-icon">
 											<NotificationGlyph type={notification.type} />
@@ -297,7 +266,7 @@ export function NotificationCenter({ realtime = true, variant = "desktop" }: Not
 										<span className="notification-copy">
 											<span className="notification-item-title">
 												<strong>{notification.title}</strong>
-												{isUnread ? <i>Nouvelle</i> : <i className="read-state"><Check size={11} /> Lu</i>}
+												<i>Nouvelle</i>
 											</span>
 											<small>{notification.body}</small>
 											<time>{relativeDate(notification.createdAt)}</time>
@@ -309,22 +278,15 @@ export function NotificationCenter({ realtime = true, variant = "desktop" }: Not
 						) : (
 							<div className="notification-empty">
 								<span><CheckCheck size={21} /></span>
-								<strong>{filter === "unread" ? "Rien à lire" : "Aucune activité"}</strong>
-								<p>
-									{filter === "unread"
-										? "Les notifications consultées restent disponibles dans l’onglet Toutes."
-										: "Les demandes, échanges, quêtes et combats apparaîtront ici."}
-								</p>
-								{filter === "unread" && notifications.length > 0 && (
-									<button type="button" onClick={() => setFilter("all")}>Voir l’historique</button>
-								)}
+								<strong>Aucune notification</strong>
+								<p>Les demandes, échanges, quêtes et combats apparaîtront ici jusqu’à leur consultation.</p>
 							</div>
 						)}
 					</div>
 
 					<footer className="notification-footer">
-						<span>Les notifications lues restent dans votre historique.</span>
-						<strong>{notifications.length} récente{notifications.length > 1 ? "s" : ""}</strong>
+						<span>Les notifications consultées sont supprimées.</span>
+						<strong>{notifications.length} en attente</strong>
 					</footer>
 				</section>
 			)}
