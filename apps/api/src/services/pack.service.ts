@@ -9,6 +9,13 @@ function bestRarity(rarities: Rarity[]): Rarity {
 	return rarities.reduce((best, current) => (RARITY_RANK[current] > RARITY_RANK[best] ? current : best), "BASIC" as Rarity);
 }
 
+const RARITY_PREFERENCE = Object.fromEntries(
+	RARITIES.map((rarity) => [
+		rarity,
+		RARITIES.slice().sort((a, b) => Math.abs(RARITY_RANK[a] - RARITY_RANK[rarity]) - Math.abs(RARITY_RANK[b] - RARITY_RANK[rarity])),
+	]),
+) as Record<Rarity, Rarity[]>;
+
 export function playableCardWhere(): Prisma.CardDefinitionWhereInput {
 	return {
 		active: true,
@@ -106,7 +113,7 @@ async function indexedPackCandidates(
 
 async function chooseCard(rarity: Rarity, rng: SeededRandom, selected: ChosenCard[]): Promise<ChosenCard> {
 	const target = rng.next();
-	const preferred = RARITIES.slice().sort((a, b) => Math.abs(RARITY_RANK[a] - RARITY_RANK[rarity]) - Math.abs(RARITY_RANK[b] - RARITY_RANK[rarity]));
+	const preferred = RARITY_PREFERENCE[rarity];
 	const excludedIds = selected.map((item) => item.id);
 	// Read at most 24 indexed candidate IDs first, then evaluate article
 	// playability in SQL. This preserves the index-first plan without hauling
