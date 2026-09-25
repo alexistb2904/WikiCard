@@ -57,7 +57,7 @@ export function guildWeeklyQuests(now = new Date()): GuildQuestDefinition[] {
 		{
 			key: `${period.key}:duels`,
 			title: "Escouade victorieuse",
-			description: `Remportez ${victoryTarget} combats avec des membres de la guilde.`,
+			description: `Remportez ${victoryTarget} combats contre des joueurs extérieurs à la guilde.`,
 			eventType: "BATTLE_WIN",
 			target: victoryTarget,
 			pointsReward: 50,
@@ -162,6 +162,28 @@ export async function recordGuildActivityTx(
 
 export async function recordGuildActivity(input: { userId: string; type: GuildActivityType; idempotencyKey: string; now?: Date }) {
 	return prisma.$transaction((tx) => recordGuildActivityTx(tx, input));
+}
+
+export async function recordGuildBattleWin(input: { winnerUserId: string; loserUserId: string; battleId: string; now?: Date }) {
+	const memberships = await prisma.guildMember.findMany({
+		where: { userId: { in: [input.winnerUserId, input.loserUserId] } },
+		select: { userId: true, guildId: true },
+	});
+	const winnerMembership = memberships.find((membership) => membership.userId === input.winnerUserId);
+	if (!winnerMembership) return { counted: false as const, reason: "winner-has-no-guild" as const };
+
+	const loserMembership = memberships.find((membership) => membership.userId === input.loserUserId);
+	if (loserMembership?.guildId === winnerMembership.guildId) {
+		return { counted: false as const, reason: "same-guild-battle" as const, guildId: winnerMembership.guildId };
+	}
+
+	const activity = await recordGuildActivity({
+		userId: input.winnerUserId,
+		type: "BATTLE_WIN",
+		idempotencyKey: `guild-battle-win:${input.battleId}`,
+		now: input.now,
+	});
+	return { counted: Boolean(activity && !activity.duplicate), reason: activity?.duplicate ? "duplicate" as const : "counted" as const, guildId: winnerMembership.guildId };
 }
 
 export async function finalizePreviousGuildWeek(now = new Date()) {
