@@ -4,11 +4,13 @@ import { AnimatePresence, motion } from "framer-motion";
 import { ArrowRight, BookOpen, Boxes, Coins, Crown, Handshake, Home, LogOut, Menu, ShieldCheck, Swords, Trophy, UserRound, Users, Volume2, VolumeX, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { api } from "../lib/api";
+import { disablePushNotifications } from "../lib/pwa";
 import { playTone, useAudioStore } from "../stores/audio";
 import { SiteFooter } from "./SiteFooter";
 import { BrandMark } from "./BrandMark";
 import { AudioSettingsPopover } from "./AudioSettings";
 import { NotificationCenter } from "./NotificationCenter";
+import { PwaBanner } from "./PwaBanner";
 
 interface Me {
 	username: string;
@@ -54,6 +56,7 @@ export function AppShell() {
 	}, [navigate, pathname]);
 
 	async function logout() {
+		await disablePushNotifications().catch(() => undefined);
 		await api("/auth/logout", { method: "POST" });
 		queryClient.clear();
 		await navigate({ to: "/" });
@@ -173,6 +176,7 @@ export function AppShell() {
 				</div>
 			</header>
 
+			<PwaBanner />
 			{audioOpen && <AudioSettingsPopover />}
 
 			<main className="game-main atlas-main">
