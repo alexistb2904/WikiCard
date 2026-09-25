@@ -1,0 +1,33 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import test from "node:test";
+
+const openingUrl = new URL("../src/components/PackOpening.tsx", import.meta.url);
+const cssUrl = new URL("../src/direction.css", import.meta.url);
+
+test("pack summary exposes auction and recycle actions", async () => {
+	const opening = await readFile(openingUrl, "utf8");
+	assert.match(opening, /Mettre aux enchères/);
+	assert.match(opening, /Poubelle/);
+	assert.match(opening, /\/market\/auctions/);
+	assert.match(opening, /\/collection\/\$\{cardInstanceId\}\/recycle/);
+	assert.match(opening, /"idempotency-key": key/);
+	assert.match(opening, /recycleKeys\.current/);
+	assert.match(opening, /requestPushNotificationsFromGameplayAction\(\)/);
+});
+
+test("pack summary actions are always visible on desktop and tap-revealed on mobile", async () => {
+	const [opening, css] = await Promise.all([readFile(openingUrl, "utf8"), readFile(cssUrl, "utf8")]);
+	assert.match(opening, /setMobileActionCardId/);
+	assert.match(css, /\.pack-card-actions\s*\{[\s\S]*?display:\s*grid/i);
+	assert.match(css, /@media \(max-width: 720px\)[\s\S]*?\.pack-card-actions\s*\{[\s\S]*?display:\s*none/i);
+	assert.match(css, /\.pack-summary-card\.is-actions-open \.pack-card-actions\s*\{[\s\S]*?display:\s*grid/i);
+	assert.match(css, /\.pack-action-modal\s*\{[\s\S]*?width:\s*min\(480px, 100%\)/i);
+});
+
+test("recycle UI keeps one stable idempotency key per card retry", async () => {
+	const opening = await readFile(openingUrl, "utf8");
+	assert.match(opening, /const existing = recycleKeys\.current\.get\(cardInstanceId\)/);
+	assert.match(opening, /recycleKeys\.current\.set\(cardInstanceId, key\)/);
+	assert.match(opening, /recycleCard\.mutate\(\{ cardInstanceId: trashCard\.cardInstanceId, key: recycleKey\(trashCard\.cardInstanceId\) \}\)/);
+});

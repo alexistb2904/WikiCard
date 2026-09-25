@@ -1,0 +1,172 @@
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import test from "node:test";
+import { buildApp } from "../src/app.js";
+import { prisma } from "../src/lib/prisma.js";
+import { createAuction } from "../src/services/market.service.js";
+import { captchaProof } from "./auth-test-helpers.js";
+
+function cookieHeader(setCookie: string | string[] | undefined): string {
+	const rows = Array.isArray(setCookie) ? setCookie : setCookie ? [setCookie] : [];
+	return rows.map((value) => value.split(";", 1)[0]).filter(Boolean).join("; ");
+}
+
+async function register(app: Awaited<ReturnType<typeof buildApp>>, prefix: string) {
+	const suffix = randomUUID().slice(0, 8);
+	const email = `${prefix}-${suffix}@example.com`;
+	const proof = await captchaProof(app, "register");
+	const response = await app.inject({
+		method: "POST",
+		url: "/auth/register",
+		payload: { email, username: `${prefix}_${suffix}`, password: "correct-horse-battery-staple", ageConfirmed: true, ...proof },
+	});
+	assert.equal(response.statusCode, 201, response.body);
+	const user = await prisma.user.findUniqueOrThrow({ where: { email } });
+	return { user, cookie: cookieHeader(response.headers["set-cookie"]) };
+}
+
+async function createOwnedCard(ownerId: string, label: string) {
+	const suffix = randomUUID().slice(0, 8);
+	const article = await prisma.wikipediaArticle.create({
+		data: {
+			pageId: BigInt(Date.now()) * 100_000n + BigInt(Math.floor(Math.random() * 99_999)),
+			title: `Recycle ${label} ${suffix}`,
+			normalizedTitle: `recycle ${label} ${suffix}`,
+			url: `https://fr.wikipedia.org/wiki/Recycle_${suffix}`,
+			description: "Carte de test pour le recyclage.",
+			extract: "Carte de test avec suffisamment de contenu pour valider le flux de recyclage atomique.",
+			articleLength: 2_000,
+		},
+	});
+	const definition = await prisma.cardDefinition.create({
+		data: {
+			wikipediaArticleId: article.id,
+			rarity: "BASIC",
+			rarityScore: 0.1,
+			rarityVersion: "test",
+			rarityFactors: {},
+			attack: 100,
+			defense: 100,
+			power: 100,
+			statsVersion: "test",
+			baseValue: 1n,
+			marketValue: 1n,
+		},
+	});
+	const instance = await prisma.cardInstance.create({ data: { cardDefinitionId: definition.id, ownerId } });
+	return { article, definition, instance };
+}
+
+async function cleanupUser(userId: string) {
+	await prisma.walletTransaction.deleteMany({ where: { wallet: { userId } } });
+	await prisma.user.delete({ where: { id: userId } }).catch(() => undefined);
+}
+
+const app = await buildApp();
+test.after(async () => {
+	await app.close();
+});
+
+test("recycling a card is atomic and concurrent idempotent", async () => {
+	const player = await register(app, "recycle");
+	const owned = await createOwnedCard(player.user.id, "atomic");
+	const key = randomUUID();
+
+	try {
+		const before = await prisma.wallet.findUniqueOrThrow({ where: { userId: player.user.id } });
+		const request = () =>
+			app.inject({
+				method: "POST",
+				url: `/collection/${owned.instance.id}/recycle`,
+				headers: { cookie: player.cookie, "idempotency-key": key },
+			});
+
+		const [first, second] = await Promise.all([request(), request()]);
+		assert.equal(first.statusCode, 200, first.body);
+		assert.equal(second.statusCode, 200, second.body);
+
+		const after = await prisma.wallet.findUniqueOrThrow({ where: { userId: player.user.id } });
+		assert.equal(after.balance, before.balance + 1n);
+		assert.equal(await prisma.cardInstance.count({ where: { id: owned.instance.id } }), 0);
+		assert.equal(
+			await prisma.walletTransaction.count({ where: { originType: "CardRecycle", originId: owned.instance.id } }),
+			1,
+			"concurrent retries must create exactly one reward transaction",
+		);
+
+		const replay = await request();
+		assert.equal(replay.statusCode, 200, replay.body);
+		assert.equal(replay.json().replayed, true);
+		assert.equal((await prisma.wallet.findUniqueOrThrow({ where: { userId: player.user.id } })).balance, before.balance + 1n);
+
+		const differentKey = await app.inject({
+			method: "POST",
+			url: `/collection/${owned.instance.id}/recycle`,
+			headers: { cookie: player.cookie, "idempotency-key": randomUUID() },
+		});
+		assert.equal(differentKey.statusCode, 404, differentKey.body);
+		assert.equal((await prisma.wallet.findUniqueOrThrow({ where: { userId: player.user.id } })).balance, before.balance + 1n);
+	} finally {
+		await cleanupUser(player.user.id);
+		await prisma.cardDefinition.delete({ where: { id: owned.definition.id } }).catch(() => undefined);
+		await prisma.wikipediaArticle.delete({ where: { id: owned.article.id } }).catch(() => undefined);
+	}
+});
+
+test("recycling rejects foreign and unavailable cards without paying", async () => {
+	const owner = await register(app, "recycleowner");
+	const other = await register(app, "recycleother");
+	const owned = await createOwnedCard(owner.user.id, "guard");
+
+	try {
+		const ownerBefore = (await prisma.wallet.findUniqueOrThrow({ where: { userId: owner.user.id } })).balance;
+		const otherBefore = (await prisma.wallet.findUniqueOrThrow({ where: { userId: other.user.id } })).balance;
+
+		const foreign = await app.inject({
+			method: "POST",
+			url: `/collection/${owned.instance.id}/recycle`,
+			headers: { cookie: other.cookie, "idempotency-key": randomUUID() },
+		});
+		assert.equal(foreign.statusCode, 403, foreign.body);
+
+		await prisma.cardInstance.update({ where: { id: owned.instance.id }, data: { status: "IN_DECK" } });
+		const unavailable = await app.inject({
+			method: "POST",
+			url: `/collection/${owned.instance.id}/recycle`,
+			headers: { cookie: owner.cookie, "idempotency-key": randomUUID() },
+		});
+		assert.equal(unavailable.statusCode, 409, unavailable.body);
+
+		assert.equal((await prisma.wallet.findUniqueOrThrow({ where: { userId: owner.user.id } })).balance, ownerBefore);
+		assert.equal((await prisma.wallet.findUniqueOrThrow({ where: { userId: other.user.id } })).balance, otherBefore);
+		assert.equal(await prisma.cardInstance.count({ where: { id: owned.instance.id } }), 1);
+	} finally {
+		await prisma.cardInstance.deleteMany({ where: { id: owned.instance.id } });
+		await Promise.all([cleanupUser(owner.user.id), cleanupUser(other.user.id)]);
+		await prisma.cardDefinition.delete({ where: { id: owned.definition.id } }).catch(() => undefined);
+		await prisma.wikipediaArticle.delete({ where: { id: owned.article.id } }).catch(() => undefined);
+	}
+});
+
+
+test("concurrent auction creation cannot duplicate the same card", async () => {
+	const player = await register(app, "auctionguard");
+	const owned = await createOwnedCard(player.user.id, "auction");
+
+	try {
+		const attempts = await Promise.allSettled([
+			createAuction({ sellerId: player.user.id, cardInstanceId: owned.instance.id, startingPrice: 10n, durationMinutes: 60 }),
+			createAuction({ sellerId: player.user.id, cardInstanceId: owned.instance.id, startingPrice: 10n, durationMinutes: 60 }),
+		]);
+		assert.equal(attempts.filter((result) => result.status === "fulfilled").length, 1);
+		assert.equal(attempts.filter((result) => result.status === "rejected").length, 1);
+		assert.equal(await prisma.auction.count({ where: { cardInstanceId: owned.instance.id } }), 1);
+		assert.equal((await prisma.cardInstance.findUniqueOrThrow({ where: { id: owned.instance.id } })).status, "IN_AUCTION");
+	} finally {
+		await prisma.auction.deleteMany({ where: { cardInstanceId: owned.instance.id } });
+		await prisma.cardInstance.deleteMany({ where: { id: owned.instance.id } });
+		await cleanupUser(player.user.id);
+		await prisma.cardDefinition.delete({ where: { id: owned.definition.id } }).catch(() => undefined);
+		await prisma.wikipediaArticle.delete({ where: { id: owned.article.id } }).catch(() => undefined);
+	}
+});

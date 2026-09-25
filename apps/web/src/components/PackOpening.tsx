@@ -1,7 +1,8 @@
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { LayoutGroup, motion, useReducedMotion } from "framer-motion";
-import { ArrowRight, PackageOpen, Zap, X } from "lucide-react";
+import { ArrowRight, Check, Gavel, PackageOpen, Trash2, Zap, X } from "lucide-react";
 import {
   advanceOpening,
   beginOpening,
@@ -10,6 +11,8 @@ import {
   revealClass,
   type OpeningState,
 } from "../lib/opening-flow";
+import { api, idempotencyKey } from "../lib/api";
+import { requestPushNotificationsFromGameplayAction } from "../lib/pwa";
 import type { PackOpening as PackOpeningData, Rarity } from "../lib/types";
 import { playCardReveal, playTone } from "../stores/audio";
 import { PackVisual } from "./PackVisual";
@@ -43,6 +46,14 @@ export function PackOpening({ opening, onClose, onContinue, canContinue, continu
   const [transitioning, setTransitioning] = useState(false);
   const [tearFlash, setTearFlash] = useState(false);
   const [quickMode, setQuickMode] = useState(false);
+  const [mobileActionCardId, setMobileActionCardId] = useState<string | null>(null);
+  const [auctionCardId, setAuctionCardId] = useState<string | null>(null);
+  const [trashCardId, setTrashCardId] = useState<string | null>(null);
+  const [startingPrice, setStartingPrice] = useState("");
+  const [durationMinutes, setDurationMinutes] = useState(1440);
+  const [cardActionState, setCardActionState] = useState<Record<string, "auctioned" | "recycled">>({});
+  const recycleKeys = useRef(new Map<string, string>());
+  const qc = useQueryClient();
   const stageRef = useRef<HTMLDivElement>(null);
   const gatherTimer = useRef<number | null>(null);
   const quickTimer = useRef<number | null>(null);
@@ -53,6 +64,58 @@ export function PackOpening({ opening, onClose, onContinue, canContinue, continu
   const reveal = revealClass(rarity);
   const revealedCount = flow.index >= 0 ? flow.index + 1 : 0;
   const remaining = Math.max(0, cards.length - revealedCount);
+
+  const auctionCard = cards.find((entry) => entry.cardInstanceId === auctionCardId) ?? null;
+  const trashCard = cards.find((entry) => entry.cardInstanceId === trashCardId) ?? null;
+
+  const createAuction = useMutation({
+    mutationFn: ({ cardInstanceId, price, duration }: { cardInstanceId: string; price: string; duration: number }) =>
+      api("/market/auctions", {
+        method: "POST",
+        body: JSON.stringify({ cardInstanceId, startingPrice: price, durationMinutes: duration }),
+      }),
+    onSuccess: async (_result, variables) => {
+      playTone("success");
+      setCardActionState((current) => ({ ...current, [variables.cardInstanceId]: "auctioned" }));
+      setMobileActionCardId(null);
+      setAuctionCardId(null);
+      setStartingPrice("");
+      setDurationMinutes(1440);
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ["market"] }),
+        qc.invalidateQueries({ queryKey: ["market-sellable"] }),
+        qc.invalidateQueries({ queryKey: ["collection"] }),
+        qc.invalidateQueries({ queryKey: ["quests"] }),
+      ]);
+    },
+  });
+
+  const recycleCard = useMutation({
+    mutationFn: ({ cardInstanceId, key }: { cardInstanceId: string; key: string }) =>
+      api<{ ok: boolean; reward: string; balance: string; replayed: boolean }>(`/collection/${cardInstanceId}/recycle`, {
+        method: "POST",
+        headers: { "idempotency-key": key },
+      }),
+    onSuccess: async (_result, variables) => {
+      playTone("coin");
+      setCardActionState((current) => ({ ...current, [variables.cardInstanceId]: "recycled" }));
+      setMobileActionCardId(null);
+      setTrashCardId(null);
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ["me"] }),
+        qc.invalidateQueries({ queryKey: ["collection"] }),
+        qc.invalidateQueries({ queryKey: ["market-sellable"] }),
+      ]);
+    },
+  });
+
+  function recycleKey(cardInstanceId: string) {
+    const existing = recycleKeys.current.get(cardInstanceId);
+    if (existing) return existing;
+    const key = idempotencyKey();
+    recycleKeys.current.set(cardInstanceId, key);
+    return key;
+  }
 
   function clearGatherTimer() {
     if (gatherTimer.current === null) return;
@@ -73,6 +136,13 @@ export function PackOpening({ opening, onClose, onContinue, canContinue, continu
     setFlow(initialOpeningState());
     setTransitioning(false);
     setTearFlash(false);
+    setMobileActionCardId(null);
+    setAuctionCardId(null);
+    setTrashCardId(null);
+    setStartingPrice("");
+    setDurationMinutes(1440);
+    setCardActionState({});
+    recycleKeys.current.clear();
     return () => {
       clearGatherTimer();
       clearQuickTimer();
@@ -116,6 +186,8 @@ export function PackOpening({ opening, onClose, onContinue, canContinue, continu
     clearGatherTimer();
     clearQuickTimer();
     setQuickMode(false);
+    setAuctionCardId(null);
+    setTrashCardId(null);
     onClose();
   }
 
@@ -231,12 +303,20 @@ export function PackOpening({ opening, onClose, onContinue, canContinue, continu
       }
       if (event.key === "Escape") {
         event.preventDefault();
+        if (auctionCardId) {
+          setAuctionCardId(null);
+          return;
+        }
+        if (trashCardId) {
+          setTrashCardId(null);
+          return;
+        }
         flow.phase === "summary" ? closeOpening() : quickMode ? stopQuickAndFinish() : finish();
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [opening, flow, onClose, quickMode]);
+  }, [opening, flow, onClose, quickMode, auctionCardId, trashCardId]);
 
   if (!opening) return null;
 
@@ -337,8 +417,10 @@ export function PackOpening({ opening, onClose, onContinue, canContinue, continu
       </motion.div>
       <div className="summary-grid pack-gather-grid">{cards.map((entry, index) => {
         const last = index === cards.length - 1;
+        const actionState = cardActionState[entry.cardInstanceId];
+        const actionsOpen = mobileActionCardId === entry.cardInstanceId;
         return <motion.div
-          className={`gather-card ${last ? "is-last-shared" : ""}`}
+          className={`gather-card pack-summary-card ${last ? "is-last-shared" : ""} ${actionsOpen ? "is-actions-open" : ""} ${actionState ? `is-${actionState}` : ""}`}
           key={entry.id}
           {...(last && sharedLastId ? { layoutId: sharedLastId } : {})}
           initial={reduceMotion || last ? false : { opacity: 0, x: -24, y: 20, rotate: (index - 1.5) * -1.5, scale: .93 }}
@@ -346,7 +428,52 @@ export function PackOpening({ opening, onClose, onContinue, canContinue, continu
           transition={last
             ? { layout: { type: "spring", stiffness: quickMode ? 520 : 260, damping: quickMode ? 36 : 27, mass: quickMode ? .46 : .72 } }
             : { type: "spring", stiffness: quickMode ? 520 : 300, damping: quickMode ? 34 : 26, delay: reduceMotion ? 0 : quickMode ? .01 + index * .012 : .04 + index * .055 }}
-        ><WikiCard card={entry.definition} compact/></motion.div>;
+        >
+          <WikiCard
+            card={entry.definition}
+            compact
+            onClick={() => {
+              if (quickMode || actionState) return;
+              setMobileActionCardId((current) => current === entry.cardInstanceId ? null : entry.cardInstanceId);
+            }}
+          />
+          {actionState ? (
+            <div className="pack-card-action-done" role="status">
+              <Check size={14}/>
+              {actionState === "auctioned" ? "Mise aux enchères" : "Recyclée · +1 C"}
+            </div>
+          ) : (
+            <>
+              <div className="pack-card-mobile-hint">Touchez la carte pour les actions</div>
+              <div className="pack-card-actions">
+                <button
+                  type="button"
+                  className="pack-card-action auction"
+                  disabled={quickMode}
+                  onClick={() => {
+                    createAuction.reset();
+                    setAuctionCardId(entry.cardInstanceId);
+                    setStartingPrice("");
+                    setDurationMinutes(1440);
+                  }}
+                >
+                  <Gavel size={14}/> Mettre aux enchères
+                </button>
+                <button
+                  type="button"
+                  className="pack-card-action trash"
+                  disabled={quickMode}
+                  onClick={() => {
+                    recycleCard.reset();
+                    setTrashCardId(entry.cardInstanceId);
+                  }}
+                >
+                  <Trash2 size={14}/> Poubelle <span>+1 C</span>
+                </button>
+              </div>
+            </>
+          )}
+        </motion.div>;
       })}</div>
       <motion.div className="summary-actions" initial={reduceMotion ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: reduceMotion ? 0 : quickMode ? .04 : .28 }}>
         <Button onClick={onContinue} disabled={!canContinue || quickMode}>{continuePending ? "PRÉPARATION…" : canContinue ? <>AUTRE PACK <PackageOpen size={18}/></> : "PLUS DE PACK"}</Button>
@@ -362,6 +489,57 @@ export function PackOpening({ opening, onClose, onContinue, canContinue, continu
       </motion.div>
       {continueError && <span className="form-error" role="alert">{continueError}</span>}
     </motion.div>}
+
+    {auctionCard && <div className="pack-action-backdrop" onMouseDown={(event) => event.currentTarget === event.target && !createAuction.isPending && setAuctionCardId(null)}>
+      <motion.div className="pack-action-modal" role="dialog" aria-modal="true" aria-label={`Mettre ${auctionCard.definition.article.title} aux enchères`} initial={{ opacity: 0, y: 14, scale: .98 }} animate={{ opacity: 1, y: 0, scale: 1 }}>
+        <button className="pack-action-modal-close" type="button" onClick={() => setAuctionCardId(null)} disabled={createAuction.isPending} aria-label="Fermer"><X size={18}/></button>
+        <span className="opening-kicker">MISE AUX ENCHÈRES</span>
+        <h3>{auctionCard.definition.article.title}</h3>
+        <p>Cette carte sera immédiatement verrouillée dans le marché, comme depuis le menu Enchères.</p>
+        <form onSubmit={(event) => {
+          event.preventDefault();
+          if (!startingPrice || !/^\d+$/.test(startingPrice) || BigInt(startingPrice) <= 0n) return;
+          requestPushNotificationsFromGameplayAction();
+          createAuction.mutate({ cardInstanceId: auctionCard.cardInstanceId, price: startingPrice, duration: durationMinutes });
+        }}>
+          <label>
+            Prix de départ
+            <div className="pack-action-price"><input type="number" min="1" step="1" value={startingPrice} onChange={(event) => setStartingPrice(event.target.value)} placeholder="Ex. 250" required/><span>C</span></div>
+          </label>
+          <fieldset>
+            <legend>Durée</legend>
+            <div className="pack-action-durations">
+              {[[60, "1 h"], [360, "6 h"], [1440, "24 h"], [10080, "7 j"]].map(([value, label]) => <button key={value} type="button" className={durationMinutes === value ? "active" : ""} onClick={() => setDurationMinutes(Number(value))}>{label}</button>)}
+            </div>
+          </fieldset>
+          {createAuction.isError && <p className="form-error" role="alert">{createAuction.error.message}</p>}
+          <Button disabled={createAuction.isPending || !startingPrice}>
+            <Gavel size={16}/>{createAuction.isPending ? "Mise en vente…" : "Confirmer la mise aux enchères"}
+          </Button>
+        </form>
+      </motion.div>
+    </div>}
+
+    {trashCard && <div className="pack-action-backdrop" onMouseDown={(event) => event.currentTarget === event.target && !recycleCard.isPending && setTrashCardId(null)}>
+      <motion.div className="pack-action-modal pack-trash-modal" role="dialog" aria-modal="true" aria-label={`Recycler ${trashCard.definition.article.title}`} initial={{ opacity: 0, y: 14, scale: .98 }} animate={{ opacity: 1, y: 0, scale: 1 }}>
+        <button className="pack-action-modal-close" type="button" onClick={() => setTrashCardId(null)} disabled={recycleCard.isPending} aria-label="Fermer"><X size={18}/></button>
+        <span className="opening-kicker">POUBELLE</span>
+        <h3>Recycler cette carte ?</h3>
+        <p><strong>{trashCard.definition.article.title}</strong> sera supprimée définitivement de votre collection et vous recevrez <b>+1 crédit</b>.</p>
+        <p className="pack-trash-warning">Cette action est irréversible.</p>
+        {recycleCard.isError && <p className="form-error" role="alert">{recycleCard.error.message}</p>}
+        <div className="pack-trash-actions">
+          <button type="button" className="summary-exit" onClick={() => setTrashCardId(null)} disabled={recycleCard.isPending}>Annuler</button>
+          <Button
+            className="pack-trash-confirm"
+            disabled={recycleCard.isPending}
+            onClick={() => recycleCard.mutate({ cardInstanceId: trashCard.cardInstanceId, key: recycleKey(trashCard.cardInstanceId) })}
+          >
+            <Trash2 size={16}/>{recycleCard.isPending ? "Recyclage…" : "Supprimer · +1 C"}
+          </Button>
+        </div>
+      </motion.div>
+    </div>}
   </motion.div></LayoutGroup>;
 
   return createPortal(stage, document.body);
