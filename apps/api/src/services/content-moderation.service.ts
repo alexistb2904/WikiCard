@@ -53,7 +53,7 @@ export function isSafeUsername(username: string): boolean {
 		.map((token) => token.replace(/[^a-z0-9]/g, ""))
 		.filter(Boolean);
 	return !tokens.some((token) =>
-		RESERVED_USERNAME_TOKENS.some((reserved) => token === reserved || token.startsWith(reserved) || token.endsWith(reserved)),
+		RESERVED_USERNAME_TOKENS.some((reserved) => token.includes(reserved)),
 	);
 }
 
