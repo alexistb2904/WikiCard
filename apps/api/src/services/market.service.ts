@@ -1,6 +1,6 @@
 import type { Prisma } from "../../generated/prisma/client.js";
 import { prisma } from "../lib/prisma.js";
-import { emitToAll } from "../lib/realtime.js";
+import { emitToMarket } from "../lib/realtime.js";
 import { recordGameEvent } from "./quest.service.js";
 import { recordGuildActivity } from "./guild-competition.service.js";
 import { createNotification } from "./notification.service.js";
@@ -31,7 +31,7 @@ export async function createAuction(input: { sellerId: string; cardInstanceId: s
 		return auction;
 	});
 	await recordGameEvent({ userId: input.sellerId, eventType: "LIST_CARD", idempotencyKey: `auction-list:${auction.id}` });
-	emitToAll("market:update", { kind: "listed", auctionIds: [auction.id] });
+	emitToMarket("market:update", { kind: "listed", auctionIds: [auction.id] });
 	return auction;
 }
 
@@ -70,7 +70,7 @@ export async function createAuctionsBatch(input: { sellerId: string; cardInstanc
 			recordGameEvent({ userId: input.sellerId, eventType: "LIST_CARD", idempotencyKey: `auction-list:${auction.id}` })
 		)
 	);
-	emitToAll("market:update", { kind: "listed", auctionIds: auctions.map((auction) => auction.id) });
+	emitToMarket("market:update", { kind: "listed", auctionIds: auctions.map((auction) => auction.id) });
 	return auctions;
 }
 
@@ -160,7 +160,7 @@ export async function placeBid(input: {
 		}
 		return bid;
 	});
-	if (realtimeBid) emitToAll("market:update", { kind: "bid", ...realtimeBid });
+	if (realtimeBid) emitToMarket("market:update", { kind: "bid", ...realtimeBid });
 	if (outbidUserId) {
 		void createNotification({
 			userId: outbidUserId,
@@ -236,7 +236,7 @@ export async function settleAuction(auctionId: string) {
 		]);
 	}
 	for (const push of pushes) void createNotification(push).catch(() => undefined);
-	if (didSettle) emitToAll("market:update", { kind: "removed", auctionId: auction.id });
+	if (didSettle) emitToMarket("market:update", { kind: "removed", auctionId: auction.id });
 	return auction;
 }
 
@@ -283,6 +283,6 @@ export async function cancelAuction(auctionId: string) {
 		return { ok: true };
 	});
 	for (const push of pushes) void sendNotificationPush(push).catch(() => undefined);
-	emitToAll("market:update", { kind: "removed", auctionId });
+	emitToMarket("market:update", { kind: "removed", auctionId });
 	return result;
 }
