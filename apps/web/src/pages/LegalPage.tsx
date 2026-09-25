@@ -84,6 +84,10 @@ const content: Record<
 							<li>la date d’expiration ou de révocation d’une session</li>
 							<li>une empreinte cryptographique de l’adresse IP utilisée lors de la création d’une session</li>
 							<li>le user-agent du navigateur</li>
+							<li>
+								lorsque les notifications PWA sont activées, l’identifiant d’abonnement push de l’appareil ainsi que les clés techniques nécessaires au chiffrement
+								des notifications.
+							</li>
 							<li>les identifiants de session et de renouvellement sous forme hashée côté serveur</li>
 							<li>
 								les données techniques associées aux passkeys, telles que la clé publique, le compteur de sécurité, les transports disponibles et la dernière
@@ -149,6 +153,7 @@ const content: Record<
 							<li>maintenir les sessions utilisateur</li>
 							<li>fournir les fonctionnalités du jeu</li>
 							<li>conserver la progression entre plusieurs connexions</li>
+							<li>envoyer, uniquement après activation par l’utilisateur, les notifications système liées aux événements WikiCard</li>
 							<li>gérer les cartes, decks, guildes, quêtes et combats</li>
 							<li>assurer le fonctionnement et la cohérence de l’économie virtuelle</li>
 							<li>prévenir la fraude, les abus et les manipulations du jeu</li>
@@ -211,6 +216,10 @@ const content: Record<
 							la date de la requête et les informations normalement transmises par une requête HTTP.
 						</p>
 						<p>Ces ressources ne sont pas utilisées par WikiCard pour réaliser de la publicité ciblée ou établir un profil commercial des utilisateurs.</p>
+						<p>
+							Lorsque les notifications PWA sont activées, la livraison technique passe également par le service push fourni par le navigateur ou le système de
+							l’appareil. Ce prestataire reçoit l’identifiant d’abonnement nécessaire à l’acheminement ; le contenu du message est transmis au moyen du protocole Web Push.
+						</p>
 					</>
 				),
 			},
@@ -244,6 +253,10 @@ const content: Record<
 						</p>
 						<p>Les demandes de réinitialisation de mot de passe expirent après trente minutes.</p>
 						<p>
+							Un abonnement aux notifications PWA est conservé tant qu’il reste actif sur l’appareil concerné. Il est supprimé lors d’une désactivation explicite,
+							d’une déconnexion sur cet appareil, de la suppression du compte ou automatiquement lorsque le fournisseur push signale que l’abonnement a expiré.
+						</p>
+						<p>
 							Les messages de la messagerie entre amis sont éphémères : ils deviennent inaccessibles au bout de sept jours et sont supprimés automatiquement. La suppression
 							d’une relation d’amitié entraîne également la suppression de la conversation correspondante. Les messages optionnels joints à une proposition ou à une réponse
 							d’échange font partie du reçu d’échange et peuvent être conservés avec cet historique.
@@ -273,6 +286,7 @@ const content: Record<
 							<li>la suppression des sessions</li>
 							<li>la suppression des jetons de réinitialisation</li>
 							<li>la suppression des notifications personnelles</li>
+							<li>la suppression des abonnements aux notifications push associés au compte</li>
 							<li>la désactivation des guildes possédées par le compte</li>
 							<li>la rédaction de certaines traces d’administration contenant antérieurement des informations d’identité.</li>
 						</ul>
