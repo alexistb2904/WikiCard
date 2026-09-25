@@ -524,7 +524,7 @@ export function BattlePage() {
 					</label>
 					{decks.data?.length === 0 && <p className="muted">Créez d’abord un deck avec cinq cartes disponibles.</p>}
 					<Button
-						disabled={!(friendOpponent || opponent.trim()) || !deck || challenge.isPending}
+						disabled={!(friendOpponent || opponent.trim()) || !deck || challenge.isPending || !decks.data?.some((item) => item.id === deck && item.cardCount === 5)}
 						onClick={() => {
 							requestPushNotificationsFromGameplayAction();
 							challenge.mutate();
