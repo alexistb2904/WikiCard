@@ -5,6 +5,7 @@ import { ArrowRight, BookOpen, Boxes, Coins, Crown, Handshake, Home, LogOut, Men
 import { useEffect, useRef, useState } from "react";
 import { api } from "../lib/api";
 import { disablePushNotifications } from "../lib/pwa";
+import { BACKGROUND_RESYNC_MS, disconnectRealtimeSocket } from "../lib/realtime";
 import { playTone, useAudioStore } from "../stores/audio";
 import { SiteFooter } from "./SiteFooter";
 import { BrandMark } from "./BrandMark";
@@ -46,7 +47,7 @@ export function AppShell() {
 	const queryClient = useQueryClient();
 	const navigate = useNavigate();
 	const pathname = useRouterState({ select: (state) => state.location.pathname });
-	const { data: me } = useQuery({ queryKey: ["me"], queryFn: () => api<Me>("/me"), staleTime: 30_000, refetchOnWindowFocus: true, refetchInterval: 60_000 });
+	const { data: me } = useQuery({ queryKey: ["me"], queryFn: () => api<Me>("/me"), staleTime: 60_000, refetchOnWindowFocus: true, refetchInterval: BACKGROUND_RESYNC_MS });
 	const audio = useAudioStore();
 
 	useEffect(() => {
@@ -83,6 +84,7 @@ export function AppShell() {
 	async function logout() {
 		await disablePushNotifications().catch(() => undefined);
 		await api("/auth/logout", { method: "POST" });
+		disconnectRealtimeSocket();
 		queryClient.clear();
 		await navigate({ to: "/" });
 	}
