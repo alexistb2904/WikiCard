@@ -550,6 +550,9 @@ export function LoginPage() {
 							</p>
 						</article>
 					</div>
+					<p className="landing-compare-link">
+						Vous connaissez déjà WikiMasters ? <Link to="/wikimaster-vs-wikicard">Comparez WikiMaster et WikiCard point par point</Link>.
+					</p>
 				</section>
 			</main>
 			<SiteFooter />
