@@ -13,3 +13,7 @@ export function emitToUser(userId: string, event: string, payload: unknown) {
 export function emitToBattle(battleId: string, event: string, payload: unknown) {
 	io?.to(`battle:${battleId}`).emit(event, payload);
 }
+
+export function emitToAll(event: string, payload: unknown) {
+	io?.emit(event, payload);
+}
