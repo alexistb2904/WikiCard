@@ -3573,6 +3573,23 @@ textarea:focus-visible {
 	line-height: 1.45;
 }
 
+.site-footer-discreet-link {
+	color: #4e5558;
+	font-size: 6px;
+	line-height: 1.4;
+	text-decoration: none;
+	opacity: 0.62;
+	transition:
+		color 150ms ease,
+		opacity 150ms ease;
+}
+
+.site-footer-discreet-link:hover,
+.site-footer-discreet-link:focus-visible {
+	color: #aab1b3;
+	opacity: 1;
+}
+
 .legal-shell {
 	min-height: 100dvh;
 	background: #090a0b;
