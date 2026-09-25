@@ -134,6 +134,7 @@ export async function buildApp(options: { enableRealtime?: boolean } = {}) {
 				if (!raw) return next(new Error("unauthorized"));
 				const authenticated = await authenticateAccessToken(raw);
 				socket.data.userId = authenticated.user.id;
+				socket.data.sessionId = authenticated.sessionId;
 				socket.data.sessionExpiresAt = Math.min(authenticated.expiresAt, authenticated.refreshExpiresAt);
 				next();
 			} catch {
@@ -143,9 +144,11 @@ export async function buildApp(options: { enableRealtime?: boolean } = {}) {
 
 		io.on("connection", (socket) => {
 			const userId = String(socket.data.userId);
+			const sessionId = String(socket.data.sessionId);
 			const sessionExpiresAt = Number(socket.data.sessionExpiresAt);
 			if (Number.isFinite(sessionExpiresAt)) scheduleSocketExpiry(socket, sessionExpiresAt);
 			void socket.join(`user:${userId}`);
+			void socket.join(`session:${sessionId}`);
 
 			const reauthenticate = async () => {
 				const raw = parseCookie(socket.request.headers.cookie)[env.SESSION_COOKIE_NAME];
