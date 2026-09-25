@@ -44,9 +44,6 @@ function recycleBlockReason(card: RecycleLinks): string | null {
 	return null;
 }
 
-function isRecycleEligible(card: RecycleLinks) {
-	return recycleBlockReason(card) === null;
-}
 
 function conflict(message: string, statusCode = 409) {
 	return Object.assign(new Error(message), { statusCode });
