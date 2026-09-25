@@ -1972,11 +1972,16 @@
 @media (max-width: 680px) {
 	.notification-popover {
 		position: fixed;
-		top: 72px;
+		top: auto;
 		right: 10px;
+		bottom: calc(92px + env(safe-area-inset-bottom));
 		left: 10px;
 		width: auto;
-		max-height: calc(100vh - 145px);
+		max-height: calc(100dvh - 116px - env(safe-area-inset-bottom));
+	}
+
+	.notification-popover-cap {
+		display: none;
 	}
 	.social-hero {
 		min-height: 0;
@@ -4397,5 +4402,42 @@ button.podium-card:hover,
 
 	.leader-profile-showcase-grid {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
+
+@media (min-width: 681px) and (max-width: 860px) {
+	.atlas-mobile-dock .notification-popover {
+		position: fixed;
+		top: auto;
+		right: 14px;
+		bottom: calc(94px + env(safe-area-inset-bottom));
+		left: 14px;
+		width: auto;
+		max-height: calc(100dvh - 120px - env(safe-area-inset-bottom));
+	}
+
+	.atlas-mobile-dock .notification-popover-cap {
+		display: none;
+	}
+}
+
+.notification-toolbar-simple {
+	grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.notification-toolbar-simple > strong {
+	color: #d8e2dc;
+	font-size: 9px;
+}
+
+@media (max-width: 520px) {
+	.notification-toolbar-simple {
+		grid-template-columns: 1fr;
+		gap: 4px;
+	}
+
+	.notification-toolbar-simple > p {
+		white-space: normal;
 	}
 }
