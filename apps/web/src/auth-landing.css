@@ -1583,7 +1583,7 @@
 
 .landing-captcha-image {
 	min-width: 0;
-	height: 48px;
+	height: 100%;
 	overflow: hidden;
 	display: grid;
 	place-items: center;
