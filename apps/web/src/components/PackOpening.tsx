@@ -188,7 +188,7 @@ export function PackOpening({ opening, onClose, onContinue, canContinue, continu
   const stage = <LayoutGroup id={`opening-${opening.id}`}><motion.div
     ref={stageRef}
     tabIndex={-1}
-    className={`pack-stage rarity-${rarity.toLowerCase().replaceAll("_", "-")} reveal-${reveal}`}
+    className={`pack-stage phase-${flow.phase} rarity-${rarity.toLowerCase().replaceAll("_", "-")} reveal-${reveal}`}
     role="dialog"
     aria-modal="true"
     aria-label="Ouverture du pack"
@@ -242,7 +242,15 @@ export function PackOpening({ opening, onClose, onContinue, canContinue, continu
           <span>{String(revealedCount).padStart(2, "0")} / {String(cards.length).padStart(2, "0")}</span>
           <strong>{labels[rarity]}</strong>
         </div>
-        <WikiCard card={current.definition}/>
+        <div className="reveal-card-visual">
+          {reveal !== "standard" && !reduceMotion && <>
+            <div className={`reveal-card-aura aura-${reveal}`} aria-hidden="true"/>
+            <div className={`rarity-field field-${reveal}`} aria-hidden="true">
+              {Array.from({ length: reveal === "jackpot" ? 30 : reveal === "epic" ? 18 : 10 }, (_, index) => <i key={index} style={{ "--i": index } as CSSProperties}/>)}
+            </div>
+          </>}
+          <WikiCard card={current.definition}/>
+        </div>
       </motion.div>
 
       <motion.div className="reveal-copy" key={`copy-${current.id}`} initial={reduceMotion ? false : { opacity: .72, x: 8 }} animate={{ opacity: flow.gathering ? .64 : 1, x: 0 }} transition={{ duration: reduceMotion ? 0 : .18 }}>
@@ -256,10 +264,6 @@ export function PackOpening({ opening, onClose, onContinue, canContinue, continu
         <div className="draw-pips" aria-label={`${revealedCount} cartes révélées sur ${cards.length}`}>{cards.map((entry, index) => <span key={entry.id} className={index < revealedCount ? "done" : ""}/>)}</div>
         <Button onClick={draw} disabled={transitioning || flow.gathering || remaining === 0}>{flow.gathering ? "TIRAGE COMPLET…" : remaining > 0 ? <>SUIVANTE <ArrowRight size={18}/></> : "PACK COMPLET"}</Button>
       </motion.div>
-
-      {reveal !== "standard" && !reduceMotion && <div className={`rarity-field field-${reveal}`} aria-hidden="true">
-        {Array.from({ length: reveal === "jackpot" ? 30 : reveal === "epic" ? 18 : 10 }, (_, index) => <i key={index} style={{ "--i": index } as CSSProperties}/>)}
-      </div>}
     </div>}
 
     {flow.phase === "summary" && <motion.div className="pack-summary pack-summary-cinematic" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: reduceMotion ? 0 : .2 }}>
