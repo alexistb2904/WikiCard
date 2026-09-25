@@ -7,6 +7,29 @@ import { requireUser } from "../services/auth.service.js";
 import { getRuntimeGameConfig } from "../services/config.service.js";
 import { createAuction, createAuctionsBatch, placeBid } from "../services/market.service.js";
 
+const marketCardDefinitionSelect = {
+	id: true,
+	rarity: true,
+	attack: true,
+	defense: true,
+	power: true,
+	baseValue: true,
+	marketValue: true,
+	imageOverrideUrl: true,
+	article: {
+		select: {
+			id: true,
+			title: true,
+			description: true,
+			imageUrl: true,
+			url: true,
+			tags: true,
+			avgDailyViews90d: true,
+			avgDailyViews365d: true,
+		},
+	},
+} as const;
+
 export async function marketRoutes(app: FastifyInstance) {
 	app.get("/market", async (request) => {
 		await requireUser(request);
@@ -32,7 +55,7 @@ export async function marketRoutes(app: FastifyInstance) {
 				take: query.limit,
 				include: {
 					seller: { select: { username: true, avatarUrl: true } },
-					cardInstance: { include: { definition: { include: { article: true } } } },
+					cardInstance: { include: { definition: { select: marketCardDefinitionSelect } } },
 					_count: { select: { bids: true } },
 				},
 			}),
