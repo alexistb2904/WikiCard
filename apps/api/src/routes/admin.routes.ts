@@ -17,7 +17,7 @@ export async function adminRoutes(app: FastifyInstance) {
 	app.get("/admin/dashboard", async (request) => {
 		await requireAdmin(request);
 		const since24h = new Date(Date.now() - 86_400_000);
-		const [users, activeUsers, newUsers, packs, cards, auctions, battles, guilds, wallet, transactions, rarityDistribution, queueCounts] = await Promise.all([
+		const [users, activeUsers, newUsers, packs, cards, auctions, battles, guilds, wallet, transactions, rarityDistribution, queueCounts, openReports] = await Promise.all([
 			prisma.user.count(),
 			prisma.session.count({ where: { lastSeenAt: { gte: since24h }, revokedAt: null } }),
 			prisma.user.count({ where: { createdAt: { gte: since24h } } }),
@@ -30,6 +30,7 @@ export async function adminRoutes(app: FastifyInstance) {
 			prisma.walletTransaction.count({ where: { createdAt: { gte: since24h } } }),
 			prisma.cardDefinition.groupBy({ by: ["rarity"], _count: { _all: true } }),
 			Promise.all([getWikipediaQueue().getJobCounts(), getAuctionQueue().getJobCounts(), getMaintenanceQueue().getJobCounts()]),
+			prisma.moderationReport.count({ where: { status: { in: ["OPEN", "IN_REVIEW"] } } }),
 		]);
 		return jsonSafe({
 			users,
@@ -42,6 +43,7 @@ export async function adminRoutes(app: FastifyInstance) {
 			guilds,
 			creditsInCirculation: wallet._sum.balance ?? 0n,
 			transactions24h: transactions,
+			openModerationReports: openReports,
 			rarityDistribution,
 			queues: { wikipedia: queueCounts[0], auction: queueCounts[1], maintenance: queueCounts[2] },
 		});
