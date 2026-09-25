@@ -2317,3 +2317,39 @@
 		opacity: 1;
 	}
 }
+
+
+/* Rotating demo pack cards loaded from the public read-only endpoint. */
+.landing-pack-demo-copy h2 {
+	margin-top: 0;
+}
+
+.landing-pack-demo-copy > button:disabled,
+.landing-demo-pack:disabled {
+	opacity: 0.55;
+	cursor: default;
+	transform: none;
+}
+
+.landing-demo-card-art > img {
+	position: absolute;
+	inset: 0;
+	z-index: 1;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+.landing-demo-card-art > img + span {
+	z-index: 2;
+	background: radial-gradient(circle, transparent 36%, rgba(15, 35, 29, 0.12) 72%, rgba(15, 35, 29, 0.38));
+	border: 0;
+	border-radius: 0;
+	width: 100%;
+	height: 100%;
+	box-shadow: none;
+}
+
+.landing-demo-card-art > svg {
+	z-index: 2;
+}
