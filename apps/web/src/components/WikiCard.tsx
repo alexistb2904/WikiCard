@@ -58,8 +58,6 @@ export function WikiCard({ card, compact = false, onClick, effect = compact ? "c
 
 		node.style.setProperty("--mx", `${(x * 100).toFixed(2)}%`);
 		node.style.setProperty("--my", `${(y * 100).toFixed(2)}%`);
-		node.style.setProperty("--nx", (x - 0.5).toFixed(3));
-		node.style.setProperty("--ny", (y - 0.5).toFixed(3));
 		node.style.setProperty("--rx", `${rotateX.toFixed(2)}deg`);
 		node.style.setProperty("--ry", `${rotateY.toFixed(2)}deg`);
 		node.style.setProperty("--art-x", `${((0.5 - x) * 7 * intensity).toFixed(2)}px`);
@@ -94,8 +92,6 @@ export function WikiCard({ card, compact = false, onClick, effect = compact ? "c
 		delete node.dataset.tilt;
 		node.style.setProperty("--rx", "0deg");
 		node.style.setProperty("--ry", "0deg");
-		node.style.setProperty("--nx", "0");
-		node.style.setProperty("--ny", "0");
 		node.style.setProperty("--art-x", "0px");
 		node.style.setProperty("--art-y", "0px");
 	}
