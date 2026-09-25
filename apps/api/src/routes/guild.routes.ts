@@ -135,7 +135,8 @@ export async function guildRoutes(app: FastifyInstance) {
 	app.get("/guilds/:id/competition", async (request) => {
 		await requireUser(request);
 		const { id } = z.object({ id: z.string().uuid() }).parse(request.params);
-		const period = guildWeekPeriod();
+		const now = new Date();
+		const period = guildWeekPeriod(now);
 		const guild = await prisma.guild.findFirst({ where: { id, active: true }, select: { id: true } });
 		if (!guild) throw Object.assign(new Error("Guild not found"), { statusCode: 404 });
 
@@ -144,7 +145,7 @@ export async function guildRoutes(app: FastifyInstance) {
 			prisma.guildWeeklyQuestProgress.findMany({ where: { guildId: id, periodKey: period.key } }),
 		]);
 		const progressByKey = new Map(progress.map((item) => [item.questKey, item]));
-		const quests = guildWeeklyQuests().map((quest) => {
+		const quests = guildWeeklyQuests(now).map((quest) => {
 			const state = progressByKey.get(quest.key);
 			return {
 				...quest,
