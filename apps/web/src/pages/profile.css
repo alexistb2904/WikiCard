@@ -122,3 +122,81 @@
 .profile-pwa {
 	border-color: rgba(216, 189, 134, 0.32);
 }
+
+.profile-push-control {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 14px;
+	margin-top: 16px;
+	padding-top: 16px;
+	border-top: 1px solid rgba(216, 189, 134, 0.16);
+}
+
+.profile-push-control > div {
+	display: flex;
+	align-items: flex-start;
+	gap: 9px;
+	min-width: 0;
+}
+
+.profile-push-control > div > svg {
+	margin-top: 1px;
+	flex: 0 0 auto;
+	color: #d8bd86;
+}
+
+.profile-push-control span {
+	display: grid;
+	gap: 3px;
+}
+
+.profile-push-control strong {
+	font-size: 12px;
+}
+
+.profile-push-control small {
+	color: #91a69c;
+	font-size: 10px;
+	line-height: 1.45;
+}
+
+.profile-push-control button {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	flex: 0 0 auto;
+	padding: 8px 10px;
+	border: 1px solid rgba(216, 189, 134, 0.26);
+	border-radius: 7px;
+	background: rgba(216, 189, 134, 0.08);
+	color: #e7d4ad;
+	cursor: pointer;
+	font-size: 10px;
+	font-weight: 800;
+}
+
+.profile-push-control button.wc-button {
+	background: #d8bd86;
+	color: #17202a;
+}
+
+.profile-push-blocked {
+	flex: 0 0 auto;
+	max-width: 150px;
+	text-align: right;
+}
+
+@media (max-width: 520px) {
+	.profile-push-control {
+		align-items: stretch;
+		flex-direction: column;
+	}
+	.profile-push-control button {
+		align-self: flex-start;
+	}
+	.profile-push-blocked {
+		max-width: none;
+		text-align: left;
+	}
+}

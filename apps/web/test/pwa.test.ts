@@ -11,6 +11,8 @@ const routerUrl = new URL("../src/router.tsx", import.meta.url);
 const shellUrl = new URL("../src/components/AppShell.tsx", import.meta.url);
 const nginxUrl = new URL("../../../infra/nginx/default.conf", import.meta.url);
 const indexUrl = new URL("../index.html", import.meta.url);
+const pwaUrl = new URL("../src/lib/pwa.ts", import.meta.url);
+const bannerUrl = new URL("../src/components/PwaBanner.tsx", import.meta.url);
 
 test("manifest exposes WikiCard as an installable standalone PWA", async () => {
 	const manifest = JSON.parse(await readFile(manifestUrl, "utf8"));
@@ -33,12 +35,30 @@ test("service worker keeps private offline data limited to owned collection requ
 	assert.match(worker, /url\.pathname\.startsWith\("\/api\/"\)[\s\S]*?cache: "no-store"/);
 });
 
-test("PWA registration has no global install banner and profile owns the install action", async () => {
-	const [main, profile] = await Promise.all([readFile(mainUrl, "utf8"), readFile(profileUrl, "utf8")]);
+test("PWA registration exposes a minimal dismissible install banner", async () => {
+	const [main, profile, shell, banner] = await Promise.all([readFile(mainUrl, "utf8"), readFile(profileUrl, "utf8"), readFile(shellUrl, "utf8"), readFile(bannerUrl, "utf8")]);
 	assert.match(main, /registerWikiCardPwa\(\)/);
 	assert.match(profile, /Installer WikiCard/);
 	assert.match(profile, /promptPwaInstall\(\)/);
-	assert.match(profile, /Aucun bandeau d’installation n’est affiché/);
+	assert.match(shell, /<PwaBanner \/>/);
+	assert.match(banner, /localStorage\.setItem\(dismissalKey\(kind\), "1"\)/);
+	assert.match(banner, /pwa-banner-close/);
+	assert.match(banner, /promptPwaInstall\(\)/);
+});
+
+test("PWA push notifications subscribe through the API and work while the app is closed", async () => {
+	const [pwa, worker, profile, banner] = await Promise.all([readFile(pwaUrl, "utf8"), readFile(workerUrl, "utf8"), readFile(profileUrl, "utf8"), readFile(bannerUrl, "utf8")]);
+	assert.match(pwa, /Notification\.requestPermission\(\)/);
+	assert.match(pwa, /pushManager\.subscribe/);
+	assert.match(pwa, /\/push\/config/);
+	assert.match(pwa, /\/push\/subscriptions/);
+	assert.match(worker, /addEventListener\("push"/);
+	assert.match(worker, /showNotification/);
+	assert.match(worker, /addEventListener\("notificationclick"/);
+	assert.match(worker, /openWindow/);
+	assert.match(profile, /Notifications WikiCard activées/);
+	assert.match(profile, /disablePushNotifications/);
+	assert.match(banner, /Défis, échanges et enchères, même app fermée/);
 });
 
 test("Samsung Internet uses the same installable PWA flow", async () => {

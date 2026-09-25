@@ -5,6 +5,7 @@ import { jsonSafe } from "../lib/json.js";
 import { requireUser } from "../services/auth.service.js";
 import { createNotification } from "../services/notification.service.js";
 import { guildWeekPeriod, guildWeeklyQuests, recordGuildActivityTx } from "../services/guild-competition.service.js";
+import { sendPushNotification } from "../services/push.service.js";
 
 export async function guildRoutes(app: FastifyInstance) {
 	app.get("/guilds/me", async (request) => {
@@ -340,6 +341,13 @@ export async function guildRoutes(app: FastifyInstance) {
 			},
 			{ isolationLevel: "Serializable" }
 		);
+		void sendPushNotification(gift.recipientId, {
+			title: "Souhait exaucé",
+			body: `@${user.username} vous a offert « ${gift.cardTitle} » via votre guilde.`,
+			type: "GUILD_WISH_FULFILLED",
+			url: "/guilds",
+			tag: `wikicard-guild-gift-${gift.id}`,
+		}).catch(() => undefined);
 		return gift;
 	});
 
