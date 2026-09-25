@@ -131,6 +131,7 @@ export async function getLibrarySummary(): Promise<LibrarySummary> {
 export function libraryPageCacheSegment(input: {
 	rarity?: LibraryRarity | undefined;
 	sort: "rarity" | "attack" | "defense" | "value" | "name";
+	direction: "asc" | "desc";
 	page: number;
 	limit: number;
 	admin: boolean;
@@ -152,7 +153,7 @@ export function libraryPageCacheSegment(input: {
 		return null;
 	}
 
-	return [input.admin ? "admin" : "player", input.rarity ?? "ALL", input.sort, `p${input.page}`, `l${input.limit}`].join(":");
+	return [input.admin ? "admin" : "player", input.rarity ?? "ALL", input.sort, input.direction, `p${input.page}`, `l${input.limit}`].join(":");
 }
 
 export async function getCachedLibraryPage<T>(segment: string | null, loader: () => Promise<T>): Promise<T> {
