@@ -237,7 +237,7 @@ new Worker("maintenance", async (job) => {
     for (const guild of guilds) {
       const memberIds = guild.members.map((m) => m.userId);
       if (!memberIds.length) continue;
-      const topCards = await prisma.cardInstance.findMany({ where: { ownerId: { in: memberIds } }, orderBy: { definition: { power: "desc" } }, take: 30, select: { cardDefinitionId: true, definition: { select: { power: true, rarityScore: true } } } });
+      const topCards = await prisma.cardInstance.findMany({ where: { ownerId: { in: memberIds }, recycledAt: null }, orderBy: { definition: { power: "desc" } }, take: 30, select: { cardDefinitionId: true, definition: { select: { power: true, rarityScore: true } } } });
       const users = await prisma.user.findMany({ where: { id: { in: memberIds } }, select: { wins: true, losses: true, xp: true } });
       const cardPower = topCards.reduce((sum, c) => sum + c.definition.power, 0) / Math.max(1, topCards.length);
       const diversity = new Set(topCards.map((c) => c.cardDefinitionId)).size / Math.max(1, topCards.length);
