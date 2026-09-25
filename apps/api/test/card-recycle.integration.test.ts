@@ -199,6 +199,51 @@ test("showcase and historical auction links do not block recycling", async () =>
 	}
 });
 
+test("completed trade history does not block recycling", async () => {
+	const player = await register(app, "recycletrade");
+	const other = await register(app, "recycletradeother");
+	const owned = await createOwnedCard(player.user.id, "trade-history");
+	const trade = await prisma.trade.create({
+		data: {
+			initiatorId: player.user.id,
+			recipientId: other.user.id,
+			status: "COMPLETED",
+			completedAt: new Date(),
+			items: {
+				create: {
+					offeredById: player.user.id,
+					cardInstanceId: owned.instance.id,
+					side: "INITIATOR",
+					snapshot: { title: owned.article.title, serialNumber: owned.instance.serialNumber.toString() },
+				},
+			},
+		},
+	});
+
+	try {
+		const preview = await app.inject({
+			method: "GET",
+			url: `/collection/recycle-preview/${owned.definition.id}`,
+			headers: { cookie: player.cookie },
+		});
+		assert.equal(preview.statusCode, 200, preview.body);
+
+		const response = await app.inject({
+			method: "POST",
+			url: `/collection/${owned.instance.id}/recycle`,
+			headers: { cookie: player.cookie, "idempotency-key": randomUUID() },
+		});
+		assert.equal(response.statusCode, 200, response.body);
+		assert.equal(await prisma.tradeItem.count({ where: { tradeId: trade.id, cardInstanceId: owned.instance.id } }), 1);
+		assert.ok((await prisma.cardInstance.findUniqueOrThrow({ where: { id: owned.instance.id } })).recycledAt);
+	} finally {
+		await prisma.trade.deleteMany({ where: { id: trade.id } });
+		await Promise.all([cleanupUser(player.user.id), cleanupUser(other.user.id)]);
+		await prisma.cardDefinition.delete({ where: { id: owned.definition.id } }).catch(() => undefined);
+		await prisma.wikipediaArticle.delete({ where: { id: owned.article.id } }).catch(() => undefined);
+	}
+});
+
 test("recycling rejects foreign and unavailable cards without paying", async () => {
 	const owner = await register(app, "recycleowner");
 	const other = await register(app, "recycleother");
