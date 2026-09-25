@@ -4,7 +4,7 @@ import { BATTLE_ENGINE_VERSION, DEFAULT_GAME_CONFIG, LEGACY_BATTLE_ENGINE_VERSIO
 import { prisma } from "../lib/prisma.js";
 import { redis } from "../lib/redis.js";
 import { recordGameEvent } from "./quest.service.js";
-import { recordGuildActivity } from "./guild-competition.service.js";
+import { recordGuildBattleWin } from "./guild-competition.service.js";
 import { createNotification } from "./notification.service.js";
 
 async function validateDeck(userId: string, deckId: string) {
@@ -180,7 +180,7 @@ async function resolvePendingTurn(battleId: string, turnNumber: number, redisKey
 			const loserId = outcome.winnerId === outcome.battle.challengerId ? outcome.battle.opponentId : outcome.battle.challengerId;
 			await Promise.all([
 				recordGameEvent({ userId: outcome.winnerId, eventType: "BATTLE_WIN", idempotencyKey: `battle-win:${battleId}` }),
-				recordGuildActivity({ userId: outcome.winnerId, type: "BATTLE_WIN", idempotencyKey: `guild-battle-win:${battleId}` }),
+				recordGuildBattleWin({ winnerUserId: outcome.winnerId, loserUserId: loserId, battleId }),
 				createNotification({
 					userId: outcome.winnerId,
 					type: "BATTLE_RESULT",
