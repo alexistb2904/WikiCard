@@ -520,13 +520,22 @@ export async function socialRoutes(app: FastifyInstance) {
 				const ids = current.items.map((item) => item.cardInstanceId);
 				await tx.profileShowcaseSlot.deleteMany({ where: { cardInstanceId: { in: ids } } });
 
+				const transfers = new Map<string, { ownerId: string; targetOwnerId: string; cardInstanceIds: string[] }>();
 				for (const item of current.items) {
 					const targetOwnerId = item.side === "INITIATOR" ? current.recipientId : current.initiatorId;
+					const key = `${item.offeredById}:${targetOwnerId}`;
+					const transfer = transfers.get(key) ?? { ownerId: item.offeredById, targetOwnerId, cardInstanceIds: [] };
+					transfer.cardInstanceIds.push(item.cardInstanceId);
+					transfers.set(key, transfer);
+				}
+				for (const transfer of transfers.values()) {
 					const moved = await tx.cardInstance.updateMany({
-						where: { id: item.cardInstanceId, ownerId: item.offeredById, status: "LOCKED" },
-						data: { ownerId: targetOwnerId, status: "AVAILABLE", favorite: false },
+						where: { id: { in: transfer.cardInstanceIds }, ownerId: transfer.ownerId, status: "LOCKED" },
+						data: { ownerId: transfer.targetOwnerId, status: "AVAILABLE", favorite: false },
 					});
-					if (moved.count !== 1) throw Object.assign(new Error("L’état des cartes a changé. Aucun transfert n’a été effectué."), { statusCode: 409 });
+					if (moved.count !== transfer.cardInstanceIds.length) {
+						throw Object.assign(new Error("L’état des cartes a changé. Aucun transfert n’a été effectué."), { statusCode: 409 });
+					}
 				}
 
 				const completed = await tx.trade.update({
