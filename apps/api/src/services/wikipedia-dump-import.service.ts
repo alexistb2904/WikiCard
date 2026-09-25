@@ -5,6 +5,7 @@ import { calculateCardStats, calculateRarity, CARD_STATS_ENGINE_VERSION, RARITY_
 import type { Prisma } from "../../generated/prisma/client.js";
 import { z } from "zod";
 import { prisma } from "../lib/prisma.js";
+import { invalidateLibraryCache } from "./catalog-cache.service.js";
 
 const headerSchema = z.object({
 	kind: z.literal("wikicard-frwiki-export"),
@@ -200,6 +201,7 @@ async function flushBatch(
 	}
 
 	const created = cards.length ? await prisma.cardDefinition.createMany({ data: cards, skipDuplicates: true }) : { count: 0 };
+	if (created.count > 0) await invalidateLibraryCache();
 
 	return {
 		insertedArticles: inserted.count,
