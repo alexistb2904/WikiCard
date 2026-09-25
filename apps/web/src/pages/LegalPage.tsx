@@ -234,10 +234,12 @@ const content: Record<
 							Les données directement nécessaires au fonctionnement du compte et à la progression sont conservées pendant la durée d’existence du compte, sous réserve
 							des données devant être conservées plus longtemps pour assurer l’intégrité d’un historique ou répondre à une obligation légale.
 						</p>
-						<p>Les jetons d’accès ont une durée de validité courte, fixée par défaut à quinze minutes.</p>
 						<p>
-							Sans activation de « Rester connecté », la capacité de renouvellement d’une session expire au plus tard après douze heures. Lorsque « Rester connecté »
-							est activé, elle peut être maintenue jusqu’à trente jours.
+							Par défaut, une session WikiCard et les cookies d’authentification nécessaires associés expirent au plus tard dix heures après la connexion.
+						</p>
+						<p>
+							Lorsque « Rester connecté » est activé, la session peut être maintenue jusqu’à trente jours sur l’appareil concerné. Une session peut être révoquée
+							plus tôt en cas de déconnexion, de changement de mot de passe, de suppression ou suspension du compte, ou pour des raisons de sécurité.
 						</p>
 						<p>Les demandes de réinitialisation de mot de passe expirent après trente minutes.</p>
 						<p>
@@ -575,8 +577,8 @@ const content: Record<
 							<strong>Protection :</strong> HttpOnly, SameSite=Lax, Secure en production.
 						</p>
 						<p>
-							<strong>Durée :</strong> le jeton serveur associé dispose par défaut d’une durée de validité maximale de quinze minutes. Il peut être renouvelé au moyen
-							du cookie de renouvellement tant que la session reste autorisée.
+							<strong>Durée :</strong> jusqu’à dix heures par défaut, ou jusqu’à trente jours lorsque « Rester connecté » est activé. L’expiration est enregistrée
+							explicitement dans le cookie afin que la session ne dépende pas uniquement de la durée de vie du processus du navigateur.
 						</p>
 					</>
 				),
@@ -598,8 +600,8 @@ const content: Record<
 							<strong>Protection :</strong> HttpOnly, SameSite=Lax, Secure en production et rotation lors du renouvellement.
 						</p>
 						<p>
-							<strong>Durée sans « Rester connecté » :</strong> cookie de session du navigateur, avec une durée maximale de renouvellement côté serveur de douze
-							heures.
+							<strong>Durée sans « Rester connecté » :</strong> jusqu’à dix heures à compter de la connexion. Le cookie possède une expiration explicite afin de
+							conserver la session lors d’un rechargement ou d’un redémarrage normal du navigateur pendant cette période.
 						</p>
 						<p>
 							<strong>Durée avec « Rester connecté » :</strong> jusqu’à trente jours.
@@ -746,6 +748,11 @@ const content: Record<
 						<p>
 							Pour protéger le service, WikiCard peut appliquer des limitations de débit, captchas locaux, révocations de sessions, contrôles anti-abus et autres
 							mesures proportionnées. Certaines opérations peuvent être temporairement refusées lorsqu’un comportement automatisé ou anormal est détecté.
+						</p>
+						<p>
+							Une connexion standard peut rester active jusqu’à dix heures. L’option « Rester connecté » peut prolonger cette durée jusqu’à trente jours sur
+							l’appareil concerné. Un redéploiement technique du service n’a pas vocation à invalider une session encore valable, sous réserve des mesures de
+							sécurité ou de révocation mentionnées ci-dessus.
 						</p>
 					</>
 				),
