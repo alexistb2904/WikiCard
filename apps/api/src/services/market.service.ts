@@ -87,7 +87,10 @@ export async function placeBid(input: {
 	requirePositiveCredits(input.amount, "Bid");
 	return prisma.$transaction(async (tx) => {
 		const existing = await tx.auctionBid.findUnique({ where: { idempotencyKey: input.idempotencyKey } });
-		if (existing) return existing;
+		if (existing) {
+			const current = await tx.auction.findUniqueOrThrow({ where: { id: existing.auctionId }, select: { endsAt: true } });
+			return { bid: existing, endsAt: current.endsAt };
+		}
 		await tx.$queryRaw`SELECT id FROM "Auction" WHERE id = ${input.auctionId}::uuid FOR UPDATE`;
 		const auction = await tx.auction.findUniqueOrThrow({
 			where: { id: input.auctionId },
@@ -146,6 +149,7 @@ export async function placeBid(input: {
 
 		const remainingMs = auction.endsAt.getTime() - Date.now();
 		const shouldExtend = remainingMs <= input.antiSnipeWindowSeconds * 1000;
+		const endsAt = shouldExtend ? new Date(auction.endsAt.getTime() + input.antiSnipeExtensionSeconds * 1000) : auction.endsAt;
 		const bid = await tx.auctionBid.create({ data: { auctionId: auction.id, bidderId: input.bidderId, amount: input.amount, idempotencyKey: input.idempotencyKey } });
 		await tx.auction.update({
 			where: { id: auction.id },
@@ -153,7 +157,7 @@ export async function placeBid(input: {
 				currentPrice: input.amount,
 				winnerId: input.bidderId,
 				version: { increment: 1 },
-				...(shouldExtend ? { endsAt: new Date(auction.endsAt.getTime() + input.antiSnipeExtensionSeconds * 1000), extensionCount: { increment: 1 } } : {}),
+				...(shouldExtend ? { endsAt, extensionCount: { increment: 1 } } : {}),
 			},
 		});
 		if (previous && previous.bidderId !== input.bidderId) {
@@ -167,7 +171,7 @@ export async function placeBid(input: {
 				},
 			});
 		}
-		return bid;
+		return { bid, endsAt };
 	});
 }
 
