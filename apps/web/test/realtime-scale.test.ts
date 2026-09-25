@@ -9,6 +9,7 @@ const battleUrl = new URL("../src/pages/BattleDetailPage.tsx", import.meta.url);
 const battleLobbyUrl = new URL("../src/pages/BattlePage.tsx", import.meta.url);
 const friendsUrl = new URL("../src/pages/FriendsPage.tsx", import.meta.url);
 const homeUrl = new URL("../src/pages/HomePage.tsx", import.meta.url);
+const authSessionUrl = new URL("../src/lib/auth-session.ts", import.meta.url);
 
 test("client owns a single websocket transport", async () => {
 	const [realtime, notifications, battle] = await Promise.all([
@@ -39,4 +40,13 @@ test("market bid events patch cached auctions without refetching every bid", asy
 	assert.match(source, /setQueriesData<MarketPayload>/);
 	assert.match(source, /currentPrice: update\.currentPrice/);
 	assert.match(source, /_count: \{ bids: auction\._count\.bids \+ 1 \}/);
+});
+
+test("session refresh reconnects realtime in the same tab and other tabs", async () => {
+	const [realtime, authSession] = await Promise.all([readFile(realtimeUrl, "utf8"), readFile(authSessionUrl, "utf8")]);
+	assert.match(authSession, /SESSION_REFRESH_EVENT/);
+	assert.match(authSession, /localStorage\.setItem\(SESSION_REFRESH_STORAGE_KEY/);
+	assert.match(realtime, /reconnectAfterSessionRefresh/);
+	assert.match(realtime, /addEventListener\(SESSION_REFRESH_EVENT/);
+	assert.match(realtime, /event\.key === SESSION_REFRESH_STORAGE_KEY/);
 });
