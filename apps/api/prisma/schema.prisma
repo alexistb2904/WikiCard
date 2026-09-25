@@ -592,6 +592,8 @@ model Friendship {
   addressee   User             @relation("FriendshipAddressee", fields: [addresseeId], references: [id], onDelete: Cascade)
 
   @@unique([requesterId, addresseeId])
+  @@index([requesterId, updatedAt(sort: Desc)])
+  @@index([addresseeId, updatedAt(sort: Desc)])
   @@index([requesterId, status, updatedAt(sort: Desc)])
   @@index([addresseeId, status, updatedAt(sort: Desc)])
 }
@@ -638,6 +640,8 @@ model Trade {
   recipient            User        @relation("TradeRecipient", fields: [recipientId], references: [id], onDelete: Restrict)
   items                TradeItem[]
 
+  @@index([initiatorId, updatedAt(sort: Desc)])
+  @@index([recipientId, updatedAt(sort: Desc)])
   @@index([initiatorId, status, updatedAt(sort: Desc)])
   @@index([recipientId, status, updatedAt(sort: Desc)])
   @@index([status, updatedAt(sort: Desc)])
