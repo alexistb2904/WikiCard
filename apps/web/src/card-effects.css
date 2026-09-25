@@ -5,11 +5,10 @@
    ========================================================================== */
 
 .wiki-card {
-	--nx: 0;
-	--ny: 0;
 	--art-x: 0px;
 	--art-y: 0px;
 	--card-perspective: 1000px;
+	--press-scale: 1;
 	--card-depth: 10px;
 	--card-hotspot: 0.34;
 	--card-edge-idle: 0.16;
@@ -23,6 +22,7 @@
 		perspective(var(--card-perspective))
 		rotateX(var(--rx))
 		rotateY(var(--ry))
+		scale(var(--press-scale))
 		translate3d(0, 0, 0);
 	transform-origin: 50% 50%;
 	transform-style: preserve-3d;
@@ -102,6 +102,10 @@
 	transition:
 		opacity 180ms ease,
 		box-shadow 180ms ease;
+}
+
+.wiki-card:not([data-card-effect="none"]):active {
+	--press-scale: 0.985;
 }
 
 .wiki-card[data-tilt="active"] {
@@ -357,6 +361,17 @@
 		0 0 42px rgba(231, 104, 174, 0.13);
 }
 
+/* Catalogs can render dozens of cards: use a single idle edge instead of stacked glows. */
+.wiki-card[data-card-effect="catalog"]::after {
+	box-shadow: inset 0 0 0 1px rgba(var(--card-accent-rgb), 0.28);
+}
+
+.wiki-card[data-card-effect="catalog"][data-tilt="active"]::after {
+	box-shadow:
+		inset 0 0 0 1px rgba(var(--card-accent-rgb), 0.48),
+		0 0 18px rgba(var(--card-accent-rgb), 0.11);
+}
+
 /* Opening gets a restrained living foil only for the two top finishes. */
 .wiki-card[data-card-effect="opening"][data-rarity="LEGENDARY"] .card-holo,
 .wiki-card[data-card-effect="opening"][data-rarity="MYTHIC"] .card-holo {
@@ -389,6 +404,7 @@
 	.wiki-card {
 		--rx: 0deg !important;
 		--ry: 0deg !important;
+		--press-scale: 1 !important;
 		transform: none !important;
 		transition: filter 140ms ease !important;
 	}
@@ -418,19 +434,6 @@
 	}
 }
 
-.wiki-card[data-motion="reduced"] {
-	--rx: 0deg !important;
-	--ry: 0deg !important;
-	transform: none !important;
-}
-
-.wiki-card[data-motion="reduced"]::before {
-	display: none;
-}
-
-.wiki-card[data-motion="reduced"] .card-holo {
-	animation: none !important;
-}
 
 
 @media (prefers-contrast: more), (forced-colors: active) {
