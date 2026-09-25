@@ -531,10 +531,10 @@
 
 .social-page,
 .friend-profile-page {
-	--social-blue: #5ee7ff;
-	--social-violet: #9d78ff;
-	--social-pink: #ff72b4;
-	--social-green: #8cf7ad;
+	--social-blue: var(--arcade-gold);
+	--social-violet: var(--arcade-cream-soft);
+	--social-pink: var(--arcade-coral);
+	--social-green: var(--arcade-mint);
 }
 
 .social-hero {
@@ -550,9 +550,9 @@
 	border: 1px solid rgba(255, 255, 255, 0.09);
 	border-radius: 30px;
 	background:
-		radial-gradient(circle at 12% -10%, rgba(94, 231, 255, 0.18), transparent 38%),
-		radial-gradient(circle at 90% 105%, rgba(255, 94, 168, 0.16), transparent 36%),
-		linear-gradient(135deg, rgba(31, 27, 58, 0.92), rgba(13, 11, 28, 0.94));
+		radial-gradient(circle at 12% -10%, rgba(245, 184, 78, 0.12), transparent 38%),
+		radial-gradient(circle at 90% 105%, rgba(101, 213, 165, 0.10), transparent 36%),
+		linear-gradient(135deg, rgba(22, 39, 36, 0.96), rgba(9, 18, 17, 0.97));
 	box-shadow: inset 0 1px rgba(255, 255, 255, 0.045), 0 18px 55px rgba(0, 0, 0, 0.22);
 }
 
@@ -587,7 +587,7 @@
 .social-hero p {
 	max-width: 650px;
 	margin: 0;
-	color: #aaa4bc;
+	color: #95a59f;
 	line-height: 1.55;
 }
 
@@ -599,9 +599,9 @@
 	place-items: center;
 	gap: 8px;
 	padding: 22px 18px;
-	border: 1px solid rgba(94, 231, 255, 0.16);
+	border: 1px solid rgba(245, 184, 78, 0.18);
 	border-radius: 22px;
-	background: rgba(94, 231, 255, 0.06);
+	background: rgba(245, 184, 78, 0.06);
 	color: var(--social-blue);
 	transform: rotate(2deg);
 }
@@ -640,9 +640,9 @@
 	display: grid;
 	place-items: center;
 	border-radius: 14px;
-	background: linear-gradient(145deg, rgba(139, 92, 246, 0.21), rgba(94, 231, 255, 0.08));
-	color: #d7c7ff;
-	border: 1px solid rgba(139, 92, 246, 0.2);
+	background: linear-gradient(145deg, rgba(101, 213, 165, 0.12), rgba(245, 184, 78, 0.08));
+	color: var(--arcade-cream);
+	border: 1px solid rgba(101, 213, 165, 0.18);
 }
 
 .friend-search-copy strong,
@@ -675,8 +675,8 @@
 	padding: 0 13px;
 	border: 1px solid rgba(255, 255, 255, 0.09);
 	border-radius: 13px;
-	background: rgba(4, 3, 12, 0.35);
-	color: #77718a;
+	background: rgba(8, 18, 15, 0.52);
+	color: #71847c;
 }
 
 .friend-search-panel input {
@@ -688,7 +688,7 @@
 }
 
 .friend-search-panel input::placeholder {
-	color: #716b82;
+	color: #71847c;
 }
 
 .social-feedback {
@@ -697,14 +697,14 @@
 	border-radius: 12px;
 	background: rgba(140, 247, 173, 0.08);
 	border: 1px solid rgba(140, 247, 173, 0.18);
-	color: #b8facb;
+	color: #9fe1c1;
 	font-size: 12px;
 }
 
 .social-feedback.error {
-	background: rgba(255, 94, 127, 0.08);
-	border-color: rgba(255, 94, 127, 0.2);
-	color: #ffafc0;
+	background: rgba(240, 122, 89, 0.08);
+	border-color: rgba(240, 122, 89, 0.2);
+	color: #f2a38d;
 }
 
 .social-tabs {
@@ -718,7 +718,7 @@
 	padding: 5px;
 	border: 1px solid rgba(255, 255, 255, 0.075);
 	border-radius: 16px;
-	background: rgba(14, 11, 29, 0.72);
+	background: rgba(13, 24, 22, 0.84);
 }
 
 .social-tabs .wc-tabs button {
@@ -753,14 +753,14 @@
 	border-radius: 23px;
 	border: 1px solid rgba(255, 255, 255, 0.085);
 	background:
-		radial-gradient(circle at 100% 0%, rgba(139, 92, 246, 0.12), transparent 34%),
-		linear-gradient(145deg, rgba(26, 22, 45, 0.88), rgba(14, 12, 27, 0.92));
+		radial-gradient(circle at 100% 0%, rgba(101, 213, 165, 0.08), transparent 34%),
+		linear-gradient(145deg, rgba(22, 39, 36, 0.9), rgba(9, 18, 17, 0.94));
 	transition: transform 180ms ease, border-color 180ms ease;
 }
 
 .friend-card:hover {
 	transform: translateY(-3px);
-	border-color: rgba(94, 231, 255, 0.18);
+	border-color: rgba(245, 184, 78, 0.12);
 }
 
 .friend-card-top {
@@ -776,8 +776,8 @@
 	display: grid;
 	place-items: center;
 	border-radius: 17px;
-	background: linear-gradient(145deg, #8b5cf6, #5ee7ff);
-	color: #0a0813;
+	background: linear-gradient(145deg, #65d5a5, var(--arcade-gold));
+	color: #0b1613;
 	font-weight: 950;
 	box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35);
 }
@@ -844,7 +844,7 @@
 }
 
 .friend-card-stats small {
-	color: #77718a;
+	color: #71847c;
 	font-size: 8px;
 	text-transform: uppercase;
 	letter-spacing: 0.06em;
@@ -878,13 +878,13 @@
 	padding: 6px;
 	border: 0;
 	background: transparent;
-	color: #716b82;
+	color: #71847c;
 	font-size: 9px;
 	cursor: pointer;
 }
 
 .friend-remove:hover {
-	color: #ff91aa;
+	color: #f09a7f;
 }
 
 .social-empty {
@@ -903,12 +903,12 @@
 }
 
 .social-empty svg {
-	color: #716b86;
+	color: #71847c;
 }
 
 .social-empty h3 {
 	margin: 2px 0;
-	color: #efedf6;
+	color: #f2e8d4;
 }
 
 .social-empty p {
@@ -936,7 +936,7 @@
 	padding: 13px;
 	border: 1px solid rgba(255, 255, 255, 0.08);
 	border-radius: 17px;
-	background: rgba(19, 16, 35, 0.76);
+	background: rgba(18, 35, 31, 0.82);
 }
 
 .friend-request-card .friend-avatar {
@@ -984,7 +984,7 @@
 }
 
 .friend-request-card.outgoing > svg {
-	color: #77718a;
+	color: #71847c;
 }
 
 .trades-section {
@@ -1001,7 +1001,7 @@
 	overflow: hidden;
 	border-radius: 23px;
 	border: 1px solid rgba(255, 255, 255, 0.085);
-	background: rgba(12, 10, 24, 0.54);
+	background: rgba(9, 18, 17, 0.62);
 }
 
 .trade-receipt {
@@ -1009,8 +1009,8 @@
 	border: 1px solid rgba(255, 255, 255, 0.085);
 	border-radius: 22px;
 	background:
-		radial-gradient(circle at 0% 0%, rgba(139, 92, 246, 0.1), transparent 32%),
-		linear-gradient(135deg, rgba(25, 21, 44, 0.9), rgba(11, 9, 22, 0.94));
+		radial-gradient(circle at 0% 0%, rgba(101, 213, 165, 0.07), transparent 32%),
+		linear-gradient(135deg, rgba(22, 39, 36, 0.92), rgba(9, 18, 17, 0.96));
 }
 
 .trade-active-wrap > .trade-receipt {
@@ -1039,8 +1039,8 @@
 	display: grid;
 	place-items: center;
 	border-radius: 12px;
-	background: rgba(139, 92, 246, 0.12);
-	color: #cdbbff;
+	background: rgba(101, 213, 165, 0.08);
+	color: #d9cfb9;
 }
 
 .trade-completed .trade-receipt-icon {
@@ -1054,7 +1054,7 @@
 }
 
 .trade-receipt-title small {
-	color: #77718a;
+	color: #71847c;
 	font-size: 8px;
 	font-weight: 900;
 	letter-spacing: 0.1em;
@@ -1077,7 +1077,7 @@
 }
 
 .trade-receipt-meta code {
-	color: #706a80;
+	color: #71847c;
 	font-size: 9px;
 }
 
@@ -1099,7 +1099,7 @@
 .trade-contract-arrow {
 	display: grid;
 	place-items: center;
-	color: #77718a;
+	color: #71847c;
 }
 
 .trade-party {
@@ -1117,8 +1117,8 @@
 	display: grid;
 	place-items: center;
 	border-radius: 11px;
-	background: linear-gradient(145deg, #8b5cf6, #5ee7ff);
-	color: #0b0914;
+	background: linear-gradient(145deg, #65d5a5, var(--arcade-gold));
+	color: #0b1613;
 	font-size: 12px;
 	font-weight: 950;
 }
@@ -1129,7 +1129,7 @@
 }
 
 .trade-party small {
-	color: #716b82;
+	color: #71847c;
 	font-size: 7px;
 	font-weight: 900;
 	letter-spacing: 0.1em;
@@ -1167,7 +1167,7 @@
 .trade-card-fallback {
 	display: grid;
 	place-items: center;
-	background: rgba(139, 92, 246, 0.12);
+	background: rgba(101, 213, 165, 0.08);
 }
 
 .trade-mini-cards div {
@@ -1188,7 +1188,7 @@
 
 .trade-mini-cards small {
 	margin-top: 2px;
-	color: #77718a;
+	color: #71847c;
 	font-size: 7px;
 	text-transform: capitalize;
 }
@@ -1199,7 +1199,7 @@
 	place-items: center;
 	border: 1px dashed rgba(255, 255, 255, 0.08);
 	border-radius: 10px;
-	color: #716b82;
+	color: #71847c;
 	font-size: 9px;
 }
 
@@ -1210,7 +1210,7 @@
 	padding: 9px 17px;
 	border-top: 1px solid rgba(140, 247, 173, 0.1);
 	background: rgba(140, 247, 173, 0.035);
-	color: #9fe9b4;
+	color: #9fe1c1;
 	font-size: 9px;
 }
 
@@ -1220,7 +1220,7 @@
 	gap: 12px;
 	padding: 13px 16px;
 	border-top: 1px solid rgba(255, 255, 255, 0.07);
-	background: linear-gradient(90deg, rgba(94, 231, 255, 0.035), rgba(139, 92, 246, 0.025));
+	background: linear-gradient(90deg, rgba(245, 184, 78, 0.035), rgba(101, 213, 165, 0.025));
 }
 
 .trade-next-action > div {
@@ -1247,13 +1247,13 @@
 	padding: 6px 9px;
 	border: 0;
 	background: transparent;
-	color: #77718a;
+	color: #71847c;
 	font-size: 8px;
 	cursor: pointer;
 }
 
 .trade-cancel:hover {
-	color: #ff91aa;
+	color: #f09a7f;
 }
 
 .trade-modal {
@@ -1267,8 +1267,8 @@
 	margin-bottom: 14px;
 	padding: 13px;
 	border-radius: 15px;
-	background: rgba(94, 231, 255, 0.055);
-	border: 1px solid rgba(94, 231, 255, 0.11);
+	background: rgba(245, 184, 78, 0.055);
+	border: 1px solid rgba(245, 184, 78, 0.14);
 }
 
 .trade-modal-intro > span {
@@ -1278,7 +1278,7 @@
 	display: grid;
 	place-items: center;
 	border-radius: 12px;
-	background: rgba(94, 231, 255, 0.08);
+	background: rgba(245, 184, 78, 0.08);
 	color: var(--cyan);
 }
 
@@ -1312,7 +1312,7 @@
 }
 
 .trade-picker-status small {
-	color: #8ecfa4;
+	color: #86cbaa;
 }
 
 .trade-card-picker {
@@ -1340,14 +1340,14 @@
 }
 
 .trade-pick-card:hover {
-	border-color: rgba(94, 231, 255, 0.18);
-	background: rgba(94, 231, 255, 0.035);
+	border-color: rgba(245, 184, 78, 0.12);
+	background: rgba(245, 184, 78, 0.035);
 }
 
 .trade-pick-card.selected {
-	border-color: rgba(94, 231, 255, 0.35);
-	background: rgba(94, 231, 255, 0.085);
-	box-shadow: inset 0 0 0 1px rgba(94, 231, 255, 0.06);
+	border-color: rgba(245, 184, 78, 0.32);
+	background: rgba(245, 184, 78, 0.09);
+	box-shadow: inset 0 0 0 1px rgba(245, 184, 78, 0.06);
 }
 
 .trade-pick-art {
@@ -1357,7 +1357,7 @@
 	display: grid;
 	place-items: center;
 	border-radius: 8px;
-	background: rgba(139, 92, 246, 0.1);
+	background: rgba(101, 213, 165, 0.07);
 }
 
 .trade-pick-art img {
@@ -1384,7 +1384,7 @@
 
 .trade-pick-card small {
 	margin-top: 2px;
-	color: #77718a;
+	color: #71847c;
 	font-size: 7px;
 	text-transform: capitalize;
 }
@@ -1401,7 +1401,7 @@
 
 .trade-pick-card.selected i {
 	background: var(--cyan);
-	color: #0a1014;
+	color: #0b1613;
 }
 
 .trade-modal-actions {
@@ -1428,9 +1428,9 @@
 }
 
 .trade-modal-actions .danger {
-	color: #ff98b0;
-	border-color: rgba(255, 94, 127, 0.14) !important;
-	background: rgba(255, 94, 127, 0.045) !important;
+	color: #f0a18c;
+	border-color: rgba(240, 122, 89, 0.14) !important;
+	background: rgba(240, 122, 89, 0.045) !important;
 }
 
 .trade-response-offer {
@@ -1470,9 +1470,9 @@
 	border: 1px solid rgba(255, 255, 255, 0.09);
 	border-radius: 28px;
 	background:
-		radial-gradient(circle at 0% 10%, rgba(94, 231, 255, 0.14), transparent 34%),
-		radial-gradient(circle at 100% 100%, rgba(139, 92, 246, 0.13), transparent 35%),
-		linear-gradient(145deg, rgba(27, 23, 48, 0.92), rgba(12, 10, 25, 0.95));
+		radial-gradient(circle at 0% 10%, rgba(245, 184, 78, 0.11), transparent 34%),
+		radial-gradient(circle at 100% 100%, rgba(101, 213, 165, 0.09), transparent 35%),
+		linear-gradient(145deg, rgba(22, 39, 36, 0.95), rgba(9, 18, 17, 0.97));
 }
 
 .friend-profile-avatar {
@@ -1494,8 +1494,8 @@
 	gap: 6px;
 	padding: 8px 11px;
 	border-radius: 999px;
-	border: 1px solid rgba(255, 215, 106, 0.2);
-	background: rgba(255, 215, 106, 0.07);
+	border: 1px solid rgba(245, 184, 78, 0.2);
+	background: rgba(245, 184, 78, 0.07);
 	color: var(--yellow);
 	font-size: 9px;
 	font-weight: 900;
@@ -1514,7 +1514,7 @@
 	padding: 15px;
 	border: 1px solid rgba(255, 255, 255, 0.07);
 	border-radius: 16px;
-	background: rgba(20, 17, 36, 0.7);
+	background: rgba(18, 35, 31, 0.76);
 }
 
 .friend-profile-stats strong {
@@ -1544,7 +1544,7 @@
 	padding: 7px;
 	border: 1px solid rgba(255, 255, 255, 0.08);
 	border-radius: 18px;
-	background: rgba(16, 13, 30, 0.75);
+	background: rgba(16, 32, 28, 0.82);
 }
 
 .showcase-card > span:first-child {
@@ -1558,7 +1558,7 @@
 	place-items: center;
 	padding: 0 5px;
 	border-radius: 7px;
-	background: rgba(7, 6, 15, 0.78);
+	background: rgba(7, 16, 14, 0.84);
 	border: 1px solid rgba(255, 255, 255, 0.1);
 	font-size: 8px;
 	font-weight: 900;
@@ -1578,7 +1578,7 @@
 	border: 1px dashed rgba(255, 255, 255, 0.1);
 	border-radius: 18px;
 	background: rgba(255, 255, 255, 0.018);
-	color: #5f596f;
+	color: #62766e;
 }
 
 .showcase-placeholder span {
@@ -1632,8 +1632,8 @@
 	display: grid;
 	place-items: center;
 	border-radius: 15px;
-	background: linear-gradient(145deg, rgba(255, 215, 106, 0.16), rgba(255, 94, 168, 0.08));
-	border: 1px solid rgba(255, 215, 106, 0.14);
+	background: linear-gradient(145deg, rgba(245, 184, 78, 0.16), rgba(101, 213, 165, 0.06));
+	border: 1px solid rgba(245, 184, 78, 0.14);
 	color: var(--yellow);
 }
 
@@ -1693,8 +1693,8 @@
 	display: grid;
 	place-items: center;
 	border-radius: 8px;
-	background: rgba(139, 92, 246, 0.13);
-	color: #c8b7fa;
+	background: rgba(101, 213, 165, 0.09);
+	color: #d6cab3;
 	font-size: 8px;
 }
 
@@ -1705,7 +1705,7 @@
 	place-items: center;
 	overflow: hidden;
 	border-radius: 7px;
-	background: rgba(139, 92, 246, 0.1);
+	background: rgba(101, 213, 165, 0.07);
 }
 
 .showcase-order-art img {
@@ -1731,7 +1731,7 @@
 }
 
 .showcase-order-card small {
-	color: #77718a;
+	color: #71847c;
 	font-size: 7px;
 }
 
@@ -1764,7 +1764,7 @@
 	min-height: 176px;
 	display: grid;
 	place-items: center;
-	color: #6c667a;
+	color: #71847c;
 	font-size: 9px;
 }
 
@@ -1800,8 +1800,8 @@
 }
 
 .showcase-library-grid > button.selected {
-	border-color: rgba(255, 215, 106, 0.26);
-	background: rgba(255, 215, 106, 0.06);
+	border-color: rgba(245, 184, 78, 0.26);
+	background: rgba(245, 184, 78, 0.06);
 }
 
 .showcase-library-grid > button:disabled {
@@ -1816,7 +1816,7 @@
 	display: grid;
 	place-items: center;
 	border-radius: 6px;
-	background: rgba(139, 92, 246, 0.08);
+	background: rgba(101, 213, 165, 0.06);
 }
 
 .showcase-library-grid img {
@@ -1842,7 +1842,7 @@
 }
 
 .showcase-library-grid small {
-	color: #716b82;
+	color: #71847c;
 	font-size: 6px;
 }
 
@@ -1852,7 +1852,7 @@
 	display: grid;
 	place-items: center;
 	border-radius: 50%;
-	color: #0a0a0d;
+	color: #0b1613;
 	background: var(--yellow);
 }
 
@@ -1877,7 +1877,7 @@
 }
 
 .admin-trades .trade-receipt {
-	border-left: 2px solid rgba(255, 94, 168, 0.28);
+	border-left: 2px solid rgba(240, 122, 89, 0.26);
 }
 
 @media (max-width: 1180px) {
@@ -2033,4 +2033,355 @@
 		width: 36px;
 		height: 36px;
 	}
+}
+
+
+/* -------------------------------------------------------------------------- */
+/* Social design-system alignment                                              */
+/* Friends, friend profiles, trades, receipts and showcase now use the same    */
+/* green / cream / gold visual language as the main WikiCard HUD.              */
+/* -------------------------------------------------------------------------- */
+
+.social-page,
+.friend-profile-page {
+	--social-blue: var(--arcade-gold);
+	--social-violet: var(--arcade-cream-soft);
+	--social-pink: var(--arcade-coral);
+	--social-green: var(--arcade-mint);
+	--social-surface: var(--arcade-surface);
+	--social-surface-2: var(--arcade-surface-2);
+	--social-surface-3: var(--arcade-surface-3);
+	--social-line: var(--arcade-line);
+	--social-text: var(--arcade-cream);
+	--social-muted: var(--arcade-muted);
+	--social-depth: var(--arcade-depth-soft);
+}
+
+.social-hero {
+	border-color: #395148;
+	background:
+		radial-gradient(circle at 88% -16%, rgba(245, 184, 78, 0.12), transparent 37%),
+		radial-gradient(circle at 8% 115%, rgba(101, 213, 165, 0.075), transparent 34%),
+		linear-gradient(135deg, #1a302a 0%, #142722 45%, #0f1f1b 100%);
+	box-shadow: var(--arcade-depth-soft);
+}
+
+.social-hero::after {
+	border-color: rgba(245, 184, 78, 0.08);
+	box-shadow:
+		0 0 0 34px rgba(245, 184, 78, 0.018),
+		0 0 0 68px rgba(101, 213, 165, 0.012);
+}
+
+.social-hero h1,
+.friend-profile-hero h1 {
+	color: var(--arcade-cream);
+}
+
+.social-hero p {
+	color: #9cabA5;
+}
+
+.social-hero-mark {
+	border-color: rgba(245, 184, 78, 0.22);
+	background:
+		linear-gradient(145deg, rgba(245, 184, 78, 0.09), rgba(101, 213, 165, 0.055)),
+		#1a302a;
+	color: var(--arcade-gold);
+	box-shadow:
+		0 4px 0 #08110f,
+		inset 0 1px rgba(255, 255, 255, 0.035);
+}
+
+.friend-search-panel {
+	border-color: #395148;
+	background: linear-gradient(180deg, #162b26, #12231f);
+	box-shadow: var(--arcade-depth-soft);
+}
+
+.friend-search-icon {
+	border-color: #496157;
+	background: #203a32;
+	color: var(--arcade-gold);
+}
+
+.friend-search-panel form label {
+	border-color: #30483f;
+	background: #0d1d19;
+	color: #73877f;
+}
+
+.friend-search-panel input {
+	color: var(--arcade-cream);
+}
+
+.friend-search-panel input::placeholder {
+	color: #657a71;
+}
+
+.social-tabs .wc-tabs {
+	border-color: #2f443e;
+	background: #0e1d1a;
+	box-shadow: 0 4px 0 #07100e;
+}
+
+.social-tabs .wc-tabs button {
+	color: #899a93;
+}
+
+.social-tabs .wc-tabs button:hover {
+	color: var(--arcade-cream);
+	background: #182c26;
+}
+
+.social-tabs .wc-tabs button.active,
+.social-tabs .wc-tabs button[aria-selected="true"] {
+	background: var(--arcade-cream);
+	color: #17241f;
+	box-shadow: 0 4px 0 #9d927c;
+}
+
+.social-tabs .wc-tabs button b {
+	background: rgba(23, 36, 31, 0.1);
+	color: inherit;
+}
+
+.friend-card,
+.friend-request-card,
+.trade-receipt,
+.trade-active-wrap,
+.friend-profile-hero,
+.friend-profile-stats article,
+.profile-showcase-editor,
+.showcase-card {
+	border-color: #30483f;
+	background:
+		radial-gradient(circle at 100% 0%, rgba(245, 184, 78, 0.035), transparent 32%),
+		linear-gradient(145deg, #162a25, #10211d);
+	box-shadow: var(--arcade-depth-soft);
+}
+
+.friend-card:hover {
+	border-color: #557365;
+	background:
+		radial-gradient(circle at 100% 0%, rgba(245, 184, 78, 0.055), transparent 34%),
+		linear-gradient(145deg, #192f29, #12241f);
+}
+
+.friend-avatar,
+.friend-profile-avatar,
+.trade-party > span {
+	border: 1px solid rgba(245, 184, 78, 0.24);
+	background: linear-gradient(145deg, #29483c, #1d332c);
+	color: var(--arcade-gold);
+	box-shadow:
+		inset 0 1px rgba(255, 255, 255, 0.04),
+		0 3px 0 #08110f;
+}
+
+.friend-card-top small,
+.eyebrow {
+	color: var(--arcade-gold);
+}
+
+.friend-card-stats,
+.trade-contract > section,
+.showcase-order,
+.showcase-library {
+	border-color: #2d443c;
+	background: #0e1e1a;
+}
+
+.friend-card-actions .secondary {
+	border-color: #3a5149;
+	background: #1a302a;
+	color: #c6d0ca;
+}
+
+.friend-card-actions .secondary:hover {
+	border-color: #5e776c;
+	background: #223b33;
+	color: var(--arcade-cream);
+}
+
+.friend-remove,
+.trade-cancel {
+	color: #71847c;
+}
+
+.friend-remove:hover,
+.trade-cancel:hover {
+	color: #e7957f;
+}
+
+.social-empty {
+	border-color: #30483f;
+	background:
+		linear-gradient(180deg, rgba(23, 45, 39, 0.96), rgba(16, 30, 27, 0.98));
+	box-shadow: var(--arcade-depth-soft);
+}
+
+.social-empty svg {
+	color: #718b80;
+}
+
+.social-empty h3 {
+	color: var(--arcade-cream);
+}
+
+.friend-request-card > div:last-child > button:not(.wc-button) {
+	border-color: #3a5149;
+	background: #1a302a;
+	color: #a8b7b0;
+}
+
+.friend-request-card > div:last-child > button:not(.wc-button):hover {
+	border-color: #5a7468;
+	background: #223b33;
+	color: var(--arcade-cream);
+}
+
+.trade-receipt-icon,
+.trade-pick-art,
+.showcase-order-art,
+.showcase-library-grid > button > span {
+	border: 1px solid #395148;
+	background: #1b322b;
+	color: var(--arcade-gold);
+}
+
+.trade-completed .trade-receipt-icon {
+	border-color: rgba(101, 213, 165, 0.22);
+	background: rgba(101, 213, 165, 0.08);
+	color: var(--arcade-mint);
+}
+
+.trade-mini-cards article,
+.trade-pick-card,
+.showcase-order-card,
+.showcase-library-grid > button {
+	border-color: #2e453d;
+	background: #13251f;
+}
+
+.trade-pick-card:hover,
+.showcase-library-grid > button:hover:not(:disabled) {
+	border-color: #557365;
+	background: #182d27;
+}
+
+.trade-pick-card.selected {
+	border-color: rgba(245, 184, 78, 0.42);
+	background: rgba(245, 184, 78, 0.075);
+	box-shadow: inset 0 0 0 1px rgba(245, 184, 78, 0.05);
+}
+
+.trade-pick-card.selected i,
+.showcase-library-grid i {
+	background: var(--arcade-gold);
+	color: #17241f;
+}
+
+.trade-next-action {
+	border-color: rgba(245, 184, 78, 0.14);
+	background: linear-gradient(90deg, rgba(245, 184, 78, 0.055), rgba(101, 213, 165, 0.025));
+}
+
+.trade-modal-intro {
+	border-color: rgba(245, 184, 78, 0.16);
+	background: rgba(245, 184, 78, 0.055);
+}
+
+.trade-modal-intro > span {
+	border: 1px solid rgba(245, 184, 78, 0.16);
+	background: #20372f;
+	color: var(--arcade-gold);
+}
+
+.trade-response-offer {
+	border-color: rgba(101, 213, 165, 0.18);
+	background: rgba(101, 213, 165, 0.045);
+}
+
+.trade-receipt > footer {
+	border-top-color: rgba(101, 213, 165, 0.13);
+	background: rgba(101, 213, 165, 0.045);
+	color: #9fe1c1;
+}
+
+.friend-profile-back {
+	color: #83958d;
+}
+
+.friend-profile-back:hover {
+	color: var(--arcade-cream);
+}
+
+.friend-profile-hero {
+	background:
+		radial-gradient(circle at 0% 10%, rgba(101, 213, 165, 0.055), transparent 34%),
+		radial-gradient(circle at 100% 100%, rgba(245, 184, 78, 0.06), transparent 35%),
+		linear-gradient(145deg, #172b25, #0f201b);
+}
+
+.friend-vip {
+	border-color: rgba(245, 184, 78, 0.24);
+	background: rgba(245, 184, 78, 0.075);
+	color: var(--arcade-gold);
+}
+
+.friend-profile-stats strong {
+	color: var(--arcade-cream);
+}
+
+.showcase-card {
+	box-shadow: 0 4px 0 #07100e;
+}
+
+.showcase-card > span:first-child {
+	border-color: rgba(245, 184, 78, 0.16);
+	background: rgba(9, 18, 17, 0.84);
+	color: var(--arcade-gold);
+}
+
+.showcase-placeholder {
+	border-color: #30483f;
+	background: #0e1e1a;
+	color: #62766e;
+}
+
+.profile-showcase-icon {
+	border-color: rgba(245, 184, 78, 0.18);
+	background: linear-gradient(145deg, rgba(245, 184, 78, 0.12), rgba(101, 213, 165, 0.055));
+	color: var(--arcade-gold);
+}
+
+.showcase-order-card > strong {
+	background: #20372f;
+	color: var(--arcade-gold);
+}
+
+.showcase-order-actions button,
+.showcase-page-actions button,
+.showcase-edit-actions > button:not(.wc-button) {
+	border-color: #3a5149;
+	background: #1a302a;
+	color: #9dada6;
+}
+
+.showcase-order-actions button:hover:not(:disabled),
+.showcase-page-actions button:hover:not(:disabled),
+.showcase-edit-actions > button:not(.wc-button):hover {
+	border-color: #5d776c;
+	background: #223b33;
+	color: var(--arcade-cream);
+}
+
+.showcase-library-grid > button.selected {
+	border-color: rgba(245, 184, 78, 0.32);
+	background: rgba(245, 184, 78, 0.065);
+}
+
+.admin-trades .trade-receipt {
+	border-left-color: rgba(245, 184, 78, 0.36);
 }
