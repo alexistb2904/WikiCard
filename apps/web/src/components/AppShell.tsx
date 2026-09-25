@@ -35,6 +35,7 @@ const nav = [
 ] as const;
 
 const primaryRoutes = nav.filter(([to]) => ["/play", "/collection", "/market", "/friends", "/battle"].includes(to));
+const mobilePrimaryRoutes = primaryRoutes.filter(([to]) => to !== "/friends");
 const explorerRoutes = nav.filter(([to]) => to !== "/profile");
 
 export function AppShell() {
@@ -203,7 +204,12 @@ export function AppShell() {
 			</header>
 
 			<PwaBanner />
-			{audioOpen && <AudioSettingsPopover ref={audioPopoverRef} onClose={() => setAudioOpen(false)} />}
+			{audioOpen && (
+				<>
+					<div className="audio-settings-backdrop" aria-hidden="true" onPointerDown={() => setAudioOpen(false)} />
+					<AudioSettingsPopover ref={audioPopoverRef} onClose={() => setAudioOpen(false)} />
+				</>
+			)}
 
 			<main className="game-main atlas-main">
 				<Outlet />
@@ -211,12 +217,13 @@ export function AppShell() {
 			<SiteFooter />
 
 			<nav className="atlas-mobile-dock" aria-label="Navigation mobile">
-				{primaryRoutes.map(([to, label, Icon]) => (
+				{mobilePrimaryRoutes.map(([to, label, Icon]) => (
 					<Link key={to} to={to} activeProps={{ className: "active" }} onClick={() => playTone("nav")}>
 						<Icon size={20} />
 						<span>{label}</span>
 					</Link>
 				))}
+				<NotificationCenter realtime={false} variant="mobile" />
 				<button type="button" className={atlasOpen ? "active" : ""} onClick={openAtlas}>
 					<Menu size={20} />
 					<span>Menu</span>
