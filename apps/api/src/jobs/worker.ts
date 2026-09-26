@@ -197,8 +197,8 @@ const wikipediaWorker = new Worker("wikipedia", async (job) => {
     if (await areWikipediaWorkersPaused()) return { inspected: 0, updated: 0, paused: true };
     const completionKey = `wikicard:wikipedia:rarity-regrade:${RARITY_ENGINE_VERSION}:complete`;
     if (await redis.get(completionKey)) return { inspected: 0, updated: 0, alreadyComplete: true };
-    const result = await regradeStoredCardsBatch();
-    if (result.inspected < RARITY_REGRADE_BATCH_SIZE) await redis.set(completionKey, "1", "EX", 24 * 60 * 60);
+    const result = await regradeStoredCardsBatch(RARITY_REGRADE_BATCH_SIZE, wikipediaWorkersShouldContinue);
+    if (!result.stopped && result.inspected < RARITY_REGRADE_BATCH_SIZE) await redis.set(completionKey, "1", "EX", 24 * 60 * 60);
     return result;
   }
 
