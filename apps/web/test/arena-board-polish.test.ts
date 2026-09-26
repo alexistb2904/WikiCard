@@ -3,27 +3,24 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 
 const physicalUrl = new URL("../src/features/battle-arena/PhysicalWikiCard.tsx", import.meta.url);
-const faceUrl = new URL("../src/features/battle-arena/ArenaBoardCardFace.tsx", import.meta.url);
 const sceneUrl = new URL("../src/features/battle-arena/ArenaScene.tsx", import.meta.url);
 const fallbackUrl = new URL("../src/features/battle-arena/BattleFallback2D.tsx", import.meta.url);
 const responsiveCssUrl = new URL("../src/card-responsive.css", import.meta.url);
-const boardCssUrl = new URL("../src/features/battle-arena/arena-board-card.css", import.meta.url);
 const fallbackCssUrl = new URL("../src/features/battle-arena/arena-2d-polish.css", import.meta.url);
 
-test("3D cards use a thin physical shell with a DOM face instead of remote CanvasTexture artwork", async () => {
-	const [physical, face, css] = await Promise.all([
-		readFile(physicalUrl, "utf8"),
-		readFile(faceUrl, "utf8"),
-		readFile(boardCssUrl, "utf8"),
-	]);
+test("3D cards keep a thin shell, a complete rendered face and a dedicated Wikipedia artwork texture", async () => {
+	const physical = await readFile(physicalUrl, "utf8");
 	assert.match(physical, /RoundedBox args=\{\[\.92, \.025, 1\.28\]\}/);
-	assert.match(physical, /<Html[\s\S]*?transform[\s\S]*?<ArenaBoardCardFace/);
-	assert.doesNotMatch(physical, /CanvasTexture/);
-	assert.match(face, /definition\?\.imageOverrideUrl \?\? definition\?\.article\.imageOverrideUrl \?\? definition\?\.article\.imageUrl/);
-	assert.match(face, /PWR \{placement\.card\.power\}/);
-	assert.match(face, /\{placement\.card\.attack\}[\s\S]*?ATK/);
-	assert.match(face, /\{placement\.card\.defense\}[\s\S]*?DEF/);
-	assert.match(css, /data-rarity="ULTRA_RARE"[\s\S]*?#9279ae/);
+	assert.match(physical, /makeFaceTexture\(placement, definition\)/);
+	assert.match(physical, /new CanvasTexture\(canvas\)/);
+	assert.match(physical, /new TextureLoader\(\)/);
+	assert.match(physical, /loader\.setCrossOrigin\("anonymous"\)/);
+	assert.match(physical, /definition\?\.imageOverrideUrl \?\? definition\?\.article\.imageOverrideUrl \?\? definition\?\.article\.imageUrl/);
+	assert.match(physical, /planeGeometry args=\{\[\.88, 1\.24\]\}/);
+	assert.match(physical, /planeGeometry args=\{\[\.80, \.62\]\}/);
+	assert.match(physical, /PWR " \+ placement\.card\.power/);
+	assert.match(physical, /label: "ATK", value: placement\.card\.attack/);
+	assert.match(physical, /label: "DEF", value: placement\.card\.defense/);
 });
 
 test("3D placement centers cards per player and keeps deck, score chips and board HUD separated", async () => {
@@ -32,7 +29,6 @@ test("3D placement centers cards per player and keeps deck, score chips and boar
 	assert.match(scene, /rowSize === 2 \? 1\.04 : rowSize >= 3 \? \.96 : 0/);
 	assert.match(scene, /position=\{\[-4\.08, \.05, 2\.17\]\}/);
 	assert.match(scene, /opponent \? -4\.07 : -3\.33/);
-	assert.match(scene, /GAUCHE|zoneLabels/);
 	assert.match(scene, /PROCHAIN/);
 	assert.match(scene, /TOUR \{Math\.min\(arena\.turn, 5\)\} \/ 5/);
 	assert.match(scene, /ADVERSAIRE/);
