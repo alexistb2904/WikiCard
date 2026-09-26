@@ -736,6 +736,47 @@ export async function adminRoutes(app: FastifyInstance) {
 		return after;
 	});
 
+	app.put("/admin/settings/server-card-sale", async (request) => {
+		const admin = await requireAdmin(request);
+		const body = z
+			.object({
+				enabled: z.boolean(),
+				discountPercent: z.number().int().min(0).max(99),
+				reason: z.string().trim().min(5).max(500),
+			})
+			.parse(request.body);
+		const keys = ["serverCardSaleEnabled", "serverCardSaleDiscountPercent"];
+		const beforeRows = await prisma.gameConfig.findMany({ where: { key: { in: keys } }, select: { key: true, value: true } });
+		const before = Object.fromEntries(beforeRows.map((row) => [row.key, row.value])) as Prisma.InputJsonValue;
+		const after = { serverCardSaleEnabled: body.enabled, serverCardSaleDiscountPercent: body.discountPercent };
+
+		await prisma.$transaction(async (tx) => {
+			await tx.gameConfig.upsert({
+				where: { key: "serverCardSaleEnabled" },
+				create: { key: "serverCardSaleEnabled", value: body.enabled },
+				update: { value: body.enabled, version: { increment: 1 } },
+			});
+			await tx.gameConfig.upsert({
+				where: { key: "serverCardSaleDiscountPercent" },
+				create: { key: "serverCardSaleDiscountPercent", value: body.discountPercent },
+				update: { value: body.discountPercent, version: { increment: 1 } },
+			});
+			await tx.auditLog.create({
+				data: {
+					actorUserId: admin.id,
+					action: "SERVER_CARD_SALE_CONFIG_UPDATE",
+					targetType: "GameConfig",
+					targetId: "server-card-sale",
+					reason: body.reason,
+					before,
+					after: after as Prisma.InputJsonValue,
+				},
+			});
+		});
+		await invalidateGameConfigCache();
+		return after;
+	});
+
 	app.put("/admin/settings/:key", async (request) => {
 		const admin = await requireAdmin(request);
 		const { key } = z.object({ key: z.string().min(2).max(80) }).parse(request.params);
