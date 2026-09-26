@@ -12,7 +12,7 @@ const shellColor: Record<Rarity, string> = {
 	ULTRA_COMMON: "#55b9ae",
 	RARE: "#6d98c9",
 	ULTRA_RARE: "#b499d2",
-	LEGENDARY: "#b58b80".replace("#b58b80", "#b58b3d"),
+	LEGENDARY: "#b58b3d",
 	MYTHIC: "#b65d80",
 };
 
