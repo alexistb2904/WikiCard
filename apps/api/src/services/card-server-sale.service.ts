@@ -1,5 +1,6 @@
 import type { Prisma } from "../../generated/prisma/client.js";
 import { prisma } from "../lib/prisma.js";
+import { getRuntimeGameConfig } from "./config.service.js";
 
 const ORIGIN = "CardServerSale";
 const DEFAULT_DISCOUNT_PERCENT = 95;
@@ -15,20 +16,21 @@ export function serverSalePayout(marketValue: bigint, discountPercent = DEFAULT_
 	return marketValue > 0n ? (marketValue * payoutPercent) / 100n || 1n : 1n;
 }
 
-async function saleEnabled(db: Tx | typeof prisma = prisma): Promise<boolean> {
+async function saleEnabled(db: Tx): Promise<boolean> {
 	const row = await db.gameConfig.findUnique({ where: { key: "serverCardSaleEnabled" }, select: { value: true } });
 	return typeof row?.value === "boolean" ? row.value : true;
 }
 
-async function saleDiscountPercent(db: Tx | typeof prisma = prisma): Promise<number> {
+async function saleDiscountPercent(db: Tx): Promise<number> {
 	const row = await db.gameConfig.findUnique({ where: { key: "serverCardSaleDiscountPercent" }, select: { value: true } });
 	const value = row?.value;
 	return typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= 99 ? value : DEFAULT_DISCOUNT_PERCENT;
 }
 
 export async function getServerSaleState() {
-	const discountPercent = await saleDiscountPercent();
-	return { enabled: await saleEnabled(), payoutPercent: 100 - discountPercent, discountPercent };
+	const config = await getRuntimeGameConfig();
+	const discountPercent = config.serverCardSaleDiscountPercent;
+	return { enabled: config.serverCardSaleEnabled, payoutPercent: 100 - discountPercent, discountPercent };
 }
 
 async function replayResult(tx: Tx, userId: string, cardInstanceId: string, idempotencyKey: string) {
@@ -55,8 +57,9 @@ const availableCardWhere = (userId: string, cardDefinitionId: string) =>
 	}) satisfies Prisma.CardInstanceWhereInput;
 
 export async function getServerSalePreview(input: { userId: string; cardDefinitionId: string }) {
-	if (!(await saleEnabled())) throw conflict("La vente au serveur est désactivée par l’administration.");
-	const discountPercent = await saleDiscountPercent();
+	const config = await getRuntimeGameConfig();
+	if (!config.serverCardSaleEnabled) throw conflict("La vente au serveur est désactivée par l’administration.");
+	const discountPercent = config.serverCardSaleDiscountPercent;
 	const card = await prisma.cardInstance.findFirst({
 		where: availableCardWhere(input.userId, input.cardDefinitionId),
 		orderBy: [{ mintedAt: "desc" }, { id: "desc" }],
