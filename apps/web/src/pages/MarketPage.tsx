@@ -11,6 +11,13 @@ import { CardDetailModal } from "../components/CardDetailModal";
 import { Button, Modal, Panel } from "../components/ui";
 import { playTone } from "../stores/audio";
 
+interface AuctionBid {
+	id: string;
+	amount: string;
+	createdAt: string;
+	bidder: { id: string; username: string; avatarUrl?: string | null };
+}
+
 interface Auction {
 	id: string;
 	currentPrice: string;
@@ -18,6 +25,7 @@ interface Auction {
 	endsAt: string;
 	seller: { id: string; username: string; avatarUrl?: string | null; level: number };
 	cardInstance: { definition: CardDefinition };
+	bids: AuctionBid[];
 	_count: { bids: number };
 }
 interface SellableGroup {
@@ -32,7 +40,10 @@ interface MarketPayload {
 	total: number;
 }
 
-type MarketUpdate = { kind: "bid"; auctionId: string; currentPrice: string; endsAt: string } | { kind: "listed"; auctionIds: string[] } | { kind: "removed"; auctionId: string };
+type MarketUpdate =
+	| { kind: "bid"; auctionId: string; currentPrice: string; endsAt: string; bid: AuctionBid }
+	| { kind: "listed"; auctionIds: string[] }
+	| { kind: "removed"; auctionId: string };
 
 const MARKET_RESYNC_MS = 120_000;
 const MARKET_PAGE_SIZE = 24;
@@ -57,6 +68,9 @@ function remaining(end: string) {
 	const h = Math.floor(ms / 3_600_000);
 	const m = Math.floor((ms % 3_600_000) / 60_000);
 	return h ? `${h}h ${m}m` : `${m} min`;
+}
+function bidTime(value: string) {
+	return new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).format(new Date(value));
 }
 
 export function MarketPage() {
@@ -118,6 +132,7 @@ export function MarketPage() {
 							...auction,
 							currentPrice: update.currentPrice,
 							endsAt: update.endsAt,
+							bids: [update.bid, ...auction.bids.filter((bid) => bid.id !== update.bid.id)].slice(0, 5),
 							_count: { bids: auction._count.bids + 1 },
 						};
 					});
@@ -141,6 +156,7 @@ export function MarketPage() {
 								...current,
 								currentPrice: update.currentPrice,
 								endsAt: update.endsAt,
+								bids: [update.bid, ...current.bids.filter((bid) => bid.id !== update.bid.id)].slice(0, 5),
 								_count: { bids: current._count.bids + 1 },
 							}
 						: current
@@ -215,6 +231,7 @@ export function MarketPage() {
 			return (
 				auction.cardInstance.definition.article.title.toLocaleLowerCase("fr-FR").includes(needle) ||
 				auction.seller.username.toLocaleLowerCase("fr-FR").includes(needle) ||
+				auction.bids[0]?.bidder.username.toLocaleLowerCase("fr-FR").includes(needle) ||
 				auction.cardInstance.definition.rarity.toLocaleLowerCase("fr-FR").replaceAll("_", " ").includes(needle)
 			);
 		});
@@ -393,6 +410,12 @@ export function MarketPage() {
 									<div>
 										<small>OFFRES</small>
 										<strong>{auction._count.bids}</strong>
+									</div>
+									<div>
+										<small>DERNIER ENCHÉRISSEUR</small>
+										<strong className="auction-latest-bidder">
+											<UserRound size={14} /> {auction.bids[0] ? `@${auction.bids[0].bidder.username}` : "Aucune offre"}
+										</strong>
 									</div>
 									<div>
 										<small>FIN</small>
@@ -752,6 +775,28 @@ export function MarketPage() {
 						<p>
 							Offre actuelle : <b>{selected.currentPrice} C</b>. Minimum : <b>{minimum.toString()} C</b>.
 						</p>
+						<div className="auction-bid-history">
+							<div className="auction-bid-history-head">
+								<strong>Historique des enchérisseurs</strong>
+								<span>{selected._count.bids} offre{selected._count.bids > 1 ? "s" : ""}</span>
+							</div>
+							{selected.bids.length ? (
+								<div className="auction-bid-history-list">
+									{selected.bids.map((entry, index) => (
+										<div className={index === 0 ? "is-latest" : ""} key={entry.id}>
+											<span>
+												<UserRound size={14} /> @{entry.bidder.username}
+											</span>
+											<strong>{formatCredits(entry.amount)} C</strong>
+											<time dateTime={entry.createdAt}>{bidTime(entry.createdAt)}</time>
+										</div>
+									))}
+								</div>
+							) : (
+								<p className="muted auction-bid-history-empty">Aucune enchère pour le moment.</p>
+							)}
+							{selected._count.bids > selected.bids.length && <small>Les 5 offres les plus récentes sont affichées.</small>}
+						</div>
 						<label>
 							Votre offre
 							<input name="amount" type="number" min={minimum.toString()} step="1" defaultValue={minimum.toString()} required />
