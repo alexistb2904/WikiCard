@@ -345,7 +345,7 @@ test("production deploy recovers all known concurrent index migrations without r
 	assert.match(source, /\^\(\?:CREATE\|DROP\) INDEX CONCURRENTLY/);
 	assert.match(source, /"migrate", "resolve", "--applied", migration/);
 	assert.match(collectionMigration, /CREATE INDEX CONCURRENTLY IF NOT EXISTS "CardInstance_ownerId_recycledAt_cardDefinitionId_idx"/);
-	assert.doesNotMatch(collectionMigration, /\\\\n/);
+	assert.doesNotMatch(collectionMigration, /\\n/);
 });
 
 test("admin auction dispute inspector bounds bid history and supports exact identifiers", async () => {
