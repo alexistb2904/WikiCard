@@ -41,7 +41,7 @@ export function BattleTurnHistory({ battle, ownId, onOpenCard }: {
 				const opponentPoints = turn.result.points?.[opponentId] ?? Object.values(turn.result.zones).filter((zone) => zone.winnerId === opponentId).length;
 				const ownScore = turn.result.scores?.[ownId];
 				const opponentScore = turn.result.scores?.[opponentId];
-				return <details className="arena-history-turn" key={turn.turn} open={index === battle.turns.length - 1}>
+				return <details className="arena-history-turn" key={turn.turn} defaultOpen={index === battle.turns.length - 1}>
 					<summary>
 						<div className="arena-history-turn-number"><span>TOUR</span><strong>{turn.turn}</strong></div>
 						<div className="arena-history-turn-score">
