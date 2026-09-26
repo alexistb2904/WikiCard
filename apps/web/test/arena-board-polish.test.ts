@@ -18,6 +18,9 @@ test("3D cards keep a thin shell, a complete rendered face and a dedicated Wikip
 	assert.match(physical, /loader\.setCrossOrigin\("anonymous"\)/);
 	assert.match(physical, /definition\.imageOverrideUrl \?\? definition\.article\.imageOverrideUrl/);
 	assert.match(physical, /wikipediaProxyUrl\(articleImage\)/);
+	assert.match(physical, /definition\.article\.imageUrl \?\? null/);
+	assert.match(physical, /createImageBitmap\(blob\)/);
+	assert.match(physical, /fetch\(source, \{ credentials: "omit", mode: "cors", cache: "force-cache" \}\)/);
 	assert.match(physical, /depthTest=\{false\}/);
 	assert.match(physical, /side=\{DoubleSide\}/);
 	assert.match(physical, /planeGeometry args=\{\[\.88, 1\.24\]\}/);
