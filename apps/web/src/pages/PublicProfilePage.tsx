@@ -112,11 +112,11 @@ export function PublicProfilePage() {
 					<span>Victoires</span>
 				</article>
 				<article>
-					<strong>{played ? `${winRate}%` : "—"}</strong>
+					<strong>{played ? `${winRate}%` : "-"}</strong>
 					<span>Taux de victoire</span>
 				</article>
 				<article>
-					<strong>{guild ? `[${guild.tag}]` : "—"}</strong>
+					<strong>{guild ? `[${guild.tag}]` : "-"}</strong>
 					<span>{guild?.name ?? "Sans guilde"}</span>
 				</article>
 			</div>

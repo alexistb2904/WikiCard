@@ -2183,7 +2183,7 @@ function AuctionOps({
 												@{row.winner.username}
 											</button>
 										) : (
-											<b>—</b>
+											<b>-</b>
 										)}
 									</div>
 									<div>
@@ -2289,7 +2289,7 @@ function AuctionOps({
 									) : (
 										<div className="admin-ops-no-winner">
 											<span>Aucun enchérisseur</span>
-											<strong>—</strong>
+											<strong>-</strong>
 											<small>Aucune offre valide</small>
 										</div>
 									)}
@@ -2379,7 +2379,7 @@ function BattleOps({
 									<div>
 										<b>@{row.challenger.username}</b>
 										<span>
-											{row.challengerScore} — {row.opponentScore}
+											{row.challengerScore} - {row.opponentScore}
 										</span>
 										<b>@{row.opponent.username}</b>
 									</div>
@@ -2439,7 +2439,7 @@ function BattleOps({
 							<>
 								<div className="admin-ops-detail-kpis">
 									<Data label="Statut" value={detail.status} />
-									<Data label="Score" value={`${detail.challengerScore} — ${detail.opponentScore}`} />
+									<Data label="Score" value={`${detail.challengerScore} - ${detail.opponentScore}`} />
 									<Data label="Moteur" value={detail.battleEngineVersion} />
 									<Data label="Seed" value={detail.seed} />
 								</div>

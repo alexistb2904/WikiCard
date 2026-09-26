@@ -11,7 +11,8 @@ const marketRoutesUrl = new URL("../src/routes/market.routes.ts", import.meta.ur
 const demoPackServiceUrl = new URL("../src/services/demo-pack.service.ts", import.meta.url);
 const publicRoutesUrl = new URL("../src/routes/public.routes.ts", import.meta.url);
 const adminRoutesUrl = new URL("../src/routes/admin.routes.ts", import.meta.url);
-const adminMigrationUrl = new URL("../prisma/migrations/20260925172000_admin_live_ops_indexes/migration.sql", import.meta.url);\nconst prismaDeployUrl = new URL("../prisma/deploy.ts", import.meta.url);
+const adminMigrationUrl = new URL("../prisma/migrations/20260925172000_admin_live_ops_indexes/migration.sql", import.meta.url);
+const prismaDeployUrl = new URL("../prisma/deploy.ts", import.meta.url);
 const cardRoutesUrl = new URL("../src/routes/card.routes.ts", import.meta.url);
 const catalogCacheUrl = new URL("../src/services/catalog-cache.service.ts", import.meta.url);
 const adminCardServiceUrl = new URL("../src/services/admin-card.service.ts", import.meta.url);

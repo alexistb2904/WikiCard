@@ -1,0 +1,232 @@
+/* Component-level responsive rules: WikiCard adapts to the space its parent gives it. */
+.wiki-card {
+	container-type: inline-size;
+	container-name: wiki-card;
+	min-width: 0;
+}
+
+.wiki-card .card-frame,
+.wiki-card .card-topline,
+.wiki-card .rarity-pill,
+.wiki-card .power-chip,
+.wiki-card .card-art,
+.wiki-card .card-copy,
+.wiki-card .card-copy h3,
+.wiki-card .card-copy p,
+.wiki-card .card-stats,
+.wiki-card .card-stats > span {
+	min-width: 0;
+}
+
+.wiki-card .card-copy h3 {
+	max-width: 100%;
+}
+
+.wiki-card .card-stats {
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@container wiki-card (max-width: 220px) {
+	.wiki-card .card-frame {
+		padding: 3.7%;
+	}
+
+	.wiki-card .card-topline {
+		height: 9%;
+		gap: 4px;
+		padding-inline: 1%;
+	}
+
+	.wiki-card .rarity-pill,
+	.wiki-card .power-chip {
+		gap: 3px;
+		font-size: 8px;
+		letter-spacing: 0.025em;
+	}
+
+	.wiki-card .rarity-pill svg {
+		width: 10px;
+		height: 10px;
+	}
+
+	.wiki-card .power-chip {
+		padding: 3px 5px;
+		border-radius: 6px;
+	}
+
+	.wiki-card .card-art {
+		height: 56%;
+		border-radius: 4% 4% 9% 9% / 4% 4% 5% 5%;
+	}
+
+	.wiki-card .card-copy {
+		height: 35%;
+		padding: 4% 1.5% 1%;
+	}
+
+	.wiki-card .card-copy h3 {
+		display: -webkit-box;
+		overflow: hidden;
+		font-size: 13px;
+		line-height: 1.04;
+		white-space: normal;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+	}
+
+	.wiki-card .card-copy p {
+		margin-top: 3%;
+		font-size: 8px;
+		line-height: 1.2;
+		-webkit-line-clamp: 1;
+	}
+
+	.wiki-card .card-stats {
+		gap: 4px;
+	}
+
+	.wiki-card .card-stats > span {
+		column-gap: 3px;
+		padding: 4px;
+	}
+
+	.wiki-card .card-stats svg {
+		width: 12px;
+		height: 12px;
+	}
+
+	.wiki-card .card-stats b {
+		font-size: 12px;
+		line-height: 1;
+	}
+
+	.wiki-card .card-stats small {
+		font-size: 7px;
+		line-height: 1;
+	}
+}
+
+@container wiki-card (max-width: 175px) {
+	.wiki-card .card-frame {
+		padding: 3.2%;
+	}
+
+	.wiki-card .card-topline {
+		height: 8.5%;
+	}
+
+	.wiki-card .rarity-pill,
+	.wiki-card .power-chip {
+		font-size: 7px;
+	}
+
+	.wiki-card .rarity-pill svg {
+		width: 8px;
+		height: 8px;
+	}
+
+	.wiki-card .card-art {
+		height: 59%;
+	}
+
+	.wiki-card .card-copy {
+		height: 32.5%;
+		padding-top: 3.3%;
+	}
+
+	.wiki-card .card-copy h3 {
+		font-size: 11.5px;
+		line-height: 1.02;
+	}
+
+	.wiki-card .card-copy p {
+		display: none;
+	}
+
+	.wiki-card .card-stats > span {
+		grid-template-columns: auto minmax(0, 1fr);
+		column-gap: 2px;
+		padding: 3px;
+	}
+
+	.wiki-card .card-stats svg {
+		width: 10px;
+		height: 10px;
+	}
+
+	.wiki-card .card-stats b {
+		font-size: 10.5px;
+	}
+
+	.wiki-card .card-stats small {
+		font-size: 6.5px;
+	}
+}
+
+@container wiki-card (max-width: 140px) {
+	.wiki-card .card-frame {
+		padding: 2.8%;
+	}
+
+	.wiki-card .card-topline {
+		height: 8%;
+		gap: 2px;
+	}
+
+	.wiki-card .rarity-pill,
+	.wiki-card .power-chip {
+		font-size: 6.2px;
+		font-weight: 900;
+		letter-spacing: 0;
+	}
+
+	.wiki-card .rarity-pill {
+		gap: 0;
+	}
+
+	.wiki-card .rarity-pill svg {
+		display: none;
+	}
+
+	.wiki-card .power-chip {
+		padding: 2px 3px;
+	}
+
+	.wiki-card .card-art {
+		height: 60%;
+	}
+
+	.wiki-card .card-copy {
+		height: 32%;
+		padding: 2.8% 1% 0.5%;
+	}
+
+	.wiki-card .card-copy h3 {
+		font-size: 9.5px;
+		letter-spacing: -0.025em;
+		-webkit-line-clamp: 2;
+	}
+
+	.wiki-card .card-stats {
+		gap: 2px;
+	}
+
+	.wiki-card .card-stats > span {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 0;
+		padding: 2px 3px;
+		text-align: center;
+	}
+
+	.wiki-card .card-stats svg {
+		display: none;
+	}
+
+	.wiki-card .card-stats b {
+		font-size: 9px;
+	}
+
+	.wiki-card .card-stats small {
+		font-size: 5.5px;
+	}
+}

@@ -9,6 +9,7 @@ import { WikiCard } from "../components/WikiCard";
 import { CardDetailModal } from "../components/CardDetailModal";
 import { Button, Panel } from "../components/ui";
 import { playTone } from "../stores/audio";
+import { ArenaBattlePage } from "../features/battle-arena/ArenaBattlePage";
 
 const ROUND_RULES = [
 	{ key: "ASSAULT", label: "Assaut", description: "L’attaque pèse très lourd.", icon: Swords, stat: "ATK" },
@@ -179,6 +180,9 @@ export function BattleDetailPage() {
 		if (play.isPending) return;
 		playTone("cardPlay");
 		play.mutate(cardInstanceId);
+	}
+	if (data?.battleEngineVersion === "arena-v1" && me.data?.id) {
+		return <ArenaBattlePage battle={data} ownId={me.data.id} />;
 	}
 
 	if (!data)

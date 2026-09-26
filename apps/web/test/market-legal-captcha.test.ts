@@ -32,13 +32,8 @@ test("market exchange CSS overrides the old sparse listing grid responsively", a
 	assert.match(css, /@media \(max-width: 620px\)/);
 });
 
-
 test("market cards open details and sellers link to public profiles", async () => {
-	const [market, router, profile] = await Promise.all([
-		readFile(marketUrl, "utf8"),
-		readFile(routerUrl, "utf8"),
-		readFile(publicProfileUrl, "utf8"),
-	]);
+	const [market, router, profile] = await Promise.all([readFile(marketUrl, "utf8"), readFile(routerUrl, "utf8"), readFile(publicProfileUrl, "utf8")]);
 	assert.match(market, /setDetailCard\(auction\.cardInstance\.definition\)/);
 	assert.match(market, /className="card-detail-modal market-card-detail-modal"/);
 	assert.match(market, /to="\/user\/\$username"/);
@@ -57,7 +52,7 @@ test("market compact cards keep fixed readable typography instead of viewport-si
 
 test("market mobile lots use a compact two-column layout with restrained actions", async () => {
 	const css = await readFile(marketCssUrl, "utf8");
-	const mobile = css.slice(css.lastIndexOf("Mobile auction board — compact game-market layout"));
+	const mobile = css.slice(css.lastIndexOf("Mobile auction board - compact game-market layout"));
 	assert.match(mobile, /@media \(max-width: 620px\)/);
 	assert.match(mobile, /grid-template-columns:\s*clamp\(108px, 31vw, 122px\) minmax\(0, 1fr\)/);
 	assert.match(mobile, /\.auction-lot-number\s*\{[\s\S]*?display:\s*none/);
@@ -67,7 +62,7 @@ test("market mobile lots use a compact two-column layout with restrained actions
 
 test("desktop market uses two unclipped auction columns with compact actions", async () => {
 	const css = await readFile(marketCssUrl, "utf8");
-	const responsive = css.slice(css.lastIndexOf("Auction cards — clean responsive layout"));
+	const responsive = css.slice(css.lastIndexOf("Auction cards - clean responsive layout"));
 	assert.match(responsive, /@media \(min-width: 861px\)/);
 	assert.match(responsive, /grid-template-columns:\s*repeat\(2, minmax\(0, 1fr\)\)/);
 	assert.match(responsive, /\.auction-lot\s*\{[\s\S]*?grid-template-columns:\s*142px minmax\(0, 1fr\)/);
@@ -93,7 +88,6 @@ test("password authentication includes local captcha, honeypot and adult confirm
 	assert.match(login, /Je confirme avoir au moins 18 ans/);
 	assert.match(login, /community-rules/);
 });
-
 
 test("auth UI only renders enabled OAuth providers and keeps a compact captcha", async () => {
 	const [login, css] = await Promise.all([readFile(loginUrl, "utf8"), readFile(authCssUrl, "utf8")]);
@@ -136,11 +130,7 @@ test("login hero launches the real five-card demo opening without a separate dem
 });
 
 test("legal pages include community rules and stronger fair-play terms", async () => {
-	const [legal, router, footer] = await Promise.all([
-		readFile(legalUrl, "utf8"),
-		readFile(routerUrl, "utf8"),
-		readFile(footerUrl, "utf8"),
-	]);
+	const [legal, router, footer] = await Promise.all([readFile(legalUrl, "utf8"), readFile(routerUrl, "utf8"), readFile(footerUrl, "utf8")]);
 	assert.match(legal, /Règles de la communauté/);
 	assert.match(legal, /Bots, automatisation & exploitation de failles/);
 	assert.match(legal, /Marché, combats & jeu équitable/);

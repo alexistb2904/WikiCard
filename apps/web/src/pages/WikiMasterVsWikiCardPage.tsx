@@ -38,7 +38,7 @@ const comparison = [
 const faqs = [
 	{
 		q: "Quelle alternative à WikiMaster existe en 2026 ?",
-		a: "WikiCard est une alternative indépendante à WikiMaster / WikiMasters. Le jeu part de la même idée générale — transformer des sujets Wikipédia en cartes à collectionner — mais avec sa propre interface, ses propres règles, ses combats, ses guildes et son marché.",
+		a: "WikiCard est une alternative indépendante à WikiMaster / WikiMasters. Le jeu part de la même idée générale - transformer des sujets Wikipédia en cartes à collectionner - mais avec sa propre interface, ses propres règles, ses combats, ses guildes et son marché.",
 	},
 	{
 		q: "Existe-t-il une alternative gratuite à WikiMaster ?",

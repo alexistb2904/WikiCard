@@ -162,6 +162,14 @@ export async function buildApp(options: { enableRealtime?: boolean } = {}) {
 
 		io.on("connection", (socket) => {
 			const userId = String(socket.data.userId);
+			let joinedBattleRooms: string[] = [];
+			socket.on("disconnecting", () => { joinedBattleRooms = [...socket.rooms].filter((room) => room.startsWith("battle:")); });
+			socket.on("disconnect", async () => {
+				for (const room of joinedBattleRooms) {
+					const remaining = await io?.in(room).fetchSockets().catch(() => []);
+					if (!remaining?.some((peer) => peer.data.userId === userId)) io?.to(room).emit("battle:presence", { battleId: room.slice(7), userId, connected: false });
+				}
+			});
 			const sessionId = String(socket.data.sessionId);
 			const sessionExpiresAt = Number(socket.data.sessionExpiresAt);
 			if (Number.isFinite(sessionExpiresAt)) scheduleSocketExpiry(socket, sessionExpiresAt);
@@ -181,6 +189,7 @@ export async function buildApp(options: { enableRealtime?: boolean } = {}) {
 					const battle = await prisma.battle.findUnique({ where: { id: battleId }, select: { challengerId: true, opponentId: true } });
 					if (!battle || (battle.challengerId !== userId && battle.opponentId !== userId)) return ack?.({ ok: false });
 					await socket.join(`battle:${battleId}`);
+					io?.to(`battle:${battleId}`).emit("battle:presence", { battleId, userId, connected: true });
 					ack?.({ ok: true });
 				} catch {
 					ack?.({ ok: false });

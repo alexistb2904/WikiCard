@@ -1,0 +1,77 @@
+.arena-board-plaque {
+	box-sizing: border-box;
+	pointer-events: none;
+	user-select: none;
+	color: #e9dfca;
+	background: linear-gradient(180deg, rgba(7, 24, 18, .94), rgba(5, 17, 13, .9));
+	border: 1px solid rgba(194, 164, 103, .7);
+	box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .035), 0 9px 18px rgba(0, 0, 0, .2);
+	font-family: "IBM Plex Mono", ui-monospace, monospace;
+	backface-visibility: hidden;
+}
+
+.arena-board-zone-plaque {
+	width: 182px;
+	min-height: 72px;
+	padding: 10px 13px 9px;
+	border-radius: 10px;
+}
+
+.arena-board-zone-plaque > div {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 16px;
+}
+
+.arena-board-zone-plaque span {
+	font-size: 16px;
+	font-weight: 900;
+	letter-spacing: .14em;
+}
+
+.arena-board-zone-plaque strong {
+	color: #d9bb78;
+	font-size: 24px;
+	font-weight: 950;
+	line-height: 1;
+}
+
+.arena-board-zone-plaque small {
+	display: block;
+	margin-top: 6px;
+	color: #849087;
+	font-size: 10px;
+	font-weight: 800;
+	letter-spacing: .11em;
+}
+
+.arena-board-turn-plaque {
+	width: 156px;
+	padding: 8px 12px;
+	border-radius: 999px;
+	color: #e2c98f;
+	font-size: 15px;
+	font-weight: 950;
+	letter-spacing: .15em;
+	text-align: center;
+}
+
+.arena-board-side-plaque {
+	width: 184px;
+	padding: 6px 11px;
+	border-color: rgba(172, 147, 94, .44);
+	border-radius: 999px;
+	background: rgba(7, 24, 18, .78);
+	font-size: 11px;
+	font-weight: 900;
+	letter-spacing: .2em;
+	text-align: center;
+}
+
+.arena-board-side-plaque.opponent { color: #aebdb3; }
+.arena-board-side-plaque.own { color: #dcc48e; }
+
+@media (prefers-reduced-motion: reduce) {
+	.arena-board-plaque { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .035); }
+}

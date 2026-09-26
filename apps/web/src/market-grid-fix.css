@@ -1,4 +1,4 @@
-/* Market exchange board — final layer loaded after historical themes. */
+/* Market exchange board - final layer loaded after historical themes. */
 
 .market-page {
 	max-width: 1440px;
@@ -872,7 +872,7 @@
 }
 
 /* -------------------------------------------------------------------------- */
-/* Mobile auction board — compact game-market layout                           */
+/* Mobile auction board - compact game-market layout                           */
 /* -------------------------------------------------------------------------- */
 @media (max-width: 620px) {
 	.market-page {
@@ -1181,7 +1181,7 @@
 }
 
 /* -------------------------------------------------------------------------- */
-/* Auction cards — clean responsive layout                                     */
+/* Auction cards - clean responsive layout                                     */
 /* Desktop intentionally uses two columns: three columns made the auction body */
 /* too narrow and caused the timer / CTA to clip.                              */
 /* -------------------------------------------------------------------------- */

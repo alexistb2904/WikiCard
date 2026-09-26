@@ -653,7 +653,7 @@ export function MarketPage() {
 						<div className="sell-field-group">
 							<div className="sell-field-heading">
 								<label>Nombre d’exemplaires</label>
-								<span>{selectedGroup ? `${selectedGroup.count} disponible${selectedGroup.count > 1 ? "s" : ""}` : "—"}</span>
+								<span>{selectedGroup ? `${selectedGroup.count} disponible${selectedGroup.count > 1 ? "s" : ""}` : "-"}</span>
 							</div>
 							<div className="sell-quantity">
 								<button
@@ -663,7 +663,7 @@ export function MarketPage() {
 									onClick={() => setQuantity((value) => Math.max(1, value - 1))}>
 									<Minus size={16} />
 								</button>
-								<strong>{selectedGroup ? quantity : "—"}</strong>
+								<strong>{selectedGroup ? quantity : "-"}</strong>
 								<button
 									type="button"
 									aria-label="Ajouter un exemplaire"
@@ -725,7 +725,7 @@ export function MarketPage() {
 								<span>Valeur de départ cumulée</span>
 								<small>{selectedGroup && startingPrice ? `${startingPrice} C × ${quantity}` : "Renseignez un prix pour afficher le total."}</small>
 							</div>
-							<strong>{totalStartingPrice !== null ? `${totalStartingPrice.toLocaleString("fr-FR")} C` : "—"}</strong>
+							<strong>{totalStartingPrice !== null ? `${totalStartingPrice.toLocaleString("fr-FR")} C` : "-"}</strong>
 						</div>
 
 						{create.isError && (
