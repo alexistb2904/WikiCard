@@ -182,12 +182,20 @@ export async function cardRoutes(app: FastifyInstance) {
 			type OwnedDefinitionPageRow = { id: string; ownedCount: bigint; total: bigint };
 			type OwnedDefinitionTotalRow = { total: bigint };
 
-			const rarityFilter = query.rarity ?? null;
-			const minAttackFilter = query.minAttack ?? null;
-			const minDefenseFilter = query.minDefense ?? null;
-			const titlePattern = query.q ? `%${query.q}%` : null;
-			const categoryFilter = query.category ?? null;
 			const offset = (query.page - 1) * query.limit;
+			const articleJoin =
+				query.sort === "name" || query.q || query.category
+					? Prisma.sql`JOIN "WikipediaArticle" article ON article."id" = definition."wikipediaArticleId"`
+					: Prisma.empty;
+			const rarityFilter = query.rarity ? Prisma.sql`AND definition."rarity" = ${query.rarity}::"Rarity"` : Prisma.empty;
+			const minAttackFilter =
+				query.minAttack !== undefined ? Prisma.sql`AND definition."attack" >= ${query.minAttack}::int` : Prisma.empty;
+			const minDefenseFilter =
+				query.minDefense !== undefined ? Prisma.sql`AND definition."defense" >= ${query.minDefense}::int` : Prisma.empty;
+			const titleFilter = query.q ? Prisma.sql`AND article."title" ILIKE ${`%${query.q}%`}::text` : Prisma.empty;
+			const categoryFilter = query.category
+				? Prisma.sql`AND COALESCE(article."categories", '[]'::jsonb) @> jsonb_build_array(${query.category}::text)`
+				: Prisma.empty;
 			const orderColumn =
 				query.sort === "name"
 					? Prisma.sql`article."title"`
@@ -210,16 +218,13 @@ export async function cardRoutes(app: FastifyInstance) {
 			const joinsAndFilters = Prisma.sql`
 				FROM owned
 				JOIN "CardDefinition" definition ON definition."id" = owned."cardDefinitionId"
-				JOIN "WikipediaArticle" article ON article."id" = definition."wikipediaArticleId"
+				${articleJoin}
 				WHERE definition."active" = true
-					AND (${rarityFilter}::"Rarity" IS NULL OR definition."rarity" = ${rarityFilter}::"Rarity")
-					AND (${minAttackFilter}::int IS NULL OR definition."attack" >= ${minAttackFilter}::int)
-					AND (${minDefenseFilter}::int IS NULL OR definition."defense" >= ${minDefenseFilter}::int)
-					AND (${titlePattern}::text IS NULL OR article."title" ILIKE ${titlePattern}::text)
-					AND (
-						${categoryFilter}::text IS NULL
-						OR COALESCE(article."categories", '[]'::jsonb) @> jsonb_build_array(${categoryFilter}::text)
-					)`;
+				${rarityFilter}
+				${minAttackFilter}
+				${minDefenseFilter}
+				${titleFilter}
+				${categoryFilter}`;
 
 			const pageRows = await prisma.$queryRaw<OwnedDefinitionPageRow[]>(
 				Prisma.sql`
