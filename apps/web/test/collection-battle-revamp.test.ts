@@ -4,7 +4,7 @@ import test from "node:test";
 
 const collectionUrl = new URL("../src/pages/CollectionPage.tsx", import.meta.url);
 const battleUrl = new URL("../src/pages/BattlePage.tsx", import.meta.url);
-const battleCssUrl = new URL("../src/battle-rework.css", import.meta.url);
+const battleCssUrl = new URL("../src/styles/battle.css", import.meta.url);
 
 test("collection exposes sort direction and optimized bulk recycle selection", async () => {
 	const collection = await readFile(collectionUrl, "utf8");
