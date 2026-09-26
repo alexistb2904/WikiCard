@@ -515,6 +515,7 @@ export class WikipediaService {
 
 	async hydrate(title: string, shouldContinue?: () => Promise<boolean>) {
 		const preflightPage = await this.preflightDetails(title, shouldContinue);
+		if (shouldContinue && !(await shouldContinue())) throw new WikipediaScanCancelledError();
 		const canonicalTitle = String(preflightPage.title);
 		const eligibility = evaluateWikipediaEligibility(preflightPage);
 		if (!eligibility.eligible) {
