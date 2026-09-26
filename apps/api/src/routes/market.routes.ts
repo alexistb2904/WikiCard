@@ -34,16 +34,33 @@ export async function marketRoutes(app: FastifyInstance) {
 				include: {
 					seller: { select: { id: true, username: true, avatarUrl: true, publicAvatarVisible: true, level: true } },
 					cardInstance: { include: { definition: { include: { article: true } } } },
+					bids: {
+						orderBy: { createdAt: "desc" },
+						take: 5,
+						select: {
+							id: true,
+							amount: true,
+							createdAt: true,
+							bidder: { select: { id: true, username: true, avatarUrl: true, publicAvatarVisible: true } },
+						},
+					},
 					_count: { select: { bids: true } },
 				},
 			}),
 			prisma.auction.count({ where }),
 		]);
-		const publicItems = items.map(({ seller, ...auction }) => {
+		const publicItems = items.map(({ seller, bids, ...auction }) => {
 			const { publicAvatarVisible, ...publicSeller } = seller;
 			return {
 				...auction,
 				seller: { ...publicSeller, avatarUrl: publicAvatarVisible ? publicSeller.avatarUrl : null },
+				bids: bids.map(({ bidder, ...bid }) => {
+					const { publicAvatarVisible: publicBidderAvatarVisible, ...publicBidder } = bidder;
+					return {
+						...bid,
+						bidder: { ...publicBidder, avatarUrl: publicBidderAvatarVisible ? publicBidder.avatarUrl : null },
+					};
+				}),
 			};
 		});
 		return jsonSafe({ items: publicItems, total, page: query.page, pages: Math.ceil(total / query.limit) });
