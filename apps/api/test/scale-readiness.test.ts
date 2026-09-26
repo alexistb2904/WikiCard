@@ -25,6 +25,7 @@ const wikipediaWorkerUrl = new URL("../src/jobs/worker.ts", import.meta.url);
 const wikipediaWorkerControlUrl = new URL("../src/services/wikipedia-worker-control.service.ts", import.meta.url);
 const prismaUrl = new URL("../src/lib/prisma.ts", import.meta.url);
 const configUrl = new URL("../src/lib/config.ts", import.meta.url);
+const gameConfigServiceUrl = new URL("../src/services/config.service.ts", import.meta.url);
 const nginxUrl = new URL("../../../infra/nginx/default.conf", import.meta.url);
 const nginxMainUrl = new URL("../../../infra/nginx/nginx.conf", import.meta.url);
 const composeUrl = new URL("../../../docker-compose.yml", import.meta.url);
@@ -218,15 +219,42 @@ test("load test exercises the real owned collection hot path and can scale to 10
 	assert.doesNotMatch(source, /endpoint: "collection"[\s\S]{0,400}\/collection\/instances/);
 });
 
-test("HTTP queue producers fail fast while workers keep retrying Redis", async () => {
-	const [redisSource, queues] = await Promise.all([readFile(redisUrl, "utf8"), readFile(queuesUrl, "utf8")]);
+test("HTTP queue producers connect before use while workers keep retrying Redis", async () => {
+	const [redisSource, queues, app] = await Promise.all([readFile(redisUrl, "utf8"), readFile(queuesUrl, "utf8"), readFile(appUrl, "utf8")]);
 	assert.match(redisSource, /queueConnection = new Redis/);
 	assert.match(redisSource, /queueConnection[\s\S]*?maxRetriesPerRequest: 2/);
 	assert.match(redisSource, /queueConnection[\s\S]*?enableOfflineQueue: false/);
 	assert.match(redisSource, /bullConnection[\s\S]*?maxRetriesPerRequest: null/);
+	assert.match(app, /if \(queueConnection\.status === "wait"\) await queueConnection\.connect\(\)/);
 	assert.match(queues, /queueConnection/);
-	assert.match(queues, /skipWaitingForReady: true/);
+	assert.match(queues, /skipWaitingForReady: false/);
+	assert.doesNotMatch(queues, /skipWaitingForReady: true/);
 	assert.doesNotMatch(queues, /bullConnection/);
+});
+
+test("admin overview stays independent from BullMQ health", async () => {
+	const source = await readFile(adminRoutesUrl, "utf8");
+	const dashboardStart = source.indexOf('app.get("/admin/dashboard"');
+	const usersStart = source.indexOf('app.get("/admin/users"', dashboardStart);
+	assert.ok(dashboardStart >= 0 && usersStart > dashboardStart);
+	const dashboard = source.slice(dashboardStart, usersStart);
+	assert.doesNotMatch(dashboard, /getJobCounts/);
+	assert.doesNotMatch(dashboard, /getWikipediaQueue|getAuctionQueue|getMaintenanceQueue/);
+});
+
+test("admin game settings validate supported runtime overrides and keep Arena deck size fixed", async () => {
+	const [service, routes] = await Promise.all([readFile(gameConfigServiceUrl, "utf8"), readFile(adminRoutesUrl, "utf8")]);
+	assert.match(service, /CONFIG_CACHE_KEY = "game:config:v3"/);
+	assert.match(service, /parseEditableGameConfigValue/);
+	assert.doesNotMatch(service, /\.\.\.overrides,/);
+	assert.match(service, /battleDeckSize: DEFAULT_GAME_CONFIG\.battleDeckSize/);
+	for (const key of ["cardsPerPack", "pityThreshold", "pityMinimumRarity", "auctionAntiSnipeWindowSeconds", "auctionAntiSnipeExtensionSeconds"]) {
+		assert.match(service, new RegExp(key));
+	}
+	assert.match(routes, /parseEditableGameConfigValue\(key, body\.value\)/);
+	assert.match(routes, /"\/admin\/settings\/server-card-sale"/);
+	assert.match(routes, /SERVER_CARD_SALE_CONFIG_UPDATE/);
+	assert.match(routes, /prisma\.\$transaction/);
 });
 
 test("PostgreSQL pool is bounded for horizontal API scaling", async () => {
