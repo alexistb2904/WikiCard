@@ -1,4 +1,4 @@
-import type { Prisma } from "../../generated/prisma/client.js";
+import { Prisma } from "../../generated/prisma/client.js";
 import { prisma } from "../lib/prisma.js";
 import { getRuntimeGameConfig } from "./config.service.js";
 
@@ -143,9 +143,9 @@ export async function sellCardsToServerBulk(input: { userId: string; cardDefinit
 			select: { id: true, cardDefinitionId: true },
 			orderBy: { id: "asc" },
 		});
-		for (const card of candidates) {
-			await tx.$queryRaw`SELECT id FROM "CardInstance" WHERE id = ${card.id}::uuid FOR UPDATE`;
-		}
+		await tx.$queryRaw(
+			Prisma.sql`SELECT id FROM "CardInstance" WHERE id IN (${Prisma.join(candidates.map((card) => Prisma.sql`${card.id}::uuid`))}) FOR UPDATE`
+		);
 
 		const lockedCards = await tx.cardInstance.findMany({
 			where: { id: { in: candidates.map((card) => card.id) } },
