@@ -4,7 +4,7 @@ import test from "node:test";
 
 const mainUrl = new URL("../src/main.tsx", import.meta.url);
 const marketUrl = new URL("../src/pages/MarketPage.tsx", import.meta.url);
-const marketCssUrl = new URL("../src/market-sell-fix.css", import.meta.url);
+const marketCssUrl = new URL("../src/styles/commerce.css", import.meta.url);
 
 test("stale Vite route chunks trigger a guarded refresh after a deployment", async () => {
 	const main = await readFile(mainUrl, "utf8");
@@ -27,10 +27,10 @@ test("sell modal separates card selection from auction configuration", async () 
 	assert.match(market, /WikiCard card=\{group\.definition\} compact onClick=\{choose\}/);
 });
 
-test("market sell UI is the final CSS layer with readable desktop and mobile grids", async () => {
+test("commerce CSS stays after shell styles with readable desktop and mobile grids", async () => {
 	const [main, css] = await Promise.all([readFile(mainUrl, "utf8"), readFile(marketCssUrl, "utf8")]);
-	const navbar = main.indexOf('import "./navbar-fix.css";');
-	const market = main.indexOf('import "./market-sell-fix.css";');
+	const navbar = main.indexOf('import "./styles/shell.css";');
+	const market = main.indexOf('import "./styles/commerce.css";');
 	assert.ok(navbar >= 0);
 	assert.ok(market > navbar);
 	assert.match(css, /\.sell-card-modal\s*\{[\s\S]*?width:\s*min\(1280px/i);
