@@ -39,6 +39,16 @@ export interface ArenaBattle {
 	challenger: { username: string; avatarUrl?: string | null };
 	opponent: { username: string; avatarUrl?: string | null };
 	players: Array<{ userId: string; deck: { cards: Array<{ cardInstance: { id: string; definition: CardDefinition } }> } | null }>;
-	turns: Array<{ turn: number; actions: Record<string, unknown>; result: { board: Placement[]; zones: Record<Zone, { winnerId: string | null; values: Record<string, number> }> } }>;
+	turns: Array<{
+		turn: number;
+		actions: Record<string, { cardInstanceId: string; zone: Zone; focus: FocusChoice; automatic?: boolean }>;
+		result: {
+			board: Placement[];
+			zones: Record<Zone, { stat?: Stat; winnerId: string | null; values: Record<string, number> }>;
+			points?: Record<string, number>;
+			scores?: Record<string, number>;
+			rules?: Record<Zone, Stat>;
+		};
+	}>;
 	arena: ArenaState;
 }
