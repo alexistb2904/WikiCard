@@ -10,7 +10,7 @@ export const redis = new Redis(env.REDIS_URL, {
 export const queueConnection = new Redis(env.REDIS_URL, {
   maxRetriesPerRequest: 2,
   enableReadyCheck: true,
-  enableOfflineQueue: false,
+  enableOfflineQueue: true,
   lazyConnect: true,
 });
 

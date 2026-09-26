@@ -4,12 +4,12 @@ import type { Prisma } from "../../generated/prisma/client.js";
 import { z } from "zod";
 import { prisma } from "../lib/prisma.js";
 import { redis } from "../lib/redis.js";
-import { getAuctionQueue, getMaintenanceQueue, getWikipediaQueue, jobKey } from "../lib/queues.js";
+import { getAuctionQueue, getBattleQueue, getMaintenanceQueue, getWikipediaQueue, jobKey } from "../lib/queues.js";
 import { jsonSafe } from "../lib/json.js";
 import { disconnectUserSockets, emitToBattle } from "../lib/realtime.js";
 import { hashPassword, invalidateUserSessionCache, requireAdmin } from "../services/auth.service.js";
 import { secureToken } from "../lib/security.js";
-import { getRuntimeGameConfig, invalidateGameConfigCache } from "../services/config.service.js";
+import { getRuntimeGameConfig, invalidateGameConfigCache, parseEditableGameConfigValue } from "../services/config.service.js";
 import { levelFromXp, validateDropRates } from "@wikicard/shared";
 import { cancelAuction, settleAuction } from "../services/market.service.js";
 import { purgeCardDefinitions } from "../services/admin-card.service.js";
@@ -22,7 +22,7 @@ export async function adminRoutes(app: FastifyInstance) {
 	app.get("/admin/dashboard", async (request) => {
 		await requireAdmin(request);
 		const since24h = new Date(Date.now() - 86_400_000);
-		const [users, activeUsers, newUsers, packs, cards, auctions, battles, guilds, wallet, transactions, rarityDistribution, queueCounts, openReports] = await Promise.all([
+		const [users, activeUsers, newUsers, packs, cards, auctions, battles, guilds, wallet, transactions, rarityDistribution, openReports] = await Promise.all([
 			prisma.user.count(),
 			prisma.session.count({ where: { lastSeenAt: { gte: since24h }, revokedAt: null } }),
 			prisma.user.count({ where: { createdAt: { gte: since24h } } }),
@@ -34,7 +34,6 @@ export async function adminRoutes(app: FastifyInstance) {
 			prisma.wallet.aggregate({ _sum: { balance: true } }),
 			prisma.walletTransaction.count({ where: { createdAt: { gte: since24h } } }),
 			prisma.cardDefinition.groupBy({ by: ["rarity"], _count: { _all: true } }),
-			Promise.all([getWikipediaQueue().getJobCounts(), getAuctionQueue().getJobCounts(), getMaintenanceQueue().getJobCounts()]),
 			prisma.moderationReport.count({ where: { status: { in: ["OPEN", "IN_REVIEW"] } } }),
 		]);
 		return jsonSafe({
@@ -50,7 +49,6 @@ export async function adminRoutes(app: FastifyInstance) {
 			transactions24h: transactions,
 			openModerationReports: openReports,
 			rarityDistribution,
-			queues: { wikipedia: queueCounts[0], auction: queueCounts[1], maintenance: queueCounts[2] },
 		});
 	});
 
@@ -738,15 +736,54 @@ export async function adminRoutes(app: FastifyInstance) {
 		return after;
 	});
 
+	app.put("/admin/settings/server-card-sale", async (request) => {
+		const admin = await requireAdmin(request);
+		const body = z
+			.object({
+				enabled: z.boolean(),
+				discountPercent: z.number().int().min(0).max(99),
+				reason: z.string().trim().min(5).max(500),
+			})
+			.parse(request.body);
+		const keys = ["serverCardSaleEnabled", "serverCardSaleDiscountPercent"];
+		const beforeRows = await prisma.gameConfig.findMany({ where: { key: { in: keys } }, select: { key: true, value: true } });
+		const before = Object.fromEntries(beforeRows.map((row) => [row.key, row.value])) as Prisma.InputJsonValue;
+		const after = { serverCardSaleEnabled: body.enabled, serverCardSaleDiscountPercent: body.discountPercent };
+
+		await prisma.$transaction(async (tx) => {
+			await tx.gameConfig.upsert({
+				where: { key: "serverCardSaleEnabled" },
+				create: { key: "serverCardSaleEnabled", value: body.enabled },
+				update: { value: body.enabled, version: { increment: 1 } },
+			});
+			await tx.gameConfig.upsert({
+				where: { key: "serverCardSaleDiscountPercent" },
+				create: { key: "serverCardSaleDiscountPercent", value: body.discountPercent },
+				update: { value: body.discountPercent, version: { increment: 1 } },
+			});
+			await tx.auditLog.create({
+				data: {
+					actorUserId: admin.id,
+					action: "SERVER_CARD_SALE_CONFIG_UPDATE",
+					targetType: "GameConfig",
+					targetId: "server-card-sale",
+					reason: body.reason,
+					before,
+					after: after as Prisma.InputJsonValue,
+				},
+			});
+		});
+		await invalidateGameConfigCache();
+		return after;
+	});
+
 	app.put("/admin/settings/:key", async (request) => {
 		const admin = await requireAdmin(request);
 		const { key } = z.object({ key: z.string().min(2).max(80) }).parse(request.params);
 		const body = z
-			.object({ value: z.json().refine((candidate) => candidate !== null, "Configuration value cannot be null"), reason: z.string().min(5).max(500) })
+			.object({ value: z.json().refine((candidate) => candidate !== null, "Configuration value cannot be null"), reason: z.string().trim().min(5).max(500) })
 			.parse(request.body);
-		if (key === "serverCardSaleEnabled") z.boolean().parse(body.value);
-		if (key === "serverCardSaleDiscountPercent") z.number().int().min(0).max(99).parse(body.value);
-		const configValue = body.value as Prisma.InputJsonValue;
+		const configValue = parseEditableGameConfigValue(key, body.value) as Prisma.InputJsonValue;
 		const before = await prisma.gameConfig.findUnique({ where: { key } });
 		const row = await prisma.gameConfig.upsert({ where: { key }, create: { key, value: configValue }, update: { value: configValue, version: { increment: 1 } } });
 		await prisma.auditLog.create({
@@ -1321,13 +1358,19 @@ export async function adminRoutes(app: FastifyInstance) {
 		const wikipedia = getWikipediaQueue();
 		const auctionQueue = getAuctionQueue();
 		const maintenanceQueue = getMaintenanceQueue();
-		const [wiki, auction, maintenance] = await Promise.all([wikipedia.getJobCounts(), auctionQueue.getJobCounts(), maintenanceQueue.getJobCounts()]);
+		const battleQueue = getBattleQueue();
+		const [wiki, auction, maintenance, battleArena] = await Promise.all([
+			wikipedia.getJobCounts(),
+			auctionQueue.getJobCounts(),
+			maintenanceQueue.getJobCounts(),
+			battleQueue.getJobCounts(),
+		]);
 		const [failed, completedWikipedia] = await Promise.all([
-			Promise.all([wikipedia.getFailed(0, 25), auctionQueue.getFailed(0, 25), maintenanceQueue.getFailed(0, 25)]),
+			Promise.all([wikipedia.getFailed(0, 25), auctionQueue.getFailed(0, 25), maintenanceQueue.getFailed(0, 25), battleQueue.getFailed(0, 25)]),
 			wikipedia.getCompleted(0, 14),
 		]);
 		return {
-			counts: { wikipedia: wiki, auction, maintenance },
+			counts: { wikipedia: wiki, auction, maintenance, "battle-arena": battleArena },
 			failed: failed.flat().map((job) => ({ id: job.id, queue: job.queueName, name: job.name, failedReason: job.failedReason, timestamp: job.timestamp })),
 			recentWikipedia: completedWikipedia.map((job) => ({
 				id: job.id,
@@ -1340,9 +1383,10 @@ export async function adminRoutes(app: FastifyInstance) {
 	});
 	app.post("/admin/jobs/:queue/:id/retry", async (request) => {
 		const admin = await requireAdmin(request);
-		const { queue, id } = z.object({ queue: z.enum(["wikipedia", "auction", "maintenance"]), id: z.string().min(1).max(250) }).parse(request.params);
+		const { queue, id } = z.object({ queue: z.enum(["wikipedia", "auction", "maintenance", "battle-arena"]), id: z.string().min(1).max(250) }).parse(request.params);
 		const { reason } = z.object({ reason: z.string().trim().min(5).max(500) }).parse(request.body);
-		const selectedQueue = queue === "wikipedia" ? getWikipediaQueue() : queue === "auction" ? getAuctionQueue() : getMaintenanceQueue();
+		const selectedQueue =
+			queue === "wikipedia" ? getWikipediaQueue() : queue === "auction" ? getAuctionQueue() : queue === "battle-arena" ? getBattleQueue() : getMaintenanceQueue();
 		const job = await selectedQueue.getJob(id);
 		if (!job || (await job.getState()) !== "failed") throw Object.assign(new Error("Job is not failed or no longer exists"), { statusCode: 409 });
 		await job.retry();

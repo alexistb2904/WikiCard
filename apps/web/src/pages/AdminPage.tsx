@@ -100,6 +100,13 @@ type Action = {
 	description?: string;
 };
 const reason: Field = { name: "reason", label: "Motif (conservé dans le journal)", required: true };
+const advancedGameConfigKeys = [
+	"cardsPerPack",
+	"pityThreshold",
+	"pityMinimumRarity",
+	"auctionAntiSnipeWindowSeconds",
+	"auctionAntiSnipeExtensionSeconds",
+] as const;
 
 export function AdminPage() {
 	const [section, setSection] = useState<Section>("dashboard");
@@ -170,15 +177,7 @@ export function AdminPage() {
 	});
 
 	const mutation = useMutation({
-		mutationFn: ({ path, method, payload }: { path: string; method: string; payload: any }) => {
-			if (path === "/admin/settings/serverCardSale") {
-				return Promise.all([
-					api("/admin/settings/serverCardSaleEnabled", { method, body: JSON.stringify({ value: payload.enabled, reason: payload.reason }) }),
-					api("/admin/settings/serverCardSaleDiscountPercent", { method, body: JSON.stringify({ value: payload.discountPercent, reason: payload.reason }) }),
-				]);
-			}
-			return api(path, { method, body: JSON.stringify(payload) });
-		},
+		mutationFn: ({ path, method, payload }: { path: string; method: string; payload: any }) => api(path, { method, body: JSON.stringify(payload) }),
 		onSuccess: async (_data, variables) => {
 			if (variables.method === "DELETE" && variables.path.startsWith("/admin/cards/")) {
 				setSelectedCardId(null);
@@ -198,7 +197,7 @@ export function AdminPage() {
 			);
 			await qc.invalidateQueries({ queryKey: ["admin"] });
 			if (
-				variables.path === "/admin/settings/serverCardSale" ||
+				variables.path === "/admin/settings/server-card-sale" ||
 				["/admin/settings/serverCardSaleEnabled", "/admin/settings/serverCardSaleDiscountPercent"].includes(variables.path)
 			)
 				await qc.invalidateQueries({ queryKey: ["server-sale"] });
@@ -230,6 +229,7 @@ export function AdminPage() {
 	}
 
 	const data = query.data;
+	const serverSaleDiscountPercent = Number(data?.effectiveGame?.serverCardSaleDiscountPercent ?? 95);
 	const rows: any[] = Array.isArray(data) ? data : (data?.items ?? []);
 	const label = sections.find(([key]) => key === section)?.[1];
 
@@ -963,7 +963,7 @@ export function AdminPage() {
 												event.preventDefault();
 												const form = new FormData(event.currentTarget);
 												mutation.mutate({
-													path: "/admin/settings/serverCardSale",
+													path: "/admin/settings/server-card-sale",
 													method: "PUT",
 													payload: {
 														enabled: form.get("enabled") === "on",
@@ -989,10 +989,10 @@ export function AdminPage() {
 													min="0"
 													max="99"
 													step="1"
-													defaultValue={data.effectiveGame?.serverCardSaleDiscountPercent ?? 80}
+													defaultValue={serverSaleDiscountPercent}
 													required
 												/>
-												<span>Pour 80 %, le serveur verse 20 % de la cote (minimum 1 C).</span>
+												<span>Avec {serverSaleDiscountPercent} % de décote, le serveur verse {100 - serverSaleDiscountPercent} % de la cote (minimum 1 C).</span>
 											</label>
 											<label className="admin-field">
 												Motif
@@ -1100,18 +1100,15 @@ export function AdminPage() {
 											<Settings size={22} />
 										</div>
 										<SimpleRows
-											rows={(data.game ?? []).filter(
-												(item: any) =>
-													!["packRulesByRole", "shopCatalog", "recycleRewards", "serverCardSaleEnabled", "serverCardSaleDiscountPercent"].includes(
-														item.key
-													)
-											)}
+											rows={advancedGameConfigKeys
+												.map((key) => (data.game ?? []).find((item: any) => item.key === key) ?? { key, value: data.effectiveGame?.[key], version: 0 })
+												.filter((item) => item.value !== undefined)}
 											render={(item) => (
 												<>
 													<div className="admin-item-main">
 														<b>{item.key}</b>
 														<small>
-															{JSON.stringify(item.value)} · version {item.version}
+															{JSON.stringify(item.value)} · {item.version > 0 ? `version ${item.version}` : "valeur par défaut"}
 														</small>
 													</div>
 													<button

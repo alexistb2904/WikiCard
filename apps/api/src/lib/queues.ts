@@ -12,22 +12,22 @@ export function jobKey(prefix: string, value: string): string {
 }
 
 export function getWikipediaQueue(): Queue {
-  wikipediaQueue ??= new Queue("wikipedia", { connection: queueConnection, skipWaitingForReady: true });
+  wikipediaQueue ??= new Queue("wikipedia", { connection: queueConnection, skipWaitingForReady: false });
   return wikipediaQueue;
 }
 
 export function getAuctionQueue(): Queue {
-  auctionQueue ??= new Queue("auction", { connection: queueConnection, skipWaitingForReady: true });
+  auctionQueue ??= new Queue("auction", { connection: queueConnection, skipWaitingForReady: false });
   return auctionQueue;
 }
 
 export function getMaintenanceQueue(): Queue {
-  maintenanceQueue ??= new Queue("maintenance", { connection: queueConnection, skipWaitingForReady: true });
+  maintenanceQueue ??= new Queue("maintenance", { connection: queueConnection, skipWaitingForReady: false });
   return maintenanceQueue;
 }
 
 export function getBattleQueue(): Queue {
-  battleQueue ??= new Queue("battle-arena", { connection: queueConnection, skipWaitingForReady: true });
+  battleQueue ??= new Queue("battle-arena", { connection: queueConnection, skipWaitingForReady: false });
   return battleQueue;
 }
 
