@@ -3711,3 +3711,87 @@ padding: 12px;
 grid-template-columns: 1fr;
 }
 }
+.auction-lot-stats {
+grid-template-columns:minmax(120px,1.15fr) minmax(70px,.55fr) minmax(145px,1fr) minmax(105px,.8fr);
+}
+
+.auction-latest-bidder {
+color:#b9c9c1 !important;
+}
+
+.auction-bid-history {
+display:grid;
+gap:10px;
+padding:12px;
+border:1px solid #30483f;
+border-radius:14px;
+background:#0e1f1a;
+}
+
+.auction-bid-history-head {
+display:flex;
+align-items:center;
+justify-content:space-between;
+gap:12px;
+}
+
+.auction-bid-history-head strong {
+color:#ece4d2;
+font-size:12px;
+}
+
+.auction-bid-history-head span,
+.auction-bid-history > small {
+color:#7f9389;
+font-size:9px;
+}
+
+.auction-bid-history-list {
+display:grid;
+gap:6px;
+}
+
+.auction-bid-history-list > div {
+display:grid;
+grid-template-columns:minmax(0,1fr) auto auto;
+align-items:center;
+gap:10px;
+padding:8px 9px;
+border:1px solid #294138;
+border-radius:10px;
+background:#10241d;
+}
+
+.auction-bid-history-list > div.is-latest {
+border-color:#6f5a32;
+background:#241f15;
+}
+
+.auction-bid-history-list span {
+min-width:0;
+display:flex;
+align-items:center;
+gap:6px;
+overflow:hidden;
+color:#b8c8c0;
+font-size:10px;
+font-weight:800;
+text-overflow:ellipsis;
+white-space:nowrap;
+}
+
+.auction-bid-history-list strong {
+color:#f1bd63;
+font-size:11px;
+white-space:nowrap;
+}
+
+.auction-bid-history-list time {
+color:#788c82;
+font-size:8px;
+white-space:nowrap;
+}
+
+.auction-bid-history-empty {
+margin:0;
+}
