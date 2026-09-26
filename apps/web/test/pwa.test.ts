@@ -130,6 +130,15 @@ test("manifest stays conservative for Android PWA wrappers", async () => {
 	assert.ok(manifest.icons.every((icon: { purpose?: string }) => icon.purpose === "any maskable"));
 });
 
+test("authenticated shell avoids navigation and focus thundering-herd refetches", async () => {
+	const [router, shell] = await Promise.all([readFile(routerUrl, "utf8"), readFile(shellUrl, "utf8")]);
+	assert.match(router, /BACKGROUND_RESYNC_MS/);
+	assert.doesNotMatch(router, /staleTime: 30_000/);
+	assert.match(shell, /staleTime: BACKGROUND_RESYNC_MS/);
+	assert.match(shell, /refetchOnWindowFocus: false/);
+	assert.match(shell, /refetchInterval: BACKGROUND_RESYNC_MS/);
+});
+
 test("offline navigation and data access are constrained to the collection", async () => {
 	const [collection, router, shell] = await Promise.all([readFile(collectionUrl, "utf8"), readFile(routerUrl, "utf8"), readFile(shellUrl, "utf8")]);
 	assert.match(collection, /networkMode: library \? "online" : "always"/);
