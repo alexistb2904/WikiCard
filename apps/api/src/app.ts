@@ -68,6 +68,7 @@ export async function buildApp(options: { enableRealtime?: boolean } = {}) {
 	});
 
 	if (redis.status === "wait") await redis.connect();
+	if (queueConnection.status === "wait") await queueConnection.connect();
 	await app.register(cookie);
 	await app.register(cors, { origin: env.WEB_ORIGINS, credentials: true, methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"] });
 	await app.register(helmet, { contentSecurityPolicy: { directives: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] } } });
