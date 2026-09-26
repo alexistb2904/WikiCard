@@ -55,18 +55,18 @@ export function oauthProviderStatus() {
 	};
 }
 
-export function oauthRedirectUri(provider: OAuthProvider): string {
-	const callbackOrigin = (env.OAUTH_CALLBACK_ORIGIN || env.WEB_ORIGIN).replace(/\/$/, "");
-	const webOrigin = env.WEB_ORIGIN.replace(/\/$/, "");
-	const apiPrefix = callbackOrigin === webOrigin ? "/api" : "";
+export function oauthRedirectUri(provider: OAuthProvider, webOrigin = env.WEB_ORIGIN): string {
+	const normalizedWebOrigin = new URL(webOrigin).origin;
+	const callbackOrigin = new URL(env.OAUTH_CALLBACK_ORIGIN || normalizedWebOrigin).origin;
+	const apiPrefix = callbackOrigin === normalizedWebOrigin ? "/api" : "";
 	return `${callbackOrigin}${apiPrefix}/auth/oauth/${provider}/callback`;
 }
 
-export function buildOAuthAuthorizationUrl(provider: OAuthProvider, state: string, codeChallenge: string): string {
+export function buildOAuthAuthorizationUrl(provider: OAuthProvider, state: string, codeChallenge: string, webOrigin = env.WEB_ORIGIN): string {
 	const config = providerConfig(provider);
 	const url = new URL(config.authorizationEndpoint);
 	url.searchParams.set("client_id", config.clientId);
-	url.searchParams.set("redirect_uri", oauthRedirectUri(provider));
+	url.searchParams.set("redirect_uri", oauthRedirectUri(provider, webOrigin));
 	url.searchParams.set("response_type", "code");
 	url.searchParams.set("state", state);
 	url.searchParams.set("code_challenge", codeChallenge);
@@ -81,14 +81,14 @@ export function buildOAuthAuthorizationUrl(provider: OAuthProvider, state: strin
 	return url.toString();
 }
 
-async function exchangeToken(provider: OAuthProvider, code: string, codeVerifier: string): Promise<string> {
+async function exchangeToken(provider: OAuthProvider, code: string, codeVerifier: string, webOrigin = env.WEB_ORIGIN): Promise<string> {
 	const config = providerConfig(provider);
 	const body = new URLSearchParams({
 		client_id: config.clientId,
 		client_secret: config.clientSecret,
 		grant_type: "authorization_code",
 		code,
-		redirect_uri: oauthRedirectUri(provider),
+		redirect_uri: oauthRedirectUri(provider, webOrigin),
 		code_verifier: codeVerifier,
 	});
 	const response = await fetch(config.tokenEndpoint, {
@@ -103,8 +103,8 @@ async function exchangeToken(provider: OAuthProvider, code: string, codeVerifier
 	return payload.access_token;
 }
 
-export async function fetchOAuthIdentity(provider: OAuthProvider, code: string, codeVerifier: string): Promise<OAuthIdentity> {
-	const accessToken = await exchangeToken(provider, code, codeVerifier);
+export async function fetchOAuthIdentity(provider: OAuthProvider, code: string, codeVerifier: string, webOrigin = env.WEB_ORIGIN): Promise<OAuthIdentity> {
+	const accessToken = await exchangeToken(provider, code, codeVerifier, webOrigin);
 	if (provider === "google") {
 		const response = await fetch("https://openidconnect.googleapis.com/v1/userinfo", {
 			headers: { authorization: `Bearer ${accessToken}`, accept: "application/json" },
