@@ -6,7 +6,7 @@ const openingUrl = new URL("../src/components/PackOpening.tsx", import.meta.url)
 const previewUrl = new URL("../src/components/PackPreviewCard.tsx", import.meta.url);
 const visualsUrl = new URL("../src/components/PackOpeningVisuals.tsx", import.meta.url);
 const assetsUrl = new URL("../src/lib/pack-assets.ts", import.meta.url);
-const cssUrl = new URL("../src/pack-opening-image.css", import.meta.url);
+const cssUrl = new URL("../src/styles/cards.css", import.meta.url);
 const mainUrl = new URL("../src/main.tsx", import.meta.url);
 
 test("boosters use raster artwork instead of generated SVG cards", async () => {
