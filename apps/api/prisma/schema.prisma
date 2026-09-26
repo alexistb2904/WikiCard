@@ -571,9 +571,10 @@ model BattlePlayer {
   battleId String @db.Uuid
   userId   String @db.Uuid
   deckId   String @db.Uuid
-  focus    Int    @default(3)
-  afkStreak Int   @default(0)
-  arenaDeck Json?
+  focus        Int       @default(3)
+  afkStreak    Int       @default(0)
+  arenaReadyAt DateTime?
+  arenaDeck    Json?
   battle   Battle @relation(fields: [battleId], references: [id], onDelete: Cascade)
   user     User   @relation(fields: [userId], references: [id], onDelete: Restrict)
   deck     Deck   @relation(fields: [deckId], references: [id], onDelete: Restrict)
