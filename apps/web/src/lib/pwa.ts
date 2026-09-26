@@ -62,38 +62,15 @@ export async function promptPwaInstall(): Promise<"accepted" | "dismissed" | "un
 	return choice.outcome;
 }
 
-function currentShellResources() {
-	if (typeof window === "undefined") return [] as string[];
-	const resources = new Set<string>();
-	for (const entry of performance.getEntriesByType("resource")) {
-		try {
-			const url = new URL(entry.name);
-			if (url.origin === window.location.origin && url.pathname.startsWith("/assets/")) resources.add(url.href);
-		} catch {
-			// Ignore malformed or browser-internal performance entries.
-		}
-	}
-	document.querySelectorAll<HTMLScriptElement | HTMLLinkElement>("script[src], link[rel=stylesheet][href]").forEach((element) => {
-		const value = element instanceof HTMLScriptElement ? element.src : element.href;
-		try {
-			const url = new URL(value, window.location.origin);
-			if (url.origin === window.location.origin && url.pathname.startsWith("/assets/")) resources.add(url.href);
-		} catch {
-			// Ignore malformed URLs.
-		}
-	});
-	return Array.from(resources).slice(0, 80);
-}
-
-export function cacheCollectionForOffline(apiUrl: string, userId: string) {
-	if (!("serviceWorker" in navigator) || !navigator.onLine || !userId) return;
+export function cacheCollectionForOffline(apiUrl: string, userId: string, payload: unknown) {
+	if (!("serviceWorker" in navigator) || !navigator.onLine || !userId || !payload) return;
 	void navigator.serviceWorker.ready.then((registration) => {
 		const worker = navigator.serviceWorker.controller ?? registration.active;
 		worker?.postMessage({
 			type: "WIKICARD_CACHE_COLLECTION",
 			apiUrl: new URL(apiUrl, window.location.origin).href,
 			userId,
-			resources: currentShellResources(),
+			payload,
 		});
 	});
 }
