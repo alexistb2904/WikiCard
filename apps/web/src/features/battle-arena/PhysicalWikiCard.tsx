@@ -1,7 +1,8 @@
-import { RoundedBox } from "@react-three/drei";
+import { Html, RoundedBox } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import { CanvasTexture, Color, Group, LinearFilter, SRGBColorSpace, Vector3 } from "three";
+import { WikiCard } from "../../components/WikiCard";
 import type { CardDefinition } from "../../lib/types";
 import type { Placement } from "./types";
 
@@ -198,6 +199,17 @@ export function PhysicalWikiCard({ placement, definition, position, animate, red
 			<planeGeometry args={[0.88, 1.24]} />
 			<meshPhysicalMaterial map={art.texture} roughness={0.5} metalness={0.02} clearcoat={rarity === "ULTRA_RARE" || rarity === "MYTHIC" ? 0.28 : 0.08} clearcoatRoughness={0.4} polygonOffset polygonOffsetFactor={-1} />
 		</mesh>
+		{definition && <Html
+			transform
+			position={[0, 0.046, 0]}
+			rotation={[-Math.PI / 2, 0, 0]}
+			scale={0.00226}
+			zIndexRange={[12, 0]}
+			style={{ pointerEvents: "none" }}>
+			<div className="arena-physical-dom-card" aria-hidden="true">
+				<WikiCard card={definition} compact effect="none" />
+			</div>
+		</Html>}
 		<mesh position={[0, -0.041, 0]} rotation={[Math.PI / 2, 0, 0]}>
 			<planeGeometry args={[0.88, 1.24]} />
 			<meshStandardMaterial color="#173d30" roughness={0.56} metalness={0.18} />
