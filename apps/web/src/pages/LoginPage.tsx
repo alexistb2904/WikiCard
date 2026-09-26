@@ -192,7 +192,7 @@ export function LoginPage() {
 			if (cause instanceof DOMException && cause.name === "NotAllowedError") {
 				setError("Aucune passkey n’a été sélectionnée, ou la demande a été annulée.");
 			} else if (cause instanceof DOMException && cause.name === "SecurityError") {
-				setError("Cette passkey n’est pas valide pour ce domaine. Utilisez cards.alexistb.com.");
+				setError("Cette passkey n’est pas valide pour ce domaine. Ajoutez ou utilisez une passkey enregistrée sur ce domaine.");
 			} else {
 				setError(cause instanceof Error ? cause.message : "Connexion par passkey impossible");
 			}

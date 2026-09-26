@@ -1,12 +1,12 @@
 import { createHash, randomUUID } from "node:crypto";
 import { generateAuthenticationOptions, generateRegistrationOptions, verifyAuthenticationResponse, verifyRegistrationResponse } from "@simplewebauthn/server";
 import type { AuthenticationResponseJSON, RegistrationResponseJSON, AuthenticatorTransportFuture } from "@simplewebauthn/server";
-import type { FastifyInstance } from "fastify";
+import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { prisma } from "../lib/prisma.js";
 import { jsonSafe } from "../lib/json.js";
 import { hashIp, hashToken, secureToken } from "../lib/security.js";
-import { env } from "../lib/config.js";
+import { env, resolveWebOrigin } from "../lib/config.js";
 import { redis } from "../lib/redis.js";
 import { disconnectSessionSockets, disconnectUserSockets } from "../lib/realtime.js";
 import { createSession, hashPassword, invalidateUserSessionCache, requireUser, revokeCurrentSession, rotateSession, verifyPassword } from "../services/auth.service.js";
@@ -40,9 +40,17 @@ const credentials = z.object({
 	website: z.string().max(0).optional().default(""),
 });
 
-const webOrigin = new URL(env.WEB_ORIGIN);
-const rpID = webOrigin.hostname;
 const challengeKey = (id: string) => `wikicard:passkey:${id}`;
+
+function requestWebOrigin(request: FastifyRequest): string {
+	if (request.headers.origin) return resolveWebOrigin(request.headers.origin);
+	if (request.headers.referer) {
+		try {
+			return resolveWebOrigin(new URL(request.headers.referer).origin);
+		} catch {}
+	}
+	return env.WEB_ORIGIN;
+}
 const invalidPasskey = () => Object.assign(new Error("Passkey invalide ou expirée"), { statusCode: 400 });
 const passkeyResponse = <T>() =>
 	z.custom<T>(
@@ -66,8 +74,8 @@ const oauthStateKey = (state: string) => `wikicard:oauth:${state}`;
 const oauthProviderSchema = z.enum(["google", "discord"]);
 const oauthIntentSchema = z.enum(["login", "register"]);
 
-function oauthResultUrl(params: Record<string, string>): string {
-	const url = new URL("/", env.WEB_ORIGIN);
+function oauthResultUrl(webOrigin: string, params: Record<string, string>): string {
+	const url = new URL("/", webOrigin);
 	for (const [key, value] of Object.entries(params)) url.searchParams.set(key, value);
 	return url.toString();
 }
@@ -100,9 +108,10 @@ export async function authRoutes(app: FastifyInstance) {
 				ageConfirmed: z.enum(["0", "1"]).optional().default("0"),
 			})
 			.parse(request.query);
-		if (!oauthProviderEnabled(provider)) return reply.redirect(oauthResultUrl({ oauth_error: "provider_disabled", provider }));
+		const webOrigin = requestWebOrigin(request);
+		if (!oauthProviderEnabled(provider)) return reply.redirect(oauthResultUrl(webOrigin, { oauth_error: "provider_disabled", provider }));
 		if (query.intent === "register" && query.ageConfirmed !== "1") {
-			return reply.redirect(oauthResultUrl({ oauth_error: "oauth_age_required", provider }));
+			return reply.redirect(oauthResultUrl(webOrigin, { oauth_error: "oauth_age_required", provider }));
 		}
 
 		const state = secureToken(32);
@@ -117,9 +126,10 @@ export async function authRoutes(app: FastifyInstance) {
 				rememberMe: query.rememberMe === "1",
 				ageConfirmed: query.ageConfirmed === "1",
 				codeVerifier,
+				webOrigin,
 			})
 		);
-		return reply.redirect(buildOAuthAuthorizationUrl(provider, state, codeChallenge));
+		return reply.redirect(buildOAuthAuthorizationUrl(provider, state, codeChallenge, webOrigin));
 	});
 
 	app.get("/auth/oauth/:provider/callback", { config: { rateLimit: { max: 30, timeWindow: "10 minutes" } } }, async (request, reply) => {
@@ -132,28 +142,41 @@ export async function authRoutes(app: FastifyInstance) {
 			})
 			.parse(request.query);
 
-		if (query.error) return reply.redirect(oauthResultUrl({ oauth_error: "oauth_cancelled", provider }));
-		if (!query.code || !query.state) return reply.redirect(oauthResultUrl({ oauth_error: "oauth_invalid_state", provider }));
+		const callbackWebOrigin = requestWebOrigin(request);
+		if (!query.state) return reply.redirect(oauthResultUrl(callbackWebOrigin, { oauth_error: "oauth_invalid_state", provider }));
 
 		const rawState = await redis.getdel(oauthStateKey(query.state));
-		if (!rawState) return reply.redirect(oauthResultUrl({ oauth_error: "oauth_invalid_state", provider }));
+		if (!rawState) return reply.redirect(oauthResultUrl(callbackWebOrigin, { oauth_error: "oauth_invalid_state", provider }));
+
+		let resultWebOrigin = callbackWebOrigin;
+		let flow: {
+			provider: OAuthProvider;
+			intent: OAuthIntent;
+			rememberMe: boolean;
+			ageConfirmed: boolean;
+			codeVerifier: string;
+			webOrigin?: string;
+		};
+		try {
+			flow = JSON.parse(rawState) as typeof flow;
+			resultWebOrigin = resolveWebOrigin(flow.webOrigin);
+		} catch {
+			return reply.redirect(oauthResultUrl(resultWebOrigin, { oauth_error: "oauth_invalid_state", provider }));
+		}
+
+		if (query.error) return reply.redirect(oauthResultUrl(resultWebOrigin, { oauth_error: "oauth_cancelled", provider }));
+		if (!query.code || flow.provider !== provider) {
+			return reply.redirect(oauthResultUrl(resultWebOrigin, { oauth_error: "oauth_invalid_state", provider }));
+		}
 
 		try {
-			const flow = JSON.parse(rawState) as {
-				provider: OAuthProvider;
-				intent: OAuthIntent;
-				rememberMe: boolean;
-				ageConfirmed: boolean;
-				codeVerifier: string;
-			};
-			if (flow.provider !== provider) return reply.redirect(oauthResultUrl({ oauth_error: "oauth_invalid_state", provider }));
-			const identity = await fetchOAuthIdentity(provider, query.code, flow.codeVerifier);
+			const identity = await fetchOAuthIdentity(provider, query.code, flow.codeVerifier, resultWebOrigin);
 			const user = await resolveOAuthUser(identity, flow.intent, flow.ageConfirmed, hashIp(request.ip));
 			await createSession(user.id, request, reply, { rememberMe: flow.rememberMe });
-			return reply.redirect(new URL("/play", env.WEB_ORIGIN).toString());
+			return reply.redirect(new URL("/play", resultWebOrigin).toString());
 		} catch (cause) {
 			request.log.warn({ err: cause, provider }, "oauth authentication failed");
-			return reply.redirect(oauthResultUrl({ oauth_error: oauthErrorCode(cause), provider }));
+			return reply.redirect(oauthResultUrl(resultWebOrigin, { oauth_error: oauthErrorCode(cause), provider }));
 		}
 	});
 	app.patch("/me/username", async (request) => {
@@ -227,6 +250,8 @@ export async function authRoutes(app: FastifyInstance) {
 			throw Object.assign(new Error("Mot de passe incorrect"), { statusCode: 403 });
 		}
 		const existing = await prisma.passkey.findMany({ where: { userId: auth.id }, select: { id: true, transports: true } });
+		const webOrigin = requestWebOrigin(request);
+		const rpID = new URL(webOrigin).hostname;
 		const options = await generateRegistrationOptions({
 			rpName: "WikiCard",
 			rpID,
@@ -237,7 +262,7 @@ export async function authRoutes(app: FastifyInstance) {
 			excludeCredentials: existing.map((key) => ({ id: key.id, transports: key.transports as AuthenticatorTransportFuture[] })),
 		});
 		const flowId = randomUUID();
-		await redis.setex(challengeKey(flowId), 300, JSON.stringify({ challenge: options.challenge, userId: auth.id, kind: "register" }));
+		await redis.setex(challengeKey(flowId), 300, JSON.stringify({ challenge: options.challenge, userId: auth.id, kind: "register", webOrigin, rpID }));
 		return { flowId, options };
 	});
 
@@ -246,12 +271,14 @@ export async function authRoutes(app: FastifyInstance) {
 		const { flowId, response } = z.object({ flowId: z.string().uuid(), response: passkeyResponse<RegistrationResponseJSON>() }).parse(request.body);
 		const raw = await redis.getdel(challengeKey(flowId));
 		if (!raw) throw invalidPasskey();
-		const flow = JSON.parse(raw) as { challenge: string; userId: string; kind: string };
+		const flow = JSON.parse(raw) as { challenge: string; userId: string; kind: string; webOrigin?: string; rpID?: string };
 		if (flow.kind !== "register" || flow.userId !== auth.id) throw invalidPasskey();
+		const webOrigin = resolveWebOrigin(flow.webOrigin);
+		const rpID = flow.rpID ?? new URL(webOrigin).hostname;
 		const result = await verifyRegistrationResponse({
 			response,
 			expectedChallenge: flow.challenge,
-			expectedOrigin: webOrigin.origin,
+			expectedOrigin: webOrigin,
 			expectedRPID: rpID,
 			requireUserVerification: true,
 		}).catch(() => {
@@ -263,10 +290,12 @@ export async function authRoutes(app: FastifyInstance) {
 		return reply.code(201).send({ ok: true });
 	});
 
-	app.post("/auth/passkey/options", { config: { rateLimit: { max: 10, timeWindow: "10 minutes" } } }, async () => {
+	app.post("/auth/passkey/options", { config: { rateLimit: { max: 10, timeWindow: "10 minutes" } } }, async (request) => {
+		const webOrigin = requestWebOrigin(request);
+		const rpID = new URL(webOrigin).hostname;
 		const options = await generateAuthenticationOptions({ rpID, userVerification: "required" });
 		const flowId = randomUUID();
-		await redis.setex(challengeKey(flowId), 300, JSON.stringify({ challenge: options.challenge, kind: "login" }));
+		await redis.setex(challengeKey(flowId), 300, JSON.stringify({ challenge: options.challenge, kind: "login", webOrigin, rpID }));
 		return { flowId, options };
 	});
 
@@ -276,14 +305,16 @@ export async function authRoutes(app: FastifyInstance) {
 			.parse(request.body);
 		const raw = await redis.getdel(challengeKey(flowId));
 		if (!raw) throw invalidPasskey();
-		const flow = JSON.parse(raw) as { challenge: string; kind: string };
+		const flow = JSON.parse(raw) as { challenge: string; kind: string; webOrigin?: string; rpID?: string };
 		if (flow.kind !== "login") throw invalidPasskey();
+		const webOrigin = resolveWebOrigin(flow.webOrigin);
+		const rpID = flow.rpID ?? new URL(webOrigin).hostname;
 		const key = await prisma.passkey.findUnique({ where: { id: response.id }, include: { user: { select: { id: true, username: true, status: true } } } });
 		if (!key || key.user.status !== "ACTIVE") throw invalidPasskey();
 		const result = await verifyAuthenticationResponse({
 			response,
 			expectedChallenge: flow.challenge,
-			expectedOrigin: webOrigin.origin,
+			expectedOrigin: webOrigin,
 			expectedRPID: rpID,
 			credential: { id: key.id, publicKey: new Uint8Array(key.publicKey), counter: key.counter, transports: key.transports as AuthenticatorTransportFuture[] },
 			requireUserVerification: true,
