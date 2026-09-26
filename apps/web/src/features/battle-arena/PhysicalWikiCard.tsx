@@ -163,9 +163,9 @@ function makeFaceTexture(placement: Placement, definition: CardDefinition | unde
 	return texture;
 }
 
-function configureCover(texture: Texture, image: HTMLImageElement) {
+function configureCover(texture: Texture, width: number, height: number) {
 	const targetAspect = .80 / .62;
-	const imageAspect = image.naturalWidth / Math.max(1, image.naturalHeight);
+	const imageAspect = width / Math.max(1, height);
 	texture.repeat.set(1, 1);
 	texture.offset.set(0, 0);
 	if (imageAspect > targetAspect) {
@@ -194,7 +194,7 @@ function wikipediaProxyUrl(value: string): string | null {
 
 function artworkSources(definition: CardDefinition | undefined): string[] {
 	if (!definition) return [];
-	const override = definition.imageOverrideUrl ?? definition.article.imageOverrideUrl ?? null;
+	const override = definition.imageOverrideUrl ?? null;
 	const articleImage = definition.article.imageUrl ?? null;
 	const values = [
 		override,
@@ -216,11 +216,19 @@ function useArticleTexture(sources: string[]) {
 		}
 		let active = true;
 		let loaded: Texture | null = null;
+		let bitmap: ImageBitmap | null = null;
 		let sourceIndex = 0;
 		const loader = new TextureLoader();
 		loader.setCrossOrigin("anonymous");
+		const proxyPrefix = `${API_URL.replace(/\/$/, "")}/public/wikipedia-image?`;
 
-		const loadNext = () => {
+		const failAndContinue = () => {
+			if (!active) return;
+			sourceIndex += 1;
+			void loadNext();
+		};
+
+		const loadNext = async () => {
 			const source = sources[sourceIndex];
 			if (!source) {
 				if (active) {
@@ -229,6 +237,29 @@ function useArticleTexture(sources: string[]) {
 				}
 				return;
 			}
+
+			if (source.startsWith(proxyPrefix)) {
+				try {
+					const response = await fetch(source, { credentials: "omit", mode: "cors", cache: "force-cache" });
+					if (!response.ok) throw new Error(`Wikipedia artwork HTTP ${response.status}`);
+					const blob = await response.blob();
+					const nextBitmap = await createImageBitmap(blob);
+					if (!active) {
+						nextBitmap.close();
+						return;
+					}
+					bitmap = nextBitmap;
+					const next = new Texture(nextBitmap);
+					configureCover(next, nextBitmap.width, nextBitmap.height);
+					loaded = next;
+					setTexture(next);
+					invalidate();
+				} catch {
+					failAndContinue();
+				}
+				return;
+			}
+
 			loader.load(
 				source,
 				(next) => {
@@ -238,23 +269,20 @@ function useArticleTexture(sources: string[]) {
 					}
 					loaded = next;
 					const image = next.image as HTMLImageElement;
-					configureCover(next, image);
+					configureCover(next, image.naturalWidth, image.naturalHeight);
 					setTexture(next);
 					invalidate();
 				},
 				undefined,
-				() => {
-					if (!active) return;
-					sourceIndex += 1;
-					loadNext();
-				},
+				failAndContinue,
 			);
 		};
 
-		loadNext();
+		void loadNext();
 		return () => {
 			active = false;
 			loaded?.dispose();
+			bitmap?.close();
 		};
 	}, [sources, invalidate]);
 
@@ -321,7 +349,7 @@ export function PhysicalWikiCard({ placement, definition, position, animate, red
 			event.stopPropagation();
 			onClick();
 		}}>
-		<RoundedBox args={[.92, .025, 1.28]} radius={.035} smoothness={3} castShadow receiveShadow>
+		<RoundedBox args={[.92, .008, 1.28]} radius={.003} smoothness={2} castShadow receiveShadow>
 			<meshPhysicalMaterial
 				color={shellColor[rarity]}
 				roughness={rarity === "BASIC" ? .8 : .48}
@@ -331,17 +359,17 @@ export function PhysicalWikiCard({ placement, definition, position, animate, red
 			/>
 		</RoundedBox>
 
-		<mesh position={[0, .034, 0]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={30} frustumCulled={false}>
+		<mesh position={[0, .005, 0]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={30} frustumCulled={false}>
 			<planeGeometry args={[.88, 1.24]} />
 			<meshBasicMaterial map={face} toneMapped={false} side={DoubleSide} depthTest={false} depthWrite={false} />
 		</mesh>
 
-		{artwork && <mesh position={[0, .037, -.145]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={31} frustumCulled={false}>
+		{artwork && <mesh position={[0, .0058, -.145]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={31} frustumCulled={false}>
 			<planeGeometry args={[.80, .62]} />
 			<meshBasicMaterial map={artwork} toneMapped={false} side={DoubleSide} depthTest={false} depthWrite={false} />
 		</mesh>}
 
-		<mesh position={[0, -.014, 0]} rotation={[Math.PI / 2, 0, 0]}>
+		<mesh position={[0, -.0045, 0]} rotation={[Math.PI / 2, 0, 0]}>
 			<planeGeometry args={[.86, 1.21]} />
 			<meshStandardMaterial color="#173d30" roughness={.64} metalness={.08} />
 		</mesh>
