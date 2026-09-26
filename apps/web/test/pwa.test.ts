@@ -38,6 +38,29 @@ test("service worker keeps private offline data limited to owned collection requ
 	assert.match(worker, /url\.pathname\.startsWith\("\/api\/"\)[\s\S]*?cache: "no-store"/);
 });
 
+test("collection offline caching reuses the loaded payload instead of fetching the API twice", async () => {
+	const [collection, pwa, worker] = await Promise.all([readFile(collectionUrl, "utf8"), readFile(pwaUrl, "utf8"), readFile(workerUrl, "utf8")]);
+	assert.match(collection, /cacheCollectionForOffline\([^\n]+query\.data\)/);
+	assert.match(pwa, /payload,/);
+
+	const snapshotStart = worker.indexOf("async function cacheCollectionSnapshot");
+	const snapshotEnd = worker.indexOf("async function collectionDataStrategy");
+	assert.ok(snapshotStart >= 0 && snapshotEnd > snapshotStart);
+	const snapshotSource = worker.slice(snapshotStart, snapshotEnd);
+	assert.match(snapshotSource, /new Response\(JSON\.stringify\(payload\)/);
+	assert.doesNotMatch(snapshotSource, /\bfetch\(/);
+});
+
+test("collection images use the cache before touching the network", async () => {
+	const worker = await readFile(workerUrl, "utf8");
+	const strategyStart = worker.indexOf("async function collectionImageStrategy");
+	const strategyEnd = worker.indexOf('self.addEventListener("install"');
+	assert.ok(strategyStart >= 0 && strategyEnd > strategyStart);
+	const strategySource = worker.slice(strategyStart, strategyEnd);
+	const cacheHit = strategySource.indexOf("if (cached) return cached;");
+	const networkFetch = strategySource.indexOf("const response = await fetch(request);");
+	assert.ok(cacheHit >= 0 && networkFetch > cacheHit);
+});
 test("PWA registration exposes a minimal dismissible install banner", async () => {
 	const [main, profile, shell, banner] = await Promise.all([readFile(mainUrl, "utf8"), readFile(profileUrl, "utf8"), readFile(shellUrl, "utf8"), readFile(bannerUrl, "utf8")]);
 	assert.match(main, /registerWikiCardPwa\(\)/);
