@@ -20,6 +20,7 @@ export type SoundCue =
 	| "complete"
 	| "error"
 	| "arenaPick"
+	| "arenaTap"
 	| "arenaMove"
 	| "arenaPlace"
 	| "arenaChip"
@@ -44,6 +45,7 @@ export const SOUND_CUE_META: Array<{ id: SoundCue; label: string; description: s
 	{ id: "complete", label: "Pack terminé", description: "son de tâche accomplie" },
 	{ id: "error", label: "Erreur", description: "impact négatif court" },
 	{ id: "arenaPick", label: "Arena : prise", description: "carte prise en main" },
+	{ id: "arenaTap", label: "Arena : table", description: "sélection d'une zone du plateau" },
 	{ id: "arenaMove", label: "Arena : mouvement", description: "carte déplacée" },
 	{ id: "arenaPlace", label: "Arena : pose", description: "carte posée sur le feutre" },
 	{ id: "arenaChip", label: "Arena : jeton", description: "Focus ou Influence" },
@@ -132,6 +134,7 @@ const SOUND_FILES: Record<SoundCue, string | readonly string[]> = {
 	complete: `${OGA}/completetask_0.mp3`,
 	error: `${BASE_URL}/error.mp3`,
 	arenaPick: "/battle/audio/card-pick.ogg",
+	arenaTap: "/battle/audio/wood-tap.ogg",
 	arenaMove: "/battle/audio/card-move.ogg",
 	arenaPlace: "/battle/audio/card-place.ogg",
 	arenaChip: "/battle/audio/chip-place.ogg",
@@ -157,6 +160,7 @@ const CUE_MIX: Record<SoundCue, { volume: number; rate: number }> = {
 	complete: { volume: 0.72, rate: 0.94 },
 	error: { volume: 0.48, rate: 0.82 },
 	arenaPick: { volume: 0.28, rate: 1 },
+	arenaTap: { volume: 0.24, rate: 1 },
 	arenaMove: { volume: 0.32, rate: 1 },
 	arenaPlace: { volume: 0.38, rate: 1 },
 	arenaChip: { volume: 0.35, rate: 1 },

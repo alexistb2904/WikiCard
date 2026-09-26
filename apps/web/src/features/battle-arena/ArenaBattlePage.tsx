@@ -77,7 +77,7 @@ export function ArenaBattlePage({ battle, ownId }: { battle: ArenaBattle; ownId:
 		onSuccess: () => { playTone("arenaChip"); refresh(); },
 	});
 	const detail = useMemo(() => ownDeck?.cards.find((entry) => entry.cardInstance.id === detailId)?.cardInstance.definition ?? battle.arena.visibleCards.find((entry) => entry.id === detailId)?.definition ?? null, [ownDeck, battle.arena.visibleCards, detailId]);
-	const selectZone = (next: Zone) => { if (!waiting) { setZone(next); playTone("arenaPick"); } };
+	const selectZone = (next: Zone) => { if (!waiting) { setZone(next); playTone("arenaTap"); } };
 	const selectCard = (next: string) => { if (!waiting) { setCardId(next); playTone("arenaPick"); } };
 	return <div className="page arena-page" data-quality={quality}>
 		<BattleHud battle={battle} ownId={ownId} onRefresh={refresh} />
