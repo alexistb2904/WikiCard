@@ -173,8 +173,10 @@ test("10k readiness keeps API upstreams warm and Redis safe for BullMQ", async (
 test("load test exercises the real owned collection hot path and can scale to 10k VUs", async () => {
 	const source = await readFile(loadTestUrl, "utf8");
 	assert.match(source, /BROWSE_VUS/);
+	assert.match(source, /SESSIONS_FILE/);
 	assert.match(source, /USERS_FILE/);
 	assert.match(source, /SharedArray/);
+	assert.match(source, /\(__VU - 1\) % sessionPool\.length/);
 	assert.match(source, /\(__VU - 1\) % userPool\.length/);
 	assert.match(source, /\/cards\?owned=true&page=1&limit=24&sort=rarity&direction=desc/);
 	assert.match(source, /endpoint: "collection"/);
