@@ -149,7 +149,7 @@ test("10k readiness keeps API upstreams warm and Redis safe for BullMQ", async (
 	]);
 	assert.match(nginxMain, /worker_processes auto/);
 	assert.match(nginxMain, /worker_rlimit_nofile 65535/);
-	assert.match(nginxMain, /worker_connections 16384/);
+	assert.match(nginxMain, /worker_connections 32768/);
 	assert.match(nginxMain, /keepalive_requests 10000/);
 	assert.match(nginx, /upstream wikicard_api/);
 	assert.match(nginx, /zone wikicard_api 64k/);
