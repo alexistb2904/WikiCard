@@ -76,18 +76,19 @@ export function ArenaScene({ arena, ownId, quality, animateIds, selectedZone, on
 	arena: ArenaState; ownId: string; quality: ArenaQuality; animateIds: string[]; selectedZone: Zone | null;
 	onSelectZone(zone: Zone): void; onOpenCard(cardId: string): void;
 }) {
-	const { camera } = useThree();
+	const { camera, invalidate } = useThree();
 	useEffect(() => {
 		const update = () => {
 			const mobile = window.innerWidth < 650;
-			camera.position.set(0, mobile ? 10.3 : 8.2, mobile ? 3.4 : 9.4);
-			camera.lookAt(0, 0, 0);
+			camera.position.set(0, mobile ? 9.5 : 6.45, mobile ? 2.55 : 7.45);
+			camera.lookAt(0, 0, mobile ? -0.05 : 0.08);
 			camera.updateProjectionMatrix();
+			invalidate();
 		};
 		update();
 		window.addEventListener("resize", update);
 		return () => window.removeEventListener("resize", update);
-	}, [camera]);
+	}, [camera, invalidate]);
 	const grouped = useMemo(() => {
 		const counts = new Map<string, number>();
 		return arena.board.map((placement) => {
@@ -113,7 +114,7 @@ export function ArenaScene({ arena, ownId, quality, animateIds, selectedZone, on
 		</group>)}
 		{grouped.map(({ placement, index }) => {
 			const owned = placement.playerId === ownId;
-			const position: [number, number, number] = [zoneX[placement.zone] + ((index % 3) - 1) * 0.7, 0.1 + Math.floor(index / 3) * 0.045, (owned ? 0.92 : -0.95) + Math.floor(index / 3) * (owned ? 0.23 : -0.23)];
+			const position: [number, number, number] = [zoneX[placement.zone] + ((index % 3) - 1) * 0.76, 0.1 + Math.floor(index / 3) * 0.045, (owned ? 0.94 : -0.97) + Math.floor(index / 3) * (owned ? 0.24 : -0.24)];
 			return <PhysicalWikiCard key={`${placement.playerId}:${placement.card.id}`} placement={placement} definition={arena.visibleCards.find((entry) => entry.id === placement.card.id)?.definition} position={position} animate={animateIds.includes(`${placement.playerId}:${placement.card.id}`)} reduced={quality === "REDUCED"} onClick={() => onOpenCard(placement.card.id)} />;
 		})}
 		<FocusTokens count={arena.focus} />
