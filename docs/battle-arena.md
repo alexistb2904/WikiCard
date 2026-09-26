@@ -2,7 +2,7 @@
 
 ## Règles et versions
 
-Les défis créés à partir de cette version utilisent `arena-v1`. Les combats `duel-v1` et `duel-v2` conservent leur résolution et leur écran historique. Chaque joueur engage un deck de cinq cartes. À chaque tour, il choisit une carte non jouée, une zone et au plus une action Focus. Les choix sont scellés jusqu'à ce que les deux soient prêts ou que les vingt secondes expirent.
+Les défis créés à partir de cette version utilisent `arena-v1`. Les combats `duel-v1` et `duel-v2` conservent leur résolution et leur écran historique. Chaque joueur engage un deck de cinq cartes. Avant le premier tour, les deux joueurs passent par un briefing obligatoire en cinq étapes avec exemples visuels ; aucun chrono de jeu ne tourne pendant cette phase. Quand les deux joueurs ont confirmé « Je suis prêt », le serveur crée l’échéance autoritaire de vingt secondes du tour 1. À chaque tour, le joueur choisit ensuite une carte non jouée, une zone et au plus une action Focus. Les choix sont scellés jusqu’à ce que les deux soient prêts ou que les vingt secondes expirent.
 
 Les trois zones emploient ATK, DEF et PWR. La rotation est publique : tour 1 `ATK / DEF / PWR`, tour 2 `PWR / ATK / DEF`, tour 3 `DEF / PWR / ATK`, puis répétition. Une carte reste dans sa zone. Après chaque tour, la plus grande somme de la statistique active gagne un point par zone. Une zone vide ou à égalité vaut zéro. Les cinq tours se jouent même si une avance ne peut plus être rattrapée.
 
@@ -14,12 +14,13 @@ Un joueur AFK reçoit une carte et une zone légales choisies de façon détermi
 
 La machine durable est `PENDING → ACTIVE/CHOOSING → ACTIVE/LOCKED pour chaque joueur → COMPLETED`. `REVEAL` et `RESOLVE` sont une même transaction serveur après deux actions ou expiration ; le client peut animer la révélation indépendamment du commit. Le client n'écrit jamais un score, une règle ni une échéance.
 
-Migration `20260925234500_battle_arena` : `Battle.currentTurn` et `turnDeadline`, `BattlePlayer.focus`, `afkStreak` et `arenaDeck`, tables `BattleArenaAction` et `BattleArenaScout`. La migration est additive. Le snapshot du deck garde ID et ATK/DEF/PWR figés lorsque le défi est créé/accepté. Les combats déjà terminés ne changent pas de format.
+Migration `20260925234500_battle_arena` : `Battle.currentTurn` et `turnDeadline`, `BattlePlayer.focus`, `afkStreak` et `arenaDeck`, tables `BattleArenaAction` et `BattleArenaScout`. La migration additive `20260926113500_arena_briefing_ready` ajoute ensuite `BattlePlayer.arenaReadyAt`. Le snapshot du deck garde ID et ATK/DEF/PWR figés lorsque le défi est créé/accepté. Les combats déjà terminés ne changent pas de format.
 
 Les transactions verrouillent la ligne `Battle` avant mutation. `BattleArenaAction` est unique par combat, tour et utilisateur. Une répétition identique avant la fin du tour est idempotente ; une autre action est refusée. `BattleTurn` garde les choix publiés et le résultat, le plateau, les scores et les valeurs de départage. La résolution est unique grâce au verrou, à l'index `(battleId, turn)` et à la progression de `currentTurn` dans la même transaction. Le deck est verrouillé lors de la création et de l'acceptation, en cohérence avec la protection existante contre sa modification pendant un combat.
 
 ## API et temps réel
 
+- `POST /battles/:id/ready` : confirme la fin du briefing pour le joueur authentifié. Le deuxième acquittement démarre le timer du tour 1 ; les répétitions sont idempotentes.
 - `POST /battles/:id/actions` : `{ turn, cardInstanceId, zone, focus? }` ; `focus` vaut `null`, `{ type: "BOOST" }` ou `{ type: "MOVE", cardId, to }`.
 - `POST /battles/:id/scout` : `{ turn }` ; réponse privée `{ scoutZone }`.
 - `GET /battles/:id` : historique, métadonnées publiques et `arena` reconstruit pour l'utilisateur authentifié. `arena.ownAction` est privé. `arena.opponentReady` est un booléen. `arena.scoutZone` reste nul sans Scout personnel. `arena.visibleCards` comprend uniquement les cartes déjà révélées.
