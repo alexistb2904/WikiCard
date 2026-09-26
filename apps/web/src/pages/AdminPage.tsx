@@ -100,13 +100,13 @@ type Action = {
 	description?: string;
 };
 const reason: Field = { name: "reason", label: "Motif (conservé dans le journal)", required: true };
-const advancedGameConfigKeys = new Set([
+const advancedGameConfigKeys = [
 	"cardsPerPack",
 	"pityThreshold",
 	"pityMinimumRarity",
 	"auctionAntiSnipeWindowSeconds",
 	"auctionAntiSnipeExtensionSeconds",
-]);
+] as const;
 
 export function AdminPage() {
 	const [section, setSection] = useState<Section>("dashboard");
@@ -1100,13 +1100,15 @@ export function AdminPage() {
 											<Settings size={22} />
 										</div>
 										<SimpleRows
-											rows={(data.game ?? []).filter((item: any) => advancedGameConfigKeys.has(item.key))}
+											rows={advancedGameConfigKeys
+												.map((key) => (data.game ?? []).find((item: any) => item.key === key) ?? { key, value: data.effectiveGame?.[key], version: 0 })
+												.filter((item) => item.value !== undefined)}
 											render={(item) => (
 												<>
 													<div className="admin-item-main">
 														<b>{item.key}</b>
 														<small>
-															{JSON.stringify(item.value)} · version {item.version}
+															{JSON.stringify(item.value)} · {item.version > 0 ? `version ${item.version}` : "valeur par défaut"}
 														</small>
 													</div>
 													<button
