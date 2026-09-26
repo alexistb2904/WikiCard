@@ -32,6 +32,7 @@ const externalComposeUrl = new URL("../../../docker-compose.external-db.yml", im
 const redisUrl = new URL("../src/lib/redis.ts", import.meta.url);
 const queuesUrl = new URL("../src/lib/queues.ts", import.meta.url);
 const loadTestUrl = new URL("../../../loadtest/k6.js", import.meta.url);
+const serverSaleServiceUrl = new URL("../src/services/card-server-sale.service.ts", import.meta.url);
 
 test("authenticated hot paths use redis before PostgreSQL and throttle lastSeen writes", async () => {
 	const source = await readFile(authUrl, "utf8");
@@ -137,6 +138,22 @@ test("owned collection starts from indexed instances and avoids a duplicate rela
 	assert.doesNotMatch(owned, /cardDefinition\.count/);
 	assert.doesNotMatch(owned, /instances:\s*\{\s*some:/);
 	assert.match(owned, /viewerId: user\.id/);
+});
+
+test("server-sale collection polling is backed by the shared Redis game-config cache", async () => {
+	const source = await readFile(serverSaleServiceUrl, "utf8");
+	assert.match(source, /getRuntimeGameConfig/);
+	const stateStart = source.indexOf("export async function getServerSaleState");
+	const previewStart = source.indexOf("export async function getServerSalePreview", stateStart);
+	const sellStart = source.indexOf("export async function sellCardToServer", previewStart);
+	assert.ok(stateStart >= 0 && previewStart > stateStart && sellStart > previewStart);
+	const stateAndPreview = source.slice(stateStart, sellStart);
+	assert.match(stateAndPreview, /config\.serverCardSaleEnabled/);
+	assert.match(stateAndPreview, /config\.serverCardSaleDiscountPercent/);
+	assert.doesNotMatch(stateAndPreview, /gameConfig\.findUnique/);
+	const transactionalSale = source.slice(sellStart);
+	assert.match(transactionalSale, /saleEnabled\(tx\)/);
+	assert.match(transactionalSale, /saleDiscountPercent\(tx\)/);
 });
 
 test("Wikipedia workers expose a global audited pause and resume control", async () => {
