@@ -24,3 +24,6 @@ Les autres effets restent chargés depuis les sources externes déjà utilisées
 
 - Lucide React : ISC License.
 - React, Vite, TanStack, Fastify, Prisma, BullMQ, Socket.IO, Tailwind CSS, Framer Motion et autres dépendances : voir leurs licences respectives dans leurs distributions npm.
+# WikiCard Arena
+
+Les effets OGG du plateau proviennent des packs Kenney Casino Audio, Interface Sounds et Impact Sounds fournis pour cette fonctionnalité (licences incluses aux archives source). La texture de bois sombre et l'environnement `studio_small_03_2k.exr` ont été fournis avec le brief ; seuls des dérivés web optimisés sont livrés dans `apps/web/public/battle/`. Le FBX de table et sa texture atlas n'ont pas été livrés au navigateur.
