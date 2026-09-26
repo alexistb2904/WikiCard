@@ -26,6 +26,7 @@ const wikipediaWorkerControlUrl = new URL("../src/services/wikipedia-worker-cont
 const prismaUrl = new URL("../src/lib/prisma.ts", import.meta.url);
 const configUrl = new URL("../src/lib/config.ts", import.meta.url);
 const nginxUrl = new URL("../../../infra/nginx/default.conf", import.meta.url);
+const nginxMainUrl = new URL("../../../infra/nginx/nginx.conf", import.meta.url);
 const composeUrl = new URL("../../../docker-compose.yml", import.meta.url);
 const externalComposeUrl = new URL("../../../docker-compose.external-db.yml", import.meta.url);
 const redisUrl = new URL("../src/lib/redis.ts", import.meta.url);
@@ -140,11 +141,16 @@ test("Wikipedia workers expose a global audited pause and resume control", async
 });
 
 test("10k readiness keeps API upstreams warm and Redis safe for BullMQ", async () => {
-	const [nginx, compose, externalCompose] = await Promise.all([
+	const [nginx, nginxMain, compose, externalCompose] = await Promise.all([
 		readFile(nginxUrl, "utf8"),
+		readFile(nginxMainUrl, "utf8"),
 		readFile(composeUrl, "utf8"),
 		readFile(externalComposeUrl, "utf8"),
 	]);
+	assert.match(nginxMain, /worker_processes auto/);
+	assert.match(nginxMain, /worker_rlimit_nofile 65535/);
+	assert.match(nginxMain, /worker_connections 16384/);
+	assert.match(nginxMain, /keepalive_requests 10000/);
 	assert.match(nginx, /upstream wikicard_api/);
 	assert.match(nginx, /zone wikicard_api 64k/);
 	assert.match(nginx, /resolver 127\.0\.0\.11 valid=10s ipv6=off/);
