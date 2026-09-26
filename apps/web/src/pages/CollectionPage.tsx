@@ -71,7 +71,6 @@ export function CollectionPage({ library = false }: { library?: boolean }) {
 	const [saleNotice, setSaleNotice] = useState("");
 	const [online, setOnline] = useState(() => navigator.onLine);
 	const qc = useQueryClient();
-	const { data: me } = useQuery({ queryKey: ["me"], queryFn: () => api<{ id: string }>("/me"), staleTime: 60_000 });
 	const serverSale = useQuery({
 		queryKey: ["server-sale"],
 		queryFn: () => api<{ enabled: boolean; payoutPercent: number }>("/collection/server-sale"),
@@ -184,7 +183,7 @@ export function CollectionPage({ library = false }: { library?: boolean }) {
 
 	const query = useQuery({
 		queryKey: ["cards", params],
-		queryFn: () => api<{ items: CardDefinition[]; total: number; pages: number }>(`/cards?${params}`),
+		queryFn: () => api<{ items: CardDefinition[]; total: number; pages: number; viewerId: string }>(`/cards?${params}`),
 		placeholderData: (prev) => prev,
 		staleTime: 30_000,
 		gcTime: 10 * 60_000,
@@ -193,9 +192,9 @@ export function CollectionPage({ library = false }: { library?: boolean }) {
 	});
 
 	useEffect(() => {
-		if (library || !online || !query.data || !me?.id) return;
-		cacheCollectionForOffline(`${API_URL}/cards?${params}`, me.id, query.data);
-	}, [library, me?.id, online, params, query.dataUpdatedAt]);
+		if (library || !online || !query.data?.viewerId) return;
+		cacheCollectionForOffline(`${API_URL}/cards?${params}`, query.data.viewerId, query.data);
+	}, [library, online, params, query.dataUpdatedAt]);
 
 	const libraryHeaderTotal =
 		debouncedQ || owned !== "all"
