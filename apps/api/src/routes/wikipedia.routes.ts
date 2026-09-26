@@ -7,6 +7,7 @@ import { prisma } from "../lib/prisma.js";
 import { requireAdmin, requireUser } from "../services/auth.service.js";
 import { wikipediaService } from "../services/wikipedia.service.js";
 import { claimWikipediaScan, cancelWikipediaScan, finishWikipediaScan, getActiveWikipediaScan, getWikipediaScan, listWikipediaScans } from "../services/wikipedia-scan.service.js";
+import { areWikipediaWorkersPaused, setWikipediaWorkersPaused } from "../services/wikipedia-worker-control.service.js";
 
 const wikipediaJobOptions = {
 	attempts: 6,
@@ -25,7 +26,7 @@ export async function wikipediaRoutes(app: FastifyInstance) {
 	app.get("/admin/wikipedia/status", async (request) => {
 		await requireAdmin(request);
 		const queue = getWikipediaQueue();
-		const [counts, activeJobs, waitingJobs, delayedJobs, failedJobs, scans, activeScan, articleCount, hydratedCount, imageCount, activeCards, lastHydrated, lastCatalogued] =
+		const [counts, activeJobs, waitingJobs, delayedJobs, failedJobs, scans, activeScan, articleCount, hydratedCount, imageCount, activeCards, lastHydrated, lastCatalogued, queuePaused, controlPaused] =
 			await Promise.all([
 				queue.getJobCounts(),
 				queue.getActive(0, 25),
@@ -40,6 +41,8 @@ export async function wikipediaRoutes(app: FastifyInstance) {
 				prisma.cardDefinition.count({ where: { active: true } }),
 				prisma.wikipediaArticle.findFirst({ where: { hydratedAt: { not: null } }, orderBy: { hydratedAt: "desc" }, select: { title: true, hydratedAt: true } }),
 				prisma.wikipediaArticle.findFirst({ orderBy: { cataloguedAt: "desc" }, select: { title: true, cataloguedAt: true } }),
+				queue.isPaused(),
+				areWikipediaWorkersPaused(),
 			]);
 
 		const summarize = (job: any, state: string) => ({
@@ -65,6 +68,12 @@ export async function wikipediaRoutes(app: FastifyInstance) {
 		];
 		return jsonSafe({
 			counts,
+			workers: {
+				paused: queuePaused || controlPaused,
+				active: activeJobs.length,
+				waiting: counts.waiting ?? 0,
+				delayed: counts.delayed ?? 0,
+			},
 			scan: activeScan,
 			scans,
 			currentJobs,
@@ -89,8 +98,48 @@ export async function wikipediaRoutes(app: FastifyInstance) {
 		});
 	});
 
+	app.post("/admin/wikipedia/workers/pause", async (request) => {
+		const admin = await requireAdmin(request);
+		const { reason } = z.object({ reason: z.string().trim().min(5).max(500) }).parse(request.body);
+		const queue = getWikipediaQueue();
+		const [before, activeScan] = await Promise.all([queue.getJobCounts(), getActiveWikipediaScan()]);
+		await setWikipediaWorkersPaused(true);
+		await queue.pause();
+		if (activeScan) await cancelWikipediaScan(activeScan.scanId);
+		await prisma.auditLog.create({
+			data: {
+				actorUserId: admin.id,
+				action: "WIKIPEDIA_WORKERS_PAUSE",
+				targetType: "WikipediaWorker",
+				reason,
+				before,
+				after: { paused: true, cancelledScanId: activeScan?.scanId ?? null },
+			},
+		});
+		return { paused: true, cancelledScanId: activeScan?.scanId ?? null, activeBeforePause: before.active ?? 0 };
+	});
+
+	app.post("/admin/wikipedia/workers/resume", async (request) => {
+		const admin = await requireAdmin(request);
+		const { reason } = z.object({ reason: z.string().trim().min(5).max(500) }).parse(request.body);
+		const queue = getWikipediaQueue();
+		await setWikipediaWorkersPaused(false);
+		await queue.resume();
+		await prisma.auditLog.create({
+			data: {
+				actorUserId: admin.id,
+				action: "WIKIPEDIA_WORKERS_RESUME",
+				targetType: "WikipediaWorker",
+				reason,
+				after: { paused: false },
+			},
+		});
+		return { paused: false };
+	});
+
 	app.post("/admin/wikipedia/hydrate", async (request) => {
 		const admin = await requireAdmin(request);
+		if (await areWikipediaWorkersPaused()) throw Object.assign(new Error("Les workers Wikipédia sont en pause"), { statusCode: 409 });
 		const { title } = z.object({ title: z.string().min(1).max(255) }).parse(request.body);
 		const job = await getWikipediaQueue().add(
 			"hydrate",
@@ -105,6 +154,7 @@ export async function wikipediaRoutes(app: FastifyInstance) {
 
 	app.post("/admin/wikipedia/catalog-sync", async (request) => {
 		const admin = await requireAdmin(request);
+		if (await areWikipediaWorkersPaused()) throw Object.assign(new Error("Les workers Wikipédia sont en pause"), { statusCode: 409 });
 		const queue = getWikipediaQueue();
 		let scanId = randomUUID();
 		let claim = await claimWikipediaScan({ scanId, requestedBy: admin.id });
