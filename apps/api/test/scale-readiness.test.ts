@@ -31,6 +31,7 @@ const composeUrl = new URL("../../../docker-compose.yml", import.meta.url);
 const externalComposeUrl = new URL("../../../docker-compose.external-db.yml", import.meta.url);
 const redisUrl = new URL("../src/lib/redis.ts", import.meta.url);
 const queuesUrl = new URL("../src/lib/queues.ts", import.meta.url);
+const loadTestUrl = new URL("../../../loadtest/k6.js", import.meta.url);
 
 test("authenticated hot paths use redis before PostgreSQL and throttle lastSeen writes", async () => {
 	const source = await readFile(authUrl, "utf8");
@@ -161,10 +162,20 @@ test("10k readiness keeps API upstreams warm and Redis safe for BullMQ", async (
 	assert.match(compose, /api:[\s\S]*?expose: \["3001"\]/);
 	assert.doesNotMatch(compose, /ports: \["3001:3001"\]/);
 	for (const source of [compose, externalCompose]) {
+		assert.match(source, /api:[\s\S]*?nofile:[\s\S]*?soft: 65535[\s\S]*?hard: 65535/);
+		assert.match(source, /web:[\s\S]*?nofile:[\s\S]*?soft: 65535[\s\S]*?hard: 65535/);
 		assert.match(source, /--appendfsync", "everysec"/);
 		assert.match(source, /--maxmemory-policy", "noeviction"/);
 		assert.match(source, /--tcp-keepalive", "60"/);
 	}
+});
+
+test("load test exercises the real owned collection hot path and can scale to 10k VUs", async () => {
+	const source = await readFile(loadTestUrl, "utf8");
+	assert.match(source, /BROWSE_VUS/);
+	assert.match(source, /\/cards\?owned=true&page=1&limit=24&sort=rarity&direction=desc/);
+	assert.match(source, /endpoint: "collection"/);
+	assert.doesNotMatch(source, /endpoint: "collection"[\s\S]{0,400}\/collection\/instances/);
 });
 
 test("HTTP queue producers fail fast while workers keep retrying Redis", async () => {
