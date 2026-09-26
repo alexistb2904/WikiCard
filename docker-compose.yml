@@ -34,7 +34,7 @@ services:
 
   redis:
     image: redis:8-alpine
-    command: ["redis-server", "--appendonly", "yes"]
+    command: ["redis-server", "--appendonly", "yes", "--appendfsync", "everysec", "--save", "", "--maxmemory-policy", "noeviction", "--tcp-keepalive", "60"]
     volumes: [wikicard_redis:/data]
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
