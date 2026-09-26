@@ -61,11 +61,30 @@ test("all consolidated CSS files are comment-free and syntactically balanced", a
 		const css = await readFile(new URL(name, stylesUrl), "utf8");
 		assert.doesNotMatch(css, /\/\*[\s\S]*?\*\//, `${name} contains a CSS comment`);
 		let depth = 0;
+		let quote: "'" | '"' | null = null;
+		let escaped = false;
 		for (const char of css) {
+			if (quote) {
+				if (escaped) {
+					escaped = false;
+					continue;
+				}
+				if (char === "\\") {
+					escaped = true;
+					continue;
+				}
+				if (char === quote) quote = null;
+				continue;
+			}
+			if (char === "'" || char === '"') {
+				quote = char;
+				continue;
+			}
 			if (char === "{") depth += 1;
 			if (char === "}") depth -= 1;
 			assert.ok(depth >= 0, `${name} closes more blocks than it opens`);
 		}
+		assert.equal(quote, null, `${name} has an unterminated string`);
 		assert.equal(depth, 0, `${name} has unbalanced blocks`);
 	}
 });
