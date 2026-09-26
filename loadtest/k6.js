@@ -6,6 +6,18 @@ import { Trend } from "k6/metrics";
 const browseTarget = Number(__ENV.BROWSE_VUS || 100);
 const marketRate = Number(__ENV.MARKET_RATE || 20);
 const maxMarketVus = Math.max(100, Number(__ENV.MARKET_MAX_VUS || 500));
+const sessionPool = __ENV.SESSIONS_FILE
+  ? new SharedArray("wikicard-load-sessions", () => {
+      const parsed = JSON.parse(open(__ENV.SESSIONS_FILE));
+      if (!Array.isArray(parsed) || !parsed.length) throw new Error("SESSIONS_FILE must contain a non-empty JSON array");
+      return parsed.map((entry, index) => {
+        const cookie = typeof entry === "string" ? entry : entry?.cookie;
+        if (typeof cookie !== "string" || !cookie.trim()) throw new Error(`Invalid session cookie at SESSIONS_FILE index ${index}`);
+        return cookie.trim();
+      });
+    })
+  : [];
+
 const userPool = __ENV.USERS_FILE
   ? new SharedArray("wikicard-load-users", () => {
       const parsed = JSON.parse(open(__ENV.USERS_FILE));
@@ -78,16 +90,23 @@ function defaultCredentials() {
 }
 
 function headersForVu(fallbackHeaders) {
-  if (!userPool.length) return fallbackHeaders;
   if (vuHeaders) return vuHeaders;
-  const credentials = userPool[(__VU - 1) % userPool.length];
-  vuHeaders = { Cookie: cookieHeader(login(credentials)) };
-  return vuHeaders;
+  if (sessionPool.length) {
+    vuHeaders = { Cookie: sessionPool[(__VU - 1) % sessionPool.length] };
+    return vuHeaders;
+  }
+  if (userPool.length) {
+    const credentials = userPool[(__VU - 1) % userPool.length];
+    vuHeaders = { Cookie: cookieHeader(login(credentials)) };
+    return vuHeaders;
+  }
+  return fallbackHeaders;
 }
 
 export function setup() {
-  if (userPool.length) return { headers: null, pooledUsers: userPool.length };
-  return { headers: { Cookie: cookieHeader(login(defaultCredentials())) }, pooledUsers: 0 };
+  if (sessionPool.length) return { headers: null, pooledSessions: sessionPool.length, pooledUsers: 0 };
+  if (userPool.length) return { headers: null, pooledSessions: 0, pooledUsers: userPool.length };
+  return { headers: { Cookie: cookieHeader(login(defaultCredentials())) }, pooledSessions: 0, pooledUsers: 0 };
 }
 
 export function browse(data) {
