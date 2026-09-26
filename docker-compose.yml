@@ -58,6 +58,10 @@ services:
     restart: "no"
 
   api:
+    ulimits:
+      nofile:
+        soft: 65535
+        hard: 65535
     build:
       context: .
       dockerfile: apps/api/Dockerfile
@@ -75,6 +79,10 @@ services:
     expose: ["3001"]
 
   worker:
+    ulimits:
+      nofile:
+        soft: 65535
+        hard: 65535
     build:
       context: .
       dockerfile: apps/api/Dockerfile
@@ -86,6 +94,10 @@ services:
       disable: true
 
   web:
+    ulimits:
+      nofile:
+        soft: 65535
+        hard: 65535
     build:
       context: .
       dockerfile: apps/web/Dockerfile
