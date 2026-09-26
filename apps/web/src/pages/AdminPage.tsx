@@ -190,7 +190,11 @@ export function AdminPage() {
 					? "Catalogue de cartes purgé. Les articles Wikipédia sont conservés."
 					: variables.path === "/admin/demo-pack/reset"
 						? "Pack démo réinitialisé avec une nouvelle sélection de 5 cartes."
-						: "Modification enregistrée et journalisée."
+						: variables.path === "/admin/wikipedia/workers/pause"
+							? "Tous les workers Wikipédia ont été mis en pause."
+							: variables.path === "/admin/wikipedia/workers/resume"
+								? "Les workers Wikipédia sont de nouveau autorisés à traiter la queue."
+								: "Modification enregistrée et journalisée."
 			);
 			await qc.invalidateQueries({ queryKey: ["admin"] });
 			if (
@@ -611,6 +615,49 @@ export function AdminPage() {
 
 							{section === "wikipedia" && (
 								<>
+									<Panel className={`admin-feature wiki-worker-control ${data.workers?.paused ? "is-paused" : ""}`}>
+										<ShieldAlert />
+										<div>
+											<h3>Workers Wikipédia</h3>
+											<p>
+												{data.workers?.paused ? "Traitement global en pause." : "Traitement autorisé."}{" "}
+												{data.workers?.active ?? 0} actif · {data.workers?.waiting ?? 0} en attente · {data.workers?.delayed ?? 0} différé
+											</p>
+										</div>
+										{data.workers?.paused ? (
+											<Button
+												onClick={() =>
+													open({
+														title: "Relancer les workers Wikipédia",
+														path: "/admin/wikipedia/workers/resume",
+														method: "POST",
+														description: "La queue Wikipédia reprendra les tâches en attente et les planifications automatiques.",
+														fields: [reason],
+														payload: (form) => ({ reason: form.get("reason") }),
+													})
+												}>
+												RELANCER LES WORKERS
+											</Button>
+										) : (
+											<button
+												type="button"
+												className="admin-stop-scan"
+												onClick={() =>
+													open({
+														title: "Arrêter tous les workers Wikipédia",
+														path: "/admin/wikipedia/workers/pause",
+														method: "POST",
+														danger: true,
+														description:
+															"Met la queue BullMQ Wikipédia en pause globalement, annule le scan actif et demande aux hydratations déjà en cours de s’arrêter proprement.",
+														fields: [reason],
+														payload: (form) => ({ reason: form.get("reason") }),
+													})
+												}>
+												ARRÊTER TOUS LES WORKERS
+											</button>
+										)}
+									</Panel>
 									<Panel className="admin-feature">
 										<BookOpen />
 										<div>
