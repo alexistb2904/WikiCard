@@ -181,7 +181,7 @@ export function BattleDetailPage() {
 		playTone("cardPlay");
 		play.mutate(cardInstanceId);
 	}
-	if (data?.battleEngineVersion === "arena-v1" && data.status !== "PENDING" && me.data?.id) {
+	if (data?.battleEngineVersion === "arena-v1" && me.data?.id) {
 		return <ArenaBattlePage battle={data} ownId={me.data.id} />;
 	}
 
