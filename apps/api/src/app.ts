@@ -69,15 +69,15 @@ export async function buildApp(options: { enableRealtime?: boolean } = {}) {
 
 	if (redis.status === "wait") await redis.connect();
 	await app.register(cookie);
-	await app.register(cors, { origin: env.WEB_ORIGIN, credentials: true, methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"] });
+	await app.register(cors, { origin: env.WEB_ORIGINS, credentials: true, methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"] });
 	await app.register(helmet, { contentSecurityPolicy: { directives: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] } } });
 	if (env.NODE_ENV !== "test") await app.register(rateLimit, { max: 240, timeWindow: "1 minute", redis });
 
-	const browserOrigin = new URL(env.WEB_ORIGIN).origin;
+	const browserOrigins = new Set(env.WEB_ORIGINS);
 	app.addHook("preValidation", async (request) => {
 		if (!["POST", "PUT", "PATCH", "DELETE"].includes(request.method)) return;
 		const origin = request.headers.origin;
-		if (origin && origin !== browserOrigin) {
+		if (origin && !browserOrigins.has(origin)) {
 			throw Object.assign(new Error("Origine de requête non autorisée"), { statusCode: 403 });
 		}
 		validateUserGeneratedBody(request.url, request.body);
@@ -131,7 +131,7 @@ export async function buildApp(options: { enableRealtime?: boolean } = {}) {
 	let realtimeSub: ReturnType<typeof redis.duplicate> | undefined;
 
 	if (enableRealtime) {
-		io = new SocketIOServer(app.server, { cors: { origin: env.WEB_ORIGIN, credentials: true }, transports: ["websocket"], pingTimeout: 20_000 });
+		io = new SocketIOServer(app.server, { cors: { origin: env.WEB_ORIGINS, credentials: true }, transports: ["websocket"], pingTimeout: 20_000 });
 		bindRealtimeServer(io);
 		pub = redis.duplicate();
 		sub = redis.duplicate();
