@@ -42,6 +42,7 @@ test("collection reuses the cards response identity instead of loading /me just 
 	const collection = await readFile(collectionUrl, "utf8");
 	assert.match(collection, /viewerId: string/);
 	assert.match(collection, /query\.data\.viewerId/);
+	assert.match(collection, /refetchInterval: 60_000/);
 	assert.doesNotMatch(collection, /api<\{ id: string \}>\("\/me"\)/);
 });
 
