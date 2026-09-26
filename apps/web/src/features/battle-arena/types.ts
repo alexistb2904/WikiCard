@@ -17,7 +17,8 @@ export interface ArenaState {
 	scores: Record<string, number>;
 	focus: number;
 	opponentFocus: number;
-	phase: "CHOOSING" | "LOCKED" | "COMPLETED";
+	phase: "BRIEFING" | "CHOOSING" | "LOCKED" | "COMPLETED";
+	briefing: { active: boolean; ownReady: boolean; opponentReady: boolean };
 	ownAction: { cardInstanceId: string; zone: Zone; focus: FocusChoice } | null;
 	opponentReady: boolean;
 	scoutUsed: boolean;
