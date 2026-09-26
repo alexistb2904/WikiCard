@@ -1,8 +1,9 @@
-import type { Prisma } from "../../generated/prisma/client.js";
+import { Prisma } from "../../generated/prisma/client.js";
 import { prisma } from "../lib/prisma.js";
 import { getRuntimeGameConfig } from "./config.service.js";
 
 const ORIGIN = "CardServerSale";
+const BULK_ORIGIN = "CardServerSaleBulk";
 const DEFAULT_DISCOUNT_PERCENT = 95;
 type Tx = Prisma.TransactionClient;
 
@@ -45,6 +46,33 @@ async function replayResult(tx: Tx, userId: string, cardInstanceId: string, idem
 	return { ok: true as const, cardInstanceId, payout: existing.amount, balance: existing.balanceAfter, replayed: true };
 }
 
+async function replayBulkResult(tx: Tx, userId: string, idempotencyKey: string) {
+	const existing = await tx.walletTransaction.findUnique({
+		where: { idempotencyKey },
+		include: { wallet: { select: { userId: true } } },
+	});
+	if (!existing) return null;
+	if (existing.wallet.userId !== userId || existing.originType !== BULK_ORIGIN || existing.originId !== userId) {
+		throw conflict("Cette clé de transaction a déjà été utilisée.");
+	}
+	const metadata = existing.metadata && typeof existing.metadata === "object" && !Array.isArray(existing.metadata) ? existing.metadata : {};
+	const cardInstanceIds = Array.isArray((metadata as Record<string, unknown>).cardInstanceIds)
+		? ((metadata as Record<string, unknown>).cardInstanceIds as unknown[]).filter((value): value is string => typeof value === "string")
+		: [];
+	const skippedDefinitionIds = Array.isArray((metadata as Record<string, unknown>).skippedDefinitionIds)
+		? ((metadata as Record<string, unknown>).skippedDefinitionIds as unknown[]).filter((value): value is string => typeof value === "string")
+		: [];
+	return {
+		ok: true as const,
+		cardInstanceIds,
+		soldCount: cardInstanceIds.length,
+		skippedDefinitionIds,
+		payout: existing.amount,
+		balance: existing.balanceAfter,
+		replayed: true,
+	};
+}
+
 const availableCardWhere = (userId: string, cardDefinitionId: string) =>
 	({
 		ownerId: userId,
@@ -78,6 +106,128 @@ export async function getServerSalePreview(input: { userId: string; cardDefiniti
 		payout: serverSalePayout(card.definition.marketValue, discountPercent),
 		payoutPercent: 100 - discountPercent,
 	};
+}
+
+export async function sellCardsToServerBulk(input: { userId: string; cardDefinitionIds: string[]; idempotencyKey: string }) {
+	const definitionIds = [...new Set(input.cardDefinitionIds)].slice(0, 50);
+	if (!definitionIds.length) throw conflict("Aucune carte sélectionnée.", 400);
+
+	return prisma.$transaction(async (tx) => {
+		const initialReplay = await replayBulkResult(tx, input.userId, input.idempotencyKey);
+		if (initialReplay) return initialReplay;
+		if (!(await saleEnabled(tx))) throw conflict("La vente au serveur est désactivée par l’administration.");
+		const discountPercent = await saleDiscountPercent(tx);
+
+		const eligibleWhere = {
+			ownerId: input.userId,
+			cardDefinitionId: { in: definitionIds },
+			status: "AVAILABLE" as const,
+			recycledAt: null,
+			deckCard: { is: null },
+			OR: [{ auction: { is: null } }, { auction: { is: { status: { in: ["CANCELLED", "SETTLED"] as const } } } }],
+			tradeItems: { none: { trade: { status: { in: ["PENDING_RECIPIENT", "PENDING_FINAL_CONFIRMATION"] as const } } } },
+		} satisfies Prisma.CardInstanceWhereInput;
+
+		const latestPerDefinition = await tx.cardInstance.groupBy({
+			by: ["cardDefinitionId"],
+			where: eligibleWhere,
+			_max: { serialNumber: true },
+		});
+		const candidateSerials = latestPerDefinition
+			.map((row) => row._max.serialNumber)
+			.filter((serial): serial is bigint => serial !== null);
+		if (!candidateSerials.length) throw conflict("Aucun exemplaire libre parmi les cartes sélectionnées.");
+
+		const candidates = await tx.cardInstance.findMany({
+			where: { ...eligibleWhere, serialNumber: { in: candidateSerials } },
+			select: { id: true, cardDefinitionId: true },
+			orderBy: { id: "asc" },
+		});
+		await tx.$queryRaw(
+			Prisma.sql`SELECT id FROM "CardInstance" WHERE id IN (${Prisma.join(candidates.map((card) => Prisma.sql`${card.id}::uuid`))}) FOR UPDATE`
+		);
+
+		const lockedCards = await tx.cardInstance.findMany({
+			where: { id: { in: candidates.map((card) => card.id) } },
+			include: {
+				auction: { select: { status: true } },
+				deckCard: { select: { id: true } },
+				tradeItems: { select: { trade: { select: { status: true } } } },
+				definition: { select: { marketValue: true } },
+			},
+		});
+		const sellable = lockedCards.filter(
+			(card) =>
+				card.ownerId === input.userId &&
+				card.status === "AVAILABLE" &&
+				!card.recycledAt &&
+				!card.deckCard &&
+				card.auction?.status !== "ACTIVE" &&
+				card.auction?.status !== "ENDED" &&
+				!card.tradeItems.some((item) => item.trade.status === "PENDING_RECIPIENT" || item.trade.status === "PENDING_FINAL_CONFIRMATION")
+		);
+		if (!sellable.length) {
+			const concurrentReplay = await replayBulkResult(tx, input.userId, input.idempotencyKey);
+			if (concurrentReplay) return concurrentReplay;
+			throw conflict("Les cartes sélectionnées ne sont plus disponibles à la vente.");
+		}
+
+		const soldDefinitionIds = new Set(sellable.map((card) => card.cardDefinitionId));
+		const skippedDefinitionIds = definitionIds.filter((id) => !soldDefinitionIds.has(id));
+		const cardInstanceIds = sellable.map((card) => card.id);
+		const payout = sellable.reduce((total, card) => total + serverSalePayout(card.definition.marketValue, discountPercent), 0n);
+
+		await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${input.userId}::uuid FOR UPDATE`;
+		await tx.wallet.upsert({ where: { userId: input.userId }, create: { userId: input.userId }, update: {} });
+		await tx.$queryRaw`SELECT id FROM "Wallet" WHERE "userId" = ${input.userId}::uuid FOR UPDATE`;
+		const replayAfterWalletLock = await replayBulkResult(tx, input.userId, input.idempotencyKey);
+		if (replayAfterWalletLock) return replayAfterWalletLock;
+
+		const wallet = await tx.wallet.findUniqueOrThrow({ where: { userId: input.userId } });
+		const balanceAfter = wallet.balance + payout;
+		await tx.wallet.update({ where: { id: wallet.id }, data: { balance: balanceAfter, version: { increment: 1 } } });
+		await tx.walletTransaction.create({
+			data: {
+				walletId: wallet.id,
+				amount: payout,
+				balanceBefore: wallet.balance,
+				balanceAfter,
+				type: "SYSTEM_REWARD",
+				originType: BULK_ORIGIN,
+				originId: input.userId,
+				idempotencyKey: input.idempotencyKey,
+				metadata: {
+					reason: "CARD_SERVER_SALE_BULK",
+					cardInstanceIds,
+					cardDefinitionIds: sellable.map((card) => card.cardDefinitionId),
+					skippedDefinitionIds,
+					discountPercent,
+					items: sellable.map((card) => ({
+						cardInstanceId: card.id,
+						cardDefinitionId: card.cardDefinitionId,
+						serialNumber: card.serialNumber.toString(),
+						marketValue: card.definition.marketValue.toString(),
+						payout: serverSalePayout(card.definition.marketValue, discountPercent).toString(),
+					})),
+				},
+			},
+		});
+		await tx.profileShowcaseSlot.deleteMany({ where: { cardInstanceId: { in: cardInstanceIds } } });
+		await tx.cardInstance.updateMany({
+			where: { id: { in: cardInstanceIds }, ownerId: input.userId, status: "AVAILABLE", recycledAt: null },
+			data: { status: "LOCKED", favorite: false, recycledAt: new Date() },
+		});
+
+		return {
+			ok: true as const,
+			cardInstanceIds,
+			soldCount: cardInstanceIds.length,
+			skippedDefinitionIds,
+			payout,
+			balance: balanceAfter,
+			replayed: false,
+		};
+	});
 }
 
 export async function sellCardToServer(input: { userId: string; cardInstanceId: string; expectedPayout: bigint; expectedMarketValue: bigint; idempotencyKey: string }) {

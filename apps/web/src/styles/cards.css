@@ -1101,3 +1101,7 @@ opacity:1;
 transform:translate(calc(-50% + var(--stack-x)),calc(-55% + var(--stack-y)));
 }
 }
+.collection-bulk-bar > div:last-child {
+flex-wrap:wrap;
+justify-content:flex-end;
+}
