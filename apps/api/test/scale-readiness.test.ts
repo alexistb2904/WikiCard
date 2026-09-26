@@ -12,6 +12,7 @@ const demoPackServiceUrl = new URL("../src/services/demo-pack.service.ts", impor
 const publicRoutesUrl = new URL("../src/routes/public.routes.ts", import.meta.url);
 const adminRoutesUrl = new URL("../src/routes/admin.routes.ts", import.meta.url);
 const adminMigrationUrl = new URL("../prisma/migrations/20260925172000_admin_live_ops_indexes/migration.sql", import.meta.url);
+const collectionMigrationUrl = new URL("../prisma/migrations/20260926151000_collection_loading_index/migration.sql", import.meta.url);
 const prismaDeployUrl = new URL("../prisma/deploy.ts", import.meta.url);
 const cardRoutesUrl = new URL("../src/routes/card.routes.ts", import.meta.url);
 const catalogCacheUrl = new URL("../src/services/catalog-cache.service.ts", import.meta.url);
@@ -274,16 +275,18 @@ test("admin live ops indexes are deploy-safe for live PostgreSQL traffic", async
 });
 
 
-test("production deploy recovers the concurrent live-ops migration without rewriting migration history", async () => {
-	const source = await readFile(prismaDeployUrl, "utf8");
-	assert.match(source, /LIVE_OPS_MIGRATION = "20260925172000_admin_live_ops_indexes"/);
+test("production deploy recovers all known concurrent index migrations without rewriting migration history", async () => {
+	const [source, collectionMigration] = await Promise.all([readFile(prismaDeployUrl, "utf8"), readFile(collectionMigrationUrl, "utf8")]);
+	assert.match(source, /CONCURRENT_INDEX_MIGRATIONS/);
+	assert.match(source, /"20260925172000_admin_live_ops_indexes"/);
+	assert.match(source, /"20260926151000_collection_loading_index"/);
 	assert.match(source, /runPrisma\(\["migrate", "deploy"\]\)/);
-	assert.match(source, /hasUnresolvedLiveOpsFailure/);
-	assert.match(source, /"migrate", "resolve", "--rolled-back", LIVE_OPS_MIGRATION/);
-	assert.match(source, /applyLiveOpsIndexesOutsideTransaction/);
+	assert.match(source, /unresolvedConcurrentMigration/);
+	assert.match(source, /"migrate", "resolve", "--rolled-back", migration/);
+	assert.match(source, /applyConcurrentIndexesOutsideTransaction/);
 	assert.match(source, /\^\(\?:CREATE\|DROP\) INDEX CONCURRENTLY/);
-	assert.match(source, /"migrate", "resolve", "--applied", LIVE_OPS_MIGRATION/);
-	assert.match(source, /const retry = runPrisma\(\["migrate", "deploy"\]\)/);
+	assert.match(source, /"migrate", "resolve", "--applied", migration/);
+	assert.match(collectionMigration, /CREATE INDEX CONCURRENTLY IF NOT EXISTS "CardInstance_ownerId_recycledAt_cardDefinitionId_idx"/);
 });
 
 test("admin auction dispute inspector bounds bid history and supports exact identifiers", async () => {
