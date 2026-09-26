@@ -6,14 +6,17 @@ import {
 	DoubleSide,
 	LinearFilter,
 	SRGBColorSpace,
-	Texture,
-	TextureLoader,
 	Vector3,
 	type Group,
 } from "three";
 import { API_URL } from "../../lib/api";
 import type { CardDefinition, Rarity } from "../../lib/types";
 import type { Placement } from "./types";
+
+const CARD_WIDTH = .92;
+const CARD_HEIGHT = .008;
+const CARD_DEPTH = 1.28;
+const FACE_Y = CARD_HEIGHT / 2 + .001;
 
 const shellColor: Record<Rarity, string> = {
 	BASIC: "#989b95",
@@ -63,7 +66,26 @@ function fitText(ctx: CanvasRenderingContext2D, value: string, maxWidth: number,
 	return clipped + suffix;
 }
 
-function makeFaceTexture(placement: Placement, definition: CardDefinition | undefined) {
+function drawCover(ctx: CanvasRenderingContext2D, image: ImageBitmap, x: number, y: number, width: number, height: number) {
+	const sourceAspect = image.width / Math.max(1, image.height);
+	const targetAspect = width / height;
+	let sourceX = 0;
+	let sourceY = 0;
+	let sourceWidth = image.width;
+	let sourceHeight = image.height;
+
+	if (sourceAspect > targetAspect) {
+		sourceWidth = image.height * targetAspect;
+		sourceX = (image.width - sourceWidth) / 2;
+	} else {
+		sourceHeight = image.width / targetAspect;
+		sourceY = (image.height - sourceHeight) / 2;
+	}
+
+	ctx.drawImage(image, sourceX, sourceY, sourceWidth, sourceHeight, x, y, width, height);
+}
+
+function makeFaceTexture(placement: Placement, definition: CardDefinition | undefined, artwork: ImageBitmap | null) {
 	const rarity = definition?.rarity ?? "BASIC";
 	const palette = facePalette[rarity];
 	const canvas = document.createElement("canvas");
@@ -106,22 +128,37 @@ function makeFaceTexture(placement: Placement, definition: CardDefinition | unde
 	ctx.fillText("PWR " + placement.card.power, 357, 48);
 	ctx.textAlign = "left";
 
+	ctx.save();
+	roundedRect(ctx, 24, 82, 392, 302, 18);
+	ctx.clip();
 	ctx.fillStyle = "#0d1c17";
+	ctx.fillRect(24, 82, 392, 302);
+	if (artwork) {
+		drawCover(ctx, artwork, 24, 82, 392, 302);
+		const vignette = ctx.createLinearGradient(0, 82, 0, 384);
+		vignette.addColorStop(.58, "rgba(3,10,8,0)");
+		vignette.addColorStop(1, "rgba(3,10,8,.58)");
+		ctx.fillStyle = vignette;
+		ctx.fillRect(24, 82, 392, 302);
+	} else {
+		const artShade = ctx.createRadialGradient(220, 224, 15, 220, 224, 210);
+		artShade.addColorStop(0, "rgba(50,89,72,.55)");
+		artShade.addColorStop(1, "rgba(5,14,11,.92)");
+		ctx.fillStyle = artShade;
+		ctx.fillRect(24, 82, 392, 302);
+		ctx.fillStyle = palette.accent;
+		ctx.globalAlpha = .18;
+		ctx.font = "italic 900 118px Georgia, serif";
+		ctx.textAlign = "center";
+		ctx.fillText("W", 220, 241);
+		ctx.globalAlpha = 1;
+		ctx.textAlign = "left";
+	}
+	ctx.restore();
+	ctx.strokeStyle = "rgba(255,255,255,.16)";
+	ctx.lineWidth = 2;
 	roundedRect(ctx, 24, 82, 392, 302, 18);
-	ctx.fill();
-	const artShade = ctx.createRadialGradient(220, 224, 15, 220, 224, 210);
-	artShade.addColorStop(0, "rgba(50,89,72,.55)");
-	artShade.addColorStop(1, "rgba(5,14,11,.92)");
-	ctx.fillStyle = artShade;
-	roundedRect(ctx, 24, 82, 392, 302, 18);
-	ctx.fill();
-	ctx.fillStyle = palette.accent;
-	ctx.globalAlpha = .18;
-	ctx.font = "italic 900 118px Georgia, serif";
-	ctx.textAlign = "center";
-	ctx.fillText("W", 220, 241);
-	ctx.globalAlpha = 1;
-	ctx.textAlign = "left";
+	ctx.stroke();
 
 	const title = definition?.article.title ?? "WikiCard";
 	ctx.fillStyle = palette.ink;
@@ -163,25 +200,6 @@ function makeFaceTexture(placement: Placement, definition: CardDefinition | unde
 	return texture;
 }
 
-function configureCover(texture: Texture, width: number, height: number) {
-	const targetAspect = .80 / .62;
-	const imageAspect = width / Math.max(1, height);
-	texture.repeat.set(1, 1);
-	texture.offset.set(0, 0);
-	if (imageAspect > targetAspect) {
-		const visibleX = targetAspect / imageAspect;
-		texture.repeat.x = visibleX;
-		texture.offset.x = (1 - visibleX) / 2;
-	} else {
-		const visibleY = imageAspect / targetAspect;
-		texture.repeat.y = visibleY;
-		texture.offset.y = (1 - visibleY) / 2;
-	}
-	texture.colorSpace = SRGBColorSpace;
-	texture.minFilter = LinearFilter;
-	texture.needsUpdate = true;
-}
-
 function wikipediaProxyUrl(value: string): string | null {
 	try {
 		const parsed = new URL(value);
@@ -194,99 +212,66 @@ function wikipediaProxyUrl(value: string): string | null {
 
 function artworkSources(definition: CardDefinition | undefined): string[] {
 	if (!definition) return [];
-	const override = definition.imageOverrideUrl ?? null;
-	const articleImage = definition.article.imageUrl ?? null;
-	const values = [
-		override,
-		articleImage ? wikipediaProxyUrl(articleImage) : null,
-		articleImage,
-	].filter((value): value is string => Boolean(value));
-	return [...new Set(values)];
+	const preferred = definition.imageOverrideUrl ?? definition.article.imageUrl ?? null;
+	const wikipediaFallback = definition.imageOverrideUrl ? definition.article.imageUrl ?? null : null;
+	const candidates = [preferred, wikipediaFallback].filter((value): value is string => Boolean(value));
+	const sources: string[] = [];
+	for (const candidate of candidates) {
+		const proxy = wikipediaProxyUrl(candidate);
+		if (proxy) sources.push(proxy);
+		sources.push(candidate);
+	}
+	return [...new Set(sources)];
 }
 
-function useArticleTexture(sources: string[]) {
-	const [texture, setTexture] = useState<Texture | null>(null);
+function useArticleBitmap(sources: string[]) {
+	const [bitmap, setBitmap] = useState<ImageBitmap | null>(null);
 	const { invalidate } = useThree();
 
 	useEffect(() => {
-		setTexture(null);
+		setBitmap(null);
 		if (!sources.length) {
 			invalidate();
 			return;
 		}
 		let active = true;
-		let loaded: Texture | null = null;
-		let bitmap: ImageBitmap | null = null;
-		let sourceIndex = 0;
-		const loader = new TextureLoader();
-		loader.setCrossOrigin("anonymous");
-		const proxyPrefix = `${API_URL.replace(/\/$/, "")}/public/wikipedia-image?`;
+		let current: ImageBitmap | null = null;
 
-		function failAndContinue() {
-			if (!active) return;
-			sourceIndex += 1;
-			void loadNext();
-		}
-
-		async function loadNext() {
-			const source = sources[sourceIndex];
-			if (!source) {
-				if (active) {
-					setTexture(null);
-					invalidate();
-				}
-				return;
-			}
-
-			if (source.startsWith(proxyPrefix)) {
+		async function load() {
+			for (const source of sources) {
 				try {
 					const response = await fetch(source, { credentials: "omit", mode: "cors", cache: "force-cache" });
-					if (!response.ok) throw new Error(`Wikipedia artwork HTTP ${response.status}`);
+					if (!response.ok) continue;
+					const contentType = response.headers.get("content-type") ?? "";
+					if (contentType && !contentType.startsWith("image/")) continue;
 					const blob = await response.blob();
-					const nextBitmap = await createImageBitmap(blob);
+					const next = await createImageBitmap(blob);
 					if (!active) {
-						nextBitmap.close();
+						next.close();
 						return;
 					}
-					bitmap = nextBitmap;
-					const next = new Texture(nextBitmap);
-					configureCover(next, nextBitmap.width, nextBitmap.height);
-					loaded = next;
-					setTexture(next);
+					current = next;
+					setBitmap(next);
 					invalidate();
+					return;
 				} catch {
-					failAndContinue();
+					// The next candidate can still be the proxied Wikipedia image.
 				}
-				return;
 			}
-
-			loader.load(
-				source,
-				(next) => {
-					if (!active) {
-						next.dispose();
-						return;
-					}
-					loaded = next;
-					const image = next.image as HTMLImageElement;
-					configureCover(next, image.naturalWidth, image.naturalHeight);
-					setTexture(next);
-					invalidate();
-				},
-				undefined,
-				failAndContinue,
-			);
+			if (active) {
+				setBitmap(null);
+				invalidate();
+			}
 		}
 
-		void loadNext();
+		void load();
 		return () => {
 			active = false;
-			loaded?.dispose();
-			bitmap?.close();
+			current?.close();
 		};
 	}, [sources, invalidate]);
 
-	return texture;
+	return bitmap;
 }
 
 export function PhysicalWikiCard({ placement, definition, position, animate, reduced, onClick }: {
@@ -305,9 +290,9 @@ export function PhysicalWikiCard({ placement, definition, position, animate, red
 		() => artworkSources(definition),
 		[definition?.imageOverrideUrl, definition?.article.imageUrl],
 	);
-	const artwork = useArticleTexture(artworkCandidates);
+	const artwork = useArticleBitmap(artworkCandidates);
 	const face = useMemo(
-		() => makeFaceTexture(placement, definition),
+		() => makeFaceTexture(placement, definition, artwork),
 		[
 			placement.card.attack,
 			placement.card.defense,
@@ -316,6 +301,7 @@ export function PhysicalWikiCard({ placement, definition, position, animate, red
 			definition?.rarity,
 			definition?.article.title,
 			definition?.article.description,
+			artwork,
 		],
 	);
 
@@ -349,7 +335,7 @@ export function PhysicalWikiCard({ placement, definition, position, animate, red
 			event.stopPropagation();
 			onClick();
 		}}>
-		<RoundedBox args={[.92, .008, 1.28]} radius={.003} smoothness={2} castShadow receiveShadow>
+		<RoundedBox args={[CARD_WIDTH, CARD_HEIGHT, CARD_DEPTH]} radius={.003} smoothness={2} castShadow receiveShadow>
 			<meshPhysicalMaterial
 				color={shellColor[rarity]}
 				roughness={rarity === "BASIC" ? .8 : .48}
@@ -359,19 +345,14 @@ export function PhysicalWikiCard({ placement, definition, position, animate, red
 			/>
 		</RoundedBox>
 
-		<mesh position={[0, .005, 0]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={30} frustumCulled={false}>
-			<planeGeometry args={[.88, 1.24]} />
+		<mesh position={[0, FACE_Y, 0]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={30} frustumCulled={false}>
+			<planeGeometry args={[.90, 1.26]} />
 			<meshBasicMaterial map={face} toneMapped={false} side={DoubleSide} depthTest={false} depthWrite={false} />
 		</mesh>
 
-		{artwork && <mesh position={[0, .0058, -.145]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={31} frustumCulled={false}>
-			<planeGeometry args={[.80, .62]} />
-			<meshBasicMaterial map={artwork} toneMapped={false} side={DoubleSide} depthTest={false} depthWrite={false} />
-		</mesh>}
-
-		<mesh position={[0, -.0045, 0]} rotation={[Math.PI / 2, 0, 0]}>
-			<planeGeometry args={[.86, 1.21]} />
-			<meshStandardMaterial color="#173d30" roughness={.64} metalness={.08} />
+		<mesh position={[0, -FACE_Y, 0]} rotation={[Math.PI / 2, 0, 0]}>
+			<planeGeometry args={[.90, 1.26]} />
+			<meshStandardMaterial color="#173d30" roughness={.7} metalness={.04} />
 		</mesh>
 	</group>;
 }
