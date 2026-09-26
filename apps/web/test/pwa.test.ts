@@ -38,6 +38,13 @@ test("service worker keeps private offline data limited to owned collection requ
 	assert.match(worker, /url\.pathname\.startsWith\("\/api\/"\)[\s\S]*?cache: "no-store"/);
 });
 
+test("collection reuses the cards response identity instead of loading /me just for offline cache ownership", async () => {
+	const collection = await readFile(collectionUrl, "utf8");
+	assert.match(collection, /viewerId: string/);
+	assert.match(collection, /query\.data\.viewerId/);
+	assert.doesNotMatch(collection, /api<\{ id: string \}>\("\/me"\)/);
+});
+
 test("collection offline caching reuses the loaded payload instead of fetching the API twice", async () => {
 	const [collection, pwa, worker] = await Promise.all([readFile(collectionUrl, "utf8"), readFile(pwaUrl, "utf8"), readFile(workerUrl, "utf8")]);
 	assert.match(collection, /cacheCollectionForOffline\([^\n]+query\.data\)/);
