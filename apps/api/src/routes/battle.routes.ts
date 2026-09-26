@@ -7,6 +7,8 @@ import { emitToBattle } from "../lib/realtime.js";
 import { requireUser } from "../services/auth.service.js";
 import { acceptBattle, createBattleChallenge, submitBattleAction } from "../services/battle.service.js";
 import { createNotification } from "../services/notification.service.js";
+import { ARENA_ENGINE_VERSION, ARENA_ZONES } from "@wikicard/shared";
+import { getArenaSnapshot, scoutArena, settleOverdueArena, submitArenaAction } from "../services/arena.service.js";
 
 export async function battleRoutes(app: FastifyInstance) {
 	app.get("/battles", async (request) => {
@@ -70,15 +72,40 @@ export async function battleRoutes(app: FastifyInstance) {
 	app.post("/battles/:id/actions", { config: { rateLimit: { max: 20, timeWindow: "1 minute" } } }, async (request) => {
 		const user = await requireUser(request);
 		const { id } = z.object({ id: z.string().uuid() }).parse(request.params);
-		const { cardInstanceId } = z.object({ cardInstanceId: z.string().uuid() }).parse(request.body);
-		const result = await submitBattleAction({ battleId: id, userId: user.id, cardInstanceId });
+		const battle = await prisma.battle.findUnique({ where: { id }, select: { battleEngineVersion: true } });
+		let result;
+		if (battle?.battleEngineVersion === ARENA_ENGINE_VERSION) {
+			const input = z.object({
+				turn: z.number().int().min(1).max(5), cardInstanceId: z.string().uuid(), zone: z.enum(ARENA_ZONES),
+				focus: z.discriminatedUnion("type", [
+					z.object({ type: z.literal("BOOST") }),
+					z.object({ type: z.literal("MOVE"), cardId: z.string().uuid(), to: z.enum(ARENA_ZONES) }),
+				]).nullish(),
+			}).parse(request.body);
+			result = await submitArenaAction({ battleId: id, userId: user.id, turn: input.turn, cardInstanceId: input.cardInstanceId, zone: input.zone, focus: input.focus ?? null });
+		} else {
+			const { cardInstanceId } = z.object({ cardInstanceId: z.string().uuid() }).parse(request.body);
+			result = await submitBattleAction({ battleId: id, userId: user.id, cardInstanceId });
+		}
 		emitToBattle(id, "battle:update", result);
 		return jsonSafe(result);
+	});
+
+	app.post("/battles/:id/scout", { config: { rateLimit: { max: 8, timeWindow: "1 minute" } } }, async (request) => {
+		const user = await requireUser(request);
+		const { id } = z.object({ id: z.string().uuid() }).parse(request.params);
+		const { turn } = z.object({ turn: z.number().int().min(1).max(5) }).parse(request.body);
+		return scoutArena({ battleId: id, userId: user.id, turn });
 	});
 
 	app.get("/battles/:id", async (request) => {
 		const user = await requireUser(request);
 		const { id } = z.object({ id: z.string().uuid() }).parse(request.params);
+		// Reading the current state also catches up a missed worker deadline.
+		const access = await prisma.battle.findUnique({ where: { id }, select: { challengerId: true, opponentId: true, battleEngineVersion: true } });
+		if (!access) throw Object.assign(new Error("Battle not found"), { statusCode: 404 });
+		if (access.challengerId !== user.id && access.opponentId !== user.id) throw Object.assign(new Error("Battle is private"), { statusCode: 403 });
+		if (access.battleEngineVersion === ARENA_ENGINE_VERSION) await settleOverdueArena(id);
 		const battle = await prisma.battle.findUniqueOrThrow({
 			where: { id },
 			include: {
@@ -143,10 +170,14 @@ export async function battleRoutes(app: FastifyInstance) {
 		const nextTurn = battle.turns.length + 1;
 		const pendingActionCardId =
 			battle.status === "ACTIVE" ? await redis.hget(`battle:${battle.id}:turn:${nextTurn}:actions`, user.id).catch(() => null) : null;
+		const arena = battle.battleEngineVersion === ARENA_ENGINE_VERSION ? await getArenaSnapshot(id, user.id) : null;
+		const visibleCardIds = arena ? (arena.board as Array<{ card: { id: string } }>).map((entry) => entry.card.id) : [];
+		const visibleCards = visibleCardIds.length ? await prisma.cardInstance.findMany({ where: { id: { in: visibleCardIds } }, select: { id: true, definition: { include: { article: true } } } }) : [];
 		return jsonSafe({
 			...battle,
+			...(arena ? { arena: { ...arena, visibleCards } } : {}),
 			pendingActionCardId,
-			players: battle.players.map((player) => ({ ...player, deck: player.userId === user.id ? ownDeck : player.deck })),
+			players: battle.players.map((player) => ({ ...player, arenaDeck: player.userId === user.id ? player.arenaDeck : null, deck: player.userId === user.id ? ownDeck : player.deck })),
 		});
 	});
 }

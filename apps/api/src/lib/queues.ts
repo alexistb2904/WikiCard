@@ -5,6 +5,7 @@ import { bullConnection } from "./redis.js";
 let wikipediaQueue: Queue | undefined;
 let auctionQueue: Queue | undefined;
 let maintenanceQueue: Queue | undefined;
+let battleQueue: Queue | undefined;
 
 export function jobKey(prefix: string, value: string): string {
   return `${prefix}-${createHash("sha1").update(value).digest("hex")}`;
@@ -25,10 +26,16 @@ export function getMaintenanceQueue(): Queue {
   return maintenanceQueue;
 }
 
+export function getBattleQueue(): Queue {
+  battleQueue ??= new Queue("battle-arena", { connection: bullConnection });
+  return battleQueue;
+}
+
 export async function closeApiQueues(): Promise<void> {
-  const active = [wikipediaQueue, auctionQueue, maintenanceQueue].filter((queue): queue is Queue => Boolean(queue));
+  const active = [wikipediaQueue, auctionQueue, maintenanceQueue, battleQueue].filter((queue): queue is Queue => Boolean(queue));
   wikipediaQueue = undefined;
   auctionQueue = undefined;
   maintenanceQueue = undefined;
+  battleQueue = undefined;
   await Promise.allSettled(active.map((queue) => queue.close()));
 }

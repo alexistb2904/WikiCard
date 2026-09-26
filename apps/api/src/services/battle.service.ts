@@ -6,9 +6,11 @@ import { redis } from "../lib/redis.js";
 import { recordGameEvent } from "./quest.service.js";
 import { recordGuildBattleWin } from "./guild-competition.service.js";
 import { createNotification } from "./notification.service.js";
+import { ARENA_ENGINE_VERSION, ARENA_TURN_MS } from "@wikicard/shared";
+import { scheduleArenaTurn, snapshotArenaDeck } from "./arena.service.js";
 
-async function validateDeck(userId: string, deckId: string) {
-	const deck = await prisma.deck.findUnique({ where: { id: deckId }, include: { cards: { include: { cardInstance: true } } } });
+async function validateDeck(userId: string, deckId: string, db: Pick<Prisma.TransactionClient, "deck"> = prisma) {
+	const deck = await db.deck.findUnique({ where: { id: deckId }, include: { cards: { include: { cardInstance: true } } } });
 	if (!deck || deck.userId !== userId) throw Object.assign(new Error("Deck not found"), { statusCode: 404 });
 	if (deck.cards.length !== DEFAULT_GAME_CONFIG.battleDeckSize)
 		throw Object.assign(new Error(`Deck must contain ${DEFAULT_GAME_CONFIG.battleDeckSize} cards`), { statusCode: 409 });
@@ -22,16 +24,19 @@ export async function createBattleChallenge(input: { challengerId: string; oppon
 	const opponent = await prisma.user.findUnique({ where: { username: input.opponentUsername }, select: { id: true, status: true } });
 	if (!opponent || opponent.status !== "ACTIVE") throw Object.assign(new Error("Opponent not found"), { statusCode: 404 });
 	if (opponent.id === input.challengerId) throw Object.assign(new Error("You cannot challenge yourself"), { statusCode: 400 });
-	await validateDeck(input.challengerId, input.deckId);
 	const seed = randomBytes(4).readUInt32BE(0) & 0x7fffffff;
-	const battle = await prisma.battle.create({
+	const battle = await prisma.$transaction(async (tx) => {
+		await tx.$queryRaw`SELECT id FROM "Deck" WHERE id = ${input.deckId}::uuid FOR UPDATE`;
+		await validateDeck(input.challengerId, input.deckId, tx);
+		return tx.battle.create({
 		data: {
 			challengerId: input.challengerId,
 			opponentId: opponent.id,
 			seed,
-			battleEngineVersion: BATTLE_ENGINE_VERSION,
-			players: { create: { userId: input.challengerId, deckId: input.deckId } },
+			battleEngineVersion: ARENA_ENGINE_VERSION,
+			players: { create: { userId: input.challengerId, deckId: input.deckId, arenaDeck: await snapshotArenaDeck(tx, input.deckId) as unknown as Prisma.InputJsonValue } },
 		},
+		});
 	});
 	await createNotification({
 		userId: opponent.id,
@@ -44,16 +49,19 @@ export async function createBattleChallenge(input: { challengerId: string; oppon
 }
 
 export async function acceptBattle(input: { battleId: string; userId: string; deckId: string }) {
-	await validateDeck(input.userId, input.deckId);
 	const battle = await prisma.$transaction(async (tx) => {
+		await tx.$queryRaw`SELECT id FROM "Deck" WHERE id = ${input.deckId}::uuid FOR UPDATE`;
+		await validateDeck(input.userId, input.deckId, tx);
 		await tx.$queryRaw`SELECT id FROM "Battle" WHERE id = ${input.battleId}::uuid FOR UPDATE`;
 		const current = await tx.battle.findUniqueOrThrow({ where: { id: input.battleId } });
 		if (current.opponentId !== input.userId) throw Object.assign(new Error("This challenge is not for you"), { statusCode: 403 });
 		if (current.status !== "PENDING") throw Object.assign(new Error("Challenge is no longer pending"), { statusCode: 409 });
-		await tx.battlePlayer.create({ data: { battleId: current.id, userId: input.userId, deckId: input.deckId } });
-		await tx.battle.update({ where: { id: current.id }, data: { status: "ACTIVE", acceptedAt: new Date() } });
+		await tx.battlePlayer.create({ data: { battleId: current.id, userId: input.userId, deckId: input.deckId, arenaDeck: await snapshotArenaDeck(tx, input.deckId) as unknown as Prisma.InputJsonValue } });
+		const acceptedAt = new Date();
+		await tx.battle.update({ where: { id: current.id }, data: { status: "ACTIVE", acceptedAt, turnDeadline: new Date(acceptedAt.getTime() + ARENA_TURN_MS) } });
 		return tx.battle.findUniqueOrThrow({ where: { id: current.id }, include: { players: true } });
 	});
+	if (battle.turnDeadline) await scheduleArenaTurn(battle.id, 1, battle.turnDeadline).catch(() => undefined);
 	await createNotification({
 		userId: battle.challengerId,
 		type: "BATTLE_ACCEPTED",
@@ -67,6 +75,7 @@ export async function acceptBattle(input: { battleId: string; userId: string; de
 export async function submitBattleAction(input: { battleId: string; userId: string; cardInstanceId: string }) {
 	const battle = await prisma.battle.findUnique({ where: { id: input.battleId }, include: { players: true, turns: { orderBy: { turn: "asc" } } } });
 	if (!battle || battle.status !== "ACTIVE") throw Object.assign(new Error("Battle is not active"), { statusCode: 409 });
+	if (battle.battleEngineVersion === ARENA_ENGINE_VERSION) throw Object.assign(new Error("Use the Arena action with turn and zone"), { statusCode: 409 });
 	const player = battle.players.find((entry) => entry.userId === input.userId);
 	if (!player) throw Object.assign(new Error("You are not part of this battle"), { statusCode: 403 });
 	const deckCard = await prisma.deckCard.findUnique({ where: { cardInstanceId: input.cardInstanceId }, include: { cardInstance: true } });

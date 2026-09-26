@@ -544,6 +544,8 @@ model Battle {
   status              BattleStatus @default(PENDING)
   seed                Int
   battleEngineVersion String
+  currentTurn         Int          @default(1)
+  turnDeadline        DateTime?
   challengerScore     Int          @default(0)
   opponentScore       Int          @default(0)
   winnerId            String?      @db.Uuid
@@ -554,11 +556,14 @@ model Battle {
   opponent            User         @relation("BattleOpponent", fields: [opponentId], references: [id], onDelete: Restrict)
   players             BattlePlayer[]
   turns               BattleTurn[]
+  arenaActions        BattleArenaAction[]
+  arenaScouts         BattleArenaScout[]
 
   @@index([createdAt(sort: Desc)])
   @@index([challengerId, createdAt(sort: Desc)])
   @@index([opponentId, createdAt(sort: Desc)])
   @@index([status, createdAt(sort: Desc)])
+  @@index([status, turnDeadline])
 }
 
 model BattlePlayer {
@@ -566,11 +571,43 @@ model BattlePlayer {
   battleId String @db.Uuid
   userId   String @db.Uuid
   deckId   String @db.Uuid
+  focus    Int    @default(3)
+  afkStreak Int   @default(0)
+  arenaDeck Json?
   battle   Battle @relation(fields: [battleId], references: [id], onDelete: Cascade)
   user     User   @relation(fields: [userId], references: [id], onDelete: Restrict)
   deck     Deck   @relation(fields: [deckId], references: [id], onDelete: Restrict)
 
   @@unique([battleId, userId])
+}
+
+model BattleArenaAction {
+  id                 String   @id @default(uuid()) @db.Uuid
+  battleId           String   @db.Uuid
+  turn               Int
+  userId             String   @db.Uuid
+  cardInstanceId     String   @db.Uuid
+  zone               String
+  focusType          String?
+  moveCardInstanceId String?  @db.Uuid
+  moveTo             String?
+  automatic          Boolean  @default(false)
+  createdAt          DateTime @default(now())
+  battle             Battle   @relation(fields: [battleId], references: [id], onDelete: Cascade)
+
+  @@unique([battleId, turn, userId])
+  @@index([battleId, turn])
+}
+
+model BattleArenaScout {
+  id         String   @id @default(uuid()) @db.Uuid
+  battleId   String   @db.Uuid
+  turn       Int
+  userId     String   @db.Uuid
+  createdAt  DateTime @default(now())
+  battle     Battle   @relation(fields: [battleId], references: [id], onDelete: Cascade)
+
+  @@unique([battleId, turn, userId])
 }
 
 model BattleTurn {

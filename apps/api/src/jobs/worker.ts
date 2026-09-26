@@ -10,10 +10,12 @@ import { finishWikipediaScan, getWikipediaScan, updateWikipediaScan } from "../s
 import { settleAuction } from "../services/market.service.js";
 import { RARITY_REGRADE_BATCH_SIZE, regradeStoredCardsBatch } from "../services/rarity-regrade.service.js";
 import { finalizePreviousGuildWeek } from "../services/guild-competition.service.js";
+import { settleOverdueArena } from "../services/arena.service.js";
 
 const wikipediaQueue = new Queue("wikipedia", { connection: bullConnection });
 const maintenanceQueue = new Queue("maintenance", { connection: bullConnection });
 const auctionQueue = new Queue("auction", { connection: bullConnection });
+const battleQueue = new Queue("battle-arena", { connection: bullConnection });
 
 function mergeRejectionReasons(
   current: Partial<Record<WikipediaRejectionReason, number>> = {},
@@ -221,6 +223,16 @@ new Worker("auction", async (job) => {
   return settleAuction(String(job.data.auctionId));
 }, { connection: bullConnection, concurrency: 8 });
 
+new Worker("battle-arena", async (job) => {
+  if (job.name === "deadline") return settleOverdueArena(String(job.data.battleId));
+  if (job.name === "catch-up") {
+    const overdue = await prisma.battle.findMany({ where: { status: "ACTIVE", battleEngineVersion: "arena-v1", turnDeadline: { lte: new Date() } }, select: { id: true }, orderBy: { turnDeadline: "asc" }, take: 250 });
+    for (const battle of overdue) await settleOverdueArena(battle.id);
+    return { overdue: overdue.length };
+  }
+  throw new Error(`Unknown arena job ${job.name}`);
+}, { connection: bullConnection, concurrency: 12 });
+
 new Worker("maintenance", async (job) => {
   if (job.name === "friend-message-retention") {
     const cutoff = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
@@ -256,6 +268,7 @@ new Worker("maintenance", async (job) => {
 await wikipediaQueue.upsertJobScheduler("hydrate-stale", { every: 5 * 60_000 }, { name: "hydrate-stale", data: {} });
 await wikipediaQueue.upsertJobScheduler("regrade-rarity-v2", { every: 60_000 }, { name: "regrade-rarity", data: {} });
 await auctionQueue.upsertJobScheduler("settle-overdue", { every: 60_000 }, { name: "settle-overdue", data: {} });
+await battleQueue.upsertJobScheduler("arena-catch-up", { every: 10_000 }, { name: "catch-up", data: {} });
 await maintenanceQueue.upsertJobScheduler("guild-power", { every: 15 * 60_000 }, { name: "guild-power", data: {} });
 await maintenanceQueue.upsertJobScheduler("guild-week-finalize", { every: 60 * 60_000 }, { name: "guild-week-finalize", data: {} });
 await maintenanceQueue.upsertJobScheduler("friend-message-retention", { every: 60 * 60_000 }, { name: "friend-message-retention", data: {} });
@@ -265,6 +278,7 @@ process.on("SIGTERM", async () => {
   await Promise.allSettled([
     wikipediaWorker.close(),
     auctionQueue.close(),
+    battleQueue.close(),
     wikipediaQueue.close(),
     maintenanceQueue.close(),
     redis.quit(),
