@@ -143,24 +143,33 @@ export async function authRoutes(app: FastifyInstance) {
 			.parse(request.query);
 
 		const callbackWebOrigin = requestWebOrigin(request);
-		if (query.error) return reply.redirect(oauthResultUrl(callbackWebOrigin, { oauth_error: "oauth_cancelled", provider }));
-		if (!query.code || !query.state) return reply.redirect(oauthResultUrl(callbackWebOrigin, { oauth_error: "oauth_invalid_state", provider }));
+		if (!query.state) return reply.redirect(oauthResultUrl(callbackWebOrigin, { oauth_error: "oauth_invalid_state", provider }));
 
 		const rawState = await redis.getdel(oauthStateKey(query.state));
 		if (!rawState) return reply.redirect(oauthResultUrl(callbackWebOrigin, { oauth_error: "oauth_invalid_state", provider }));
 
 		let resultWebOrigin = callbackWebOrigin;
+		let flow: {
+			provider: OAuthProvider;
+			intent: OAuthIntent;
+			rememberMe: boolean;
+			ageConfirmed: boolean;
+			codeVerifier: string;
+			webOrigin?: string;
+		};
 		try {
-			const flow = JSON.parse(rawState) as {
-				provider: OAuthProvider;
-				intent: OAuthIntent;
-				rememberMe: boolean;
-				ageConfirmed: boolean;
-				codeVerifier: string;
-				webOrigin?: string;
-			};
+			flow = JSON.parse(rawState) as typeof flow;
 			resultWebOrigin = resolveWebOrigin(flow.webOrigin);
-			if (flow.provider !== provider) return reply.redirect(oauthResultUrl(resultWebOrigin, { oauth_error: "oauth_invalid_state", provider }));
+		} catch {
+			return reply.redirect(oauthResultUrl(resultWebOrigin, { oauth_error: "oauth_invalid_state", provider }));
+		}
+
+		if (query.error) return reply.redirect(oauthResultUrl(resultWebOrigin, { oauth_error: "oauth_cancelled", provider }));
+		if (!query.code || flow.provider !== provider) {
+			return reply.redirect(oauthResultUrl(resultWebOrigin, { oauth_error: "oauth_invalid_state", provider }));
+		}
+
+		try {
 			const identity = await fetchOAuthIdentity(provider, query.code, flow.codeVerifier, resultWebOrigin);
 			const user = await resolveOAuthUser(identity, flow.intent, flow.ageConfirmed, hashIp(request.ip));
 			await createSession(user.id, request, reply, { rememberMe: flow.rememberMe });
