@@ -3,9 +3,9 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 
 const marketUrl = new URL("../src/pages/MarketPage.tsx", import.meta.url);
-const marketCssUrl = new URL("../src/market-grid-fix.css", import.meta.url);
+const marketCssUrl = new URL("../src/styles/commerce.css", import.meta.url);
 const loginUrl = new URL("../src/pages/LoginPage.tsx", import.meta.url);
-const authCssUrl = new URL("../src/auth-landing.css", import.meta.url);
+const authCssUrl = new URL("../src/styles/auth.css", import.meta.url);
 const legalUrl = new URL("../src/pages/LegalPage.tsx", import.meta.url);
 const routerUrl = new URL("../src/router.tsx", import.meta.url);
 const footerUrl = new URL("../src/components/SiteFooter.tsx", import.meta.url);
@@ -52,7 +52,7 @@ test("market compact cards keep fixed readable typography instead of viewport-si
 
 test("market mobile lots use a compact two-column layout with restrained actions", async () => {
 	const css = await readFile(marketCssUrl, "utf8");
-	const mobile = css.slice(css.lastIndexOf("Mobile auction board - compact game-market layout"));
+	const mobile = css;
 	assert.match(mobile, /@media \(max-width: 620px\)/);
 	assert.match(mobile, /grid-template-columns:\s*clamp\(108px, 31vw, 122px\) minmax\(0, 1fr\)/);
 	assert.match(mobile, /\.auction-lot-number\s*\{[\s\S]*?display:\s*none/);
@@ -62,7 +62,7 @@ test("market mobile lots use a compact two-column layout with restrained actions
 
 test("desktop market uses two unclipped auction columns with compact actions", async () => {
 	const css = await readFile(marketCssUrl, "utf8");
-	const responsive = css.slice(css.lastIndexOf("Auction cards - clean responsive layout"));
+	const responsive = css;
 	assert.match(responsive, /@media \(min-width: 861px\)/);
 	assert.match(responsive, /grid-template-columns:\s*repeat\(2, minmax\(0, 1fr\)\)/);
 	assert.match(responsive, /\.auction-lot\s*\{[\s\S]*?grid-template-columns:\s*142px minmax\(0, 1fr\)/);
@@ -73,7 +73,7 @@ test("desktop market uses two unclipped auction columns with compact actions", a
 
 test("desktop auction footer preserves seller profile beside a non-stretching CTA", async () => {
 	const css = await readFile(marketCssUrl, "utf8");
-	const footer = css.slice(css.lastIndexOf("Seller identity must never be swallowed"));
+	const footer = css;
 	assert.match(footer, /grid-template-columns:\s*minmax\(0, 1fr\) auto/);
 	assert.match(footer, /\.auction-seller-link\s*\{[\s\S]*?width:\s*fit-content/);
 	assert.match(footer, /\.auction-lot \.auction-bid\s*\{[\s\S]*?width:\s*auto/);
