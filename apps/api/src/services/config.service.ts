@@ -45,7 +45,23 @@ const EDITABLE_GAME_CONFIG_SCHEMAS = {
 
 export const EDITABLE_GAME_CONFIG_KEYS = Object.freeze(Object.keys(EDITABLE_GAME_CONFIG_SCHEMAS) as Array<keyof typeof EDITABLE_GAME_CONFIG_SCHEMAS>);
 
-export type RuntimeGameConfig = typeof DEFAULT_GAME_CONFIG & { dropRates: PackDropRates; serverCardSaleDiscountPercent: number };
+type RuntimeMutableConfigKeys =
+	| "cardsPerPack"
+	| "pityThreshold"
+	| "auctionAntiSnipeWindowSeconds"
+	| "auctionAntiSnipeExtensionSeconds"
+	| "serverCardSaleEnabled"
+	| "serverCardSaleDiscountPercent";
+
+export type RuntimeGameConfig = Omit<typeof DEFAULT_GAME_CONFIG, RuntimeMutableConfigKeys> & {
+	cardsPerPack: number;
+	pityThreshold: number;
+	auctionAntiSnipeWindowSeconds: number;
+	auctionAntiSnipeExtensionSeconds: number;
+	serverCardSaleEnabled: boolean;
+	serverCardSaleDiscountPercent: number;
+	dropRates: PackDropRates;
+};
 
 export function parseEditableGameConfigValue(key: string, value: unknown): unknown {
 	const schema = EDITABLE_GAME_CONFIG_SCHEMAS[key as keyof typeof EDITABLE_GAME_CONFIG_SCHEMAS];
