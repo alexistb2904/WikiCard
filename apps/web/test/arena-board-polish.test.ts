@@ -9,22 +9,17 @@ const responsiveCssUrl = new URL("../src/card-responsive.css", import.meta.url);
 const fallbackCssUrl = new URL("../src/features/battle-arena/arena-2d-polish.css", import.meta.url);
 const publicRoutesUrl = new URL("../../api/src/routes/public.routes.ts", import.meta.url);
 
-test("3D cards keep a thin shell, a complete rendered face and a dedicated Wikipedia artwork texture", async () => {
+test("3D cards keep a truly thin shell and draw the Wikipedia artwork into the rendered face", async () => {
 	const physical = await readFile(physicalUrl, "utf8");
-	assert.match(physical, /RoundedBox args=\{\[\.92, \.008, 1\.28\]\}/);
-	assert.match(physical, /makeFaceTexture\(placement, definition\)/);
-	assert.match(physical, /new CanvasTexture\(canvas\)/);
-	assert.match(physical, /new TextureLoader\(\)/);
-	assert.match(physical, /loader\.setCrossOrigin\("anonymous"\)/);
-	assert.match(physical, /definition\.imageOverrideUrl \?\? null/);
-	assert.match(physical, /wikipediaProxyUrl\(articleImage\)/);
-	assert.match(physical, /definition\.article\.imageUrl \?\? null/);
+	assert.match(physical, /const CARD_HEIGHT = \.008/);
+	assert.match(physical, /RoundedBox args=\{\[CARD_WIDTH, CARD_HEIGHT, CARD_DEPTH\]\}/);
+	assert.match(physical, /makeFaceTexture\(placement, definition, artwork\)/);
+	assert.match(physical, /drawCover\(ctx, artwork, 24, 82, 392, 302\)/);
+	assert.match(physical, /const preferred = definition\.imageOverrideUrl \?\? definition\.article\.imageUrl \?\? null/);
+	assert.match(physical, /wikipediaProxyUrl\(candidate\)/);
 	assert.match(physical, /createImageBitmap\(blob\)/);
 	assert.match(physical, /fetch\(source, \{ credentials: "omit", mode: "cors", cache: "force-cache" \}\)/);
-	assert.match(physical, /depthTest=\{false\}/);
-	assert.match(physical, /side=\{DoubleSide\}/);
-	assert.match(physical, /planeGeometry args=\{\[\.88, 1\.24\]\}/);
-	assert.match(physical, /planeGeometry args=\{\[\.80, \.62\]\}/);
+	assert.match(physical, /planeGeometry args=\{\[\.90, 1\.26\]\}/);
 	assert.match(physical, /PWR " \+ placement\.card\.power/);
 	assert.match(physical, /label: "ATK", value: placement\.card\.attack/);
 	assert.match(physical, /label: "DEF", value: placement\.card\.defense/);
