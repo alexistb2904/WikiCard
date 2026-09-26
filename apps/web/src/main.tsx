@@ -30,6 +30,7 @@ import "./admin-selects.css";
 import "./pack-opening-image.css";
 import "./server-sale.css";
 import "./interface-readability.css";
+import "./card-responsive.css";
 
 const CHUNK_RELOAD_KEY = "wikicard:chunk-recovery";
 
