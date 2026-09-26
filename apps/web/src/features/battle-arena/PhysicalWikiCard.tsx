@@ -3,6 +3,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
 	CanvasTexture,
+	DoubleSide,
 	LinearFilter,
 	SRGBColorSpace,
 	Texture,
@@ -290,14 +291,14 @@ export function PhysicalWikiCard({ placement, definition, position, animate, red
 			/>
 		</RoundedBox>
 
-		<mesh position={[0, .016, 0]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={20}>
+		<mesh position={[0, .034, 0]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={30} frustumCulled={false}>
 			<planeGeometry args={[.88, 1.24]} />
-			<meshBasicMaterial map={face} toneMapped={false} depthWrite />
+			<meshBasicMaterial map={face} toneMapped={false} side={DoubleSide} depthTest={false} depthWrite={false} />
 		</mesh>
 
-		{artwork && <mesh position={[0, .019, -.145]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={21}>
+		{artwork && <mesh position={[0, .037, -.145]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={31} frustumCulled={false}>
 			<planeGeometry args={[.80, .62]} />
-			<meshBasicMaterial map={artwork} toneMapped={false} depthWrite={false} />
+			<meshBasicMaterial map={artwork} toneMapped={false} side={DoubleSide} depthTest={false} depthWrite={false} />
 		</mesh>}
 
 		<mesh position={[0, -.014, 0]} rotation={[Math.PI / 2, 0, 0]}>
