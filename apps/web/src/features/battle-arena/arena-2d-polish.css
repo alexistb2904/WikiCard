@@ -1,0 +1,137 @@
+.arena-page[data-quality="2D"] .arena-stage {
+	height: clamp(430px, 56vh, 580px);
+	min-height: 0;
+}
+
+.arena-board-2d {
+	min-height: 0;
+	gap: 8px;
+	padding: 10px;
+	overflow: hidden;
+}
+
+.arena-2d-zone {
+	min-height: 0;
+	overflow: hidden;
+	border-radius: 14px;
+	box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .02);
+}
+
+.arena-2d-zone-head {
+	flex: 0 0 auto;
+	min-height: 54px;
+	padding: 8px 11px;
+}
+
+.arena-2d-zone-body {
+	flex: 1 1 auto;
+	height: auto;
+	min-height: 0;
+	grid-template-rows: minmax(0, 1fr) auto minmax(0, 1fr);
+}
+
+.arena-2d-row {
+	grid-template-columns: 25px minmax(0, 1fr);
+	gap: 6px;
+	min-height: 0;
+	padding: 8px 7px;
+	overflow: hidden;
+}
+
+.arena-2d-row-label {
+	font-size: 7px;
+}
+
+.arena-2d-card-strip {
+	justify-content: flex-start;
+	gap: 8px;
+	min-width: 0;
+	min-height: 0;
+	height: 100%;
+	overflow-x: auto;
+	overflow-y: hidden;
+	padding: 4px 5px 6px;
+	scrollbar-width: thin;
+	scroll-snap-type: x proximity;
+	overscroll-behavior-inline: contain;
+}
+
+.arena-2d-card-strip[data-count="1"],
+.arena-2d-card-strip[data-count="2"],
+.arena-2d-card-strip[data-count="3"] {
+	justify-content: safe center;
+}
+
+.arena-2d-placement-card,
+.arena-2d-hidden-card {
+	flex: 0 0 clamp(94px, 7vw, 118px);
+	width: clamp(94px, 7vw, 118px);
+	min-width: 0;
+	scroll-snap-align: center;
+}
+
+.arena-2d-placement-card .wiki-card {
+	width: 100%;
+	max-width: none;
+}
+
+.arena-2d-hidden-card {
+	min-height: 0;
+	aspect-ratio: .715;
+}
+
+.arena-2d-midline {
+	margin-inline: 9px;
+}
+
+@media (max-width: 900px) {
+	.arena-page[data-quality="2D"] .arena-stage {
+		height: 480px;
+	}
+
+	.arena-2d-placement-card,
+	.arena-2d-hidden-card {
+		flex-basis: 98px;
+		width: 98px;
+	}
+}
+
+@media (max-width: 760px) {
+	.arena-page[data-quality="2D"] .arena-stage {
+		height: 450px;
+		min-height: 450px;
+	}
+
+	.arena-board-2d {
+		grid-template-columns: repeat(3, minmax(232px, 1fr));
+		gap: 6px;
+		padding: 7px;
+		overflow-x: auto;
+		overflow-y: hidden;
+		scroll-snap-type: x proximity;
+	}
+
+	.arena-2d-zone {
+		min-width: 232px;
+		scroll-snap-align: center;
+	}
+
+	.arena-2d-card-strip {
+		justify-content: flex-start !important;
+		padding-inline: 3px;
+	}
+
+	.arena-2d-placement-card,
+	.arena-2d-hidden-card {
+		flex-basis: 92px;
+		width: 92px;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.arena-board-2d,
+	.arena-2d-card-strip {
+		scroll-behavior: auto;
+		scroll-snap-type: none;
+	}
+}
