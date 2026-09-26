@@ -7,6 +7,7 @@ const sceneUrl = new URL("../src/features/battle-arena/ArenaScene.tsx", import.m
 const fallbackUrl = new URL("../src/features/battle-arena/BattleFallback2D.tsx", import.meta.url);
 const responsiveCssUrl = new URL("../src/card-responsive.css", import.meta.url);
 const fallbackCssUrl = new URL("../src/features/battle-arena/arena-2d-polish.css", import.meta.url);
+const publicRoutesUrl = new URL("../../api/src/routes/public.routes.ts", import.meta.url);
 
 test("3D cards keep a thin shell, a complete rendered face and a dedicated Wikipedia artwork texture", async () => {
 	const physical = await readFile(physicalUrl, "utf8");
@@ -15,12 +16,24 @@ test("3D cards keep a thin shell, a complete rendered face and a dedicated Wikip
 	assert.match(physical, /new CanvasTexture\(canvas\)/);
 	assert.match(physical, /new TextureLoader\(\)/);
 	assert.match(physical, /loader\.setCrossOrigin\("anonymous"\)/);
-	assert.match(physical, /definition\?\.imageOverrideUrl \?\? definition\?\.article\.imageOverrideUrl \?\? definition\?\.article\.imageUrl/);
+	assert.match(physical, /definition\.imageOverrideUrl \?\? definition\.article\.imageOverrideUrl/);
+	assert.match(physical, /wikipediaProxyUrl\(articleImage\)/);
+	assert.match(physical, /depthTest=\{false\}/);
+	assert.match(physical, /side=\{DoubleSide\}/);
 	assert.match(physical, /planeGeometry args=\{\[\.88, 1\.24\]\}/);
 	assert.match(physical, /planeGeometry args=\{\[\.80, \.62\]\}/);
 	assert.match(physical, /PWR " \+ placement\.card\.power/);
 	assert.match(physical, /label: "ATK", value: placement\.card\.attack/);
 	assert.match(physical, /label: "DEF", value: placement\.card\.defense/);
+});
+
+test("Wikipedia artwork has a CORS-safe public proxy for WebGL textures", async () => {
+	const source = await readFile(publicRoutesUrl, "utf8");
+	assert.match(source, /"\/public\/wikipedia-image"/);
+	assert.match(source, /url\.hostname !== "upload\.wikimedia\.org"/);
+	assert.match(source, /cross-origin-resource-policy", "cross-origin"/);
+	assert.match(source, /cache-control", "public, max-age=604800/);
+	assert.match(source, /MAX_WIKIMEDIA_IMAGE_BYTES/);
 });
 
 test("3D placement centers cards per player and keeps deck, score chips and board HUD separated", async () => {
