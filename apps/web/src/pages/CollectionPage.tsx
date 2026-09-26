@@ -186,12 +186,15 @@ export function CollectionPage({ library = false }: { library?: boolean }) {
 		queryKey: ["cards", params],
 		queryFn: () => api<{ items: CardDefinition[]; total: number; pages: number }>(`/cards?${params}`),
 		placeholderData: (prev) => prev,
+		staleTime: 30_000,
+		gcTime: 10 * 60_000,
+		refetchOnWindowFocus: false,
 		networkMode: library ? "online" : "always",
 	});
 
 	useEffect(() => {
 		if (library || !online || !query.data || !me?.id) return;
-		cacheCollectionForOffline(`${API_URL}/cards?${params}`, me.id);
+		cacheCollectionForOffline(`${API_URL}/cards?${params}`, me.id, query.data);
 	}, [library, me?.id, online, params, query.dataUpdatedAt]);
 
 	const libraryHeaderTotal =
