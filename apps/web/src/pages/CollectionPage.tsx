@@ -64,6 +64,8 @@ export function CollectionPage({ library = false }: { library?: boolean }) {
 	const [bulkSelection, setBulkSelection] = useState<string[]>([]);
 	const [bulkConfirmOpen, setBulkConfirmOpen] = useState(false);
 	const [bulkRecycleKey, setBulkRecycleKey] = useState(() => idempotencyKey());
+	const [bulkSaleConfirmOpen, setBulkSaleConfirmOpen] = useState(false);
+	const [bulkSaleKey, setBulkSaleKey] = useState(() => idempotencyKey());
 	const [selected, setSelected] = useState<CardDefinition | null>(null);
 	const [recycleTarget, setRecycleTarget] = useState<RecycleTarget | null>(null);
 	const [recycleNotice, setRecycleNotice] = useState("");
@@ -140,6 +142,33 @@ export function CollectionPage({ library = false }: { library?: boolean }) {
 			setSelectionMode(false);
 			setBulkRecycleKey(idempotencyKey());
 			await Promise.all([qc.invalidateQueries({ queryKey: ["cards"] }), qc.invalidateQueries({ queryKey: ["me"] }), qc.invalidateQueries({ queryKey: ["market-sellable"] })]);
+		},
+	});
+
+	const bulkServerSale = useMutation({
+		mutationFn: ({ definitionIds, key }: { definitionIds: string[]; key: string }) =>
+			api<{ ok: boolean; soldCount: number; skippedDefinitionIds: string[]; payout: string; balance: string; replayed: boolean }>("/collection/server-sale/bulk", {
+				method: "POST",
+				headers: { "idempotency-key": key },
+				body: JSON.stringify({ definitionIds }),
+			}),
+		onSuccess: async (result) => {
+			playTone("coin");
+			const skipped = result.skippedDefinitionIds.length ? ` · ${result.skippedDefinitionIds.length} ignorée(s)` : "";
+			setSaleNotice(`${result.soldCount} carte(s) vendue(s) au serveur · +${formatNumber(result.payout)} C${skipped}`);
+			setBulkSaleConfirmOpen(false);
+			setBulkSelection([]);
+			setSelectionMode(false);
+			setBulkSaleKey(idempotencyKey());
+			await Promise.all([
+				qc.invalidateQueries({ queryKey: ["cards"] }),
+				qc.invalidateQueries({ queryKey: ["me"] }),
+				qc.invalidateQueries({ queryKey: ["market-sellable"] }),
+				qc.invalidateQueries({ queryKey: ["server-sale"] }),
+			]);
+		},
+		onError: () => {
+			void qc.invalidateQueries({ queryKey: ["server-sale"] });
 		},
 	});
 
@@ -401,20 +430,31 @@ export function CollectionPage({ library = false }: { library?: boolean }) {
 						<strong>
 							{bulkSelection.length} sélectionnée{bulkSelection.length > 1 ? "s" : ""}
 						</strong>
-						<span>Un exemplaire libre sera recyclé par carte sélectionnée.</span>
+						<span>Une action sera appliquée à un exemplaire libre de chaque carte sélectionnée.</span>
 					</div>
 					<div>
 						<button type="button" onClick={togglePageSelection}>
 							Sélectionner la page
 						</button>
+						{serverSale.data?.enabled && (
+							<Button
+								disabled={!bulkSelection.length || bulkServerSale.isPending || bulkRecycle.isPending}
+								onClick={() => {
+									setBulkSaleKey(idempotencyKey());
+									setBulkSaleConfirmOpen(true);
+								}}>
+								<Coins size={15} />
+								Vendre au serveur {bulkSelection.length || ""}
+							</Button>
+						)}
 						<Button
-							disabled={!bulkSelection.length || bulkRecycle.isPending}
+							disabled={!bulkSelection.length || bulkRecycle.isPending || bulkServerSale.isPending}
 							onClick={() => {
 								setBulkRecycleKey(idempotencyKey());
 								setBulkConfirmOpen(true);
 							}}>
 							<Trash2 size={15} />
-							Recycler {bulkSelection.length || ""}
+							Poubelle {bulkSelection.length || ""}
 						</Button>
 					</div>
 				</div>
@@ -530,6 +570,44 @@ export function CollectionPage({ library = false }: { library?: boolean }) {
 						<Button disabled={!bulkSelection.length || bulkRecycle.isPending} onClick={() => bulkRecycle.mutate({ definitionIds: bulkSelection, key: bulkRecycleKey })}>
 							<Trash2 size={16} />
 							{bulkRecycle.isPending ? "Recyclage…" : "Recycler la sélection"}
+						</Button>
+					</div>
+				</div>
+			</Modal>
+
+			<Modal
+				open={bulkSaleConfirmOpen}
+				className="server-sale-confirm-modal"
+				onClose={() => {
+					if (!bulkServerSale.isPending) setBulkSaleConfirmOpen(false);
+				}}
+				title="Vendre la sélection au serveur">
+				<div className="collection-recycle-confirm collection-sale-confirm collection-bulk-sale-confirm">
+					<span className="opening-kicker">VENTE GROUPÉE</span>
+					<h3>
+						{bulkSelection.length} carte{bulkSelection.length > 1 ? "s" : ""} sélectionnée{bulkSelection.length > 1 ? "s" : ""}
+					</h3>
+					<p>
+						Le serveur achètera un exemplaire libre de chaque carte sélectionnée au taux actuel de{" "}
+						<strong>{serverSale.data?.payoutPercent ?? "—"} %</strong> de la cote.
+					</p>
+					<p className="pack-trash-warning">
+						Les exemplaires utilisés dans un deck, une enchère ou un échange seront ignorés. Le montant exact est calculé côté serveur au moment de la transaction.
+					</p>
+					{bulkServerSale.isError && (
+						<p className="form-error" role="alert">
+							{bulkServerSale.error.message}
+						</p>
+					)}
+					<div className="collection-sale-modal-footer">
+						<button type="button" className="summary-exit" disabled={bulkServerSale.isPending} onClick={() => setBulkSaleConfirmOpen(false)}>
+							Annuler
+						</button>
+						<Button
+							disabled={!bulkSelection.length || bulkServerSale.isPending || !serverSale.data?.enabled}
+							onClick={() => bulkServerSale.mutate({ definitionIds: bulkSelection, key: bulkSaleKey })}>
+							<Coins size={16} />
+							{bulkServerSale.isPending ? "Vente…" : "Vendre la sélection"}
 						</Button>
 					</div>
 				</div>
