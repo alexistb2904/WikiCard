@@ -72,6 +72,15 @@ export class WikipediaScanCancelledError extends Error {
 	}
 }
 
+async function fallbackUnlessCancelled<T>(promise: Promise<T>, fallback: T): Promise<T> {
+	try {
+		return await promise;
+	} catch (error) {
+		if (error instanceof WikipediaScanCancelledError) throw error;
+		return fallback;
+	}
+}
+
 function ymd(date: Date): string {
 	return `${date.getUTCFullYear()}${String(date.getUTCMonth() + 1).padStart(2, "0")}${String(date.getUTCDate()).padStart(2, "0")}00`;
 }
@@ -373,18 +382,18 @@ export class WikipediaService {
 		};
 	}
 
-	private async pageviews(title: string, days: number): Promise<number[]> {
+	private async pageviews(title: string, days: number, shouldContinue?: () => Promise<boolean>): Promise<number[]> {
 		const end = new Date();
 		end.setUTCDate(end.getUTCDate() - 1);
 		const start = new Date(end);
 		start.setUTCDate(start.getUTCDate() - days + 1);
 		const encoded = encodeURIComponent(title.replaceAll("/", "%2F"));
 		const url = `${PAGEVIEWS_API}/${encoded}/daily/${ymd(start)}/${ymd(end)}`;
-		const payload = await fetchJson<{ items?: Array<{ views: number }> }>(url);
+		const payload = await fetchJson<{ items?: Array<{ views: number }> }>(url, shouldContinue);
 		return (payload.items ?? []).map((item) => item.views);
 	}
 
-	private async preflightDetails(title: string) {
+	private async preflightDetails(title: string, shouldContinue?: () => Promise<boolean>) {
 		const url = new URL(MEDIAWIKI_API);
 		url.search = new URLSearchParams({
 			action: "query",
@@ -401,13 +410,13 @@ export class WikipediaService {
 			ppprop: "disambiguation|wikibase_item",
 			utf8: "1",
 		}).toString();
-		const payload = await fetchJson<{ query?: { pages?: Record<string, any> } }>(url);
+		const payload = await fetchJson<{ query?: { pages?: Record<string, any> } }>(url, shouldContinue);
 		const page = Object.values(payload.query?.pages ?? {})[0] as any;
 		if (!page || page.missing !== undefined) throw Object.assign(new Error("Wikipedia article not found"), { statusCode: 404 });
 		return page;
 	}
 
-	private async enrichmentDetails(title: string) {
+	private async enrichmentDetails(title: string, shouldContinue?: () => Promise<boolean>) {
 		const url = new URL(MEDIAWIKI_API);
 		url.search = new URLSearchParams({
 			action: "query",
@@ -422,11 +431,11 @@ export class WikipediaService {
 			rvlimit: "1",
 			utf8: "1",
 		}).toString();
-		const payload = await fetchJson<{ query?: { pages?: Record<string, any> } }>(url);
+		const payload = await fetchJson<{ query?: { pages?: Record<string, any> } }>(url, shouldContinue);
 		return (Object.values(payload.query?.pages ?? {})[0] as any) ?? {};
 	}
 
-	private async firstRevisionTimestamp(title: string): Promise<Date> {
+	private async firstRevisionTimestamp(title: string, shouldContinue?: () => Promise<boolean>): Promise<Date> {
 		const url = new URL(MEDIAWIKI_API);
 		url.search = new URLSearchParams({
 			action: "query",
@@ -439,13 +448,13 @@ export class WikipediaService {
 			redirects: "1",
 			utf8: "1",
 		}).toString();
-		const payload = await fetchJson<{ query?: { pages?: Record<string, { revisions?: Array<{ timestamp?: string }> }> } }>(url);
+		const payload = await fetchJson<{ query?: { pages?: Record<string, { revisions?: Array<{ timestamp?: string }> }> } }>(url, shouldContinue);
 		const page = Object.values(payload.query?.pages ?? {})[0];
 		const timestamp = page?.revisions?.[0]?.timestamp;
 		return timestamp ? new Date(timestamp) : new Date();
 	}
 
-	private async countBacklinks(title: string, cap = 5000): Promise<number> {
+	private async countBacklinks(title: string, cap = 5000, shouldContinue?: () => Promise<boolean>): Promise<number> {
 		let total = 0;
 		let blcontinue: string | undefined;
 		do {
@@ -453,22 +462,22 @@ export class WikipediaService {
 			if (blcontinue) params.blcontinue = blcontinue;
 			const url = new URL(MEDIAWIKI_API);
 			url.search = new URLSearchParams(params).toString();
-			const payload = await fetchJson<{ query?: { backlinks?: unknown[] }; continue?: { blcontinue?: string } }>(url);
+			const payload = await fetchJson<{ query?: { backlinks?: unknown[] }; continue?: { blcontinue?: string } }>(url, shouldContinue);
 			total += payload.query?.backlinks?.length ?? 0;
 			blcontinue = payload.continue?.blcontinue;
 		} while (blcontinue && total < cap);
 		return Math.min(total, cap);
 	}
 
-	private async wikidataSitelinks(wikidataId?: string): Promise<number> {
+	private async wikidataSitelinks(wikidataId?: string, shouldContinue?: () => Promise<boolean>): Promise<number> {
 		if (!wikidataId) return 0;
 		const url = new URL(WIKIDATA_API);
 		url.search = new URLSearchParams({ action: "wbgetentities", format: "json", ids: wikidataId, props: "sitelinks" }).toString();
-		const payload = await fetchJson<{ entities?: Record<string, { sitelinks?: Record<string, unknown> }> }>(url);
+		const payload = await fetchJson<{ entities?: Record<string, { sitelinks?: Record<string, unknown> }> }>(url, shouldContinue);
 		return Object.keys(payload.entities?.[wikidataId]?.sitelinks ?? {}).length;
 	}
 
-	private async imageMetadata(filename?: string): Promise<Record<string, unknown> | null> {
+	private async imageMetadata(filename?: string, shouldContinue?: () => Promise<boolean>): Promise<Record<string, unknown> | null> {
 		if (!filename) return null;
 		const url = new URL(MEDIAWIKI_API);
 		url.search = new URLSearchParams({
@@ -480,7 +489,7 @@ export class WikipediaService {
 			iiextmetadatafilter: "LicenseShortName|LicenseUrl|Artist|Credit|Copyrighted",
 			utf8: "1",
 		}).toString();
-		const payload = await fetchJson<{ query?: { pages?: Record<string, any> } }>(url);
+		const payload = await fetchJson<{ query?: { pages?: Record<string, any> } }>(url, shouldContinue);
 		const page = Object.values(payload.query?.pages ?? {})[0] as any;
 		const info = page?.imageinfo?.[0];
 		if (!info) return null;
@@ -504,8 +513,8 @@ export class WikipediaService {
 		};
 	}
 
-	async hydrate(title: string) {
-		const preflightPage = await this.preflightDetails(title);
+	async hydrate(title: string, shouldContinue?: () => Promise<boolean>) {
+		const preflightPage = await this.preflightDetails(title, shouldContinue);
 		const canonicalTitle = String(preflightPage.title);
 		const eligibility = evaluateWikipediaEligibility(preflightPage);
 		if (!eligibility.eligible) {
@@ -546,9 +555,11 @@ export class WikipediaService {
 			return { status: "skipped" as const, reason, title: canonicalTitle };
 		}
 
+		if (shouldContinue && !(await shouldContinue())) throw new WikipediaScanCancelledError();
+
 		const eligibleExtract = eligibility.extract ?? "";
 		const eligibleImageUrl = eligibility.imageUrl ?? null;
-		const enrichment = await this.enrichmentDetails(canonicalTitle);
+		const enrichment = await this.enrichmentDetails(canonicalTitle, shouldContinue);
 		const page = { ...preflightPage, ...enrichment, pageprops: { ...(preflightPage.pageprops ?? {}), ...(enrichment.pageprops ?? {}) } };
 		const wikitext = String(page.revisions?.[0]?.slots?.main?.["*"] ?? page.revisions?.[0]?.slots?.main?.content ?? "");
 		const categories = (page.categories ?? []).map((entry: { title: string }) => entry.title.replace(/^Catégorie:/, ""));
@@ -557,11 +568,11 @@ export class WikipediaService {
 
 		const imageFileName = typeof preflightPage.pageimage === "string" ? preflightPage.pageimage : undefined;
 		const [views365, incomingLinks, wikidataSitelinks, firstRevisionAt, imageMetadata] = await Promise.all([
-			this.pageviews(canonicalTitle, 365).catch(() => []),
-			this.countBacklinks(canonicalTitle).catch(() => 0),
-			this.wikidataSitelinks(page.pageprops?.wikibase_item).catch(() => 0),
-			this.firstRevisionTimestamp(canonicalTitle).catch(() => new Date()),
-			this.imageMetadata(imageFileName).catch(() => null),
+			fallbackUnlessCancelled(this.pageviews(canonicalTitle, 365, shouldContinue), []),
+			fallbackUnlessCancelled(this.countBacklinks(canonicalTitle, 5000, shouldContinue), 0),
+			fallbackUnlessCancelled(this.wikidataSitelinks(page.pageprops?.wikibase_item, shouldContinue), 0),
+			fallbackUnlessCancelled(this.firstRevisionTimestamp(canonicalTitle, shouldContinue), new Date()),
+			fallbackUnlessCancelled(this.imageMetadata(imageFileName, shouldContinue), null),
 		]);
 		const views90 = views365.slice(-90);
 		const ageDays = Math.max(0, Math.floor((Date.now() - firstRevisionAt.getTime()) / 86_400_000));
@@ -649,6 +660,8 @@ export class WikipediaService {
 			pageviewsDays: views365.length,
 			eligibility: { eligible: true },
 		} as unknown as Prisma.InputJsonValue;
+		if (shouldContinue && !(await shouldContinue())) throw new WikipediaScanCancelledError();
+
 		const article = await prisma.wikipediaArticle.upsert({
 			where: { pageId: BigInt(preflightPage.pageid) },
 			create: {
