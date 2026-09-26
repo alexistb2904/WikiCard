@@ -101,7 +101,7 @@ export async function cardRoutes(app: FastifyInstance) {
 			}),
 			prisma.cardInstance.count({ where }),
 		]);
-		return jsonSafe({ items, total, page: query.page, pages: Math.max(1, Math.ceil(total / query.limit)) });
+		return jsonSafe({ items, total, page: query.page, pages: Math.max(1, Math.ceil(total / query.limit)), viewerId: user.id });
 	});
 	app.get("/cards/library-summary", async (request) => {
 		await requireUser(request);
@@ -262,7 +262,7 @@ export async function cardRoutes(app: FastifyInstance) {
 				return definition ? [{ ...definition, _count: { instances: Number(row.ownedCount) } }] : [];
 			});
 
-			return jsonSafe({ items, total, page: query.page, pages: Math.max(1, Math.ceil(total / query.limit)) });
+			return jsonSafe({ items, total, page: query.page, pages: Math.max(1, Math.ceil(total / query.limit)), viewerId: user.id });
 		}
 
 		// The unowned library view is identical for every player except for the
@@ -312,6 +312,7 @@ export async function cardRoutes(app: FastifyInstance) {
 
 			return {
 				...pageData,
+				viewerId: user.id,
 				items: pageData.items.map((item) => ({ ...item, _count: { instances: ownedCounts.get(item.id) ?? 0 } })),
 			};
 		}
