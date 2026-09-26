@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { BookOpen, CheckCircle2 } from "lucide-react";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CardDetailModal } from "../../components/CardDetailModal";
 import { WikiCard } from "../../components/WikiCard";
@@ -9,6 +10,7 @@ import { newPlacements } from "./animationDirector";
 import { detectArenaQuality, type ArenaQuality } from "./arenaQuality";
 import { BattleFallback2D } from "./BattleFallback2D";
 import { BattleHud } from "./BattleHud";
+import { BattleRulesIntro } from "./BattleRulesIntro";
 import type { ArenaBattle, FocusChoice, Placement, Zone } from "./types";
 import "./arena.css";
 
@@ -39,6 +41,7 @@ export function ArenaBattlePage({ battle, ownId }: { battle: ArenaBattle; ownId:
 	const [animateIds, setAnimateIds] = useState<string[]>([]);
 	const [connected, setConnected] = useState(true);
 	const [opponentPresent, setOpponentPresent] = useState<boolean | null>(null);
+	const [rulesOpen, setRulesOpen] = useState(() => battle.arena.phase === "BRIEFING" && !battle.arena.briefing.ownReady);
 	const previous = useRef<Placement[] | null>(null);
 	const refresh = useCallback(() => { void qc.invalidateQueries({ queryKey: ["battle", battle.id] }); }, [qc, battle.id]);
 	useEffect(() => {
@@ -59,6 +62,9 @@ export function ArenaBattlePage({ battle, ownId }: { battle: ArenaBattle; ownId:
 		previous.current = battle.arena.board;
 	}, [battle.arena.board]);
 	useEffect(() => { setCardId(null); setZone(null); setFocus("NONE"); setMoveCardId(""); }, [battle.arena.turn]);
+	useEffect(() => {
+		if (battle.arena.phase === "BRIEFING" && !battle.arena.briefing.ownReady) setRulesOpen(true);
+	}, [battle.arena.phase, battle.arena.briefing.ownReady]);
 	const ownDeck = battle.players.find((player) => player.userId === ownId)?.deck;
 	const used = new Set(battle.arena.board.filter((entry) => entry.playerId === ownId).map((entry) => entry.card.id));
 	const hand = ownDeck?.cards.filter((entry) => !used.has(entry.cardInstance.id)) ?? [];
@@ -66,8 +72,13 @@ export function ArenaBattlePage({ battle, ownId }: { battle: ArenaBattle; ownId:
 	const movedCard = eligibleMoves.find((entry) => entry.card.id === moveCardId);
 	const destinations = movedCard ? zones.filter((candidate) => Math.abs(zones.indexOf(candidate) - zones.indexOf(movedCard.zone)) === 1) : [];
 	const selectedFocus: FocusChoice = focus === "BOOST" ? { type: "BOOST" } : focus === "MOVE" && moveCardId && destinations.includes(moveTo) ? { type: "MOVE", cardId: moveCardId, to: moveTo } : null;
-	const waiting = battle.status !== "ACTIVE" || Boolean(battle.arena.ownAction);
+	const briefing = battle.arena.phase === "BRIEFING";
+	const waiting = battle.status !== "ACTIVE" || briefing || Boolean(battle.arena.ownAction);
 	const canPlay = !waiting && Boolean(cardId && zone) && (focus !== "MOVE" || Boolean(selectedFocus)) && (focus === "NONE" || battle.arena.focus > 0) && !(battle.arena.scoutUsed && focus !== "NONE");
+	const ready = useMutation({
+		mutationFn: () => api(`/battles/${battle.id}/ready`, { method: "POST", body: "{}" }),
+		onSuccess: () => { playTone("arenaLock"); setRulesOpen(false); refresh(); },
+	});
 	const play = useMutation({
 		mutationFn: () => api(`/battles/${battle.id}/actions`, { method: "POST", body: JSON.stringify({ turn: battle.arena.turn, cardInstanceId: cardId, zone, focus: selectedFocus }) }),
 		onSuccess: () => { playTone("arenaLock"); refresh(); },
@@ -79,8 +90,14 @@ export function ArenaBattlePage({ battle, ownId }: { battle: ArenaBattle; ownId:
 	const detail = useMemo(() => ownDeck?.cards.find((entry) => entry.cardInstance.id === detailId)?.cardInstance.definition ?? battle.arena.visibleCards.find((entry) => entry.id === detailId)?.definition ?? null, [ownDeck, battle.arena.visibleCards, detailId]);
 	const selectZone = (next: Zone) => { if (!waiting) { setZone(next); playTone("arenaTap"); } };
 	const selectCard = (next: string) => { if (!waiting) { setCardId(next); playTone("arenaPick"); } };
+	const ownChallenger = ownId === battle.challengerId;
+	const opponentName = ownChallenger ? battle.opponent.username : battle.challenger.username;
 	return <div className="page arena-page" data-quality={quality}>
 		<BattleHud battle={battle} ownId={ownId} onRefresh={refresh} />
+		<div className="arena-utility-row">
+			<button type="button" className="arena-rules-trigger" onClick={() => setRulesOpen(true)}><BookOpen size={15} /> Règles</button>
+			{briefing ? <span className="arena-briefing-state"><CheckCircle2 size={15} />{battle.arena.briefing.ownReady ? `Vous êtes prêt · en attente de @${opponentName}` : "Briefing obligatoire · le chrono est en pause"}</span> : <span>Chaque zone annonce sa stat actuelle et la suivante.</span>}
+		</div>
 		{battle.status === "COMPLETED" && <p className="arena-outcome" role="status">{!battle.winnerId ? "Match nul" : battle.winnerId === ownId ? "Victoire" : "Défaite"} · {battle.challengerScore}–{battle.opponentScore}</p>}
 		<div className="arena-stage">
 			{quality === "2D" ? <BattleFallback2D arena={battle.arena} ownId={ownId} selectedZone={zone} onSelectZone={selectZone} onOpenCard={setDetailId} /> :
@@ -96,7 +113,7 @@ export function ArenaBattlePage({ battle, ownId }: { battle: ArenaBattle; ownId:
 			</button>)}
 		</nav>
 		<div className="arena-status" role="status">
-			{!connected ? "Connexion perdue · resynchronisation en cours" : battle.status === "ACTIVE" ? battle.arena.ownAction ? "Choix verrouillé · en attente de l'adversaire" : battle.arena.opponentReady ? "Adversaire prêt · à vous de jouer" : opponentPresent === false ? "Adversaire déconnecté · le timer continue" : "L'adversaire choisit sa carte" : "Combat terminé"}
+			{briefing ? battle.arena.briefing.ownReady ? "Briefing terminé · le tour commencera dès que les deux joueurs seront prêts" : "Consultez les règles puis confirmez que vous êtes prêt" : !connected ? "Connexion perdue · resynchronisation en cours" : battle.status === "ACTIVE" ? battle.arena.ownAction ? "Choix verrouillé · en attente de l\'adversaire" : battle.arena.opponentReady ? "Adversaire prêt · à vous de jouer" : opponentPresent === false ? "Adversaire déconnecté · le timer continue" : "L\'adversaire choisit sa carte" : "Combat terminé"}
 			{battle.arena.scoutUsed && <span> · Scout {battle.arena.scoutZone ? `: zone ${zoneLabels[battle.arena.scoutZone]}` : "en attente de son choix"}</span>}
 		</div>
 		{battle.arena.board.length > 0 && <details className="arena-card-ledger">
@@ -129,6 +146,8 @@ export function ArenaBattlePage({ battle, ownId }: { battle: ArenaBattle; ownId:
 			{scout.isError && <p className="form-error" role="alert">{actionError(scout.error.message)}</p>}
 		</section>}
 		<footer className="arena-options"><button type="button" onClick={() => setQuality(quality === "2D" ? "REDUCED" : "2D")}>{quality === "2D" ? "Essayer le plateau 3D" : "Passer en 2D"}</button><span>Les décisions sont validées par le serveur.</span></footer>
+		<BattleRulesIntro open={rulesOpen} opponentName={opponentName} ready={battle.arena.briefing.ownReady} waitingForOpponent={briefing && battle.arena.briefing.ownReady && !battle.arena.briefing.opponentReady} onClose={() => setRulesOpen(false)} onFinish={() => { if (briefing && !battle.arena.briefing.ownReady) ready.mutate(); else setRulesOpen(false); }} />
+		{ready.isError && <p className="form-error arena-ready-error" role="alert">{actionError(ready.error.message)}</p>}
 		<CardDetailModal card={detail} onClose={() => setDetailId(null)} contextLabel="WikiCard Arena" />
 	</div>;
 }
