@@ -50,5 +50,5 @@ test("card effects load after other visual layers", async () => {
 	const effects = main.indexOf('import "./styles/cards.css";');
 	const moderation = main.indexOf('import "./styles/admin.css";');
 	assert.ok(effects > moderation);
-	assert.equal(effects, main.lastIndexOf('import "./card-effects.css";'));
+	assert.equal(effects, main.lastIndexOf('import "./styles/cards.css";'));
 });
