@@ -42,15 +42,15 @@ function ArenaPendingLobby({ battle, ownId }: { battle: ArenaBattle; ownId: stri
 	const decks = useQuery({ queryKey: ["decks"], queryFn: () => api<any[]>("/decks"), enabled: needsAccept });
 	const refresh = useCallback(() => { void qc.invalidateQueries({ queryKey: ["battle", battle.id] }); }, [qc, battle.id]);
 	const accept = useMutation({
-		mutationFn: (deckId: string) => api(\`/battles/\${battle.id}/accept\`, { method: "POST", body: JSON.stringify({ deckId }) }),
+		mutationFn: (deckId: string) => api(`/battles/${battle.id}/accept`, { method: "POST", body: JSON.stringify({ deckId }) }),
 		onSuccess: () => { playTone("battle"); refresh(); },
 	});
 	const decline = useMutation({
-		mutationFn: () => api(\`/battles/\${battle.id}/decline\`, { method: "POST", body: "{}" }),
+		mutationFn: () => api(`/battles/${battle.id}/decline`, { method: "POST", body: "{}" }),
 		onSuccess: refresh,
 	});
 	const cancel = useMutation({
-		mutationFn: () => api(\`/battles/\${battle.id}/cancel\`, { method: "POST", body: "{}" }),
+		mutationFn: () => api(`/battles/${battle.id}/cancel`, { method: "POST", body: "{}" }),
 		onSuccess: refresh,
 	});
 
@@ -59,7 +59,7 @@ function ArenaPendingLobby({ battle, ownId }: { battle: ArenaBattle; ownId: stri
 		<section className="arena-pending-lobby">
 			<div className="arena-pending-icon">{needsAccept ? <Swords /> : <Clock3 />}</div>
 			<span className="arena-pending-kicker">{needsAccept ? "DÉFI REÇU" : "DÉFI ENVOYÉ"}</span>
-			<h1>{needsAccept ? \`@\${opponentName} vous défie\` : \`En attente de @\${opponentName}\`}</h1>
+			<h1>{needsAccept ? `@${opponentName} vous défie` : `En attente de @${opponentName}`}</h1>
 			<p>{needsAccept
 				? "Choisissez un deck complet de 5 cartes. Le briefing des règles commencera juste après votre acceptation."
 				: "Votre défi est prêt. Le match commencera dès que votre adversaire aura choisi son deck."}</p>
@@ -156,11 +156,11 @@ function ArenaActiveBattle({ battle, ownId }: { battle: ArenaBattle; ownId: stri
 	const canConfirmChoice = !waiting && Boolean(cardId) && focusReady && (focus === "NONE" || battle.arena.focus > 0) && !(battle.arena.scoutUsed && focus !== "NONE");
 
 	const ready = useMutation({
-		mutationFn: () => api(\`/battles/\${battle.id}/ready\`, { method: "POST", body: "{}" }),
+		mutationFn: () => api(`/battles/${battle.id}/ready`, { method: "POST", body: "{}" }),
 		onSuccess: () => { playTone("arenaLock"); setRulesOpen(false); refresh(); },
 	});
 	const play = useMutation({
-		mutationFn: () => api(\`/battles/\${battle.id}/actions\`, { method: "POST", body: JSON.stringify({ turn: battle.arena.turn, cardInstanceId: cardId, zone, focus: selectedFocus }) }),
+		mutationFn: () => api(`/battles/${battle.id}/actions`, { method: "POST", body: JSON.stringify({ turn: battle.arena.turn, cardInstanceId: cardId, zone, focus: selectedFocus }) }),
 		onSuccess: () => {
 			playTone("arenaLock");
 			setConfirmOpen(false);
@@ -170,7 +170,7 @@ function ArenaActiveBattle({ battle, ownId }: { battle: ArenaBattle; ownId: stri
 		},
 	});
 	const scout = useMutation({
-		mutationFn: () => api(\`/battles/\${battle.id}/scout\`, { method: "POST", body: JSON.stringify({ turn: battle.arena.turn }) }),
+		mutationFn: () => api(`/battles/${battle.id}/scout`, { method: "POST", body: JSON.stringify({ turn: battle.arena.turn }) }),
 		onSuccess: () => { playTone("arenaChip"); refresh(); },
 	});
 
@@ -198,7 +198,7 @@ function ArenaActiveBattle({ battle, ownId }: { battle: ArenaBattle; ownId: stri
 		<div className="arena-utility-row">
 			<button type="button" className="arena-rules-trigger" onClick={() => setRulesOpen(true)}><BookOpen size={15} /> Règles</button>
 			{briefing
-				? <span className="arena-briefing-state"><CheckCircle2 size={15} />{battle.arena.briefing.ownReady ? \`Vous êtes prêt · en attente de @\${opponentName}\` : "Briefing obligatoire · le chrono est en pause"}</span>
+				? <span className="arena-briefing-state"><CheckCircle2 size={15} />{battle.arena.briefing.ownReady ? `Vous êtes prêt · en attente de @${opponentName}` : "Briefing obligatoire · le chrono est en pause"}</span>
 				: <span>Sélectionnez une carte puis cliquez directement sur une zone pour confirmer.</span>}
 		</div>
 
@@ -227,7 +227,7 @@ function ArenaActiveBattle({ battle, ownId }: { battle: ArenaBattle; ownId: stri
 				: !connected ? "Connexion perdue · resynchronisation en cours"
 					: battle.status === "ACTIVE" ? battle.arena.ownAction ? "Choix verrouillé · en attente de l'adversaire" : battle.arena.opponentReady ? "Adversaire prêt · à vous de jouer" : opponentPresent === false ? "Adversaire déconnecté · le timer continue" : cardId ? "Carte sélectionnée · cliquez sur une zone pour confirmer" : "Choisissez une carte, puis une zone"
 						: "Combat terminé"}
-			{battle.arena.scoutUsed && <span> · Scout {battle.arena.scoutZone ? \`: zone \${zoneLabels[battle.arena.scoutZone]}\` : "en attente de son choix"}</span>}
+			{battle.arena.scoutUsed && <span> · Scout {battle.arena.scoutZone ? `: zone ${zoneLabels[battle.arena.scoutZone]}` : "en attente de son choix"}</span>}
 		</div>
 
 		<aside className="arena-quick-rules" aria-label="Mémo des règles">
@@ -246,13 +246,13 @@ function ArenaActiveBattle({ battle, ownId }: { battle: ArenaBattle; ownId: stri
 			<div className="arena-hand" role="group" aria-label="Cartes disponibles">
 				{hand.map(({ cardInstance }) => <div key={cardInstance.id} className="arena-hand-item" data-selected={cardId === cardInstance.id}>
 					<WikiCard card={cardInstance.definition} compact effect="none" onClick={() => selectCard(cardInstance.id)} />
-					<button type="button" onClick={() => setDetailId(cardInstance.id)} aria-label={\`Détails de \${cardInstance.definition.article.title}\`}>Détails</button>
+					<button type="button" onClick={() => setDetailId(cardInstance.id)} aria-label={`Détails de ${cardInstance.definition.article.title}`}>Détails</button>
 				</div>)}
 				{!hand.length && <p>Toutes vos cartes sont sur le plateau.</p>}
 			</div>
 
 			<div className="arena-action-bar">
-				<div className="arena-focus-actions" role="group" aria-label={\`Actions Focus, \${battle.arena.focus} restants\`}>
+				<div className="arena-focus-actions" role="group" aria-label={`Actions Focus, ${battle.arena.focus} restants`}>
 					<span>FOCUS <strong>{"●".repeat(battle.arena.focus)}{"○".repeat(3 - battle.arena.focus)}</strong></span>
 					{(["NONE", "BOOST", "MOVE"] as const).map((choice) => <button type="button" key={choice} aria-pressed={focus === choice} disabled={waiting || (choice !== "NONE" && (battle.arena.focus === 0 || battle.arena.scoutUsed || (choice === "MOVE" && eligibleMoves.length === 0)))} onClick={() => {
 						setFocus(choice);
@@ -296,7 +296,7 @@ function ArenaActiveBattle({ battle, ownId }: { battle: ArenaBattle; ownId: stri
 					<div className="arena-confirm-summary">
 						<div><span>ZONE</span><b>{zoneLabels[zone]}</b></div>
 						<div><span>STAT DU TOUR</span><b>{stats[battle.arena.currentRules[zone]]}</b></div>
-						<div><span>FOCUS</span><b>{selectedFocus?.type === "BOOST" ? "Boost +20 %" : selectedFocus?.type === "MOVE" ? \`Déplacer → \${zoneLabels[selectedFocus.to]}\` : "Aucun"}</b></div>
+						<div><span>FOCUS</span><b>{selectedFocus?.type === "BOOST" ? "Boost +20 %" : selectedFocus?.type === "MOVE" ? `Déplacer → ${zoneLabels[selectedFocus.to]}` : "Aucun"}</b></div>
 					</div>
 				</div>
 				<footer>
