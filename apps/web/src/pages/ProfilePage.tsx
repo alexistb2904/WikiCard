@@ -15,7 +15,6 @@ import {
 	subscribePwaInstall,
 	type PushNotificationState,
 } from "../lib/pwa";
-import "./profile.css";
 import { ProfileShowcaseEditor } from "../components/ProfileShowcaseEditor";
 
 type Me = {

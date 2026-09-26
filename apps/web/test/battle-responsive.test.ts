@@ -6,7 +6,7 @@ const lobbyUrl = new URL("../src/pages/BattlePage.tsx", import.meta.url);
 const detailUrl = new URL("../src/pages/BattleDetailPage.tsx", import.meta.url);
 const notificationsUrl = new URL("../src/components/NotificationCenter.tsx", import.meta.url);
 const audioUrl = new URL("../src/stores/audio.ts", import.meta.url);
-const cssUrl = new URL("../src/battle-rework.css", import.meta.url);
+const cssUrl = new URL("../src/styles/battle.css", import.meta.url);
 
 test("deck workshop exposes five visual slots and responsive collection search", async () => {
 	const source = await readFile(lobbyUrl, "utf8");

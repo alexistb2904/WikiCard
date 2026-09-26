@@ -3,8 +3,8 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 
 const openingUrl = new URL("../src/components/PackOpening.tsx", import.meta.url);
-const cssUrl = new URL("../src/direction.css", import.meta.url);
-const cardEffectsUrl = new URL("../src/card-effects.css", import.meta.url);
+const cssUrl = new URL("../src/styles/core.css", import.meta.url);
+const cardEffectsUrl = new URL("../src/styles/cards.css", import.meta.url);
 
 test("pack summary exposes auction and recycle actions", async () => {
 	const opening = await readFile(openingUrl, "utf8");

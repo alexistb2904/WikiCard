@@ -4,7 +4,7 @@ import test from "node:test";
 
 const loginUrl = new URL("../src/pages/LoginPage.tsx", import.meta.url);
 const shellUrl = new URL("../src/components/AppShell.tsx", import.meta.url);
-const navbarCssUrl = new URL("../src/navbar-fix.css", import.meta.url);
+const navbarCssUrl = new URL("../src/styles/shell.css", import.meta.url);
 const mainUrl = new URL("../src/main.tsx", import.meta.url);
 
 test("passkey login enters the authenticated game after verification", async () => {
@@ -24,7 +24,7 @@ test("desktop account navbar uses the player identity itself as the profile link
 	assert.match(source, /title="Déconnexion"/);
 });
 
-test("final navbar CSS is loaded last and has responsive HUD rules", async () => {
+test("consolidated shell CSS loads after social styles and has responsive HUD rules", async () => {
 	const [main, css] = await Promise.all([readFile(mainUrl, "utf8"), readFile(navbarCssUrl, "utf8")]);
 	assert.match(main, /social-rework\.css";\s*import "\.\/navbar-fix\.css";/);
 	assert.match(css, /\.atlas-player-link/);

@@ -7,7 +7,7 @@ const routerUrl = new URL("../src/router.tsx", import.meta.url);
 const friendsUrl = new URL("../src/pages/FriendsPage.tsx", import.meta.url);
 const notificationsUrl = new URL("../src/components/NotificationCenter.tsx", import.meta.url);
 const showcaseUrl = new URL("../src/components/ProfileShowcaseEditor.tsx", import.meta.url);
-const socialCssUrl = new URL("../src/social.css", import.meta.url);
+const socialCssUrl = new URL("../src/styles/social.css", import.meta.url);
 
 test("friends is a first-class central navigation route", async () => {
 	const [shell, router] = await Promise.all([readFile(shellUrl, "utf8"), readFile(routerUrl, "utf8")]);

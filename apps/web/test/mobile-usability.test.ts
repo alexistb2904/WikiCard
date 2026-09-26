@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
-const arcadeUrl = new URL("../src/arcade.css", import.meta.url);
-const socialUrl = new URL("../src/social.css", import.meta.url);
-const marketUrl = new URL("../src/market-sell-fix.css", import.meta.url);
-const battleUrl = new URL("../src/battle-rework.css", import.meta.url);
+const arcadeUrl = new URL("../src/styles/core.css", import.meta.url);
+const socialUrl = new URL("../src/styles/social.css", import.meta.url);
+const marketUrl = new URL("../src/styles/commerce.css", import.meta.url);
+const battleUrl = new URL("../src/styles/battle.css", import.meta.url);
 const htmlUrl = new URL("../index.html", import.meta.url);
 
 test("all shared modals keep a bounded scrollable body on touch screens", async () => {

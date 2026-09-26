@@ -8,8 +8,8 @@ const cardModalUrl = new URL("../src/components/CardDetailModal.tsx", import.met
 const publicProfileUrl = new URL("../src/pages/PublicProfilePage.tsx", import.meta.url);
 const adminUrl = new URL("../src/components/AdminModerationPanel.tsx", import.meta.url);
 const loginUrl = new URL("../src/pages/LoginPage.tsx", import.meta.url);
-const moderationCssUrl = new URL("../src/moderation.css", import.meta.url);
-const adminModerationCssUrl = new URL("../src/admin-moderation.css", import.meta.url);
+const moderationCssUrl = new URL("../src/styles/social.css", import.meta.url);
+const adminModerationCssUrl = new URL("../src/styles/admin.css", import.meta.url);
 
 test("shared report action posts structured reports with optional context", async () => {
 	const source = await readFile(reportUrl, "utf8");

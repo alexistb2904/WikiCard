@@ -1,0 +1,316 @@
+.atlas-topbar {
+width: min(1440px, calc(100vw - 28px));
+grid-template-columns: minmax(170px, 220px) minmax(380px, 1fr) max-content;
+gap: 10px;
+}
+
+.atlas-account {
+justify-self: end;
+min-width: 0;
+max-width: none;
+height: 66px;
+padding: 6px;
+gap: 6px;
+border-radius: 20px;
+white-space: nowrap;
+}
+
+.atlas-player-link {
+min-width: 0;
+height: 52px;
+padding: 5px 9px 5px 5px;
+border-radius: 15px;
+transition:
+		background 0.15s ease,
+		translate 0.15s ease;
+}
+
+.atlas-player-link:hover {
+background: rgba(255, 255, 255, 0.055);
+translate: 0 -1px;
+}
+
+.atlas-player-link.active {
+background: rgba(245, 184, 78, 0.09);
+}
+
+.atlas-player > span {
+overflow: hidden;
+}
+
+.atlas-player > span > img {
+width: 100%;
+height: 100%;
+display: block;
+object-fit: cover;
+}
+
+.atlas-player b {
+max-width: 110px;
+}
+
+.atlas-wallet {
+min-width: 78px;
+height: 42px;
+padding-inline: 10px;
+border-radius: 14px;
+}
+
+.atlas-wallet > span {
+font-size: 8px;
+font-weight: 900;
+}
+
+.atlas-actions {
+align-items: center;
+padding-left: 6px;
+margin-left: 1px;
+border-left: 1px solid rgba(255, 242, 215, 0.09);
+gap: 5px;
+}
+
+.atlas-actions > button,
+.atlas-actions > a {
+width: 38px;
+height: 38px;
+border-radius: 13px;
+}
+
+.atlas-actions > button[aria-label="Déconnexion"]:hover {
+color: #f0a493;
+border-color: rgba(240, 164, 147, 0.35);
+background: rgba(139, 54, 46, 0.14);
+}
+
+@media (max-width: 1280px) {
+.atlas-topbar {
+grid-template-columns: minmax(150px, 185px) minmax(330px, 1fr) max-content;
+gap: 8px;
+}
+
+.atlas-brand {
+min-width: 0;
+}
+
+.atlas-brand-copy small {
+display: none;
+}
+
+.atlas-player b {
+max-width: 82px;
+}
+
+.atlas-account {
+padding-inline: 5px;
+}
+
+.atlas-actions > button,
+	.atlas-actions > a {
+width: 36px;
+height: 36px;
+}
+}
+
+@media (max-width: 1130px) {
+.atlas-topbar {
+grid-template-columns: 68px minmax(280px, 1fr) max-content;
+}
+
+.atlas-brand {
+min-width: 68px;
+width: 68px;
+justify-content: center;
+padding-inline: 7px;
+}
+
+.atlas-brand-copy {
+display: none;
+}
+
+.atlas-route-strip a span,
+	.atlas-route-strip .atlas-more span {
+display: none;
+}
+
+.atlas-route-strip a,
+	.atlas-route-strip .atlas-more {
+min-width: 48px;
+padding-inline: 8px;
+}
+
+.atlas-account > .atlas-wallet {
+display: none;
+}
+}
+
+@media (max-width: 980px) {
+.atlas-player-link {
+width: 48px;
+padding: 5px;
+justify-content: center;
+}
+
+.atlas-player-link > div,
+	.atlas-player-link > svg {
+display: none;
+}
+
+.atlas-account {
+height: 62px;
+}
+
+.atlas-actions {
+padding-left: 4px;
+}
+}
+
+.pwa-banner {
+--pwa-accent: var(--arcade-gold, #f5b84e);
+--pwa-accent-depth: #9f6d24;
+position: fixed;
+top: 94px;
+left: 50%;
+z-index: 160;
+display: flex;
+align-items: center;
+gap: 10px;
+width: min(580px, calc(100vw - 28px));
+padding: 9px 10px 9px 11px;
+transform: translateX(-50%);
+border: 1px solid color-mix(in srgb, var(--pwa-accent) 42%, var(--arcade-line, #344a44));
+border-radius: var(--arcade-radius-md, 18px);
+background: linear-gradient(135deg, color-mix(in srgb, var(--arcade-surface-2, #1b302c) 96%, transparent), color-mix(in srgb, var(--arcade-surface, #162724) 96%, transparent));
+color: var(--arcade-cream, #fff2d7);
+box-shadow: var(--arcade-depth-soft, 0 4px 0 #081211, 0 12px 26px rgba(0, 0, 0, 0.16));
+backdrop-filter: blur(16px);
+}
+
+.pwa-banner[data-kind="push"] {
+--pwa-accent: var(--arcade-mint, #65d5a5);
+--pwa-accent-depth: #2d8062;
+}
+
+.pwa-banner-icon {
+display: grid;
+place-items: center;
+width: 30px;
+height: 30px;
+flex: 0 0 30px;
+border: 1px solid color-mix(in srgb, var(--pwa-accent) 34%, transparent);
+border-radius: 10px;
+background: color-mix(in srgb, var(--pwa-accent) 12%, transparent);
+color: var(--pwa-accent);
+}
+
+.pwa-banner-copy {
+display: grid;
+min-width: 0;
+flex: 1;
+gap: 2px;
+}
+
+.pwa-banner-copy strong {
+font:
+		800 12px/1.15 "Bricolage Grotesque",
+		sans-serif;
+letter-spacing: -0.01em;
+color: var(--arcade-cream, #fff2d7);
+}
+
+.pwa-banner-copy small {
+overflow: hidden;
+text-overflow: ellipsis;
+white-space: nowrap;
+font:
+		600 9px/1.35 "IBM Plex Mono",
+		monospace;
+color: var(--arcade-muted, #95a59f);
+}
+
+.pwa-banner-action,
+.pwa-banner-close {
+border: 0;
+cursor: pointer;
+}
+
+.pwa-banner-action {
+padding: 8px 11px;
+border-radius: 10px;
+background: var(--pwa-accent);
+color: #13231f;
+box-shadow: 0 3px 0 var(--pwa-accent-depth);
+font:
+		850 9px/1 "IBM Plex Mono",
+		monospace;
+letter-spacing: 0.04em;
+text-transform: uppercase;
+transition:
+		translate 0.14s ease,
+		box-shadow 0.14s ease,
+		filter 0.14s ease;
+}
+
+.pwa-banner-action:hover {
+filter: brightness(1.05);
+translate: 0 -1px;
+}
+
+.pwa-banner-action:active {
+translate: 0 2px;
+box-shadow: 0 1px 0 var(--pwa-accent-depth);
+}
+
+.pwa-banner-action:disabled {
+opacity: 0.65;
+cursor: wait;
+translate: 0;
+}
+
+.pwa-banner-close {
+display: grid;
+place-items: center;
+width: 30px;
+height: 30px;
+padding: 0;
+border-radius: 10px;
+background: transparent;
+color: var(--arcade-muted, #95a59f);
+transition:
+		background 0.14s ease,
+		color 0.14s ease;
+}
+
+.pwa-banner-close:hover {
+background: var(--arcade-surface-3, #223a34);
+color: var(--arcade-cream, #fff2d7);
+}
+
+@media (max-width: 860px) {
+.pwa-banner {
+top: auto;
+bottom: calc(88px + env(safe-area-inset-bottom));
+width: calc(100vw - 20px);
+padding: 8px 9px;
+}
+}
+
+@media (max-width: 560px) {
+.pwa-banner-copy small {
+display: none;
+}
+
+.pwa-banner {
+gap: 8px;
+}
+
+.pwa-banner-action {
+padding-inline: 9px;
+}
+}
+
+@media (prefers-reduced-motion: reduce) {
+.pwa-banner-action,
+	.pwa-banner-close {
+transition: none;
+}
+}

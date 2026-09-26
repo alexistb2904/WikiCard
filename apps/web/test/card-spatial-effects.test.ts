@@ -5,7 +5,7 @@ import test from "node:test";
 const cardUrl = new URL("../src/components/WikiCard.tsx", import.meta.url);
 const detailUrl = new URL("../src/components/CardDetailModal.tsx", import.meta.url);
 const openingUrl = new URL("../src/components/PackOpening.tsx", import.meta.url);
-const effectsUrl = new URL("../src/card-effects.css", import.meta.url);
+const effectsUrl = new URL("../src/styles/cards.css", import.meta.url);
 const mainUrl = new URL("../src/main.tsx", import.meta.url);
 
 test("WikiCard batches pointer parallax work and exposes effect contexts", async () => {
@@ -47,8 +47,8 @@ test("rarity materials include top-tier distinct finishes and adaptive motion gu
 
 test("card effects load after other visual layers", async () => {
 	const main = await readFile(mainUrl, "utf8");
-	const effects = main.indexOf('import "./card-effects.css";');
-	const moderation = main.indexOf('import "./admin-moderation.css";');
+	const effects = main.indexOf('import "./styles/cards.css";');
+	const moderation = main.indexOf('import "./styles/admin.css";');
 	assert.ok(effects > moderation);
-	assert.equal(effects, main.lastIndexOf('import "./card-effects.css";'));
+	assert.equal(effects, main.lastIndexOf('import "./styles/cards.css";'));
 });
