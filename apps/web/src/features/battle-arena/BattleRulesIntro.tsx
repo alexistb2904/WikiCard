@@ -5,7 +5,7 @@ const STEPS = [
 	{
 		kicker: "01 · OBJECTIF",
 		title: "Contrôlez le plateau, pas une seule carte",
-		copy: "La partie dure 5 tours. À chaque fin de tour, chacune des 3 zones contrôlées rapporte 1 point d’influence. Vous pouvez donc gagner jusqu’à 3 points par tour.",
+		copy: "La partie dure 5 tours. À chaque fin de tour, chacune des 3 zones contrôlées rapporte 1 point d’influence. Après le tour 5, le plus d’influence gagne. En cas d’égalité, le serveur compare le total de zones gagnées puis les valeurs de contrôle gagnantes ; si tout est encore égal, le match est nul.",
 		visual: "objective",
 	},
 	{
@@ -23,7 +23,7 @@ const STEPS = [
 	{
 		kicker: "04 · FOCUS",
 		title: "3 jetons pour créer un vrai choix tactique",
-		copy: "Boost augmente de 20 % la carte jouée pour ce tour. Déplacer envoie une ancienne carte vers une zone voisine. Scout révèle seulement la zone choisie par l’adversaire.",
+		copy: "Boost augmente de 20 % la carte jouée pour ce tour. Déplacer envoie une carte posée lors d’un tour précédent vers une zone voisine. Scout révèle seulement la zone choisie par l’adversaire, jamais sa carte ni son Focus.",
 		visual: "focus",
 	},
 	{
