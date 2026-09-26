@@ -194,11 +194,11 @@ export function PhysicalWikiCard({ placement, definition, position, animate, red
 		<RoundedBox args={[0.96, 0.07, 1.34]} radius={0.045} smoothness={3} castShadow receiveShadow>
 			<meshPhysicalMaterial color={new Color(ink[rarity] ?? "#c2aa77")} roughness={rarity === "BASIC" ? 0.82 : 0.38} metalness={rarity === "MYTHIC" || rarity === "LEGENDARY" ? 0.52 : 0.12} clearcoat={rarity === "ULTRA_RARE" || rarity === "MYTHIC" ? 0.72 : 0.18} clearcoatRoughness={0.32} />
 		</RoundedBox>
-		<mesh position={[0, 0.037, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+		<mesh position={[0, 0.041, 0]} rotation={[-Math.PI / 2, 0, 0]}>
 			<planeGeometry args={[0.88, 1.24]} />
-			<meshPhysicalMaterial map={art.texture} roughness={0.5} metalness={0.02} clearcoat={rarity === "ULTRA_RARE" || rarity === "MYTHIC" ? 0.28 : 0.08} clearcoatRoughness={0.4} />
+			<meshPhysicalMaterial map={art.texture} roughness={0.5} metalness={0.02} clearcoat={rarity === "ULTRA_RARE" || rarity === "MYTHIC" ? 0.28 : 0.08} clearcoatRoughness={0.4} polygonOffset polygonOffsetFactor={-1} />
 		</mesh>
-		<mesh position={[0, -0.037, 0]} rotation={[Math.PI / 2, 0, 0]}>
+		<mesh position={[0, -0.041, 0]} rotation={[Math.PI / 2, 0, 0]}>
 			<planeGeometry args={[0.88, 1.24]} />
 			<meshStandardMaterial color="#173d30" roughness={0.56} metalness={0.18} />
 		</mesh>
