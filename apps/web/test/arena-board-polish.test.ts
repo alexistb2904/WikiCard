@@ -11,12 +11,12 @@ const publicRoutesUrl = new URL("../../api/src/routes/public.routes.ts", import.
 
 test("3D cards keep a thin shell, a complete rendered face and a dedicated Wikipedia artwork texture", async () => {
 	const physical = await readFile(physicalUrl, "utf8");
-	assert.match(physical, /RoundedBox args=\{\[\.92, \.025, 1\.28\]\}/);
+	assert.match(physical, /RoundedBox args=\{\[\.92, \.008, 1\.28\]\}/);
 	assert.match(physical, /makeFaceTexture\(placement, definition\)/);
 	assert.match(physical, /new CanvasTexture\(canvas\)/);
 	assert.match(physical, /new TextureLoader\(\)/);
 	assert.match(physical, /loader\.setCrossOrigin\("anonymous"\)/);
-	assert.match(physical, /definition\.imageOverrideUrl \?\? definition\.article\.imageOverrideUrl/);
+	assert.match(physical, /definition\.imageOverrideUrl \?\? null/);
 	assert.match(physical, /wikipediaProxyUrl\(articleImage\)/);
 	assert.match(physical, /definition\.article\.imageUrl \?\? null/);
 	assert.match(physical, /createImageBitmap\(blob\)/);
