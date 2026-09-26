@@ -121,6 +121,23 @@ test("library catalogue uses bounded Redis caches and mutation-driven invalidati
 });
 
 
+test("owned collection starts from indexed instances and avoids a duplicate relation count", async () => {
+	const source = await readFile(cardRoutesUrl, "utf8");
+	const start = source.indexOf('if (query.owned === "true")');
+	const end = source.indexOf("// The unowned library view", start);
+	assert.ok(start >= 0 && end > start);
+	const owned = source.slice(start, end);
+	assert.match(owned, /FROM "CardInstance" instance/);
+	assert.match(owned, /instance\."ownerId" = \$\{user\.id\}::uuid/);
+	assert.match(owned, /instance\."recycledAt" IS NULL/);
+	assert.match(owned, /GROUP BY instance\."cardDefinitionId"/);
+	assert.match(owned, /COUNT\(\*\) OVER\(\)::bigint AS "total"/);
+	assert.match(owned, /LIMIT \$\{query\.limit\}/);
+	assert.match(owned, /OFFSET \$\{offset\}/);
+	assert.doesNotMatch(owned, /cardDefinition\.count/);
+	assert.doesNotMatch(owned, /instances:\s*\{\s*some:/);
+});
+
 test("Wikipedia workers expose a global audited pause and resume control", async () => {
 	const [routes, worker, control, wikipedia] = await Promise.all([
 		readFile(wikipediaRoutesUrl, "utf8"),
