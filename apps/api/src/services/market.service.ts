@@ -81,7 +81,19 @@ export async function placeBid(input: {
 	requirePositiveCredits(input.amount, "Bid");
 	let outbidUserId: string | null = null;
 	let outbidAuctionId = "";
-	let realtimeBid: { auctionId: string; currentPrice: string; endsAt: string } | null = null;
+	let realtimeBid:
+		| {
+				auctionId: string;
+				currentPrice: string;
+				endsAt: string;
+				bid: {
+					id: string;
+					amount: string;
+					createdAt: string;
+					bidder: { id: string; username: string; avatarUrl: string | null };
+				};
+		  }
+		| null = null;
 	const bidResult = await prisma.$transaction(async (tx) => {
 		const existing = await tx.auctionBid.findUnique({ where: { idempotencyKey: input.idempotencyKey } });
 		if (existing) return existing;
@@ -96,7 +108,11 @@ export async function placeBid(input: {
 		const minimum = previous ? previous.amount + auction.minimumIncrement : auction.startingPrice;
 		if (input.amount < minimum) throw Object.assign(new Error(`Bid must be at least ${minimum}`), { statusCode: 409 });
 
-		await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${input.bidderId}::uuid FOR UPDATE`;
+		const bidderRows = await tx.$queryRaw<Array<{ id: string; username: string; avatarUrl: string | null; publicAvatarVisible: boolean }>>`
+			SELECT id, username, "avatarUrl", "publicAvatarVisible" FROM "User" WHERE id = ${input.bidderId}::uuid FOR UPDATE
+		`;
+		const bidder = bidderRows[0];
+		if (!bidder) throw Object.assign(new Error("Bidder not found"), { statusCode: 404 });
 		await tx.wallet.upsert({ where: { userId: input.bidderId }, create: { userId: input.bidderId }, update: {} });
 		await tx.$queryRaw`SELECT id FROM "Wallet" WHERE "userId" = ${input.bidderId}::uuid FOR UPDATE`;
 		const bidderWallet = await tx.wallet.findUniqueOrThrow({ where: { userId: input.bidderId } });
@@ -151,20 +167,42 @@ export async function placeBid(input: {
 			},
 			select: { id: true, currentPrice: true, endsAt: true },
 		});
-		realtimeBid = { auctionId: updatedAuction.id, currentPrice: updatedAuction.currentPrice.toString(), endsAt: updatedAuction.endsAt.toISOString() };
+		realtimeBid = {
+			auctionId: updatedAuction.id,
+			currentPrice: updatedAuction.currentPrice.toString(),
+			endsAt: updatedAuction.endsAt.toISOString(),
+			bid: {
+				id: bid.id,
+				amount: bid.amount.toString(),
+				createdAt: bid.createdAt.toISOString(),
+				bidder: {
+					id: bidder.id,
+					username: bidder.username,
+					avatarUrl: bidder.publicAvatarVisible ? bidder.avatarUrl : null,
+				},
+			},
+		};
 		if (previous && previous.bidderId !== input.bidderId) {
 			outbidUserId = previous.bidderId;
 			outbidAuctionId = auction.id;
 		}
 		return bid;
 	});
-	const emittedBid = realtimeBid as { auctionId: string; currentPrice: string; endsAt: string } | null;
+	const emittedBid = realtimeBid as
+		| {
+				auctionId: string;
+				currentPrice: string;
+				endsAt: string;
+				bid: { id: string; amount: string; createdAt: string; bidder: { id: string; username: string; avatarUrl: string | null } };
+		  }
+		| null;
 	if (emittedBid) {
 		emitToMarket("market:update", {
 			kind: "bid",
 			auctionId: emittedBid.auctionId,
 			currentPrice: emittedBid.currentPrice,
 			endsAt: emittedBid.endsAt,
+			bid: emittedBid.bid,
 		});
 	}
 	if (outbidUserId) {
