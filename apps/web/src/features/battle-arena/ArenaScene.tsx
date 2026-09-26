@@ -1,13 +1,16 @@
-import { useTexture } from "@react-three/drei";
+import { Html, useTexture } from "@react-three/drei";
 import { useThree } from "@react-three/fiber";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, type ReactNode } from "react";
 import { CanvasTexture, EquirectangularReflectionMapping, RepeatWrapping, SRGBColorSpace } from "three";
 import { arenaAssets } from "./assetManifest";
 import { PhysicalWikiCard } from "./PhysicalWikiCard";
 import type { ArenaQuality } from "./arenaQuality";
-import type { ArenaState, Placement, Zone } from "./types";
+import type { ArenaState, Placement, Stat, Zone } from "./types";
+import "./arena-board-hud.css";
 
-const zoneX: Record<Zone, number> = { LEFT: -2.85, CENTER: 0, RIGHT: 2.85 };
+const zoneX: Record<Zone, number> = { LEFT: -2.9, CENTER: 0, RIGHT: 2.9 };
+const zoneLabels: Record<Zone, string> = { LEFT: "GAUCHE", CENTER: "CENTRE", RIGHT: "DROITE" };
+const statLabels: Record<Stat, string> = { attack: "ATK", defense: "DEF", power: "PWR" };
 
 function ArenaMaterials({ quality }: { quality: ArenaQuality }) {
 	const wood = useTexture(arenaAssets.wood);
@@ -23,65 +26,124 @@ function ArenaMaterials({ quality }: { quality: ArenaQuality }) {
 		return () => { scene.environment = null; };
 	}, [wood, environment, quality, scene, invalidate]);
 	return <>
-		<mesh receiveShadow position={[0, -0.24, 0]}>
-			<boxGeometry args={[9.6, 0.42, 6.1]} />
-			<meshStandardMaterial map={wood} color="#49332a" roughness={0.48} />
+		<mesh receiveShadow position={[0, -.24, 0]}>
+			<boxGeometry args={[9.6, .42, 6.1]} />
+			<meshStandardMaterial map={wood} color="#49332a" roughness={.48} />
 		</mesh>
-		<mesh receiveShadow position={[0, -0.015, 0]}>
-			<boxGeometry args={[8.85, 0.06, 5.36]} />
-			<meshStandardMaterial color="#11362b" roughness={0.96} />
+		<mesh receiveShadow position={[0, -.015, 0]}>
+			<boxGeometry args={[8.85, .06, 5.36]} />
+			<meshStandardMaterial color="#11362b" roughness={.96} />
 		</mesh>
-		{[-4.46, 4.46].map((x) => <mesh key={x} position={[x, 0.02, 0]}><boxGeometry args={[0.028, 0.016, 5.38]} /><meshStandardMaterial color="#ad9164" metalness={0.65} roughness={0.4} /></mesh>)}
-		{[-2.7, 2.7].map((z) => <mesh key={z} position={[0, 0.02, z]}><boxGeometry args={[8.95, 0.016, 0.028]} /><meshStandardMaterial color="#ad9164" metalness={0.65} roughness={0.4} /></mesh>)}
+		{[-4.46, 4.46].map((x) => <mesh key={x} position={[x, .02, 0]}><boxGeometry args={[.028, .016, 5.38]} /><meshStandardMaterial color="#ad9164" metalness={.65} roughness={.4} /></mesh>)}
+		{[-2.7, 2.7].map((z) => <mesh key={z} position={[0, .02, z]}><boxGeometry args={[8.95, .016, .028]} /><meshStandardMaterial color="#ad9164" metalness={.65} roughness={.4} /></mesh>)}
 	</>;
 }
 
 function FocusTokens({ count, opponent = false }: { count: number; opponent?: boolean }) {
-	return <group position={[3.6, 0.1, opponent ? -2.18 : 2.18]}>
-		{Array.from({ length: count }, (_, index) => <mesh key={index} castShadow position={[-index * 0.27, index * 0.018, 0]}>
-			<cylinderGeometry args={[0.12, 0.12, 0.035, 20]} />
-			<meshStandardMaterial color={opponent ? "#597262" : "#b79a63"} metalness={0.65} roughness={0.42} />
+	return <group position={[3.55, .085, opponent ? -2.27 : 2.27]}>
+		{Array.from({ length: count }, (_, index) => <mesh key={index} castShadow position={[-index * .27, 0, 0]}>
+			<cylinderGeometry args={[.12, .12, .035, 20]} />
+			<meshStandardMaterial color={opponent ? "#597262" : "#b79a63"} metalness={.65} roughness={.42} />
 		</mesh>)}
 	</group>;
 }
 
 function PhysicalDeck() {
 	const back = useMemo(() => {
-		const canvas = document.createElement("canvas"); canvas.width = 256; canvas.height = 352;
+		const canvas = document.createElement("canvas");
+		canvas.width = 256;
+		canvas.height = 352;
 		const ctx = canvas.getContext("2d")!;
-		ctx.fillStyle = "#183a2c"; ctx.fillRect(0, 0, 256, 352);
-		ctx.strokeStyle = "#bda579"; ctx.lineWidth = 7; ctx.strokeRect(14, 14, 228, 324);
-		ctx.lineWidth = 2; ctx.strokeRect(27, 27, 202, 298);
-		ctx.fillStyle = "#dac79a"; ctx.font = "bold 125px Georgia"; ctx.textAlign = "center"; ctx.fillText("W", 128, 206);
-		ctx.font = "bold 20px sans-serif"; ctx.fillText("WIKICARD", 128, 255);
-		const texture = new CanvasTexture(canvas); texture.colorSpace = SRGBColorSpace; return texture;
+		ctx.fillStyle = "#183a2c";
+		ctx.fillRect(0, 0, 256, 352);
+		ctx.strokeStyle = "#bda579";
+		ctx.lineWidth = 7;
+		ctx.strokeRect(14, 14, 228, 324);
+		ctx.lineWidth = 2;
+		ctx.strokeRect(27, 27, 202, 298);
+		ctx.fillStyle = "#dac79a";
+		ctx.font = "bold 125px Georgia";
+		ctx.textAlign = "center";
+		ctx.fillText("W", 128, 206);
+		ctx.font = "bold 20px sans-serif";
+		ctx.fillText("WIKICARD", 128, 255);
+		const texture = new CanvasTexture(canvas);
+		texture.colorSpace = SRGBColorSpace;
+		return texture;
 	}, []);
 	useEffect(() => () => back.dispose(), [back]);
-	return <group position={[-3.55, 0.055, 2.07]}>
-		{[0, 1, 2].map((index) => <mesh key={index} position={[0, index * 0.035, 0]} castShadow><boxGeometry args={[0.65, 0.028, 0.9]} /><meshStandardMaterial color={index === 2 ? "#385c4c" : "#a58b61"} roughness={0.7} /></mesh>)}
-		<mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.089, 0]}><planeGeometry args={[0.61, 0.86]} /><meshBasicMaterial map={back} /></mesh>
+	return <group position={[-4.08, .05, 2.17]}>
+		{[0, 1, 2].map((index) => <mesh key={index} position={[0, index * .019, 0]} castShadow>
+			<boxGeometry args={[.52, .017, .76]} />
+			<meshStandardMaterial color={index === 2 ? "#385c4c" : "#a58b61"} roughness={.72} />
+		</mesh>)}
+		<mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, .061, 0]}>
+			<planeGeometry args={[.49, .72]} />
+			<meshBasicMaterial map={back} />
+		</mesh>
 	</group>;
 }
 
 function InfluenceTokens({ score, opponent = false }: { score: number; opponent?: boolean }) {
-	return <group position={[-3.75, 0.08, opponent ? -2.16 : 2.16]}>
-		{Array.from({ length: Math.min(score, 15) }, (_, index) => <mesh key={index} castShadow position={[(index % 5) * 0.18, Math.floor(index / 5) * 0.045, 0]}>
-			<cylinderGeometry args={[0.08, 0.08, 0.032, 16]} />
-			<meshStandardMaterial color={opponent ? "#4e7562" : "#bea16b"} metalness={0.5} roughness={0.5} />
-		</mesh>)}
+	return <group position={[opponent ? -4.07 : -3.33, .075, opponent ? -2.34 : 2.34]}>
+		{Array.from({ length: Math.min(score, 15) }, (_, index) => {
+			const column = index % 3;
+			const row = Math.floor(index / 3);
+			return <mesh key={index} castShadow position={[column * .18, row * .006, (opponent ? 1 : -1) * row * .16]}>
+				<cylinderGeometry args={[.08, .08, .032, 16]} />
+				<meshStandardMaterial color={opponent ? "#4e7562" : "#bea16b"} metalness={.5} roughness={.5} />
+			</mesh>;
+		})}
 	</group>;
 }
 
+function BoardPlaque({ position, children, className = "" }: {
+	position: [number, number, number];
+	children: ReactNode;
+	className?: string;
+}) {
+	return <Html
+		transform
+		center
+		position={position}
+		rotation={[-Math.PI / 2, 0, 0]}
+		scale={.006}
+		zIndexRange={[8, 0]}
+		style={{ pointerEvents: "none", userSelect: "none" }}>
+		<div className={"arena-board-plaque " + className}>{children}</div>
+	</Html>;
+}
+
+function placementPosition(placement: Placement, ownId: string, index: number, count: number): [number, number, number] {
+	const owned = placement.playerId === ownId;
+	const rowSizes = count <= 3 ? [count] : count === 4 ? [2, 2] : [3, Math.max(1, count - 3)];
+	const firstRowSize = rowSizes[0] ?? 1;
+	const row = index < firstRowSize ? 0 : 1;
+	const localIndex = row === 0 ? index : index - firstRowSize;
+	const rowSize = rowSizes[row] ?? 1;
+	const spacing = rowSize === 2 ? 1.04 : rowSize >= 3 ? .96 : 0;
+	const offset = (localIndex - (rowSize - 1) / 2) * spacing;
+	const z = count <= 3
+		? (owned ? .98 : -.98)
+		: owned ? (row === 0 ? .67 : 1.98) : (row === 0 ? -.67 : -1.98);
+	return [zoneX[placement.zone] + offset, .09 + row * .004 + localIndex * .001, z];
+}
+
 export function ArenaScene({ arena, ownId, quality, animateIds, selectedZone, onSelectZone, onOpenCard }: {
-	arena: ArenaState; ownId: string; quality: ArenaQuality; animateIds: string[]; selectedZone: Zone | null;
-	onSelectZone(zone: Zone): void; onOpenCard(cardId: string): void;
+	arena: ArenaState;
+	ownId: string;
+	quality: ArenaQuality;
+	animateIds: string[];
+	selectedZone: Zone | null;
+	onSelectZone(zone: Zone): void;
+	onOpenCard(cardId: string): void;
 }) {
 	const { camera, invalidate } = useThree();
 	useEffect(() => {
 		const update = () => {
 			const mobile = window.innerWidth < 650;
 			camera.position.set(0, mobile ? 9.5 : 6.45, mobile ? 2.55 : 7.45);
-			camera.lookAt(0, 0, mobile ? -0.05 : 0.08);
+			camera.lookAt(0, 0, mobile ? -.05 : .08);
 			camera.updateProjectionMatrix();
 			invalidate();
 		};
@@ -89,34 +151,65 @@ export function ArenaScene({ arena, ownId, quality, animateIds, selectedZone, on
 		window.addEventListener("resize", update);
 		return () => window.removeEventListener("resize", update);
 	}, [camera, invalidate]);
+
 	const grouped = useMemo(() => {
-		const counts = new Map<string, number>();
+		const totals = new Map<string, number>();
+		for (const placement of arena.board) {
+			const key = placement.zone + ":" + placement.playerId;
+			totals.set(key, (totals.get(key) ?? 0) + 1);
+		}
+		const seen = new Map<string, number>();
 		return arena.board.map((placement) => {
-			const key = `${placement.zone}:${placement.playerId}`;
-			const index = counts.get(key) ?? 0;
-			counts.set(key, index + 1);
-			return { placement, index };
+			const key = placement.zone + ":" + placement.playerId;
+			const index = seen.get(key) ?? 0;
+			seen.set(key, index + 1);
+			return { placement, index, count: totals.get(key) ?? 1 };
 		});
 	}, [arena.board]);
+
 	return <>
 		<color attach="background" args={["#06100e"]} />
-		<ambientLight intensity={quality === "FULL" ? 0.48 : 0.68} />
+		<ambientLight intensity={quality === "FULL" ? .48 : .68} />
 		<directionalLight position={[-3, 8, 5]} intensity={quality === "FULL" ? 2 : 1.5} color="#ffdfaa" castShadow={quality === "FULL"} shadow-mapSize={[1024, 1024]} />
 		{quality === "FULL" && <pointLight position={[5, 5, -3]} color="#749887" intensity={5} distance={14} />}
 		<ArenaMaterials quality={quality} />
-		{(["LEFT", "CENTER", "RIGHT"] as Zone[]).map((zone) => <group key={zone} position={[zoneX[zone], 0.022, 0]}>
+
+		{(["LEFT", "CENTER", "RIGHT"] as Zone[]).map((zone) => <group key={zone} position={[zoneX[zone], .022, 0]}>
 			<mesh receiveShadow onClick={() => onSelectZone(zone)}>
-				<boxGeometry args={[2.68, 0.013, 4.12]} />
-				<meshStandardMaterial color={selectedZone === zone ? "#275847" : "#1a4134"} transparent opacity={selectedZone === zone ? 0.64 : 0.25} roughness={0.98} />
+				<boxGeometry args={[2.72, .013, 4.18]} />
+				<meshStandardMaterial color={selectedZone === zone ? "#275847" : "#1a4134"} transparent opacity={selectedZone === zone ? .64 : .2} roughness={.98} />
 			</mesh>
-			<mesh position={[0, 0.016, -2.06]}><boxGeometry args={[2.68, 0.015, 0.018]} /><meshStandardMaterial color="#a78b5e" /></mesh>
-			<mesh position={[0, 0.016, 2.06]}><boxGeometry args={[2.68, 0.015, 0.018]} /><meshStandardMaterial color="#a78b5e" /></mesh>
 		</group>)}
-		{grouped.map(({ placement, index }) => {
-			const owned = placement.playerId === ownId;
-			const position: [number, number, number] = [zoneX[placement.zone] + ((index % 3) - 1) * 0.76, 0.1 + Math.floor(index / 3) * 0.045, (owned ? 0.94 : -0.97) + Math.floor(index / 3) * (owned ? 0.24 : -0.24)];
-			return <PhysicalWikiCard key={`${placement.playerId}:${placement.card.id}`} placement={placement} definition={arena.visibleCards.find((entry) => entry.id === placement.card.id)?.definition} position={position} animate={animateIds.includes(`${placement.playerId}:${placement.card.id}`)} reduced={quality === "REDUCED"} onClick={() => onOpenCard(placement.card.id)} />;
+		{[-1.45, 1.45].map((x) => <mesh key={x} position={[x, .035, 0]}>
+			<boxGeometry args={[.012, .012, 4.45]} />
+			<meshStandardMaterial color="#af9464" transparent opacity={.38} />
+		</mesh>)}
+		<mesh position={[0, .036, 0]}>
+			<boxGeometry args={[8.12, .012, .015]} />
+			<meshStandardMaterial color="#d0b373" transparent opacity={.48} />
+		</mesh>
+
+		{(["LEFT", "CENTER", "RIGHT"] as Zone[]).map((zone) => <BoardPlaque key={"label:" + zone} position={[zoneX[zone], .055, -2.24]} className="arena-board-zone-plaque">
+			<div><span>{zoneLabels[zone]}</span><strong>{statLabels[arena.currentRules[zone]]}</strong></div>
+			<small>PROCHAIN · {arena.nextRules ? statLabels[arena.nextRules[zone]] : "—"}</small>
+		</BoardPlaque>)}
+		<BoardPlaque position={[0, .058, -.08]} className="arena-board-turn-plaque"><span>TOUR {Math.min(arena.turn, 5)} / 5</span></BoardPlaque>
+		<BoardPlaque position={[0, .055, -1.78]} className="arena-board-side-plaque opponent"><span>ADVERSAIRE</span></BoardPlaque>
+		<BoardPlaque position={[0, .055, 1.78]} className="arena-board-side-plaque own"><span>VOUS</span></BoardPlaque>
+
+		{grouped.map(({ placement, index, count }) => {
+			const position = placementPosition(placement, ownId, index, count);
+			return <PhysicalWikiCard
+				key={placement.playerId + ":" + placement.card.id}
+				placement={placement}
+				definition={arena.visibleCards.find((entry) => entry.id === placement.card.id)?.definition}
+				position={position}
+				animate={animateIds.includes(placement.playerId + ":" + placement.card.id)}
+				reduced={quality === "REDUCED"}
+				onClick={() => onOpenCard(placement.card.id)}
+			/>;
 		})}
+
 		<FocusTokens count={arena.focus} />
 		<FocusTokens count={arena.opponentFocus} opponent />
 		<InfluenceTokens score={arena.scores[ownId] ?? 0} />
