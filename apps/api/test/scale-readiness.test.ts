@@ -27,6 +27,8 @@ const configUrl = new URL("../src/lib/config.ts", import.meta.url);
 const nginxUrl = new URL("../../../infra/nginx/default.conf", import.meta.url);
 const composeUrl = new URL("../../../docker-compose.yml", import.meta.url);
 const externalComposeUrl = new URL("../../../docker-compose.external-db.yml", import.meta.url);
+const redisUrl = new URL("../src/lib/redis.ts", import.meta.url);
+const queuesUrl = new URL("../src/lib/queues.ts", import.meta.url);
 
 test("authenticated hot paths use redis before PostgreSQL and throttle lastSeen writes", async () => {
 	const source = await readFile(authUrl, "utf8");
@@ -156,6 +158,16 @@ test("10k readiness keeps API upstreams warm and Redis safe for BullMQ", async (
 		assert.match(source, /--maxmemory-policy", "noeviction"/);
 		assert.match(source, /--tcp-keepalive", "60"/);
 	}
+});
+
+test("HTTP queue producers fail fast while workers keep retrying Redis", async () => {
+	const [redisSource, queues] = await Promise.all([readFile(redisUrl, "utf8"), readFile(queuesUrl, "utf8")]);
+	assert.match(redisSource, /queueConnection = new Redis/);
+	assert.match(redisSource, /queueConnection[\s\S]*?maxRetriesPerRequest: 2/);
+	assert.match(redisSource, /queueConnection[\s\S]*?enableOfflineQueue: false/);
+	assert.match(redisSource, /bullConnection[\s\S]*?maxRetriesPerRequest: null/);
+	assert.match(queues, /queueConnection/);
+	assert.doesNotMatch(queues, /bullConnection/);
 });
 
 test("PostgreSQL pool is bounded for horizontal API scaling", async () => {
