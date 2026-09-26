@@ -157,7 +157,7 @@ function makeCardTexture(card: Placement["card"], definition: CardDefinition | u
 	};
 
 	draw();
-	const src = definition?.imageOverrideUrl ?? definition?.article.imageUrl;
+	const src = definition?.imageOverrideUrl ?? definition?.article.imageOverrideUrl ?? definition?.article.imageUrl;
 	let image: HTMLImageElement | undefined;
 	if (src) {
 		image = new Image();
