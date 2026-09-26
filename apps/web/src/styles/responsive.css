@@ -920,3 +920,22 @@ font-size: 9px;
 font-size: 5.5px;
 }
 }
+@media (max-width:860px) {
+.auction-lot-stats > div:last-child {
+grid-column:1 / -1;
+}
+}
+
+@media (max-width:620px) {
+.auction-bid-history {
+padding:10px;
+}
+
+.auction-bid-history-list > div {
+grid-template-columns:minmax(0,1fr) auto;
+}
+
+.auction-bid-history-list time {
+grid-column:1 / -1;
+}
+}
