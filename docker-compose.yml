@@ -1,6 +1,9 @@
 x-api-environment: &api-environment
   NODE_ENV: production
   DATABASE_URL: ${DATABASE_URL:-postgresql://wikicard:wikicard@postgres:5432/wikicard?schema=public}
+  DATABASE_POOL_MAX: ${DATABASE_POOL_MAX:-10}
+  DATABASE_POOL_TIMEOUT_MS: ${DATABASE_POOL_TIMEOUT_MS:-5000}
+  DATABASE_POOL_IDLE_MS: ${DATABASE_POOL_IDLE_MS:-30000}
   REDIS_URL: ${REDIS_URL:-redis://redis:6379}
   WEB_ORIGIN: ${WEB_ORIGIN:-http://localhost:5173}
   WEB_ORIGINS: ${WEB_ORIGINS:-}
