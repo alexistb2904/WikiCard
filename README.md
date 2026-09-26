@@ -249,6 +249,7 @@ Variables principales :
 DATABASE_URL
 REDIS_URL
 WEB_ORIGIN
+WEB_ORIGINS
 WIKIMEDIA_USER_AGENT
 SESSION_COOKIE_NAME
 REFRESH_COOKIE_NAME
@@ -266,14 +267,24 @@ Par défaut, `ACCESS_TTL_SECONDS=14400` renouvelle le jeton d’accès au plus t
 
 Les connexions Google et Discord sont optionnelles. Si l’identifiant client ou le secret d’un fournisseur est absent, son bouton reste visible mais désactivé.
 
-Pour `https://cards.alexistb.com`, enregistrer les URI de redirection suivantes chez les fournisseurs :
+En production, garder `WEB_ORIGIN=https://cards.alexistb.com` comme origine canonique et définir :
+
+```text
+WEB_ORIGINS=https://cards.alexistb.com,https://wikicard.alexistb.com
+```
+
+`WEB_ORIGIN` est automatiquement inclus dans la liste. `WEB_ORIGINS` pilote CORS, la vérification de l’en-tête Origin, Socket.IO, OAuth et les passkeys, tandis que `WEB_ORIGIN` reste l’origine canonique pour les liens générés et le SEO.
+
+Enregistrer les URI de redirection suivantes chez Google et Discord :
 
 ```text
 https://cards.alexistb.com/api/auth/oauth/google/callback
 https://cards.alexistb.com/api/auth/oauth/discord/callback
+https://wikicard.alexistb.com/api/auth/oauth/google/callback
+https://wikicard.alexistb.com/api/auth/oauth/discord/callback
 ```
 
-En production derrière le Nginx fourni, `OAUTH_CALLBACK_ORIGIN` peut rester vide : l’API utilise alors `WEB_ORIGIN` et le préfixe public `/api`. En développement avec l’API exposée directement sur le port 3001, utiliser `OAUTH_CALLBACK_ORIGIN=http://localhost:3001`.
+En production derrière le Nginx fourni, `OAUTH_CALLBACK_ORIGIN` peut rester vide : l’API utilise alors l’origine ayant initié le flux OAuth et le préfixe public `/api`. En développement avec l’API exposée directement sur le port 3001, utiliser `OAUTH_CALLBACK_ORIGIN=http://localhost:3001`.
 
 Sur une base vide :
 
