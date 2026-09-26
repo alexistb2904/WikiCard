@@ -11,6 +11,7 @@ import { detectArenaQuality, type ArenaQuality } from "./arenaQuality";
 import { BattleFallback2D } from "./BattleFallback2D";
 import { BattleHud } from "./BattleHud";
 import { BattleRulesIntro } from "./BattleRulesIntro";
+import { BattleTurnHistory } from "./BattleTurnHistory";
 import type { ArenaBattle, FocusChoice, Placement, Zone } from "./types";
 import "./arena.css";
 
@@ -113,15 +114,17 @@ export function ArenaBattlePage({ battle, ownId }: { battle: ArenaBattle; ownId:
 			</button>)}
 		</nav>
 		<div className="arena-status" role="status">
-			{briefing ? battle.arena.briefing.ownReady ? "Briefing terminé · le tour commencera dès que les deux joueurs seront prêts" : "Consultez les règles puis confirmez que vous êtes prêt" : !connected ? "Connexion perdue · resynchronisation en cours" : battle.status === "ACTIVE" ? battle.arena.ownAction ? "Choix verrouillé · en attente de l\'adversaire" : battle.arena.opponentReady ? "Adversaire prêt · à vous de jouer" : opponentPresent === false ? "Adversaire déconnecté · le timer continue" : "L\'adversaire choisit sa carte" : "Combat terminé"}
+			{briefing ? battle.arena.briefing.ownReady ? "Briefing terminé · le tour commencera dès que les deux joueurs seront prêts" : "Consultez les règles puis confirmez que vous êtes prêt" : !connected ? "Connexion perdue · resynchronisation en cours" : battle.status === "ACTIVE" ? battle.arena.ownAction ? "Choix verrouillé · en attente de l'adversaire" : battle.arena.opponentReady ? "Adversaire prêt · à vous de jouer" : opponentPresent === false ? "Adversaire déconnecté · le timer continue" : "L'adversaire choisit sa carte" : "Combat terminé"}
 			{battle.arena.scoutUsed && <span> · Scout {battle.arena.scoutZone ? `: zone ${zoneLabels[battle.arena.scoutZone]}` : "en attente de son choix"}</span>}
 		</div>
-		{battle.arena.board.length > 0 && <details className="arena-card-ledger">
-			<summary>Cartes posées · {battle.arena.board.length}</summary>
-			<div>{battle.arena.board.map((entry) => <button type="button" key={`${entry.playerId}:${entry.card.id}`} onClick={() => setDetailId(entry.card.id)}>
-				{entry.playerId === ownId ? "Vous" : "Adversaire"} · {battle.arena.visibleCards.find((card) => card.id === entry.card.id)?.definition.article.title ?? "Carte"} · {zoneLabels[entry.zone]}
-			</button>)}</div>
-		</details>}
+		<aside className="arena-quick-rules" aria-label="Mémo des règles">
+			<span><b>1.</b> Jouez 1 carte inutilisée</span>
+			<span><b>2.</b> Choisissez une zone</span>
+			<span><b>3.</b> ATK / DEF / PWR de la zone s'additionnent</span>
+			<span><b>4.</b> Chaque zone gagnée = +1 point</span>
+			<span><b>5.</b> 5 tours · 3 Focus pour tout le match</span>
+		</aside>
+		<BattleTurnHistory battle={battle} ownId={ownId} onOpenCard={setDetailId} />
 		{battle.status === "ACTIVE" && <section className="arena-controls" aria-label="Votre tour">
 			<div className="arena-hand" role="group" aria-label="Cartes disponibles">
 				{hand.map(({ cardInstance }) => <div key={cardInstance.id} className="arena-hand-item" data-selected={cardId === cardInstance.id}>
