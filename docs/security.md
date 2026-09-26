@@ -12,7 +12,7 @@
 
 ## API
 
-Zod valide les entrées, Helmet applique les headers de sécurité, CORS est limité à `WEB_ORIGIN` et le rate limiter utilise Redis. Les objets sont recherchés avec vérification d'ownership/participation et non simplement par ID fourni par le client.
+Zod valide les entrées, Helmet applique les headers de sécurité, CORS et la vérification de l’en-tête `Origin` sont limités à `WEB_ORIGINS` (avec `WEB_ORIGIN` toujours inclus) et le rate limiter utilise Redis. Les objets sont recherchés avec vérification d'ownership/participation et non simplement par ID fourni par le client.
 
 Les actions sensibles utilisent transactions, contraintes uniques, locks et audit logs. Les payloads de log redacted excluent cookies et authorization headers.
 
