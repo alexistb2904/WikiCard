@@ -2,6 +2,7 @@ import { QueryClient } from "@tanstack/react-query";
 import { createRootRouteWithContext, createRoute, createRouter, Outlet, redirect } from "@tanstack/react-router";
 import { lazy, Suspense } from "react";
 import { api, ApiError } from "./lib/api";
+import { BACKGROUND_RESYNC_MS } from "./lib/realtime";
 import { SeoManager } from "./components/SeoManager";
 import { LoginPage } from "./pages/LoginPage";
 import { PasswordResetPage } from "./pages/PasswordResetPage";
@@ -78,7 +79,7 @@ const authenticated = createRoute({
 	beforeLoad: async ({ context, location }) => {
 		if (typeof navigator !== "undefined" && !navigator.onLine && location.pathname === "/collection") return;
 		try {
-			await context.queryClient.fetchQuery({ queryKey: ["me"], queryFn: () => api("/me"), staleTime: 30_000 });
+			await context.queryClient.fetchQuery({ queryKey: ["me"], queryFn: () => api("/me"), staleTime: BACKGROUND_RESYNC_MS });
 		} catch (error) {
 			if (error instanceof ApiError && error.status === 401) throw redirect({ to: "/" });
 			throw error;
@@ -108,7 +109,7 @@ const adminRoute = createRoute({
 		const me = await context.queryClient.fetchQuery({
 			queryKey: ["me"],
 			queryFn: () => api<{ role: string }>("/me"),
-			staleTime: 30_000,
+			staleTime: BACKGROUND_RESYNC_MS,
 		});
 		if (me.role !== "ADMIN") throw redirect({ to: "/play" });
 	},
