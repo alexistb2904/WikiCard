@@ -29,13 +29,13 @@ test("2D arena reuses the canonical WikiCard instead of cropped battle thumbnail
 	assert.doesNotMatch(source, /<img[^>]+height/);
 });
 
-test("physical cards invalidate demand rendering after async artwork loads", async () => {
+test("physical cards force a readable front face and browser-rendered artwork", async () => {
 	const source = await readFile(physicalUrl, "utf8");
-	assert.match(source, /image\.onload = \(\) => draw\(image, true\)/);
-	assert.match(source, /if \(notify\) onAsyncUpdate\(\)/);
-	assert.match(source, /meshPhysicalMaterial map=\{art\.texture\}/);
+	assert.match(source, /meshBasicMaterial map=\{art\.texture\}/);
+	assert.match(source, /depthTest=\{false\}/);
 	assert.match(source, /<Html/);
-	assert.match(source, /<WikiCard card=\{definition\} compact effect="none"/);
+	assert.match(source, /arena-physical-artwork/);
+	assert.match(source, /<img src=\{imageSrc\}/);
 	assert.match(source, /article\.description/);
 });
 
@@ -47,6 +47,24 @@ test("arena history is grouped by resolved turn with actions, focus and zone res
 	assert.match(source, /Boost \+20 %/);
 	assert.match(source, /result\.zones/);
 	assert.match(source, /Score/);
+});
+
+
+test("arena pending matches use the arena lobby and zone selection confirms in a modal", async () => {
+	const source = await readFile(pageUrl, "utf8");
+	assert.match(source, /ArenaPendingLobby/);
+	assert.match(source, /battle\.status === "PENDING"/);
+	assert.match(source, /arena-confirm-dialog/);
+	assert.match(source, /Confirmer le coup/);
+	assert.doesNotMatch(source, /JOUER LA CARTE/);
+});
+
+test("2D board is compact and separates opponent and own rows", async () => {
+	const source = await readFile(fallbackUrl, "utf8");
+	assert.match(source, /arena-2d-zone-body/);
+	assert.match(source, /label="ADVERSAIRE"/);
+	assert.match(source, /label="VOUS"/);
+	assert.match(source, /arena-2d-card-strip/);
 });
 
 test("arena UI rounds controls while keeping the physical board square", async () => {
