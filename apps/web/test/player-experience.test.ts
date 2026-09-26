@@ -7,19 +7,21 @@ const shellUrl = new URL("../src/components/AppShell.tsx", import.meta.url);
 const collectionUrl = new URL("../src/pages/CollectionPage.tsx", import.meta.url);
 const audioUrl = new URL("../src/stores/audio.ts", import.meta.url);
 const uiUrl = new URL("../src/components/ui.tsx", import.meta.url);
-const arcadeUrl = new URL("../src/arcade.css", import.meta.url);
+const arcadeUrl = new URL("../src/styles/core.css", import.meta.url);
 const packOpeningUrl = new URL("../src/components/PackOpening.tsx", import.meta.url);
-const authLandingUrl = new URL("../src/auth-landing.css", import.meta.url);
+const authLandingUrl = new URL("../src/styles/auth.css", import.meta.url);
 const brandUrl = new URL("../src/components/BrandMark.tsx", import.meta.url);
 
-test("arcade layer is the final global visual layer", async () => {
+test("consolidated visual layers keep the intended cascade", async () => {
 	const main = await readFile(mainUrl, "utf8");
-	const casino = main.indexOf('import "./casino.css";');
-	const admin = main.indexOf('import "./admin-cards.css";');
-	const arcade = main.indexOf('import "./arcade.css";');
-	assert.ok(casino >= 0);
-	assert.ok(admin > casino);
-	assert.ok(arcade > admin);
+	const core = main.indexOf('import "./styles/core.css";');
+	const admin = main.indexOf('import "./styles/admin.css";');
+	const cards = main.indexOf('import "./styles/cards.css";');
+	const responsive = main.indexOf('import "./styles/responsive.css";');
+	assert.ok(core >= 0);
+	assert.ok(admin > core);
+	assert.ok(cards > admin);
+	assert.ok(responsive > cards);
 });
 
 test("player HUD uses the official brand assets and tactile explorer interactions", async () => {
