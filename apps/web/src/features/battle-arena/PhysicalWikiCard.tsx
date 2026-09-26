@@ -222,13 +222,13 @@ function useArticleTexture(sources: string[]) {
 		loader.setCrossOrigin("anonymous");
 		const proxyPrefix = `${API_URL.replace(/\/$/, "")}/public/wikipedia-image?`;
 
-		const failAndContinue = () => {
+		function failAndContinue() {
 			if (!active) return;
 			sourceIndex += 1;
 			void loadNext();
-		};
+		}
 
-		const loadNext = async () => {
+		async function loadNext() {
 			const source = sources[sourceIndex];
 			if (!source) {
 				if (active) {
@@ -276,7 +276,7 @@ function useArticleTexture(sources: string[]) {
 				undefined,
 				failAndContinue,
 			);
-		};
+		}
 
 		void loadNext();
 		return () => {
@@ -303,7 +303,7 @@ export function PhysicalWikiCard({ placement, definition, position, animate, red
 	const rarity = definition?.rarity ?? "BASIC";
 	const artworkCandidates = useMemo(
 		() => artworkSources(definition),
-		[definition?.imageOverrideUrl, definition?.article.imageOverrideUrl, definition?.article.imageUrl],
+		[definition?.imageOverrideUrl, definition?.article.imageUrl],
 	);
 	const artwork = useArticleTexture(artworkCandidates);
 	const face = useMemo(
