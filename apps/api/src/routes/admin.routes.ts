@@ -9,7 +9,7 @@ import { jsonSafe } from "../lib/json.js";
 import { disconnectUserSockets, emitToBattle } from "../lib/realtime.js";
 import { hashPassword, invalidateUserSessionCache, requireAdmin } from "../services/auth.service.js";
 import { secureToken } from "../lib/security.js";
-import { getRuntimeGameConfig, invalidateGameConfigCache } from "../services/config.service.js";
+import { getRuntimeGameConfig, invalidateGameConfigCache, parseEditableGameConfigValue } from "../services/config.service.js";
 import { levelFromXp, validateDropRates } from "@wikicard/shared";
 import { cancelAuction, settleAuction } from "../services/market.service.js";
 import { purgeCardDefinitions } from "../services/admin-card.service.js";
@@ -22,7 +22,7 @@ export async function adminRoutes(app: FastifyInstance) {
 	app.get("/admin/dashboard", async (request) => {
 		await requireAdmin(request);
 		const since24h = new Date(Date.now() - 86_400_000);
-		const [users, activeUsers, newUsers, packs, cards, auctions, battles, guilds, wallet, transactions, rarityDistribution, queueCounts, openReports] = await Promise.all([
+		const [users, activeUsers, newUsers, packs, cards, auctions, battles, guilds, wallet, transactions, rarityDistribution, openReports] = await Promise.all([
 			prisma.user.count(),
 			prisma.session.count({ where: { lastSeenAt: { gte: since24h }, revokedAt: null } }),
 			prisma.user.count({ where: { createdAt: { gte: since24h } } }),
@@ -34,7 +34,6 @@ export async function adminRoutes(app: FastifyInstance) {
 			prisma.wallet.aggregate({ _sum: { balance: true } }),
 			prisma.walletTransaction.count({ where: { createdAt: { gte: since24h } } }),
 			prisma.cardDefinition.groupBy({ by: ["rarity"], _count: { _all: true } }),
-			Promise.all([getWikipediaQueue().getJobCounts(), getAuctionQueue().getJobCounts(), getMaintenanceQueue().getJobCounts()]),
 			prisma.moderationReport.count({ where: { status: { in: ["OPEN", "IN_REVIEW"] } } }),
 		]);
 		return jsonSafe({
@@ -50,7 +49,6 @@ export async function adminRoutes(app: FastifyInstance) {
 			transactions24h: transactions,
 			openModerationReports: openReports,
 			rarityDistribution,
-			queues: { wikipedia: queueCounts[0], auction: queueCounts[1], maintenance: queueCounts[2] },
 		});
 	});
 
@@ -742,11 +740,9 @@ export async function adminRoutes(app: FastifyInstance) {
 		const admin = await requireAdmin(request);
 		const { key } = z.object({ key: z.string().min(2).max(80) }).parse(request.params);
 		const body = z
-			.object({ value: z.json().refine((candidate) => candidate !== null, "Configuration value cannot be null"), reason: z.string().min(5).max(500) })
+			.object({ value: z.json().refine((candidate) => candidate !== null, "Configuration value cannot be null"), reason: z.string().trim().min(5).max(500) })
 			.parse(request.body);
-		if (key === "serverCardSaleEnabled") z.boolean().parse(body.value);
-		if (key === "serverCardSaleDiscountPercent") z.number().int().min(0).max(99).parse(body.value);
-		const configValue = body.value as Prisma.InputJsonValue;
+		const configValue = parseEditableGameConfigValue(key, body.value) as Prisma.InputJsonValue;
 		const before = await prisma.gameConfig.findUnique({ where: { key } });
 		const row = await prisma.gameConfig.upsert({ where: { key }, create: { key, value: configValue }, update: { value: configValue, version: { increment: 1 } } });
 		await prisma.auditLog.create({
