@@ -2,7 +2,6 @@ import { Html, RoundedBox } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import { CanvasTexture, Color, Group, LinearFilter, SRGBColorSpace, Vector3 } from "three";
-import { WikiCard } from "../../components/WikiCard";
 import type { CardDefinition } from "../../lib/types";
 import type { Placement } from "./types";
 
@@ -42,7 +41,7 @@ function makeCardTexture(card: Placement["card"], definition: CardDefinition | u
 	texture.colorSpace = SRGBColorSpace;
 	texture.minFilter = LinearFilter;
 
-	const draw = (picture?: HTMLImageElement, notify = false) => {
+	const draw = (notify = false) => {
 		ctx.clearRect(0, 0, canvas.width, canvas.height);
 
 		const shell = ctx.createLinearGradient(0, 0, 384, 528);
@@ -90,12 +89,7 @@ function makeCardTexture(card: Placement["card"], definition: CardDefinition | u
 		ctx.save();
 		roundedRect(ctx, 28, 72, 328, 260, 14);
 		ctx.clip();
-		if (picture) {
-			const ratio = Math.max(328 / picture.width, 260 / picture.height);
-			const width = picture.width * ratio;
-			const height = picture.height * ratio;
-			ctx.drawImage(picture, 28 + (328 - width) / 2, 72 + (260 - height) / 2, width, height);
-		} else {
+		{
 			const art = ctx.createRadialGradient(192, 190, 10, 192, 190, 175);
 			art.addColorStop(0, "#284c3d");
 			art.addColorStop(1, "#0b1713");
@@ -156,17 +150,8 @@ function makeCardTexture(card: Placement["card"], definition: CardDefinition | u
 		if (notify) onAsyncUpdate();
 	};
 
-	draw();
-	const src = definition?.imageOverrideUrl ?? definition?.article.imageOverrideUrl ?? definition?.article.imageUrl;
-	let image: HTMLImageElement | undefined;
-	if (src) {
-		image = new Image();
-		image.crossOrigin = "anonymous";
-		image.onload = () => draw(image, true);
-		image.onerror = () => onAsyncUpdate();
-		image.src = src;
-	}
-	return { texture, image };
+	draw(true);
+	return { texture };
 }
 
 export function PhysicalWikiCard({ placement, definition, position, animate, reduced, onClick }: {
@@ -177,7 +162,8 @@ export function PhysicalWikiCard({ placement, definition, position, animate, red
 	const target = useMemo(() => new Vector3(...position), [position[0], position[1], position[2]]);
 	const art = useMemo(() => makeCardTexture(placement.card, definition, invalidate), [placement.card.id, placement.card.attack, placement.card.defense, placement.card.power, definition?.id, definition?.rarity, definition?.article.title, definition?.article.description, definition?.article.imageUrl, definition?.imageOverrideUrl, invalidate]);
 	const rarity = definition?.rarity ?? "BASIC";
-	useEffect(() => () => { if (art.image) art.image.onload = null; art.texture.dispose(); }, [art]);
+	const imageSrc = definition?.imageOverrideUrl ?? definition?.article.imageOverrideUrl ?? definition?.article.imageUrl ?? null;
+	useEffect(() => () => { art.texture.dispose(); }, [art]);
 	useEffect(() => {
 		if (!group.current) return;
 		if (animate && !reduced) { group.current.position.set(position[0], 1.45, position[2] + 1.3); group.current.rotation.x = Math.PI; }
@@ -195,19 +181,19 @@ export function PhysicalWikiCard({ placement, definition, position, animate, red
 		<RoundedBox args={[0.96, 0.07, 1.34]} radius={0.045} smoothness={3} castShadow receiveShadow>
 			<meshPhysicalMaterial color={new Color(ink[rarity] ?? "#c2aa77")} roughness={rarity === "BASIC" ? 0.82 : 0.38} metalness={rarity === "MYTHIC" || rarity === "LEGENDARY" ? 0.52 : 0.12} clearcoat={rarity === "ULTRA_RARE" || rarity === "MYTHIC" ? 0.72 : 0.18} clearcoatRoughness={0.32} />
 		</RoundedBox>
-		<mesh position={[0, 0.041, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-			<planeGeometry args={[0.88, 1.24]} />
-			<meshPhysicalMaterial map={art.texture} roughness={0.5} metalness={0.02} clearcoat={rarity === "ULTRA_RARE" || rarity === "MYTHIC" ? 0.28 : 0.08} clearcoatRoughness={0.4} polygonOffset polygonOffsetFactor={-1} />
+		<mesh position={[0, 0.072, 0]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={20}>
+			<planeGeometry args={[0.9, 1.27]} />
+			<meshBasicMaterial map={art.texture} toneMapped={false} depthTest={false} depthWrite={false} />
 		</mesh>
-		{definition && <Html
+		{imageSrc && <Html
 			transform
-			position={[0, 0.046, 0]}
+			position={[0, 0.078, -0.13]}
 			rotation={[-Math.PI / 2, 0, 0]}
-			scale={0.00226}
-			zIndexRange={[12, 0]}
+			scale={0.00218}
+			zIndexRange={[100, 50]}
 			style={{ pointerEvents: "none" }}>
-			<div className="arena-physical-dom-card" aria-hidden="true">
-				<WikiCard card={definition} compact effect="none" />
+			<div className="arena-physical-artwork" aria-hidden="true">
+				<img src={imageSrc} alt="" draggable={false} />
 			</div>
 		</Html>}
 		<mesh position={[0, -0.041, 0]} rotation={[Math.PI / 2, 0, 0]}>
