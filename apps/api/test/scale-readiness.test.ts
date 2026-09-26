@@ -223,7 +223,7 @@ test("HTTP queue producers connect before use while workers keep retrying Redis"
 	const [redisSource, queues, app] = await Promise.all([readFile(redisUrl, "utf8"), readFile(queuesUrl, "utf8"), readFile(appUrl, "utf8")]);
 	assert.match(redisSource, /queueConnection = new Redis/);
 	assert.match(redisSource, /queueConnection[\s\S]*?maxRetriesPerRequest: 2/);
-	assert.match(redisSource, /queueConnection[\s\S]*?enableOfflineQueue: false/);
+	assert.match(redisSource, /queueConnection[\s\S]*?enableOfflineQueue: true/);
 	assert.match(redisSource, /bullConnection[\s\S]*?maxRetriesPerRequest: null/);
 	assert.match(app, /if \(queueConnection\.status === "wait"\) await queueConnection\.connect\(\)/);
 	assert.match(queues, /queueConnection/);
