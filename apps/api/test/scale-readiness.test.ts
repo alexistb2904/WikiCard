@@ -255,6 +255,8 @@ test("admin game settings validate supported runtime overrides and keep Arena de
 	assert.match(routes, /"\/admin\/settings\/server-card-sale"/);
 	assert.match(routes, /SERVER_CARD_SALE_CONFIG_UPDATE/);
 	assert.match(routes, /prisma\.\$transaction/);
+	assert.match(routes, /getBattleQueue\(\)/);
+	assert.match(routes, /"battle-arena"/);
 });
 
 test("PostgreSQL pool is bounded for horizontal API scaling", async () => {
