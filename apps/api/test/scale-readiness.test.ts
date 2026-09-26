@@ -136,6 +136,7 @@ test("owned collection starts from indexed instances and avoids a duplicate rela
 	assert.match(owned, /OFFSET \$\{offset\}/);
 	assert.doesNotMatch(owned, /cardDefinition\.count/);
 	assert.doesNotMatch(owned, /instances:\s*\{\s*some:/);
+	assert.match(owned, /viewerId: user\.id/);
 });
 
 test("Wikipedia workers expose a global audited pause and resume control", async () => {
