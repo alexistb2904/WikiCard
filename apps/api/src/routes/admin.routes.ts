@@ -341,7 +341,10 @@ export async function adminRoutes(app: FastifyInstance) {
 		const before = await prisma.user.findUniqueOrThrow({ where: { id }, select: { username: true, email: true, avatarUrl: true, role: true, status: true } });
 		if (before.status === "DELETED") throw Object.assign(new Error("Deleted accounts cannot be reactivated or edited"), { statusCode: 409 });
 		if (change.username !== undefined && change.username !== before.username) {
-			const usernameOwner = await prisma.user.findUnique({ where: { username: change.username }, select: { id: true } });
+			const usernameOwner = await prisma.user.findFirst({
+				where: { username: { equals: change.username, mode: "insensitive" } },
+				select: { id: true },
+			});
 			if (usernameOwner && usernameOwner.id !== id) throw Object.assign(new Error("Ce pseudo est déjà utilisé"), { statusCode: 409 });
 		}
 		if (change.email !== undefined && change.email !== before.email) {

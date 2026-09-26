@@ -171,7 +171,10 @@ async function availableUsername(identity: OAuthIdentity): Promise<string> {
 	for (let index = 0; index < 12; index += 1) {
 		const suffix = index === 0 ? "" : `_${secureToken(3).slice(0, 4)}`;
 		const candidate = `${base.slice(0, 24 - suffix.length)}${suffix}`;
-		const exists = await prisma.user.findUnique({ where: { username: candidate }, select: { id: true } });
+		const exists = await prisma.user.findFirst({
+			where: { username: { equals: candidate, mode: "insensitive" } },
+			select: { id: true },
+		});
 		if (!exists && isSafeUsername(candidate)) return candidate;
 	}
 	return `player_${randomUUID().replaceAll("-", "").slice(0, 12)}`;

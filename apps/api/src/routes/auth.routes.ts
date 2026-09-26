@@ -182,7 +182,10 @@ export async function authRoutes(app: FastifyInstance) {
 	app.patch("/me/username", async (request) => {
 		const auth = await requireUser(request);
 		const { username } = z.object({ username: credentials.shape.username }).parse(request.body);
-		const existing = await prisma.user.findUnique({ where: { username }, select: { id: true } });
+		const existing = await prisma.user.findFirst({
+			where: { username: { equals: username, mode: "insensitive" } },
+			select: { id: true },
+		});
 		if (existing && existing.id !== auth.id) throw Object.assign(new Error("Ce pseudo est déjà utilisé"), { statusCode: 409 });
 		const updated = await prisma.user.update({ where: { id: auth.id }, data: { username }, select: { username: true } });
 		await invalidateUserSessionCache(auth.id);
@@ -330,6 +333,11 @@ export async function authRoutes(app: FastifyInstance) {
 		const input = credentials.parse(request.body);
 		await verifyHuman(input, "register");
 		if (!input.ageConfirmed) throw Object.assign(new Error("Vous devez confirmer avoir au moins 18 ans."), { statusCode: 400 });
+		const existingUsername = await prisma.user.findFirst({
+			where: { username: { equals: input.username, mode: "insensitive" } },
+			select: { id: true },
+		});
+		if (existingUsername) throw Object.assign(new Error("Ce pseudo est déjà utilisé"), { statusCode: 409 });
 		const registrationIpHash = hashIp(request.ip);
 		const id = randomUUID();
 		const passwordHash = await hashPassword(input.password);
@@ -379,7 +387,11 @@ export async function authRoutes(app: FastifyInstance) {
 			.parse(request.body);
 		await verifyHuman(input, "login");
 		const normalized = input.identifier.toLocaleLowerCase("fr-FR");
-		const user = await prisma.user.findFirst({ where: { OR: [{ email: normalized }, { username: input.identifier }] } });
+		const user = await prisma.user.findFirst({
+			where: {
+				OR: [{ email: normalized }, { username: { equals: input.identifier, mode: "insensitive" } }],
+			},
+		});
 		if (!user || !user.passwordEnabled || !(await verifyPassword(user.passwordHash, input.password)) || user.status !== "ACTIVE") {
 			throw Object.assign(new Error("Invalid credentials"), { statusCode: 401 });
 		}

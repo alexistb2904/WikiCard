@@ -21,8 +21,11 @@ async function validateDeck(userId: string, deckId: string, db: Pick<Prisma.Tran
 }
 
 export async function createBattleChallenge(input: { challengerId: string; opponentUsername: string; deckId: string }) {
-	const opponent = await prisma.user.findUnique({ where: { username: input.opponentUsername }, select: { id: true, status: true } });
-	if (!opponent || opponent.status !== "ACTIVE") throw Object.assign(new Error("Opponent not found"), { statusCode: 404 });
+	const opponent = await prisma.user.findFirst({
+		where: { username: { equals: input.opponentUsername, mode: "insensitive" }, status: "ACTIVE" },
+		select: { id: true },
+	});
+	if (!opponent) throw Object.assign(new Error("Opponent not found"), { statusCode: 404 });
 	if (opponent.id === input.challengerId) throw Object.assign(new Error("You cannot challenge yourself"), { statusCode: 400 });
 	const seed = randomBytes(4).readUInt32BE(0) & 0x7fffffff;
 	const battle = await prisma.$transaction(async (tx) => {
