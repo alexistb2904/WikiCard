@@ -138,15 +138,26 @@ export async function regradeStoredCard(id: string): Promise<boolean> {
 	return updated;
 }
 
-export async function regradeStoredCardsBatch(limit = RARITY_REGRADE_BATCH_SIZE): Promise<{ inspected: number; updated: number }> {
+export async function regradeStoredCardsBatch(
+	limit = RARITY_REGRADE_BATCH_SIZE,
+	shouldContinue?: () => Promise<boolean>
+): Promise<{ inspected: number; updated: number; stopped?: boolean }> {
 	const cards = await prisma.cardDefinition.findMany({
 		where: { rarityVersion: { not: RARITY_ENGINE_VERSION }, article: { hydratedAt: { not: null } } },
 		select: { id: true },
 		orderBy: { createdAt: "asc" },
 		take: limit,
 	});
+	let inspected = 0;
 	let updated = 0;
-	for (const card of cards) if (await regradeStoredCardInternal(card.id)) updated += 1;
+	for (const card of cards) {
+		if (shouldContinue && !(await shouldContinue())) {
+			if (updated > 0) await invalidateLibraryCache();
+			return { inspected, updated, stopped: true };
+		}
+		inspected += 1;
+		if (await regradeStoredCardInternal(card.id)) updated += 1;
+	}
 	if (updated > 0) await invalidateLibraryCache();
-	return { inspected: cards.length, updated };
+	return { inspected, updated };
 }
