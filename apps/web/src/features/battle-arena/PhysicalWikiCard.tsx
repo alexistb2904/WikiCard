@@ -1,7 +1,7 @@
 import { Html, RoundedBox } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
-import { CanvasTexture, Color, Group, LinearFilter, SRGBColorSpace, Vector3 } from "three";
+import { CanvasTexture, Color, DoubleSide, Group, LinearFilter, SRGBColorSpace, Vector3 } from "three";
 import type { CardDefinition } from "../../lib/types";
 import type { Placement } from "./types";
 
@@ -181,9 +181,9 @@ export function PhysicalWikiCard({ placement, definition, position, animate, red
 		<RoundedBox args={[0.96, 0.07, 1.34]} radius={0.045} smoothness={3} castShadow receiveShadow>
 			<meshPhysicalMaterial color={new Color(ink[rarity] ?? "#c2aa77")} roughness={rarity === "BASIC" ? 0.82 : 0.38} metalness={rarity === "MYTHIC" || rarity === "LEGENDARY" ? 0.52 : 0.12} clearcoat={rarity === "ULTRA_RARE" || rarity === "MYTHIC" ? 0.72 : 0.18} clearcoatRoughness={0.32} />
 		</RoundedBox>
-		<mesh position={[0, 0.072, 0]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={20}>
+		<mesh position={[0, 0.085, 0]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={20} frustumCulled={false}>
 			<planeGeometry args={[0.9, 1.27]} />
-			<meshBasicMaterial map={art.texture} toneMapped={false} depthTest={false} depthWrite={false} />
+			<meshBasicMaterial map={art.texture} toneMapped={false} depthTest={false} depthWrite={false} side={DoubleSide} />
 		</mesh>
 		{imageSrc && <Html
 			transform
