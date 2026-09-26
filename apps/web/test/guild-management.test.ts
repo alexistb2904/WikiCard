@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 
 const guildsUrl = new URL("../src/pages/GuildsPage.tsx", import.meta.url);
-const socialCssUrl = new URL("../src/social.css", import.meta.url);
+const socialCssUrl = new URL("../src/styles/social.css", import.meta.url);
 
 test("guild member profile shows the public showcase and opens shared card details", async () => {
 	const source = await readFile(guildsUrl, "utf8");
