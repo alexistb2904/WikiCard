@@ -28,11 +28,11 @@ function ArenaMaterials({ quality }: { quality: ArenaQuality }) {
 	return <>
 		<mesh receiveShadow position={[0, -.24, 0]}>
 			<boxGeometry args={[9.6, .42, 6.1]} />
-			<meshStandardMaterial map={wood} color="#49332a" roughness={.48} />
+			<meshStandardMaterial map={wood} color="#5a4034" roughness={.46} />
 		</mesh>
 		<mesh receiveShadow position={[0, -.015, 0]}>
 			<boxGeometry args={[8.85, .06, 5.36]} />
-			<meshStandardMaterial color="#11362b" roughness={.96} />
+			<meshStandardMaterial color="#194737" roughness={.92} />
 		</mesh>
 		{[-4.46, 4.46].map((x) => <mesh key={x} position={[x, .02, 0]}><boxGeometry args={[.028, .016, 5.38]} /><meshStandardMaterial color="#ad9164" metalness={.65} roughness={.4} /></mesh>)}
 		{[-2.7, 2.7].map((z) => <mesh key={z} position={[0, .02, z]}><boxGeometry args={[8.95, .016, .028]} /><meshStandardMaterial color="#ad9164" metalness={.65} roughness={.4} /></mesh>)}
@@ -168,16 +168,16 @@ export function ArenaScene({ arena, ownId, quality, animateIds, selectedZone, on
 	}, [arena.board]);
 
 	return <>
-		<color attach="background" args={["#06100e"]} />
-		<ambientLight intensity={quality === "FULL" ? .48 : .68} />
-		<directionalLight position={[-3, 8, 5]} intensity={quality === "FULL" ? 2 : 1.5} color="#ffdfaa" castShadow={quality === "FULL"} shadow-mapSize={[1024, 1024]} />
-		{quality === "FULL" && <pointLight position={[5, 5, -3]} color="#749887" intensity={5} distance={14} />}
+		<color attach="background" args={["#081713"]} />
+		<ambientLight intensity={quality === "FULL" ? .68 : .86} />\n\t\t<hemisphereLight args={["#d8c89f", "#07120e", quality === "FULL" ? .48 : .34]} />
+		<directionalLight position={[-3, 8, 5]} intensity={quality === "FULL" ? 2.35 : 1.85} color="#ffdfaa" castShadow={quality === "FULL"} shadow-mapSize={[1024, 1024]} />
+		{quality === "FULL" && <pointLight position={[5, 5, -3]} color="#749887" intensity={6.5} distance={15} />}
 		<ArenaMaterials quality={quality} />
 
 		{(["LEFT", "CENTER", "RIGHT"] as Zone[]).map((zone) => <group key={zone} position={[zoneX[zone], .022, 0]}>
 			<mesh receiveShadow onClick={() => onSelectZone(zone)}>
 				<boxGeometry args={[2.72, .013, 4.18]} />
-				<meshStandardMaterial color={selectedZone === zone ? "#275847" : "#1a4134"} transparent opacity={selectedZone === zone ? .64 : .2} roughness={.98} />
+				<meshStandardMaterial color={selectedZone === zone ? "#34705a" : "#245241"} transparent opacity={selectedZone === zone ? .66 : .26} roughness={.98} />
 			</mesh>
 		</group>)}
 		{[-1.45, 1.45].map((x) => <mesh key={x} position={[x, .035, 0]}>
