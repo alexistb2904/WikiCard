@@ -1,6 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
-import type { Prisma } from "../../generated/prisma/client.js";
+import { Prisma } from "../../generated/prisma/client.js";
 import { prisma } from "../lib/prisma.js";
 import { jsonSafe } from "../lib/json.js";
 import { requireUser } from "../services/auth.service.js";
@@ -101,7 +101,7 @@ export async function cardRoutes(app: FastifyInstance) {
 			}),
 			prisma.cardInstance.count({ where }),
 		]);
-		return jsonSafe({ items, total, page: query.page, pages: Math.max(1, Math.ceil(total / query.limit)) });
+		return jsonSafe({ items, total, page: query.page, pages: Math.max(1, Math.ceil(total / query.limit)), viewerId: user.id });
 	});
 	app.get("/cards/library-summary", async (request) => {
 		await requireUser(request);
@@ -126,7 +126,7 @@ export async function cardRoutes(app: FastifyInstance) {
 			.parse(request.query);
 
 		const ownedInstanceWhere = { ownerId: user.id, recycledAt: null } satisfies Prisma.CardInstanceWhereInput;
-		const ownership = query.owned === "true" ? { some: ownedInstanceWhere } : query.owned === "false" ? { none: ownedInstanceWhere } : undefined;
+		const ownership = query.owned === "false" ? { none: ownedInstanceWhere } : undefined;
 		const orderBy: Record<string, "asc" | "desc"> =
 			query.sort === "name"
 				? { article: query.direction }
@@ -178,6 +178,93 @@ export async function cardRoutes(app: FastifyInstance) {
 				? [{ article: { title: query.direction } }, { id: "asc" as const }]
 				: [orderBy as Prisma.CardDefinitionOrderByWithRelationInput, { id: "asc" as const }];
 
+		if (query.owned === "true") {
+			type OwnedDefinitionPageRow = { id: string; ownedCount: bigint; total: bigint };
+			type OwnedDefinitionTotalRow = { total: bigint };
+
+			const offset = (query.page - 1) * query.limit;
+			const articleJoin =
+				query.sort === "name" || query.q || query.category
+					? Prisma.sql`JOIN "WikipediaArticle" article ON article."id" = definition."wikipediaArticleId"`
+					: Prisma.empty;
+			const rarityFilter = query.rarity ? Prisma.sql`AND definition."rarity" = ${query.rarity}::"Rarity"` : Prisma.empty;
+			const minAttackFilter =
+				query.minAttack !== undefined ? Prisma.sql`AND definition."attack" >= ${query.minAttack}::int` : Prisma.empty;
+			const minDefenseFilter =
+				query.minDefense !== undefined ? Prisma.sql`AND definition."defense" >= ${query.minDefense}::int` : Prisma.empty;
+			const titleFilter = query.q ? Prisma.sql`AND article."title" ILIKE ${`%${query.q}%`}::text` : Prisma.empty;
+			const categoryFilter = query.category
+				? Prisma.sql`AND COALESCE(article."categories", '[]'::jsonb) @> jsonb_build_array(${query.category}::text)`
+				: Prisma.empty;
+			const orderColumn =
+				query.sort === "name"
+					? Prisma.sql`article."title"`
+					: query.sort === "attack"
+						? Prisma.sql`definition."attack"`
+						: query.sort === "defense"
+							? Prisma.sql`definition."defense"`
+							: query.sort === "value"
+								? Prisma.sql`definition."marketValue"`
+								: Prisma.sql`definition."rarityScore"`;
+			const direction = query.direction === "asc" ? Prisma.sql`ASC` : Prisma.sql`DESC`;
+			const ownedCte = Prisma.sql`
+				WITH owned AS (
+					SELECT instance."cardDefinitionId", COUNT(*)::bigint AS "ownedCount"
+					FROM "CardInstance" instance
+					WHERE instance."ownerId" = ${user.id}::uuid
+						AND instance."recycledAt" IS NULL
+					GROUP BY instance."cardDefinitionId"
+				)`;
+			const joinsAndFilters = Prisma.sql`
+				FROM owned
+				JOIN "CardDefinition" definition ON definition."id" = owned."cardDefinitionId"
+				${articleJoin}
+				WHERE definition."active" = true
+				${rarityFilter}
+				${minAttackFilter}
+				${minDefenseFilter}
+				${titleFilter}
+				${categoryFilter}`;
+
+			const pageRows = await prisma.$queryRaw<OwnedDefinitionPageRow[]>(
+				Prisma.sql`
+					${ownedCte}
+					SELECT definition."id", owned."ownedCount", COUNT(*) OVER()::bigint AS "total"
+					${joinsAndFilters}
+					ORDER BY ${orderColumn} ${direction}, definition."id" ASC
+					LIMIT ${query.limit}
+					OFFSET ${offset}
+				`
+			);
+
+			let total = Number(pageRows[0]?.total ?? 0n);
+			if (!pageRows.length && query.page > 1) {
+				const totalRows = await prisma.$queryRaw<OwnedDefinitionTotalRow[]>(
+					Prisma.sql`
+						${ownedCte}
+						SELECT COUNT(*)::bigint AS "total"
+						${joinsAndFilters}
+					`
+				);
+				total = Number(totalRows[0]?.total ?? 0n);
+			}
+
+			const ids = pageRows.map((row) => row.id);
+			const definitions = ids.length
+				? await prisma.cardDefinition.findMany({
+						where: { id: { in: ids } },
+						select: staticSelect,
+					})
+				: [];
+			const definitionsById = new Map(definitions.map((definition) => [definition.id, definition]));
+			const items = pageRows.flatMap((row) => {
+				const definition = definitionsById.get(row.id);
+				return definition ? [{ ...definition, _count: { instances: Number(row.ownedCount) } }] : [];
+			});
+
+			return jsonSafe({ items, total, page: query.page, pages: Math.max(1, Math.ceil(total / query.limit)), viewerId: user.id });
+		}
+
 		// The unowned library view is identical for every player except for the
 		// tiny ownership badge. Cache only the shared definition page, then add
 		// ownership counts from the indexed (ownerId, cardDefinitionId) relation.
@@ -225,6 +312,7 @@ export async function cardRoutes(app: FastifyInstance) {
 
 			return {
 				...pageData,
+				viewerId: user.id,
 				items: pageData.items.map((item) => ({ ...item, _count: { instances: ownedCounts.get(item.id) ?? 0 } })),
 			};
 		}

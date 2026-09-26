@@ -12,6 +12,7 @@ const demoPackServiceUrl = new URL("../src/services/demo-pack.service.ts", impor
 const publicRoutesUrl = new URL("../src/routes/public.routes.ts", import.meta.url);
 const adminRoutesUrl = new URL("../src/routes/admin.routes.ts", import.meta.url);
 const adminMigrationUrl = new URL("../prisma/migrations/20260925172000_admin_live_ops_indexes/migration.sql", import.meta.url);
+const collectionMigrationUrl = new URL("../prisma/migrations/20260926151000_collection_loading_index/migration.sql", import.meta.url);
 const prismaDeployUrl = new URL("../prisma/deploy.ts", import.meta.url);
 const cardRoutesUrl = new URL("../src/routes/card.routes.ts", import.meta.url);
 const catalogCacheUrl = new URL("../src/services/catalog-cache.service.ts", import.meta.url);
@@ -19,6 +20,19 @@ const adminCardServiceUrl = new URL("../src/services/admin-card.service.ts", imp
 const wikipediaServiceUrl = new URL("../src/services/wikipedia.service.ts", import.meta.url);
 const wikipediaDumpImportUrl = new URL("../src/services/wikipedia-dump-import.service.ts", import.meta.url);
 const rarityRegradeUrl = new URL("../src/services/rarity-regrade.service.ts", import.meta.url);
+const wikipediaRoutesUrl = new URL("../src/routes/wikipedia.routes.ts", import.meta.url);
+const wikipediaWorkerUrl = new URL("../src/jobs/worker.ts", import.meta.url);
+const wikipediaWorkerControlUrl = new URL("../src/services/wikipedia-worker-control.service.ts", import.meta.url);
+const prismaUrl = new URL("../src/lib/prisma.ts", import.meta.url);
+const configUrl = new URL("../src/lib/config.ts", import.meta.url);
+const nginxUrl = new URL("../../../infra/nginx/default.conf", import.meta.url);
+const nginxMainUrl = new URL("../../../infra/nginx/nginx.conf", import.meta.url);
+const composeUrl = new URL("../../../docker-compose.yml", import.meta.url);
+const externalComposeUrl = new URL("../../../docker-compose.external-db.yml", import.meta.url);
+const redisUrl = new URL("../src/lib/redis.ts", import.meta.url);
+const queuesUrl = new URL("../src/lib/queues.ts", import.meta.url);
+const loadTestUrl = new URL("../../../loadtest/k6.js", import.meta.url);
+const serverSaleServiceUrl = new URL("../src/services/card-server-sale.service.ts", import.meta.url);
 
 test("authenticated hot paths use redis before PostgreSQL and throttle lastSeen writes", async () => {
 	const source = await readFile(authUrl, "utf8");
@@ -105,6 +119,124 @@ test("library catalogue uses bounded Redis caches and mutation-driven invalidati
 	assert.match(wikipedia, /invalidateLibraryCache/);
 	assert.match(dumpImport, /invalidateLibraryCache/);
 	assert.match(regrade, /invalidateLibraryCache/);
+});
+
+
+test("owned collection starts from indexed instances and avoids a duplicate relation count", async () => {
+	const source = await readFile(cardRoutesUrl, "utf8");
+	const start = source.indexOf('if (query.owned === "true")');
+	const end = source.indexOf("// The unowned library view", start);
+	assert.ok(start >= 0 && end > start);
+	const owned = source.slice(start, end);
+	assert.match(owned, /FROM "CardInstance" instance/);
+	assert.match(owned, /instance\."ownerId" = \$\{user\.id\}::uuid/);
+	assert.match(owned, /instance\."recycledAt" IS NULL/);
+	assert.match(owned, /GROUP BY instance\."cardDefinitionId"/);
+	assert.match(owned, /COUNT\(\*\) OVER\(\)::bigint AS "total"/);
+	assert.match(owned, /LIMIT \$\{query\.limit\}/);
+	assert.match(owned, /OFFSET \$\{offset\}/);
+	assert.doesNotMatch(owned, /cardDefinition\.count/);
+	assert.doesNotMatch(owned, /instances:\s*\{\s*some:/);
+	assert.match(owned, /viewerId: user\.id/);
+});
+
+test("server-sale collection polling is backed by the shared Redis game-config cache", async () => {
+	const source = await readFile(serverSaleServiceUrl, "utf8");
+	assert.match(source, /getRuntimeGameConfig/);
+	const stateStart = source.indexOf("export async function getServerSaleState");
+	const previewStart = source.indexOf("export async function getServerSalePreview", stateStart);
+	const sellStart = source.indexOf("export async function sellCardToServer", previewStart);
+	assert.ok(stateStart >= 0 && previewStart > stateStart && sellStart > previewStart);
+	const stateAndPreview = source.slice(stateStart, sellStart);
+	assert.match(stateAndPreview, /config\.serverCardSaleEnabled/);
+	assert.match(stateAndPreview, /config\.serverCardSaleDiscountPercent/);
+	assert.doesNotMatch(stateAndPreview, /gameConfig\.findUnique/);
+	const transactionalSale = source.slice(sellStart);
+	assert.match(transactionalSale, /saleEnabled\(tx\)/);
+	assert.match(transactionalSale, /saleDiscountPercent\(tx\)/);
+});
+
+test("Wikipedia workers expose a global audited pause and resume control", async () => {
+	const [routes, worker, control, wikipedia] = await Promise.all([
+		readFile(wikipediaRoutesUrl, "utf8"),
+		readFile(wikipediaWorkerUrl, "utf8"),
+		readFile(wikipediaWorkerControlUrl, "utf8"),
+		readFile(wikipediaServiceUrl, "utf8"),
+	]);
+	assert.match(routes, /"\/admin\/wikipedia\/workers\/pause"/);
+	assert.match(routes, /"\/admin\/wikipedia\/workers\/resume"/);
+	assert.match(routes, /await queue\.pause\(\)/);
+	assert.match(routes, /await queue\.resume\(\)/);
+	assert.match(routes, /WIKIPEDIA_WORKERS_PAUSE/);
+	assert.match(routes, /WIKIPEDIA_WORKERS_RESUME/);
+	assert.match(control, /wikicard:wikipedia:workers:paused/);
+	assert.match(worker, /areWikipediaWorkersPaused\(\)/);
+	assert.match(worker, /wikipediaService\.hydrate\(String\(job\.data\.title\), wikipediaWorkersShouldContinue\)/);
+	assert.match(wikipedia, /async hydrate\(title: string, shouldContinue\?: \(\) => Promise<boolean>\)/);
+	assert.match(wikipedia, /fallbackUnlessCancelled/);
+});
+
+test("10k readiness keeps API upstreams warm and Redis safe for BullMQ", async () => {
+	const [nginx, nginxMain, compose, externalCompose] = await Promise.all([
+		readFile(nginxUrl, "utf8"),
+		readFile(nginxMainUrl, "utf8"),
+		readFile(composeUrl, "utf8"),
+		readFile(externalComposeUrl, "utf8"),
+	]);
+	assert.match(nginxMain, /worker_processes auto/);
+	assert.match(nginxMain, /worker_rlimit_nofile 65535/);
+	assert.match(nginxMain, /worker_connections 32768/);
+	assert.match(nginxMain, /keepalive_requests 10000/);
+	assert.match(nginx, /upstream wikicard_api/);
+	assert.match(nginx, /zone wikicard_api 64k/);
+	assert.match(nginx, /resolver 127\.0\.0\.11 valid=10s ipv6=off/);
+	assert.match(nginx, /server api:3001 resolve/);
+	assert.match(nginx, /keepalive 128/);
+	assert.match(nginx, /keepalive_requests 10000/);
+	assert.match(nginx, /location \/api\/[\s\S]*?proxy_set_header Connection ""/);
+	assert.match(compose, /api:[\s\S]*?expose: \["3001"\]/);
+	assert.doesNotMatch(compose, /ports: \["3001:3001"\]/);
+	for (const source of [compose, externalCompose]) {
+		assert.match(source, /api:[\s\S]*?nofile:[\s\S]*?soft: 65535[\s\S]*?hard: 65535/);
+		assert.match(source, /web:[\s\S]*?nofile:[\s\S]*?soft: 65535[\s\S]*?hard: 65535/);
+		assert.match(source, /--appendfsync", "everysec"/);
+		assert.match(source, /--maxmemory-policy", "noeviction"/);
+		assert.match(source, /--tcp-keepalive", "60"/);
+	}
+});
+
+test("load test exercises the real owned collection hot path and can scale to 10k VUs", async () => {
+	const source = await readFile(loadTestUrl, "utf8");
+	assert.match(source, /BROWSE_VUS/);
+	assert.match(source, /SESSIONS_FILE/);
+	assert.match(source, /USERS_FILE/);
+	assert.match(source, /SharedArray/);
+	assert.match(source, /\(__VU - 1\) % sessionPool\.length/);
+	assert.match(source, /\(__VU - 1\) % userPool\.length/);
+	assert.match(source, /\/cards\?owned=true&page=1&limit=24&sort=rarity&direction=desc/);
+	assert.match(source, /endpoint: "collection"/);
+	assert.doesNotMatch(source, /endpoint: "collection"[\s\S]{0,400}\/collection\/instances/);
+});
+
+test("HTTP queue producers fail fast while workers keep retrying Redis", async () => {
+	const [redisSource, queues] = await Promise.all([readFile(redisUrl, "utf8"), readFile(queuesUrl, "utf8")]);
+	assert.match(redisSource, /queueConnection = new Redis/);
+	assert.match(redisSource, /queueConnection[\s\S]*?maxRetriesPerRequest: 2/);
+	assert.match(redisSource, /queueConnection[\s\S]*?enableOfflineQueue: false/);
+	assert.match(redisSource, /bullConnection[\s\S]*?maxRetriesPerRequest: null/);
+	assert.match(queues, /queueConnection/);
+	assert.match(queues, /skipWaitingForReady: true/);
+	assert.doesNotMatch(queues, /bullConnection/);
+});
+
+test("PostgreSQL pool is bounded for horizontal API scaling", async () => {
+	const [prisma, config] = await Promise.all([readFile(prismaUrl, "utf8"), readFile(configUrl, "utf8")]);
+	assert.match(config, /DATABASE_POOL_MAX/);
+	assert.match(config, /DATABASE_POOL_TIMEOUT_MS/);
+	assert.match(config, /DATABASE_POOL_IDLE_MS/);
+	assert.match(prisma, /max: env\.DATABASE_POOL_MAX/);
+	assert.match(prisma, /connectionTimeoutMillis: env\.DATABASE_POOL_TIMEOUT_MS/);
+	assert.match(prisma, /idleTimeoutMillis: env\.DATABASE_POOL_IDLE_MS/);
 });
 
 test("public demo pack uses five cards, stays read-only and can be rerolled by admins", async () => {
@@ -201,16 +333,19 @@ test("admin live ops indexes are deploy-safe for live PostgreSQL traffic", async
 });
 
 
-test("production deploy recovers the concurrent live-ops migration without rewriting migration history", async () => {
-	const source = await readFile(prismaDeployUrl, "utf8");
-	assert.match(source, /LIVE_OPS_MIGRATION = "20260925172000_admin_live_ops_indexes"/);
+test("production deploy recovers all known concurrent index migrations without rewriting migration history", async () => {
+	const [source, collectionMigration] = await Promise.all([readFile(prismaDeployUrl, "utf8"), readFile(collectionMigrationUrl, "utf8")]);
+	assert.match(source, /CONCURRENT_INDEX_MIGRATIONS/);
+	assert.match(source, /"20260925172000_admin_live_ops_indexes"/);
+	assert.match(source, /"20260926151000_collection_loading_index"/);
 	assert.match(source, /runPrisma\(\["migrate", "deploy"\]\)/);
-	assert.match(source, /hasUnresolvedLiveOpsFailure/);
-	assert.match(source, /"migrate", "resolve", "--rolled-back", LIVE_OPS_MIGRATION/);
-	assert.match(source, /applyLiveOpsIndexesOutsideTransaction/);
+	assert.match(source, /unresolvedConcurrentMigration/);
+	assert.match(source, /"migrate", "resolve", "--rolled-back", migration/);
+	assert.match(source, /applyConcurrentIndexesOutsideTransaction/);
 	assert.match(source, /\^\(\?:CREATE\|DROP\) INDEX CONCURRENTLY/);
-	assert.match(source, /"migrate", "resolve", "--applied", LIVE_OPS_MIGRATION/);
-	assert.match(source, /const retry = runPrisma\(\["migrate", "deploy"\]\)/);
+	assert.match(source, /"migrate", "resolve", "--applied", migration/);
+	assert.match(collectionMigration, /CREATE INDEX CONCURRENTLY IF NOT EXISTS "CardInstance_ownerId_recycledAt_cardDefinitionId_idx"/);
+	assert.doesNotMatch(collectionMigration, /\\n/);
 });
 
 test("admin auction dispute inspector bounds bid history and supports exact identifiers", async () => {

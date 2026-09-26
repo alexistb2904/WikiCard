@@ -1,4 +1,4 @@
-const VERSION = "2026-09-25-1";
+const VERSION = "2026-09-26-1";
 const CACHE_PREFIX = "wikicard-pwa-";
 const SHELL_CACHE = `${CACHE_PREFIX}shell-${VERSION}`;
 const MEDIA_CACHE = `${CACHE_PREFIX}collection-media-${VERSION}`;
@@ -89,8 +89,8 @@ async function precacheCollectionShell(extraResources = []) {
 	await Promise.allSettled(safeResources.map((url) => cacheRequest(cache, url.href)));
 }
 
-async function cacheCollectionApi(apiUrl, userId) {
-	if (!userId) return;
+async function cacheCollectionSnapshot(apiUrl, userId, payload) {
+	if (!userId || !payload || typeof payload !== "object") return;
 	let url;
 	try {
 		url = new URL(apiUrl, self.location.origin);
@@ -101,14 +101,15 @@ async function cacheCollectionApi(apiUrl, userId) {
 	await setActiveUser(userId);
 	try {
 		const request = new Request(url.href, { credentials: "include" });
-		const response = await fetch(request, { cache: "no-store" });
-		if (response.ok) {
-			const cacheName = privateCacheName(userId);
-			await (await caches.open(cacheName)).put(request, response.clone());
-			await trimCache(cacheName, 80);
-		}
+		const response = new Response(JSON.stringify(payload), {
+			status: 200,
+			headers: { "content-type": "application/json;charset=UTF-8" },
+		});
+		const cacheName = privateCacheName(userId);
+		await (await caches.open(cacheName)).put(request, response);
+		await trimCache(cacheName, 80);
 	} catch {
-		// The live page already has the data; this refresh is only to prepare offline access.
+		// Structured collection data is best-effort offline state and must never block the live page.
 	}
 }
 
@@ -204,17 +205,13 @@ async function collectionImageStrategy(event, request) {
 	if (!(await requestComesFromCollection(event))) return fetch(request);
 	const cache = await caches.open(MEDIA_CACHE);
 	const cached = await cache.match(request);
-	try {
-		const response = await fetch(request);
-		if (cacheableResponse(response)) {
-			await cache.put(request, response.clone());
-			await trimCache(MEDIA_CACHE, 300);
-		}
-		return response;
-	} catch (error) {
-		if (cached) return cached;
-		throw error;
+	if (cached) return cached;
+	const response = await fetch(request);
+	if (cacheableResponse(response)) {
+		await cache.put(request, response.clone());
+		await trimCache(MEDIA_CACHE, 300);
 	}
+	return response;
 }
 
 self.addEventListener("install", (event) => {
@@ -241,8 +238,7 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("message", (event) => {
 	if (event.data?.type !== "WIKICARD_CACHE_COLLECTION") return;
 	const userId = typeof event.data.userId === "string" && event.data.userId.length <= 128 ? event.data.userId : "";
-	const resources = Array.isArray(event.data.resources) ? event.data.resources.filter((value) => typeof value === "string") : [];
-	event.waitUntil(Promise.all([precacheCollectionShell(resources), cacheCollectionApi(String(event.data.apiUrl ?? ""), userId)]));
+	event.waitUntil(cacheCollectionSnapshot(String(event.data.apiUrl ?? ""), userId, event.data.payload));
 });
 
 self.addEventListener("fetch", (event) => {

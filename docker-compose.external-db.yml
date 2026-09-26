@@ -1,6 +1,9 @@
 x-api-environment: &api-environment
   NODE_ENV: production
   DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL to the external PostgreSQL connection URL}
+  DATABASE_POOL_MAX: ${DATABASE_POOL_MAX:-10}
+  DATABASE_POOL_TIMEOUT_MS: ${DATABASE_POOL_TIMEOUT_MS:-5000}
+  DATABASE_POOL_IDLE_MS: ${DATABASE_POOL_IDLE_MS:-30000}
   REDIS_URL: ${REDIS_URL:-redis://redis:6379}
   WEB_ORIGIN: ${WEB_ORIGIN:?Set WEB_ORIGIN to the public web origin}
   WEB_ORIGINS: ${WEB_ORIGINS:-}
@@ -19,7 +22,7 @@ x-api-environment: &api-environment
 services:
   redis:
     image: redis:8-alpine
-    command: ["redis-server", "--appendonly", "yes"]
+    command: ["redis-server", "--appendonly", "yes", "--appendfsync", "everysec", "--save", "", "--maxmemory-policy", "noeviction", "--tcp-keepalive", "60"]
     volumes: [wikicard_redis:/data]
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
@@ -38,6 +41,10 @@ services:
     restart: "no"
 
   api:
+    ulimits:
+      nofile:
+        soft: 65535
+        hard: 65535
     build:
       context: .
       dockerfile: apps/api/Dockerfile
@@ -54,6 +61,10 @@ services:
     expose: ["3001"]
 
   worker:
+    ulimits:
+      nofile:
+        soft: 65535
+        hard: 65535
     build:
       context: .
       dockerfile: apps/api/Dockerfile
@@ -63,6 +74,10 @@ services:
     command: ["pnpm", "--filter", "@wikicard/api", "worker"]
 
   web:
+    ulimits:
+      nofile:
+        soft: 65535
+        hard: 65535
     build:
       context: .
       dockerfile: apps/web/Dockerfile

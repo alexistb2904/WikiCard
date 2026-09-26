@@ -1,6 +1,9 @@
 x-api-environment: &api-environment
   NODE_ENV: production
   DATABASE_URL: ${DATABASE_URL:-postgresql://wikicard:wikicard@postgres:5432/wikicard?schema=public}
+  DATABASE_POOL_MAX: ${DATABASE_POOL_MAX:-10}
+  DATABASE_POOL_TIMEOUT_MS: ${DATABASE_POOL_TIMEOUT_MS:-5000}
+  DATABASE_POOL_IDLE_MS: ${DATABASE_POOL_IDLE_MS:-30000}
   REDIS_URL: ${REDIS_URL:-redis://redis:6379}
   WEB_ORIGIN: ${WEB_ORIGIN:-http://localhost:5173}
   WEB_ORIGINS: ${WEB_ORIGINS:-}
@@ -34,7 +37,7 @@ services:
 
   redis:
     image: redis:8-alpine
-    command: ["redis-server", "--appendonly", "yes"]
+    command: ["redis-server", "--appendonly", "yes", "--appendfsync", "everysec", "--save", "", "--maxmemory-policy", "noeviction", "--tcp-keepalive", "60"]
     volumes: [wikicard_redis:/data]
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
@@ -55,6 +58,10 @@ services:
     restart: "no"
 
   api:
+    ulimits:
+      nofile:
+        soft: 65535
+        hard: 65535
     build:
       context: .
       dockerfile: apps/api/Dockerfile
@@ -69,9 +76,13 @@ services:
       timeout: 5s
       start_period: 20s
       retries: 12
-    ports: ["3001:3001"]
+    expose: ["3001"]
 
   worker:
+    ulimits:
+      nofile:
+        soft: 65535
+        hard: 65535
     build:
       context: .
       dockerfile: apps/api/Dockerfile
@@ -83,6 +94,10 @@ services:
       disable: true
 
   web:
+    ulimits:
+      nofile:
+        soft: 65535
+        hard: 65535
     build:
       context: .
       dockerfile: apps/web/Dockerfile

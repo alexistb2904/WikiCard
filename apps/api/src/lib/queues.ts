@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { Queue } from "bullmq";
-import { bullConnection } from "./redis.js";
+import { queueConnection } from "./redis.js";
 
 let wikipediaQueue: Queue | undefined;
 let auctionQueue: Queue | undefined;
@@ -12,22 +12,22 @@ export function jobKey(prefix: string, value: string): string {
 }
 
 export function getWikipediaQueue(): Queue {
-  wikipediaQueue ??= new Queue("wikipedia", { connection: bullConnection });
+  wikipediaQueue ??= new Queue("wikipedia", { connection: queueConnection, skipWaitingForReady: true });
   return wikipediaQueue;
 }
 
 export function getAuctionQueue(): Queue {
-  auctionQueue ??= new Queue("auction", { connection: bullConnection });
+  auctionQueue ??= new Queue("auction", { connection: queueConnection, skipWaitingForReady: true });
   return auctionQueue;
 }
 
 export function getMaintenanceQueue(): Queue {
-  maintenanceQueue ??= new Queue("maintenance", { connection: bullConnection });
+  maintenanceQueue ??= new Queue("maintenance", { connection: queueConnection, skipWaitingForReady: true });
   return maintenanceQueue;
 }
 
 export function getBattleQueue(): Queue {
-  battleQueue ??= new Queue("battle-arena", { connection: bullConnection });
+  battleQueue ??= new Queue("battle-arena", { connection: queueConnection, skipWaitingForReady: true });
   return battleQueue;
 }
 

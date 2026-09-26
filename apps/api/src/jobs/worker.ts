@@ -11,6 +11,7 @@ import { settleAuction } from "../services/market.service.js";
 import { RARITY_REGRADE_BATCH_SIZE, regradeStoredCardsBatch } from "../services/rarity-regrade.service.js";
 import { finalizePreviousGuildWeek } from "../services/guild-competition.service.js";
 import { settleOverdueArena } from "../services/arena.service.js";
+import { areWikipediaWorkersPaused, wikipediaWorkersShouldContinue } from "../services/wikipedia-worker-control.service.js";
 
 const wikipediaQueue = new Queue("wikipedia", { connection: bullConnection });
 const maintenanceQueue = new Queue("maintenance", { connection: bullConnection });
@@ -30,10 +31,15 @@ function mergeRejectionReasons(
 }
 
 const wikipediaWorker = new Worker("wikipedia", async (job) => {
+  if (await areWikipediaWorkersPaused()) return { status: "paused", job: job.name };
+
   if (job.name === "hydrate") {
-    // BullMQ persists return values as JSON. Prisma card definitions contain
-    // BigInt values, so normalize them before BullMQ attempts serialization.
-    return jsonSafe(await wikipediaService.hydrate(String(job.data.title)));
+    try {
+      return jsonSafe(await wikipediaService.hydrate(String(job.data.title), wikipediaWorkersShouldContinue));
+    } catch (error) {
+      if (error instanceof WikipediaScanCancelledError && await areWikipediaWorkersPaused()) return { status: "cancelled", reason: "workers-paused" };
+      throw error;
+    }
   }
 
   if (job.name === "catalog-page") {
@@ -48,7 +54,7 @@ const wikipediaWorker = new Worker("wikipedia", async (job) => {
       rejected: Math.max(0, Number(job.data.stats?.rejected ?? 0)),
       rejectionReasons: (job.data.stats?.rejectionReasons ?? {}) as Partial<Record<WikipediaRejectionReason, number>>,
     };
-    const cancelled = async () => (await getWikipediaScan(scanId))?.status === "cancelled";
+    const cancelled = async () => (await getWikipediaScan(scanId))?.status === "cancelled" || (await areWikipediaWorkersPaused());
     if (await cancelled()) return { scanId, status: "cancelled" };
 
     await updateWikipediaScan(scanId, {
@@ -174,6 +180,7 @@ const wikipediaWorker = new Worker("wikipedia", async (job) => {
       select: { article: { select: { title: true } } },
     });
     for (const candidate of candidates) {
+      if (await areWikipediaWorkersPaused()) return { queued: 0, deferred: true, queueDepth: waiting + active + delayed, paused: true };
       const article = candidate.article;
       await wikipediaQueue.add("hydrate", { title: article.title }, {
         jobId: jobKey("hydrate", article.title),
@@ -187,10 +194,11 @@ const wikipediaWorker = new Worker("wikipedia", async (job) => {
   }
 
   if (job.name === "regrade-rarity") {
+    if (await areWikipediaWorkersPaused()) return { inspected: 0, updated: 0, paused: true };
     const completionKey = `wikicard:wikipedia:rarity-regrade:${RARITY_ENGINE_VERSION}:complete`;
     if (await redis.get(completionKey)) return { inspected: 0, updated: 0, alreadyComplete: true };
-    const result = await regradeStoredCardsBatch();
-    if (result.inspected < RARITY_REGRADE_BATCH_SIZE) await redis.set(completionKey, "1", "EX", 24 * 60 * 60);
+    const result = await regradeStoredCardsBatch(RARITY_REGRADE_BATCH_SIZE, wikipediaWorkersShouldContinue);
+    if (!result.stopped && result.inspected < RARITY_REGRADE_BATCH_SIZE) await redis.set(completionKey, "1", "EX", 24 * 60 * 60);
     return result;
   }
 

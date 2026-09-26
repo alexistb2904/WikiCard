@@ -38,6 +38,37 @@ test("service worker keeps private offline data limited to owned collection requ
 	assert.match(worker, /url\.pathname\.startsWith\("\/api\/"\)[\s\S]*?cache: "no-store"/);
 });
 
+test("collection reuses the cards response identity instead of loading /me just for offline cache ownership", async () => {
+	const collection = await readFile(collectionUrl, "utf8");
+	assert.match(collection, /viewerId: string/);
+	assert.match(collection, /query\.data\.viewerId/);
+	assert.match(collection, /refetchInterval: 60_000/);
+	assert.doesNotMatch(collection, /api<\{ id: string \}>\("\/me"\)/);
+});
+
+test("collection offline caching reuses the loaded payload instead of fetching the API twice", async () => {
+	const [collection, pwa, worker] = await Promise.all([readFile(collectionUrl, "utf8"), readFile(pwaUrl, "utf8"), readFile(workerUrl, "utf8")]);
+	assert.match(collection, /cacheCollectionForOffline\([^\n]+query\.data\)/);
+	assert.match(pwa, /payload,/);
+
+	const snapshotStart = worker.indexOf("async function cacheCollectionSnapshot");
+	const snapshotEnd = worker.indexOf("async function collectionDataStrategy");
+	assert.ok(snapshotStart >= 0 && snapshotEnd > snapshotStart);
+	const snapshotSource = worker.slice(snapshotStart, snapshotEnd);
+	assert.match(snapshotSource, /new Response\(JSON\.stringify\(payload\)/);
+	assert.doesNotMatch(snapshotSource, /\bfetch\(/);
+});
+
+test("collection images use the cache before touching the network", async () => {
+	const worker = await readFile(workerUrl, "utf8");
+	const strategyStart = worker.indexOf("async function collectionImageStrategy");
+	const strategyEnd = worker.indexOf('self.addEventListener("install"');
+	assert.ok(strategyStart >= 0 && strategyEnd > strategyStart);
+	const strategySource = worker.slice(strategyStart, strategyEnd);
+	const cacheHit = strategySource.indexOf("if (cached) return cached;");
+	const networkFetch = strategySource.indexOf("const response = await fetch(request);");
+	assert.ok(cacheHit >= 0 && networkFetch > cacheHit);
+});
 test("PWA registration exposes a minimal dismissible install banner", async () => {
 	const [main, profile, shell, banner] = await Promise.all([readFile(mainUrl, "utf8"), readFile(profileUrl, "utf8"), readFile(shellUrl, "utf8"), readFile(bannerUrl, "utf8")]);
 	assert.match(main, /registerWikiCardPwa\(\)/);
@@ -97,6 +128,15 @@ test("manifest stays conservative for Android PWA wrappers", async () => {
 	assert.equal(manifest.display, "standalone");
 	assert.equal(manifest.display_override, undefined);
 	assert.ok(manifest.icons.every((icon: { purpose?: string }) => icon.purpose === "any maskable"));
+});
+
+test("authenticated shell avoids navigation and focus thundering-herd refetches", async () => {
+	const [router, shell] = await Promise.all([readFile(routerUrl, "utf8"), readFile(shellUrl, "utf8")]);
+	assert.match(router, /BACKGROUND_RESYNC_MS/);
+	assert.doesNotMatch(router, /staleTime: 30_000/);
+	assert.match(shell, /staleTime: BACKGROUND_RESYNC_MS/);
+	assert.match(shell, /refetchOnWindowFocus: false/);
+	assert.match(shell, /refetchInterval: BACKGROUND_RESYNC_MS/);
 });
 
 test("offline navigation and data access are constrained to the collection", async () => {

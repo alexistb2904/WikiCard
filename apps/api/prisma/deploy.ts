@@ -2,8 +2,14 @@ import { spawnSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import { Client } from "pg";
 
-const LIVE_OPS_MIGRATION = "20260925172000_admin_live_ops_indexes";
-const LIVE_OPS_SQL_URL = new URL(`./migrations/${LIVE_OPS_MIGRATION}/migration.sql`, import.meta.url);
+const CONCURRENT_INDEX_MIGRATIONS = [
+	"20260925172000_admin_live_ops_indexes",
+	"20260926151000_collection_loading_index",
+] as const;
+
+function migrationSqlUrl(migration: string) {
+	return new URL(`./migrations/${migration}/migration.sql`, import.meta.url);
+}
 
 function runPrisma(args: string[]) {
 	const result = spawnSync("pnpm", ["exec", "prisma", ...args], {
@@ -12,110 +18,91 @@ function runPrisma(args: string[]) {
 		stdio: "inherit",
 	});
 
-	if (result.error) {
-		throw result.error;
-	}
-
+	if (result.error) throw result.error;
 	return result.status ?? 1;
 }
 
 function databaseUrl() {
 	const value = process.env.DATABASE_URL?.trim();
-	if (!value) {
-		throw new Error("DATABASE_URL is required to deploy Prisma migrations");
-	}
+	if (!value) throw new Error("DATABASE_URL is required to deploy Prisma migrations");
 	return value;
 }
 
-async function hasUnresolvedLiveOpsFailure() {
+async function unresolvedConcurrentMigration(): Promise<string | null> {
 	const client = new Client({ connectionString: databaseUrl() });
 	try {
 		await client.connect();
-		const result = await client.query(
-			`SELECT 1
+		const result = await client.query<{ migration_name: string }>(
+			`SELECT "migration_name"
 			 FROM "_prisma_migrations"
-			 WHERE "migration_name" = $1
+			 WHERE "migration_name" = ANY($1::text[])
 			   AND "finished_at" IS NULL
 			   AND "rolled_back_at" IS NULL
-			 ORDER BY "started_at" DESC
+			 ORDER BY "started_at" ASC
 			 LIMIT 1`,
-			[LIVE_OPS_MIGRATION],
+			[CONCURRENT_INDEX_MIGRATIONS],
 		);
-		return (result.rowCount ?? 0) > 0;
+		return result.rows[0]?.migration_name ?? null;
 	} catch (error) {
 		const code = typeof error === "object" && error !== null && "code" in error ? String(error.code) : "";
-		if (code === "42P01") return false;
+		if (code === "42P01") return null;
 		throw error;
 	} finally {
 		await client.end().catch(() => undefined);
 	}
 }
 
-async function applyLiveOpsIndexesOutsideTransaction() {
-	const sql = await readFile(LIVE_OPS_SQL_URL, "utf8");
+async function applyConcurrentIndexesOutsideTransaction(migration: string) {
+	const sql = await readFile(migrationSqlUrl(migration), "utf8");
 	const statements = sql
 		.split(";")
 		.map((statement) => statement.trim())
 		.filter(Boolean);
 
-	if (statements.length === 0) {
-		throw new Error(`Migration ${LIVE_OPS_MIGRATION} contains no SQL statements`);
-	}
+	if (statements.length === 0) throw new Error(`Migration ${migration} contains no SQL statements`);
 
 	for (const statement of statements) {
 		if (!/^(?:CREATE|DROP) INDEX CONCURRENTLY\b/i.test(statement)) {
-			throw new Error(
-				`Refusing to execute non-concurrent statement outside Prisma transaction: ${statement.slice(0, 80)}`,
-			);
+			throw new Error(`Refusing to execute non-concurrent statement outside Prisma transaction: ${statement.slice(0, 80)}`);
 		}
 	}
 
 	const client = new Client({ connectionString: databaseUrl() });
 	try {
 		await client.connect();
-		for (const statement of statements) {
-			await client.query(statement);
-		}
+		for (const statement of statements) await client.query(statement);
 	} finally {
 		await client.end().catch(() => undefined);
 	}
 }
 
-async function recoverLiveOpsMigration() {
-	console.warn(
-		`[prisma-deploy] Recovering ${LIVE_OPS_MIGRATION}: PostgreSQL concurrent indexes must run outside Prisma's transaction.`,
-	);
+async function recoverConcurrentMigration(migration: string) {
+	console.warn(`[prisma-deploy] Recovering ${migration}: PostgreSQL concurrent indexes must run outside Prisma's transaction.`);
 
-	const rolledBack = runPrisma(["migrate", "resolve", "--rolled-back", LIVE_OPS_MIGRATION]);
-	if (rolledBack !== 0) {
-		throw new Error(`Could not mark ${LIVE_OPS_MIGRATION} as rolled back`);
-	}
+	const rolledBack = runPrisma(["migrate", "resolve", "--rolled-back", migration]);
+	if (rolledBack !== 0) throw new Error(`Could not mark ${migration} as rolled back`);
 
-	await applyLiveOpsIndexesOutsideTransaction();
+	await applyConcurrentIndexesOutsideTransaction(migration);
 
-	const applied = runPrisma(["migrate", "resolve", "--applied", LIVE_OPS_MIGRATION]);
-	if (applied !== 0) {
-		throw new Error(`Could not mark ${LIVE_OPS_MIGRATION} as applied after creating its indexes`);
-	}
+	const applied = runPrisma(["migrate", "resolve", "--applied", migration]);
+	if (applied !== 0) throw new Error(`Could not mark ${migration} as applied after creating its indexes`);
 
-	console.warn(`[prisma-deploy] ${LIVE_OPS_MIGRATION} recovered successfully.`);
+	console.warn(`[prisma-deploy] ${migration} recovered successfully.`);
 }
 
 async function main() {
-	const firstAttempt = runPrisma(["migrate", "deploy"]);
-	if (firstAttempt === 0) return;
+	for (let attempt = 0; attempt <= CONCURRENT_INDEX_MIGRATIONS.length; attempt += 1) {
+		const status = runPrisma(["migrate", "deploy"]);
+		if (status === 0) return;
 
-	if (!(await hasUnresolvedLiveOpsFailure())) {
-		process.exitCode = firstAttempt;
-		return;
+		const migration = await unresolvedConcurrentMigration();
+		if (!migration) {
+			process.exitCode = status;
+			return;
+		}
+		await recoverConcurrentMigration(migration);
 	}
-
-	await recoverLiveOpsMigration();
-
-	const retry = runPrisma(["migrate", "deploy"]);
-	if (retry !== 0) {
-		process.exitCode = retry;
-	}
+	process.exitCode = 1;
 }
 
 await main();

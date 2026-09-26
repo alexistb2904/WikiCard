@@ -1,10 +1,35 @@
 import http from "k6/http";
 import { check, sleep } from "k6";
+import { SharedArray } from "k6/data";
 import { Trend } from "k6/metrics";
 
 const browseTarget = Number(__ENV.BROWSE_VUS || 100);
 const marketRate = Number(__ENV.MARKET_RATE || 20);
 const maxMarketVus = Math.max(100, Number(__ENV.MARKET_MAX_VUS || 500));
+const sessionPool = __ENV.SESSIONS_FILE
+  ? new SharedArray("wikicard-load-sessions", () => {
+      const parsed = JSON.parse(open(__ENV.SESSIONS_FILE));
+      if (!Array.isArray(parsed) || !parsed.length) throw new Error("SESSIONS_FILE must contain a non-empty JSON array");
+      return parsed.map((entry, index) => {
+        const cookie = typeof entry === "string" ? entry : entry?.cookie;
+        if (typeof cookie !== "string" || !cookie.trim()) throw new Error(`Invalid session cookie at SESSIONS_FILE index ${index}`);
+        return cookie.trim();
+      });
+    })
+  : [];
+
+const userPool = __ENV.USERS_FILE
+  ? new SharedArray("wikicard-load-users", () => {
+      const parsed = JSON.parse(open(__ENV.USERS_FILE));
+      if (!Array.isArray(parsed) || !parsed.length) throw new Error("USERS_FILE must contain a non-empty JSON array");
+      return parsed.map((entry, index) => {
+        if (!entry || typeof entry.identifier !== "string" || typeof entry.password !== "string") {
+          throw new Error(`Invalid credential at USERS_FILE index ${index}`);
+        }
+        return { identifier: entry.identifier, password: entry.password };
+      });
+    })
+  : [];
 
 export const options = {
   scenarios: {
@@ -38,17 +63,16 @@ export const options = {
 
 const base = __ENV.BASE_URL || "http://localhost:3001";
 const collectionLatency = new Trend("collection_latency");
+let vuHeaders = null;
 
-function login() {
+function login(credentials) {
   const res = http.post(
     `${base}/auth/login`,
-    JSON.stringify({
-      identifier: __ENV.USER || "alice@wikicard.local",
-      password: __ENV.PASSWORD || "WikiCard-Demo-2026!",
-    }),
+    JSON.stringify(credentials),
     { headers: { "content-type": "application/json" } },
   );
   check(res, { "login 200": (r) => r.status === 200 });
+  if (res.status !== 200) throw new Error(`Login failed for ${credentials.identifier}: ${res.status}`);
   return res.cookies;
 }
 
@@ -58,16 +82,40 @@ function cookieHeader(cookies) {
     .join("; ");
 }
 
+function defaultCredentials() {
+  return {
+    identifier: __ENV.USER || "alice@wikicard.local",
+    password: __ENV.PASSWORD || "WikiCard-Demo-2026!",
+  };
+}
+
+function headersForVu(fallbackHeaders) {
+  if (vuHeaders) return vuHeaders;
+  if (sessionPool.length) {
+    vuHeaders = { Cookie: sessionPool[(__VU - 1) % sessionPool.length] };
+    return vuHeaders;
+  }
+  if (userPool.length) {
+    const credentials = userPool[(__VU - 1) % userPool.length];
+    vuHeaders = { Cookie: cookieHeader(login(credentials)) };
+    return vuHeaders;
+  }
+  return fallbackHeaders;
+}
+
 export function setup() {
-  return { headers: { Cookie: cookieHeader(login()) } };
+  if (sessionPool.length) return { headers: null, pooledSessions: sessionPool.length, pooledUsers: 0 };
+  if (userPool.length) return { headers: null, pooledSessions: 0, pooledUsers: userPool.length };
+  return { headers: { Cookie: cookieHeader(login(defaultCredentials())) }, pooledSessions: 0, pooledUsers: 0 };
 }
 
 export function browse(data) {
-  const packs = http.get(`${base}/packs`, { headers: data.headers, tags: { endpoint: "packs" } });
+  const headers = headersForVu(data.headers);
+  const packs = http.get(`${base}/packs`, { headers, tags: { endpoint: "packs" } });
   check(packs, { "packs ok": (r) => r.status === 200 });
 
-  const collection = http.get(`${base}/collection/instances?page=1&limit=40`, {
-    headers: data.headers,
+  const collection = http.get(`${base}/cards?owned=true&page=1&limit=24&sort=rarity&direction=desc`, {
+    headers,
     tags: { endpoint: "collection" },
   });
   collectionLatency.add(collection.timings.duration);
@@ -76,8 +124,9 @@ export function browse(data) {
 }
 
 export function market(data) {
+  const headers = headersForVu(data.headers);
   const response = http.get(`${base}/market?page=1&limit=24`, {
-    headers: data.headers,
+    headers,
     tags: { endpoint: "market" },
   });
   check(response, { "market ok": (r) => r.status === 200 });

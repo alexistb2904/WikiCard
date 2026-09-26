@@ -17,6 +17,7 @@ RUN pnpm --filter @wikicard/web build
 FROM nginx:1.29-alpine
 ARG VITE_SITE_URL=http://localhost
 ENV PUBLIC_SITE_URL=$VITE_SITE_URL
+COPY infra/nginx/nginx.conf /etc/nginx/nginx.conf
 COPY infra/nginx/default.conf /etc/nginx/templates/default.conf.template
 COPY --from=build /app/apps/web/dist /usr/share/nginx/html
 EXPOSE 80

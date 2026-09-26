@@ -67,7 +67,7 @@ export function AppShell() {
 	const queryClient = useQueryClient();
 	const navigate = useNavigate();
 	const pathname = useRouterState({ select: (state) => state.location.pathname });
-	const { data: me } = useQuery({ queryKey: ["me"], queryFn: () => api<Me>("/me"), staleTime: 60_000, refetchOnWindowFocus: true, refetchInterval: BACKGROUND_RESYNC_MS });
+	const { data: me } = useQuery({ queryKey: ["me"], queryFn: () => api<Me>("/me"), staleTime: BACKGROUND_RESYNC_MS, refetchOnWindowFocus: false, refetchInterval: BACKGROUND_RESYNC_MS });
 	const audio = useAudioStore();
 
 	useEffect(() => {

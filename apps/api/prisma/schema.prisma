@@ -405,6 +405,7 @@ model CardInstance {
   @@index([ownerId, status])
   @@index([ownerId, status, mintedAt(sort: Desc)])
   @@index([ownerId, recycledAt])
+  @@index([ownerId, recycledAt, cardDefinitionId])
 }
 
 model PackOpening {
