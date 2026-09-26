@@ -10,6 +10,7 @@ export interface Placement {
 	playedTurn: number;
 }
 export interface ArenaState {
+	serverNow: string;
 	turn: number;
 	deadline: string | null;
 	board: Placement[];

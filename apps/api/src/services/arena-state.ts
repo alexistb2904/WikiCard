@@ -1,4 +1,9 @@
 /** An arena snapshot must be constructed for exactly one authenticated viewer. */
+export function arenaPlayerView<T extends { id: string; userId: string }>(player: T, viewerId: string, ownDeck: unknown) {
+	// The live Focus value can disclose a sealed Boost or Move before the turn resolves.
+	return player.userId === viewerId ? { ...player, deck: ownDeck } : { id: player.id, userId: player.userId, deck: null };
+}
+
 export function buildArenaSnapshot(input: {
 	viewerId: string;
 	opponentId: string;

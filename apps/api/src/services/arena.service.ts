@@ -145,9 +145,10 @@ async function finishAfterCommit(battleId: string, outcome: Awaited<ReturnType<t
 }
 
 export async function submitArenaAction(input: { battleId: string; userId: string; turn: number; cardInstanceId: string; zone: ArenaZone; focus?: ArenaFocus | null }) {
-	const now = new Date();
 	const result = await prisma.$transaction(async (tx) => {
 		const battle = await lockedBattle(tx, input.battleId);
+		// Check the clock after acquiring the row lock, not before waiting for another request.
+		const now = new Date();
 		if (!battle || battle.status !== "ACTIVE" || battle.battleEngineVersion !== ARENA_ENGINE_VERSION) fail("Arena battle is not active");
 		if (battle.challengerId !== input.userId && battle.opponentId !== input.userId) fail("Battle is private", 403);
 		if (battle.currentTurn !== input.turn) fail("Turn is out of sequence");
@@ -240,7 +241,7 @@ export async function getArenaSnapshot(battleId: string, userId: string) {
 		[battle.challengerId]: board.filter((placement) => placement.zone === zone && placement.playerId === battle.challengerId).reduce((sum, placement) => sum + placement.card[currentRules[zone]], 0),
 		[battle.opponentId]: board.filter((placement) => placement.zone === zone && placement.playerId === battle.opponentId).reduce((sum, placement) => sum + placement.card[currentRules[zone]], 0),
 	}]));
-	return { ...buildArenaSnapshot({
+	return { serverNow: new Date().toISOString(), ...buildArenaSnapshot({
 		viewerId: userId, opponentId, turn: battle.currentTurn, deadline: battle.turnDeadline, actions,
 		scoutUsed: battle.arenaScouts.some((scout) => scout.turn === battle.currentTurn && scout.userId === userId),
 		board, scores: { [battle.challengerId]: battle.challengerScore, [battle.opponentId]: battle.opponentScore },

@@ -53,7 +53,9 @@ export function ArenaBattlePage({ battle, ownId }: { battle: ArenaBattle; ownId:
 		return () => { socket.off("connect", onConnect); socket.off("disconnect", onDisconnect); socket.off("battle:presence", onPresence); };
 	}, [battle.id, ownId, refresh]);
 	useEffect(() => {
-		setAnimateIds(newPlacements(previous.current, battle.arena.board));
+		const appeared = newPlacements(previous.current, battle.arena.board);
+		setAnimateIds(appeared);
+		if (appeared.length) playTone("arenaPlace");
 		previous.current = battle.arena.board;
 	}, [battle.arena.board]);
 	useEffect(() => { setCardId(null); setZone(null); setFocus("NONE"); setMoveCardId(""); }, [battle.arena.turn]);
@@ -114,7 +116,7 @@ export function ArenaBattlePage({ battle, ownId }: { battle: ArenaBattle; ownId:
 			<div className="arena-action-bar">
 				<div className="arena-focus-actions" role="group" aria-label={`Actions Focus, ${battle.arena.focus} restants`}>
 					<span>FOCUS <strong>{"●".repeat(battle.arena.focus)}{"○".repeat(3 - battle.arena.focus)}</strong></span>
-					{(["NONE", "BOOST", "MOVE"] as const).map((choice) => <button type="button" key={choice} aria-pressed={focus === choice} disabled={waiting || (choice !== "NONE" && (battle.arena.focus === 0 || battle.arena.scoutUsed || (choice === "MOVE" && eligibleMoves.length === 0)))} onClick={() => setFocus(choice)} title={choice === "BOOST" ? "+20 % sur la carte jouée, pour ce tour" : choice === "MOVE" ? "Déplacer une ancienne carte vers une zone adjacente" : "Jouer sans Focus"}>{choice === "NONE" ? "Sans" : choice === "BOOST" ? "Boost · 1" : "Déplacer · 1"}</button>)}
+					{(["NONE", "BOOST", "MOVE"] as const).map((choice) => <button type="button" key={choice} aria-pressed={focus === choice} disabled={waiting || (choice !== "NONE" && (battle.arena.focus === 0 || battle.arena.scoutUsed || (choice === "MOVE" && eligibleMoves.length === 0)))} onClick={() => { setFocus(choice); if (choice === "MOVE") playTone("arenaMove"); else if (choice === "BOOST") playTone("arenaChip"); }} title={choice === "BOOST" ? "+20 % sur la carte jouée, pour ce tour" : choice === "MOVE" ? "Déplacer une ancienne carte vers une zone adjacente" : "Jouer sans Focus"}>{choice === "NONE" ? "Sans" : choice === "BOOST" ? "Boost · 1" : "Déplacer · 1"}</button>)}
 					<button type="button" disabled={waiting || battle.arena.scoutUsed || battle.arena.focus < 1 || scout.isPending} onClick={() => scout.mutate()} title="Révéler uniquement la zone adverse si elle est déjà choisie">Scout · 1</button>
 				</div>
 				{focus === "MOVE" && !waiting && <div className="arena-move-choices">

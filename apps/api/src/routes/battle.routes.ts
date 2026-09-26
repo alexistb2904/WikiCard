@@ -9,6 +9,7 @@ import { acceptBattle, createBattleChallenge, submitBattleAction } from "../serv
 import { createNotification } from "../services/notification.service.js";
 import { ARENA_ENGINE_VERSION, ARENA_ZONES } from "@wikicard/shared";
 import { getArenaSnapshot, scoutArena, settleOverdueArena, submitArenaAction } from "../services/arena.service.js";
+import { arenaPlayerView } from "../services/arena-state.js";
 
 export async function battleRoutes(app: FastifyInstance) {
 	app.get("/battles", async (request) => {
@@ -161,12 +162,21 @@ export async function battleRoutes(app: FastifyInstance) {
 		});
 		if (battle.challengerId !== user.id && battle.opponentId !== user.id) throw Object.assign(new Error("Battle is private"), { statusCode: 403 });
 		const ownPlayer = battle.players.find((player) => player.userId === user.id);
-		const ownDeck = ownPlayer
+		const ownDeck = ownPlayer && battle.battleEngineVersion !== ARENA_ENGINE_VERSION
 			? await prisma.deck.findUnique({
 					where: { id: ownPlayer.deckId },
 					include: { cards: { orderBy: { slot: "asc" }, include: { cardInstance: { include: { definition: { include: { article: true } } } } } } },
 				})
 			: null;
+		// The Arena hand comes from the immutable challenge-time deck, even if a player later edits their collection.
+		const snapshotIds = battle.battleEngineVersion === ARENA_ENGINE_VERSION && Array.isArray(ownPlayer?.arenaDeck)
+			? ownPlayer.arenaDeck.flatMap((card) => typeof card === "object" && card !== null && !Array.isArray(card) && typeof card.id === "string" ? [card.id] : [])
+			: [];
+		const snapshotCards = snapshotIds.length ? await prisma.cardInstance.findMany({ where: { id: { in: snapshotIds } }, select: { id: true, definition: { include: { article: true } } } }) : [];
+		const arenaOwnDeck = ownPlayer ? { id: ownPlayer.deckId, name: ownPlayer.deck?.name ?? "Deck Arena", cards: snapshotIds.flatMap((id) => {
+			const cardInstance = snapshotCards.find((card) => card.id === id);
+			return cardInstance ? [{ cardInstance }] : [];
+		}) } : null;
 		const nextTurn = battle.turns.length + 1;
 		const pendingActionCardId =
 			battle.status === "ACTIVE" ? await redis.hget(`battle:${battle.id}:turn:${nextTurn}:actions`, user.id).catch(() => null) : null;
@@ -177,7 +187,7 @@ export async function battleRoutes(app: FastifyInstance) {
 			...battle,
 			...(arena ? { arena: { ...arena, visibleCards } } : {}),
 			pendingActionCardId,
-			players: battle.players.map((player) => ({ ...player, arenaDeck: player.userId === user.id ? player.arenaDeck : null, deck: player.userId === user.id ? ownDeck : player.deck })),
+			players: battle.players.map((player) => arena ? arenaPlayerView(player, user.id, arenaOwnDeck) : { ...player, deck: player.userId === user.id ? ownDeck : player.deck }),
 		});
 	});
 }

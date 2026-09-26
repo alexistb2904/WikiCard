@@ -1,8 +1,13 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { remainingArenaSeconds } from "./arenaClock";
+import { playTone } from "../../stores/audio";
 import type { ArenaBattle } from "./types";
 
 export function BattleHud({ battle, ownId, onRefresh }: { battle: ArenaBattle; ownId: string; onRefresh(): void }) {
 	const [now, setNow] = useState(Date.now);
+	const [receivedAt, setReceivedAt] = useState(Date.now);
+	const warnedTurn = useRef<number | null>(null);
+	useEffect(() => setReceivedAt(Date.now()), [battle.arena.serverNow]);
 	useEffect(() => {
 		if (battle.status !== "ACTIVE" || !battle.arena.deadline) return;
 		const timer = window.setInterval(() => setNow(Date.now()), 250);
@@ -16,7 +21,13 @@ export function BattleHud({ battle, ownId, onRefresh }: { battle: ArenaBattle; o
 	const ownChallenger = ownId === battle.challengerId;
 	const own = ownChallenger ? battle.challenger : battle.opponent;
 	const opponent = ownChallenger ? battle.opponent : battle.challenger;
-	const seconds = battle.arena.deadline ? Math.max(0, Math.ceil((new Date(battle.arena.deadline).getTime() - now) / 1000)) : 0;
+	const seconds = remainingArenaSeconds(battle.arena.deadline, battle.arena.serverNow, receivedAt, now);
+	useEffect(() => {
+		if (battle.status === "ACTIVE" && seconds === 3 && !battle.arena.ownAction && warnedTurn.current !== battle.arena.turn) {
+			warnedTurn.current = battle.arena.turn;
+			playTone("arenaTimer");
+		}
+	}, [battle.status, battle.arena.ownAction, battle.arena.turn, seconds]);
 	return <header className="arena-hud" aria-label="Score du duel">
 		<div className="arena-hud-player">{own.avatarUrl && <img src={own.avatarUrl} alt="" />}<span>VOUS · @{own.username}</span><strong>{ownChallenger ? battle.challengerScore : battle.opponentScore}</strong></div>
 		<div className="arena-hud-center"><span>{battle.status === "COMPLETED" ? "PARTIE TERMINÉE" : `TOUR ${battle.arena.turn}/5`}</span><strong aria-live={seconds <= 5 ? "polite" : "off"} className={seconds <= 5 && battle.status === "ACTIVE" ? "urgent" : ""}>{battle.status === "ACTIVE" ? `${seconds}s` : "✦"}</strong></div>

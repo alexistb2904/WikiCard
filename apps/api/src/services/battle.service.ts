@@ -69,7 +69,7 @@ export async function acceptBattle(input: { battleId: string; userId: string; de
 		body: "Votre duel peut commencer.",
 		metadata: { battleId: battle.id },
 	});
-	return battle;
+	return { id: battle.id, status: battle.status, acceptedAt: battle.acceptedAt, turnDeadline: battle.turnDeadline };
 }
 
 export async function submitBattleAction(input: { battleId: string; userId: string; cardInstanceId: string }) {

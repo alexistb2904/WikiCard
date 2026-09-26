@@ -76,7 +76,7 @@ export function PhysicalWikiCard({ placement, definition, position, animate, red
 	useEffect(() => {
 		if (!group.current) return;
 		if (animate && !reduced) { group.current.position.set(position[0], 1.45, position[2] + 1.3); group.current.rotation.x = Math.PI; }
-		else group.current.position.copy(target);
+		else { group.current.position.copy(target); group.current.rotation.x = 0; }
 		invalidate();
 	}, [animate, reduced, target, invalidate]);
 	useFrame(() => {
