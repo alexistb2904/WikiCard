@@ -72,7 +72,7 @@ services:
       timeout: 5s
       start_period: 20s
       retries: 12
-    ports: ["3001:3001"]
+    expose: ["3001"]
 
   worker:
     build:
