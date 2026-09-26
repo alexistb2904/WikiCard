@@ -11,6 +11,7 @@ import {
 	Vector3,
 	type Group,
 } from "three";
+import { API_URL } from "../../lib/api";
 import type { CardDefinition, Rarity } from "../../lib/types";
 import type { Placement } from "./types";
 
@@ -181,45 +182,81 @@ function configureCover(texture: Texture, image: HTMLImageElement) {
 	texture.needsUpdate = true;
 }
 
-function useArticleTexture(url: string | null) {
+function wikipediaProxyUrl(value: string): string | null {
+	try {
+		const parsed = new URL(value);
+		if (parsed.protocol !== "https:" || parsed.hostname !== "upload.wikimedia.org") return null;
+		return `${API_URL.replace(/\/$/, "")}/public/wikipedia-image?url=${encodeURIComponent(parsed.toString())}`;
+	} catch {
+		return null;
+	}
+}
+
+function artworkSources(definition: CardDefinition | undefined): string[] {
+	if (!definition) return [];
+	const override = definition.imageOverrideUrl ?? definition.article.imageOverrideUrl ?? null;
+	const articleImage = definition.article.imageUrl ?? null;
+	const values = [
+		override,
+		articleImage ? wikipediaProxyUrl(articleImage) : null,
+		articleImage,
+	].filter((value): value is string => Boolean(value));
+	return [...new Set(values)];
+}
+
+function useArticleTexture(sources: string[]) {
 	const [texture, setTexture] = useState<Texture | null>(null);
 	const { invalidate } = useThree();
 
 	useEffect(() => {
 		setTexture(null);
-		if (!url) {
+		if (!sources.length) {
 			invalidate();
 			return;
 		}
 		let active = true;
 		let loaded: Texture | null = null;
+		let sourceIndex = 0;
 		const loader = new TextureLoader();
 		loader.setCrossOrigin("anonymous");
-		loader.load(
-			url,
-			(next) => {
-				if (!active) {
-					next.dispose();
-					return;
+
+		const loadNext = () => {
+			const source = sources[sourceIndex];
+			if (!source) {
+				if (active) {
+					setTexture(null);
+					invalidate();
 				}
-				loaded = next;
-				const image = next.image as HTMLImageElement;
-				configureCover(next, image);
-				setTexture(next);
-				invalidate();
-			},
-			undefined,
-			() => {
-				if (!active) return;
-				setTexture(null);
-				invalidate();
-			},
-		);
+				return;
+			}
+			loader.load(
+				source,
+				(next) => {
+					if (!active) {
+						next.dispose();
+						return;
+					}
+					loaded = next;
+					const image = next.image as HTMLImageElement;
+					configureCover(next, image);
+					setTexture(next);
+					invalidate();
+				},
+				undefined,
+				() => {
+					if (!active) return;
+					sourceIndex += 1;
+					loadNext();
+				},
+			);
+		};
+
+		loadNext();
 		return () => {
 			active = false;
 			loaded?.dispose();
 		};
-	}, [url, invalidate]);
+	}, [sources, invalidate]);
 
 	return texture;
 }
@@ -236,8 +273,11 @@ export function PhysicalWikiCard({ placement, definition, position, animate, red
 	const { invalidate } = useThree();
 	const target = useMemo(() => new Vector3(...position), [position[0], position[1], position[2]]);
 	const rarity = definition?.rarity ?? "BASIC";
-	const imageUrl = definition?.imageOverrideUrl ?? definition?.article.imageOverrideUrl ?? definition?.article.imageUrl ?? null;
-	const artwork = useArticleTexture(imageUrl);
+	const artworkCandidates = useMemo(
+		() => artworkSources(definition),
+		[definition?.imageOverrideUrl, definition?.article.imageOverrideUrl, definition?.article.imageUrl],
+	);
+	const artwork = useArticleTexture(artworkCandidates);
 	const face = useMemo(
 		() => makeFaceTexture(placement, definition),
 		[
