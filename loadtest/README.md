@@ -55,3 +55,11 @@ k6 run loadtest/k6.js
 For a representative result with `USERS_FILE`, provide at least as many test accounts as simultaneous VUs. Note that a single k6 source IP can intentionally hit login/IP rate limits, so `SESSIONS_FILE` is preferred for measuring the authenticated collection hot path.
 
 The default thresholds require less than 1% failed HTTP requests, global p95 below 500 ms, and collection/market p95 below 400 ms.
+
+## Rate limiting and source IPs
+
+Production keeps an IP-based abuse limiter. A 10k-VU run emitted by one public IP will therefore measure that protection before it measures application capacity.
+
+For a production-like 10k test, use distributed k6 generators with multiple source IPs. Alternatively, run against an isolated staging deployment where the rate-limit policy is intentionally adjusted for the benchmark.
+
+Do not spoof `X-Forwarded-For` to bypass the limiter.
