@@ -13,7 +13,7 @@ const nginxUrl = new URL("../../../infra/nginx/default.conf", import.meta.url);
 const indexUrl = new URL("../index.html", import.meta.url);
 const pwaUrl = new URL("../src/lib/pwa.ts", import.meta.url);
 const bannerUrl = new URL("../src/components/PwaBanner.tsx", import.meta.url);
-const bannerCssUrl = new URL("../src/pwa-banner.css", import.meta.url);
+const bannerCssUrl = new URL("../src/styles/shell.css", import.meta.url);
 const marketUrl = new URL("../src/pages/MarketPage.tsx", import.meta.url);
 const battleUrl = new URL("../src/pages/BattlePage.tsx", import.meta.url);
 
