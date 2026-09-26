@@ -253,7 +253,11 @@ function ArenaActiveBattle({ battle, ownId }: { battle: ArenaBattle; ownId: stri
 						{battle.arena.briefing.ownReady ? `Vous êtes prêt · en attente de @${opponentName}` : "Briefing obligatoire · le chrono est en pause"}
 					</span>
 				) : (
-					<span>{battle.status === "ACTIVE" ? "Sélectionnez une carte puis cliquez directement sur une zone pour confirmer." : "Partie terminée · consultez les scores et l’historique."}</span>
+					<span>
+						{battle.status === "ACTIVE"
+							? "Sélectionnez une carte puis cliquez directement sur une zone pour confirmer."
+							: "Partie terminée · consultez les scores et l’historique."}
+					</span>
 				)}
 				<div className="arena-view-tools">
 					{quality !== "2D" && (
@@ -297,196 +301,210 @@ function ArenaActiveBattle({ battle, ownId }: { battle: ArenaBattle; ownId: stri
 			</div>
 
 			<section className="arena-play-dashboard" aria-label={battle.status === "ACTIVE" ? "Jouer le tour" : "Bilan du combat"}>
-			<div className="arena-dashboard-heading">
-				<div>
-					<span>{battle.status === "ACTIVE" ? "À VOUS DE JOUER" : "RÉSULTAT DU COMBAT"}</span>
-					<div className="arena-status" role="status">
-				{briefing
-					? battle.arena.briefing.ownReady
-						? "Briefing terminé · le tour commencera dès que les deux joueurs seront prêts"
-						: "Consultez les règles puis confirmez que vous êtes prêt"
-					: battle.status === "COMPLETED"
-						? "Combat terminé"
-						: !connected
-						? "Connexion perdue · resynchronisation en cours"
-						: battle.status === "ACTIVE"
-							? battle.arena.ownAction
-								? "Choix verrouillé · en attente de l'adversaire"
-								: battle.arena.opponentReady
-									? "Adversaire prêt · à vous de jouer"
-									: opponentPresent === false
-										? "Adversaire déconnecté · le timer continue"
-										: cardId
-											? "Carte sélectionnée · cliquez sur une zone pour confirmer"
-											: "Choisissez une carte, puis une zone"
-							: "Combat terminé"}
-				{battle.arena.scoutUsed && <span> · Scout {battle.arena.scoutZone ? `: zone ${zoneLabels[battle.arena.scoutZone]}` : "en attente de son choix"}</span>}
-					</div>
-				</div>
-				<small>Les décisions sont validées par le serveur.</small>
-			</div>
-
-			<details className="arena-quick-rules">
-				<summary>Rappel des règles</summary>
-				<div className="arena-quick-rules-content">
-				<span>
-					<b>1.</b> Jouez 1 carte inutilisée
-				</span>
-				<span>
-					<b>2.</b> Choisissez une zone
-				</span>
-				<span>
-					<b>3.</b> ATK / DEF / PWR de la zone s'additionnent
-				</span>
-				<span>
-					<b>4.</b> Chaque zone gagnée = +1 point
-				</span>
-				<span>
-					<b>5.</b> 5 tours · 3 Focus pour tout le match
-				</span>
-				</div>
-			</details>
-
-			{battle.status === "ACTIVE" && (
-				<section className="arena-controls" aria-label="Votre tour">
-					<div className="arena-hand-heading">
-						<div>
-							<span>VOTRE MAIN</span>
-							<b>{cardId ? "Carte sélectionnée · choisissez maintenant une zone" : "Choisissez une carte à jouer"}</b>
-						</div>
-						<small>
-							{hand.length} carte{hand.length > 1 ? "s" : ""} disponible{hand.length > 1 ? "s" : ""}
-						</small>
-					</div>
-					<div className="arena-hand" role="group" aria-label="Cartes disponibles">
-						{hand.map(({ cardInstance }) => (
-							<div key={cardInstance.id} className="arena-hand-item" data-selected={cardId === cardInstance.id}>
-								<WikiCard card={cardInstance.definition} compact effect="none" onClick={() => selectCard(cardInstance.id)} />
-								<button type="button" onClick={() => setDetailId(cardInstance.id)} aria-label={`Détails de ${cardInstance.definition.article.title}`}>
-									Détails
-								</button>
+				{battle.status === "ACTIVE" && (
+					<section className="arena-controls" aria-label="Votre tour">
+						<div className="arena-hand-heading">
+							<div>
+								<span>VOTRE MAIN</span>
+								<b>{cardId ? "Carte sélectionnée · choisissez maintenant une zone" : "Choisissez une carte à jouer"}</b>
 							</div>
-						))}
-						{!hand.length && <p>Toutes vos cartes sont sur le plateau.</p>}
-					</div>
+							<small>
+								{hand.length} carte{hand.length > 1 ? "s" : ""} disponible{hand.length > 1 ? "s" : ""}
+							</small>
+						</div>
+						<div className="arena-hand" role="group" aria-label="Cartes disponibles">
+							{hand.map(({ cardInstance }) => (
+								<div key={cardInstance.id} className="arena-hand-item" data-selected={cardId === cardInstance.id}>
+									<WikiCard card={cardInstance.definition} compact effect="none" onClick={() => selectCard(cardInstance.id)} />
+									<button type="button" onClick={() => setDetailId(cardInstance.id)} aria-label={`Détails de ${cardInstance.definition.article.title}`}>
+										Détails
+									</button>
+								</div>
+							))}
+							{!hand.length && <p>Toutes vos cartes sont sur le plateau.</p>}
+						</div>
 
-					<div className="arena-action-bar">
-						<div className="arena-focus-actions" role="group" aria-label={`Actions Focus, ${battle.arena.focus} restants`}>
-							<span>
-								FOCUS{" "}
-								<strong>
-									{"●".repeat(battle.arena.focus)}
-									{"○".repeat(3 - battle.arena.focus)}
-								</strong>
-							</span>
-							{(["NONE", "BOOST", "MOVE"] as const).map((choice) => (
+						<div className="arena-action-bar">
+							<div className="arena-focus-actions" role="group" aria-label={`Actions Focus, ${battle.arena.focus} restants`}>
+								<span>
+									FOCUS{" "}
+									<strong>
+										{"●".repeat(battle.arena.focus)}
+										{"○".repeat(3 - battle.arena.focus)}
+									</strong>
+								</span>
+								{(["NONE", "BOOST", "MOVE"] as const).map((choice) => (
+									<button
+										type="button"
+										key={choice}
+										aria-pressed={focus === choice}
+										disabled={
+											waiting ||
+											(choice !== "NONE" && (battle.arena.focus === 0 || battle.arena.scoutUsed || (choice === "MOVE" && eligibleMoves.length === 0)))
+										}
+										onClick={() => {
+											setFocus(choice);
+											if (choice === "MOVE") playTone("arenaMove");
+											else if (choice === "BOOST") playTone("arenaChip");
+										}}
+										title={
+											choice === "BOOST"
+												? "+20 % sur la carte jouée, pour ce tour"
+												: choice === "MOVE"
+													? "Déplacer une ancienne carte vers une zone adjacente"
+													: "Jouer sans Focus"
+										}>
+										{choice === "NONE" ? "Sans" : choice === "BOOST" ? "Boost · 1" : "Déplacer · 1"}
+									</button>
+								))}
 								<button
 									type="button"
-									key={choice}
-									aria-pressed={focus === choice}
-									disabled={
-										waiting || (choice !== "NONE" && (battle.arena.focus === 0 || battle.arena.scoutUsed || (choice === "MOVE" && eligibleMoves.length === 0)))
-									}
-									onClick={() => {
-										setFocus(choice);
-										if (choice === "MOVE") playTone("arenaMove");
-										else if (choice === "BOOST") playTone("arenaChip");
-									}}
-									title={
-										choice === "BOOST"
-											? "+20 % sur la carte jouée, pour ce tour"
-											: choice === "MOVE"
-												? "Déplacer une ancienne carte vers une zone adjacente"
-												: "Jouer sans Focus"
-									}>
-									{choice === "NONE" ? "Sans" : choice === "BOOST" ? "Boost · 1" : "Déplacer · 1"}
+									disabled={waiting || battle.arena.scoutUsed || battle.arena.focus < 1 || scout.isPending}
+									onClick={() => scout.mutate()}
+									title="Révéler uniquement la zone adverse si elle est déjà choisie">
+									Scout · 1
 								</button>
-							))}
-							<button
-								type="button"
-								disabled={waiting || battle.arena.scoutUsed || battle.arena.focus < 1 || scout.isPending}
-								onClick={() => scout.mutate()}
-								title="Révéler uniquement la zone adverse si elle est déjà choisie">
-								Scout · 1
-							</button>
-						</div>
-						{focus === "MOVE" && !waiting && (
-							<div className="arena-move-choices">
-								<label>
-									Déplacer{" "}
-									<select
-										value={moveCardId}
-										onChange={(event) => {
-											setMoveCardId(event.target.value);
-											const moved = eligibleMoves.find((entry) => entry.card.id === event.target.value);
-											if (moved) {
-												const firstDestination = zones.find((next) => Math.abs(zones.indexOf(next) - zones.indexOf(moved.zone)) === 1);
-												if (firstDestination) setMoveTo(firstDestination);
-											}
-										}}>
-										<option value="">Choisir une carte</option>
-										{eligibleMoves.map((entry) => (
-											<option value={entry.card.id} key={entry.card.id}>
-												{battle.arena.visibleCards.find((card) => card.id === entry.card.id)?.definition.article.title ?? entry.card.id.slice(0, 8)} (
-												{zoneLabels[entry.zone]})
-											</option>
-										))}
-									</select>
-								</label>
-								<label>
-									Vers{" "}
-									<select value={moveTo} onChange={(event) => setMoveTo(event.target.value as Zone)}>
-										{destinations.map((next) => (
-											<option key={next} value={next}>
-												{zoneLabels[next]}
-											</option>
-										))}
-									</select>
-								</label>
 							</div>
+							{focus === "MOVE" && !waiting && (
+								<div className="arena-move-choices">
+									<label>
+										Déplacer{" "}
+										<select
+											value={moveCardId}
+											onChange={(event) => {
+												setMoveCardId(event.target.value);
+												const moved = eligibleMoves.find((entry) => entry.card.id === event.target.value);
+												if (moved) {
+													const firstDestination = zones.find((next) => Math.abs(zones.indexOf(next) - zones.indexOf(moved.zone)) === 1);
+													if (firstDestination) setMoveTo(firstDestination);
+												}
+											}}>
+											<option value="">Choisir une carte</option>
+											{eligibleMoves.map((entry) => (
+												<option value={entry.card.id} key={entry.card.id}>
+													{battle.arena.visibleCards.find((card) => card.id === entry.card.id)?.definition.article.title ?? entry.card.id.slice(0, 8)} (
+													{zoneLabels[entry.zone]})
+												</option>
+											))}
+										</select>
+									</label>
+									<label>
+										Vers{" "}
+										<select value={moveTo} onChange={(event) => setMoveTo(event.target.value as Zone)}>
+											{destinations.map((next) => (
+												<option key={next} value={next}>
+													{zoneLabels[next]}
+												</option>
+											))}
+										</select>
+									</label>
+								</div>
+							)}
+							<div className="arena-zone-confirm-hint">
+								<ShieldCheck size={16} />
+								<span>{cardId ? "Cliquez sur Gauche, Centre ou Droite pour ouvrir la confirmation." : "Sélectionnez d’abord une carte."}</span>
+							</div>
+						</div>
+						{play.isError && (
+							<p className="form-error" role="alert">
+								{actionError(play.error.message)}
+							</p>
 						)}
-						<div className="arena-zone-confirm-hint">
-							<ShieldCheck size={16} />
-							<span>{cardId ? "Cliquez sur Gauche, Centre ou Droite pour ouvrir la confirmation." : "Sélectionnez d’abord une carte."}</span>
+						{scout.isError && (
+							<p className="form-error" role="alert">
+								{actionError(scout.error.message)}
+							</p>
+						)}
+					</section>
+				)}
+				<div className="arena-dashboard-heading">
+					<div>
+						<span>{battle.status === "ACTIVE" ? "À VOUS DE JOUER" : "RÉSULTAT DU COMBAT"}</span>
+						<div className="arena-status" role="status">
+							{briefing
+								? battle.arena.briefing.ownReady
+									? "Briefing terminé · le tour commencera dès que les deux joueurs seront prêts"
+									: "Consultez les règles puis confirmez que vous êtes prêt"
+								: battle.status === "COMPLETED"
+									? "Combat terminé"
+									: !connected
+										? "Connexion perdue · resynchronisation en cours"
+										: battle.status === "ACTIVE"
+											? battle.arena.ownAction
+												? "Choix verrouillé · en attente de l'adversaire"
+												: battle.arena.opponentReady
+													? "Adversaire prêt · à vous de jouer"
+													: opponentPresent === false
+														? "Adversaire déconnecté · le timer continue"
+														: cardId
+															? "Carte sélectionnée · cliquez sur une zone pour confirmer"
+															: "Choisissez une carte, puis une zone"
+											: "Combat terminé"}
+							{battle.arena.scoutUsed && <span> · Scout {battle.arena.scoutZone ? `: zone ${zoneLabels[battle.arena.scoutZone]}` : "en attente de son choix"}</span>}
 						</div>
 					</div>
-					{play.isError && (
-						<p className="form-error" role="alert">
-							{actionError(play.error.message)}
-						</p>
-					)}
-					{scout.isError && (
-						<p className="form-error" role="alert">
-							{actionError(scout.error.message)}
-						</p>
-					)}
-				</section>
-			)}
+					<small>Les décisions sont validées par le serveur.</small>
+				</div>
 
-			<div className="arena-zone-section">
-				<div className="arena-zone-section-heading">
-					<div>
-						<span>{battle.status === "ACTIVE" ? "DERNIÈRE ÉTAPE" : "SCORES DES ZONES"}</span>
-						<b>{battle.status === "ACTIVE" ? "Choisissez où jouer" : "Valeurs à la fin du match"}</b>
+				<details className="arena-quick-rules">
+					<summary>Rappel des règles</summary>
+					<div className="arena-quick-rules-content">
+						<span>
+							<b>1.</b> Jouez 1 carte inutilisée
+						</span>
+						<span>
+							<b>2.</b> Choisissez une zone
+						</span>
+						<span>
+							<b>3.</b> ATK / DEF / PWR de la zone s'additionnent
+						</span>
+						<span>
+							<b>4.</b> Chaque zone gagnée = +1 point
+						</span>
+						<span>
+							<b>5.</b> 5 tours · 3 Focus pour tout le match
+						</span>
 					</div>
-					<small>Vous / adversaire</small>
+				</details>
+
+				<div className="arena-zone-section">
+					<div className="arena-zone-section-heading">
+						<div>
+							<span>{battle.status === "ACTIVE" ? "DERNIÈRE ÉTAPE" : "SCORES DES ZONES"}</span>
+							<b>{battle.status === "ACTIVE" ? "Choisissez où jouer" : "Valeurs à la fin du match"}</b>
+						</div>
+						<small>Vous / adversaire</small>
+					</div>
+					<div
+						className="arena-zone-rail"
+						role={battle.status === "ACTIVE" ? "group" : undefined}
+						aria-label={battle.status === "ACTIVE" ? "Choisir une zone" : "Scores des zones"}>
+						{zones.map((candidate) => {
+							const content = (
+								<>
+									<span>{zoneLabels[candidate]}</span>
+									<strong>{stats[battle.arena.currentRules[candidate]]}</strong>
+									<small>
+										{battle.status === "ACTIVE" ? `Après : ${battle.arena.nextRules ? stats[battle.arena.nextRules[candidate]] : "-"}` : "Score de zone"}
+									</small>
+									<em>
+										{battle.arena.zoneValues[candidate]?.[ownId] ?? 0} /{" "}
+										{Object.entries(battle.arena.zoneValues[candidate] ?? {}).find(([id]) => id !== ownId)?.[1] ?? 0}
+									</em>
+								</>
+							);
+							return battle.status === "ACTIVE" ? (
+								<button key={candidate} type="button" aria-pressed={zone === candidate} disabled={waiting} onClick={() => selectZone(candidate)}>
+									{content}
+								</button>
+							) : (
+								<div className="arena-zone-card" key={candidate}>
+									{content}
+								</div>
+							);
+						})}
+					</div>
 				</div>
-				<div className="arena-zone-rail" role={battle.status === "ACTIVE" ? "group" : undefined} aria-label={battle.status === "ACTIVE" ? "Choisir une zone" : "Scores des zones"}>
-					{zones.map((candidate) => {
-						const content = <>
-							<span>{zoneLabels[candidate]}</span>
-							<strong>{stats[battle.arena.currentRules[candidate]]}</strong>
-							<small>{battle.status === "ACTIVE" ? `Après : ${battle.arena.nextRules ? stats[battle.arena.nextRules[candidate]] : "-"}` : "Score de zone"}</small>
-							<em>
-								{battle.arena.zoneValues[candidate]?.[ownId] ?? 0} / {Object.entries(battle.arena.zoneValues[candidate] ?? {}).find(([id]) => id !== ownId)?.[1] ?? 0}
-							</em>
-						</>;
-						return battle.status === "ACTIVE"
-							? <button key={candidate} type="button" aria-pressed={zone === candidate} disabled={waiting} onClick={() => selectZone(candidate)}>{content}</button>
-							: <div className="arena-zone-card" key={candidate}>{content}</div>;
-					})}
-				</div>
-			</div>
 			</section>
 
 			<BattleTurnHistory battle={battle} ownId={ownId} onOpenCard={setDetailId} />
@@ -520,7 +538,7 @@ function ArenaActiveBattle({ battle, ownId }: { battle: ArenaBattle; ownId: stri
 								</div>
 								<div className="arena-confirm-rule">
 									<span>POUR GAGNER CETTE ZONE</span>
-									<b>On additionne {statNames[battle.arena.currentRules[zone]]} des cartes de chaque joueur. Le plus grand total gagne la zone (+1 point).</b>
+									<b>On additionne {statNames[battle.arena.currentRules[zone]]} des cartes. Le plus grand total gagne 1 point.</b>
 								</div>
 								<div>
 									<span>FOCUS</span>
