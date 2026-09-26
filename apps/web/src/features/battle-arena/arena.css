@@ -465,3 +465,355 @@
 	.arena-zone-rail button:not(:disabled):hover, .arena-submit:not(:disabled):hover { transform: none; }
 	.arena-rules-backdrop { backdrop-filter: none; }
 }
+
+
+/* Canonical DOM face pinned to the physical Three.js card.
+   This bypasses remote-image canvas/CORS failures while keeping the 3D shell and shadows. */
+.arena-physical-dom-card {
+	width: 384px;
+	pointer-events: none;
+	user-select: none;
+	transform: translateZ(0);
+}
+.arena-physical-dom-card > .wiki-card {
+	width: 384px !important;
+	max-width: none !important;
+	margin: 0 !important;
+	transform: none !important;
+	filter: none !important;
+	box-shadow: none !important;
+}
+.arena-physical-dom-card > .wiki-card:hover {
+	transform: none !important;
+}
+
+/* 2D mode gets the horizontal room needed for a real tactical board. */
+.arena-page[data-quality="2D"] {
+	max-width: 1980px;
+	width: min(1980px, calc(100vw - 20px));
+}
+.arena-page[data-quality="2D"] .arena-stage {
+	height: clamp(650px, 72vh, 900px);
+}
+.arena-page[data-quality="2D"] .arena-2d-placements {
+	grid-template-columns: repeat(auto-fit, minmax(150px, 190px));
+	gap: 14px;
+	padding: 18px 14px 24px;
+}
+.arena-page[data-quality="2D"] .arena-2d-placement-card {
+	width: 100%;
+	max-width: 190px;
+}
+.arena-page[data-quality="2D"] .arena-2d-owner {
+	margin-bottom: 6px;
+	font-size: 9px;
+}
+
+/* Always-visible quick explanation: enough to act without reopening the tutorial. */
+.arena-quick-rules {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	margin: -4px 0 16px;
+	padding: 10px;
+	border: 1px solid rgba(189, 165, 121, .18);
+	border-radius: 14px;
+	background: rgba(12, 29, 23, .45);
+	color: #bdb29d;
+	font-size: 11px;
+}
+.arena-quick-rules span {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	padding: 5px 8px;
+	border-radius: 999px;
+	background: rgba(28, 57, 45, .58);
+}
+.arena-quick-rules b { color: var(--arena-gold-soft); }
+
+/* Turn history */
+.arena-history {
+	margin: 2px 0 18px;
+	border: 1px solid rgba(189,165,121,.2);
+	border-radius: 16px;
+	background: rgba(8, 23, 18, .45);
+	overflow: hidden;
+}
+.arena-history-heading {
+	display: flex;
+	align-items: flex-end;
+	justify-content: space-between;
+	gap: 12px;
+	padding: 14px 16px 12px;
+	border-bottom: 1px solid rgba(189,165,121,.15);
+}
+.arena-history-heading span {
+	display: block;
+	margin-bottom: 2px;
+	font: 800 9px "IBM Plex Mono", monospace;
+	letter-spacing: .16em;
+	color: var(--arena-gold);
+}
+.arena-history-heading h3 {
+	margin: 0;
+	font-size: 15px;
+	color: #e9dfc8;
+}
+.arena-history-heading small { color: #989485; font-size: 10px; }
+.arena-history-list { display: grid; }
+.arena-history-turn + .arena-history-turn { border-top: 1px solid rgba(189,165,121,.13); }
+.arena-history-turn > summary {
+	display: grid;
+	grid-template-columns: auto 1fr auto;
+	align-items: center;
+	gap: 13px;
+	padding: 11px 14px;
+	cursor: pointer;
+	list-style: none;
+	background: rgba(17, 39, 31, .42);
+}
+.arena-history-turn > summary::-webkit-details-marker { display: none; }
+.arena-history-turn[open] > summary { background: rgba(27, 57, 44, .58); }
+.arena-history-turn > summary > svg { color: #bbaa84; transition: transform .15s ease; }
+.arena-history-turn[open] > summary > svg { transform: rotate(180deg); }
+.arena-history-turn-number {
+	display: grid;
+	place-items: center;
+	width: 45px;
+	height: 45px;
+	border: 1px solid rgba(189,165,121,.28);
+	border-radius: 11px;
+	background: #0c2119;
+}
+.arena-history-turn-number span { font: 700 7px "IBM Plex Mono", monospace; letter-spacing: .12em; color: #968d79; }
+.arena-history-turn-number strong { color: #e7d4aa; font: 800 20px "IBM Plex Mono", monospace; line-height: 1; }
+.arena-history-turn-score {
+	display: flex;
+	align-items: baseline;
+	flex-wrap: wrap;
+	gap: 6px;
+	color: #ded5c0;
+}
+.arena-history-turn-score b { font-size: 12px; }
+.arena-history-turn-score > span { color: #655f54; }
+.arena-history-turn-score small { margin-left: auto; color: #9f9785; font: 10px "IBM Plex Mono", monospace; }
+
+.arena-history-body { display: grid; gap: 11px; padding: 12px 14px 15px; }
+.arena-history-actions {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 8px;
+}
+.arena-history-action {
+	display: grid;
+	grid-template-columns: 62px minmax(0,1fr);
+	gap: 10px;
+	align-items: center;
+	min-width: 0;
+	padding: 8px;
+	border: 1px solid rgba(189,165,121,.19);
+	border-radius: 12px;
+	background: rgba(20, 43, 34, .6);
+	color: #e9dfca;
+	text-align: left;
+	cursor: pointer;
+}
+.arena-history-action:hover { border-color: rgba(189,165,121,.48); background: rgba(28, 58, 45, .72); }
+.arena-history-action.is-empty { min-height: 78px; }
+.arena-history-action-image {
+	display: grid;
+	place-items: center;
+	width: 62px;
+	height: 62px;
+	overflow: hidden;
+	border-radius: 8px;
+	background: #10291f;
+	border: 1px solid rgba(189,165,121,.22);
+	color: #cdb67e;
+	font: 800 26px Georgia, serif;
+}
+.arena-history-action-image img { width: 100%; height: 100%; object-fit: cover; }
+.arena-history-action-copy { display: grid; min-width: 0; gap: 2px; }
+.arena-history-action-copy > span { color: #a99e89; font: 800 8px "IBM Plex Mono", monospace; letter-spacing: .11em; }
+.arena-history-action-copy b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+.arena-history-action-copy small { color: #d4ba82; font-size: 10px; }
+.arena-history-action-copy em {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	width: fit-content;
+	margin-top: 2px;
+	color: #a7b5a9;
+	font-size: 9px;
+	font-style: normal;
+}
+.arena-history-zones {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 7px;
+}
+.arena-history-zone {
+	padding: 9px 10px;
+	border: 1px solid rgba(189,165,121,.18);
+	border-radius: 11px;
+	background: rgba(6, 20, 15, .56);
+}
+.arena-history-zone[data-winner="self"] { border-color: rgba(185, 166, 112, .48); background: rgba(54, 75, 45, .45); }
+.arena-history-zone[data-winner="opponent"] { opacity: .78; }
+.arena-history-zone header { display: flex; justify-content: space-between; gap: 6px; }
+.arena-history-zone header span { font: 700 9px "IBM Plex Mono", monospace; color: #aaa18d; }
+.arena-history-zone header strong { color: var(--arena-gold); font: 800 10px "IBM Plex Mono", monospace; }
+.arena-history-zone > div { display: flex; align-items: baseline; gap: 5px; margin-top: 5px; }
+.arena-history-zone > div b { font: 800 15px "IBM Plex Mono", monospace; color: #e9dfc8; }
+.arena-history-zone > div span { color: #69675d; font-size: 9px; }
+.arena-history-zone > small { display: block; margin-top: 2px; color: #aaa28e; font-size: 9px; }
+
+/* Tutorial readability and concrete examples */
+.arena-rules-dialog { width: min(880px, 96vw); }
+.arena-rules-bullets {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 7px;
+	margin: -2px 0 0;
+	padding: 0;
+	list-style: none;
+}
+.arena-rules-bullets li {
+	position: relative;
+	padding: 9px 10px 9px 24px;
+	border: 1px solid rgba(189,165,121,.17);
+	border-radius: 10px;
+	background: rgba(18, 42, 32, .48);
+	color: #c8bea8;
+	font-size: 11px;
+	line-height: 1.45;
+}
+.arena-rules-bullets li::before {
+	content: "✓";
+	position: absolute;
+	left: 9px;
+	top: 9px;
+	color: #d0b77d;
+	font-weight: 800;
+}
+.arena-rules-step-count {
+	display: block;
+	margin-top: 6px;
+	color: #807a6c;
+	font: 9px "IBM Plex Mono", monospace;
+}
+.arena-rules-board footer {
+	grid-column: 1 / -1;
+	padding: 8px;
+	text-align: center;
+	color: #cbb98c;
+	font-size: 11px;
+}
+.arena-rules-turn-flow {
+	display: grid;
+	grid-template-columns: 1fr auto 1fr auto 1fr;
+	align-items: center;
+	gap: 12px;
+	min-height: 220px;
+	padding: 18px;
+	border: 1px solid rgba(189,165,121,.24);
+	background: #07150f;
+}
+.arena-rules-turn-flow > svg { color: #8f7a53; }
+.arena-rules-choice, .arena-rules-lock {
+	display: grid;
+	place-items: center;
+	align-content: center;
+	gap: 6px;
+	min-height: 145px;
+	padding: 12px;
+	border: 1px solid rgba(189,165,121,.3);
+	background: rgba(22, 55, 42, .64);
+	text-align: center;
+}
+.arena-rules-choice b, .arena-rules-lock b { color: #edd8aa; }
+.arena-rules-choice span, .arena-rules-lock span { color: #9f9887; font-size: 10px; }
+.arena-rules-lock svg { color: #d2ba82; }
+.arena-rules-stack-example {
+	display: grid;
+	grid-template-columns: 1fr auto 1fr;
+	align-items: center;
+	gap: 14px;
+	min-height: 220px;
+	padding: 20px;
+	border: 1px solid rgba(189,165,121,.24);
+	background: #07150f;
+}
+.arena-rules-stack-example > div {
+	display: grid;
+	place-items: center;
+	gap: 5px;
+	min-height: 135px;
+	border: 2px solid rgba(189,165,121,.4);
+	background: linear-gradient(155deg,#244c3c,#11291f);
+}
+.arena-rules-stack-example small { color: #a89e88; font: 800 8px "IBM Plex Mono", monospace; }
+.arena-rules-stack-example b { color: #eee2c6; }
+.arena-rules-stack-example span { color: #cdb981; font: 700 12px "IBM Plex Mono", monospace; }
+.arena-rules-stack-example > strong { grid-column: 1 / -1; text-align: center; color: #e8d09b; font: 800 20px "IBM Plex Mono", monospace; }
+.arena-rules-stat-grid {
+	display: grid;
+	grid-template-columns: repeat(3, 1fr);
+	gap: 8px;
+	min-height: 220px;
+	padding: 12px;
+	border: 1px solid rgba(189,165,121,.24);
+	background: #07150f;
+}
+.arena-rules-stat-grid > div {
+	display: grid;
+	place-items: center;
+	align-content: center;
+	gap: 7px;
+	border: 1px solid rgba(189,165,121,.27);
+	background: rgba(23,58,44,.58);
+}
+.arena-rules-stat-grid b { color: #a9a08e; font: 800 9px "IBM Plex Mono", monospace; letter-spacing: .1em; }
+.arena-rules-stat-grid strong { color: #e6ca91; font: 900 34px "IBM Plex Mono", monospace; }
+.arena-rules-stat-grid span { color: #9c9585; font-size: 10px; }
+
+@media (min-width: 1500px) {
+	.arena-page[data-quality="2D"] .arena-2d-placements {
+		grid-template-columns: repeat(auto-fit, minmax(170px, 205px));
+	}
+	.arena-page[data-quality="2D"] .arena-2d-placement-card { max-width: 205px; }
+}
+
+@media (max-width: 900px) {
+	.arena-rules-bullets { grid-template-columns: 1fr; }
+	.arena-rules-turn-flow { grid-template-columns: 1fr auto 1fr; min-height: 190px; padding: 10px; }
+	.arena-rules-turn-flow > svg:nth-of-type(2), .arena-rules-lock { display: none; }
+	.arena-history-actions { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 760px) {
+	.arena-page[data-quality="2D"] { width: 100%; }
+	.arena-page[data-quality="2D"] .arena-stage { height: min(64vh, 520px); min-height: 350px; }
+	.arena-page[data-quality="2D"] .arena-2d-placements {
+		grid-template-columns: 1fr;
+		padding: 8px 4px 12px;
+		gap: 9px;
+	}
+	.arena-page[data-quality="2D"] .arena-2d-placement-card { width: min(108px, 94%); }
+	.arena-quick-rules { overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; }
+	.arena-quick-rules span { flex: 0 0 auto; }
+	.arena-history-heading { align-items: flex-start; }
+	.arena-history-heading small { display: none; }
+	.arena-history-turn > summary { grid-template-columns: auto 1fr auto; padding-inline: 10px; }
+	.arena-history-turn-score small { width: 100%; margin-left: 0; }
+	.arena-history-body { padding-inline: 9px; }
+	.arena-history-zones { gap: 4px; }
+	.arena-history-zone { padding: 7px 6px; }
+	.arena-history-zone header { display: grid; }
+	.arena-history-zone > div b { font-size: 12px; }
+	.arena-rules-stat-grid { min-height: 180px; padding: 7px; gap: 4px; }
+	.arena-rules-stat-grid strong { font-size: 22px; }
+	.arena-rules-stack-example { min-height: 180px; padding: 10px; }
+	.arena-rules-stack-example > strong { font-size: 15px; }
+}
