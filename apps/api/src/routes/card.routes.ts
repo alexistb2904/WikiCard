@@ -237,7 +237,7 @@ export async function cardRoutes(app: FastifyInstance) {
 				`
 			);
 
-			let total = pageRows.length ? Number(pageRows[0].total) : 0;
+			let total = Number(pageRows[0]?.total ?? 0n);
 			if (!pageRows.length && query.page > 1) {
 				const totalRows = await prisma.$queryRaw<OwnedDefinitionTotalRow[]>(
 					Prisma.sql`
