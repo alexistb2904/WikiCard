@@ -85,7 +85,7 @@ export async function guildRoutes(app: FastifyInstance) {
 		const viewerMembership = await prisma.guildMember.findUnique({ where: { userId: viewer.id } });
 		if (!viewerMembership || viewerMembership.guildId !== id) throw Object.assign(new Error("Guild member access required"), { statusCode: 403 });
 		const target = await prisma.guildMember.findFirst({
-			where: { guildId: id, user: { username } },
+			where: { guildId: id, user: { username: { equals: username, mode: "insensitive" } } },
 			select: {
 				role: true,
 				joinedAt: true,
@@ -394,7 +394,10 @@ export async function guildRoutes(app: FastifyInstance) {
 		const { username } = z.object({ username: z.string().min(3).max(24) }).parse(request.body);
 		const membership = await prisma.guildMember.findFirst({ where: { guildId: id, userId: user.id } });
 		if (!membership || !["OWNER", "OFFICER"].includes(membership.role)) throw Object.assign(new Error("Officer permission required"), { statusCode: 403 });
-		const invitee = await prisma.user.findUnique({ where: { username }, select: { id: true } });
+		const invitee = await prisma.user.findFirst({
+			where: { username: { equals: username, mode: "insensitive" } },
+			select: { id: true },
+		});
 		if (!invitee) throw Object.assign(new Error("User not found"), { statusCode: 404 });
 		if (invitee.id === user.id) throw Object.assign(new Error("You are already in this guild"), { statusCode: 409 });
 		if (await prisma.guildMember.findUnique({ where: { userId: invitee.id } })) throw Object.assign(new Error("User is already in a guild"), { statusCode: 409 });
