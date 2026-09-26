@@ -1,4 +1,4 @@
-# WikiCard Arena — conception
+# WikiCard Arena - conception
 
 ## Intention
 

@@ -1,4 +1,4 @@
-# Plan d'implémentation — WikiCard Arena
+# Plan d'implémentation - WikiCard Arena
 
 1. Auditer et figer le contrat : version du moteur, rotation des zones, forme des snapshots, politique Scout et égalités. Vérifier les formats hérités.
 2. Ajouter des tests échouant sur la résolution des zones, Boost temporaire, Déplacement adjacent, points, égalités, timeout et confidentialité. Implémenter le moteur pur dans `packages/shared/src/arena-engine.ts`.

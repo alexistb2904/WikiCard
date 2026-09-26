@@ -31,17 +31,20 @@ test("2D arena reuses the canonical WikiCard instead of cropped battle thumbnail
 
 test("physical cards force a readable front face and browser-rendered artwork", async () => {
 	const source = await readFile(physicalUrl, "utf8");
-	assert.match(source, /meshBasicMaterial map=\{art\.texture\}/);
+	assert.match(source, /meshBasicMaterial map=\{face\}/);
 	assert.match(source, /depthTest=\{false\}/);
-	assert.match(source, /<Html/);
 	assert.match(source, /arena-physical-artwork/);
-	assert.match(source, /<img src=\{imageSrc\}/);
+	assert.match(source, /document\.createElement\("img"\)/);
+	assert.match(source, /quadToCssMatrix/);
+	assert.doesNotMatch(source, /<Html/);
 	assert.match(source, /article\.description/);
 });
 
 
 test("arena history is grouped by resolved turn with actions, focus and zone results", async () => {
 	const source = await readFile(historyUrl, "utf8");
+	assert.match(source, /<details className="arena-history"/);
+	assert.match(source, /<summary className="arena-history-heading">/);
 	assert.match(source, /battle\.turns\.map/);
 	assert.match(source, /Rejouer la partie tour par tour/);
 	assert.match(source, /Boost \+20 %/);

@@ -12,7 +12,7 @@ class ArenaErrorBoundary extends Component<{ onFailure(): void; children: ReactN
 }
 
 export function BattleArena3D(props: {
-	arena: ArenaState; ownId: string; quality: ArenaQuality; animateIds: string[]; selectedZone: Zone | null;
+	arena: ArenaState; ownId: string; quality: ArenaQuality; animateIds: string[]; selectedZone: Zone | null; resetViewKey: number;
 	onSelectZone(zone: Zone): void; onOpenCard(cardId: string): void; onFailure(): void;
 }) {
 	return <ArenaErrorBoundary onFailure={props.onFailure}>

@@ -1,6 +1,6 @@
 import { RoundedBox } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, type RefObject } from "react";
 import {
 	CanvasTexture,
 	DoubleSide,
@@ -11,6 +11,7 @@ import {
 } from "three";
 import { API_URL } from "../../lib/api";
 import type { CardDefinition, Rarity } from "../../lib/types";
+import { quadToCssMatrix } from "./projectedArtwork";
 import type { Placement } from "./types";
 
 const CARD_WIDTH = .92;
@@ -66,26 +67,7 @@ function fitText(ctx: CanvasRenderingContext2D, value: string, maxWidth: number,
 	return clipped + suffix;
 }
 
-function drawCover(ctx: CanvasRenderingContext2D, image: ImageBitmap, x: number, y: number, width: number, height: number) {
-	const sourceAspect = image.width / Math.max(1, image.height);
-	const targetAspect = width / height;
-	let sourceX = 0;
-	let sourceY = 0;
-	let sourceWidth = image.width;
-	let sourceHeight = image.height;
-
-	if (sourceAspect > targetAspect) {
-		sourceWidth = image.height * targetAspect;
-		sourceX = (image.width - sourceWidth) / 2;
-	} else {
-		sourceHeight = image.width / targetAspect;
-		sourceY = (image.height - sourceHeight) / 2;
-	}
-
-	ctx.drawImage(image, sourceX, sourceY, sourceWidth, sourceHeight, x, y, width, height);
-}
-
-function makeFaceTexture(placement: Placement, definition: CardDefinition | undefined, artwork: ImageBitmap | null) {
+function makeFaceTexture(placement: Placement, definition: CardDefinition | undefined) {
 	const rarity = definition?.rarity ?? "BASIC";
 	const palette = facePalette[rarity];
 	const canvas = document.createElement("canvas");
@@ -133,27 +115,18 @@ function makeFaceTexture(placement: Placement, definition: CardDefinition | unde
 	ctx.clip();
 	ctx.fillStyle = "#0d1c17";
 	ctx.fillRect(24, 82, 392, 302);
-	if (artwork) {
-		drawCover(ctx, artwork, 24, 82, 392, 302);
-		const vignette = ctx.createLinearGradient(0, 82, 0, 384);
-		vignette.addColorStop(.58, "rgba(3,10,8,0)");
-		vignette.addColorStop(1, "rgba(3,10,8,.58)");
-		ctx.fillStyle = vignette;
-		ctx.fillRect(24, 82, 392, 302);
-	} else {
-		const artShade = ctx.createRadialGradient(220, 224, 15, 220, 224, 210);
-		artShade.addColorStop(0, "rgba(50,89,72,.55)");
-		artShade.addColorStop(1, "rgba(5,14,11,.92)");
-		ctx.fillStyle = artShade;
-		ctx.fillRect(24, 82, 392, 302);
-		ctx.fillStyle = palette.accent;
-		ctx.globalAlpha = .18;
-		ctx.font = "italic 900 118px Georgia, serif";
-		ctx.textAlign = "center";
-		ctx.fillText("W", 220, 241);
-		ctx.globalAlpha = 1;
-		ctx.textAlign = "left";
-	}
+	const artShade = ctx.createRadialGradient(220, 224, 15, 220, 224, 210);
+	artShade.addColorStop(0, "rgba(50,89,72,.55)");
+	artShade.addColorStop(1, "rgba(5,14,11,.92)");
+	ctx.fillStyle = artShade;
+	ctx.fillRect(24, 82, 392, 302);
+	ctx.fillStyle = palette.accent;
+	ctx.globalAlpha = .18;
+	ctx.font = "italic 900 118px Georgia, serif";
+	ctx.textAlign = "center";
+	ctx.fillText("W", 220, 241);
+	ctx.globalAlpha = 1;
+	ctx.textAlign = "left";
 	ctx.restore();
 	ctx.strokeStyle = "rgba(255,255,255,.16)";
 	ctx.lineWidth = 2;
@@ -200,78 +173,90 @@ function makeFaceTexture(placement: Placement, definition: CardDefinition | unde
 	return texture;
 }
 
-function wikipediaProxyUrl(value: string): string | null {
-	try {
-		const parsed = new URL(value);
-		if (parsed.protocol !== "https:" || parsed.hostname !== "upload.wikimedia.org") return null;
-		return `${API_URL.replace(/\/$/, "")}/public/wikipedia-image?url=${encodeURIComponent(parsed.toString())}`;
-	} catch {
-		return null;
-	}
-}
-
 function artworkSources(definition: CardDefinition | undefined): string[] {
 	if (!definition) return [];
-	const preferred = definition.imageOverrideUrl ?? definition.article.imageUrl ?? null;
-	const wikipediaFallback = definition.imageOverrideUrl ? definition.article.imageUrl ?? null : null;
-	const candidates = [preferred, wikipediaFallback].filter((value): value is string => Boolean(value));
+	const candidates = [
+		definition.imageOverrideUrl,
+		definition.article.imageOverrideUrl,
+		definition.article.imageUrl,
+	].filter((value): value is string => Boolean(value));
 	const sources: string[] = [];
 	for (const candidate of candidates) {
-		const proxy = wikipediaProxyUrl(candidate);
-		if (proxy) sources.push(proxy);
 		sources.push(candidate);
+		try {
+			const url = new URL(candidate);
+			if (url.protocol === "https:" && url.hostname === "upload.wikimedia.org") {
+				sources.push(`${API_URL.replace(/\/$/, "")}/public/wikipedia-image?url=${encodeURIComponent(url.toString())}`);
+			}
+		} catch {
+			// The image element can still try a relative URL.
+		}
 	}
 	return [...new Set(sources)];
 }
 
-function useArticleBitmap(sources: string[]) {
-	const [bitmap, setBitmap] = useState<ImageBitmap | null>(null);
-	const { invalidate } = useThree();
+function CardArtwork({ sources, cardGroup }: { sources: string[]; cardGroup: RefObject<Group | null> }) {
+	const { gl, invalidate } = useThree();
+	const overlay = useRef<HTMLDivElement | null>(null);
+	const loaded = useRef(false);
 
 	useEffect(() => {
-		setBitmap(null);
-		if (!sources.length) {
-			invalidate();
+		const host = gl.domElement.parentElement;
+		const firstSource = sources[0];
+		if (!host || !firstSource) return;
+		const element = document.createElement("div");
+		element.className = "arena-physical-artwork";
+		const image = document.createElement("img");
+		image.alt = "";
+		image.draggable = false;
+		image.decoding = "async";
+		element.appendChild(image);
+		host.appendChild(element);
+		overlay.current = element;
+		loaded.current = false;
+		let index = 0;
+		image.onload = () => { loaded.current = true; invalidate(); };
+		image.onerror = () => {
+			loaded.current = false;
+			element.style.display = "none";
+			index += 1;
+			const nextSource = sources[index];
+			if (nextSource) image.src = nextSource;
+		};
+		image.src = firstSource;
+		invalidate();
+		return () => {
+			image.onload = null;
+			image.onerror = null;
+			overlay.current = null;
+			element.remove();
+		};
+	}, [gl, invalidate, sources]);
+
+	useFrame(({ camera, size }) => {
+		const element = overlay.current;
+		if (!element || !cardGroup.current || !loaded.current) return;
+		camera.updateMatrixWorld();
+		cardGroup.current.updateWorldMatrix(true, false);
+		const corners = [
+			[-.401, -.462], [.401, -.462], [.401, .157], [-.401, .157],
+		] as const;
+		const projected = corners.map(([x, z]) => new Vector3(x, FACE_Y + .003, z)
+			.applyMatrix4(cardGroup.current!.matrixWorld).project(camera));
+		if (projected.some((point) => point.z < -1 || point.z > 1)) {
+			element.style.display = "none";
 			return;
 		}
-		let active = true;
-		let current: ImageBitmap | null = null;
-
-		async function load() {
-			for (const source of sources) {
-				try {
-					const response = await fetch(source, { credentials: "omit", mode: "cors", cache: "force-cache" });
-					if (!response.ok) continue;
-					const contentType = response.headers.get("content-type") ?? "";
-					if (contentType && !contentType.startsWith("image/")) continue;
-					const blob = await response.blob();
-					const next = await createImageBitmap(blob);
-					if (!active) {
-						next.close();
-						return;
-					}
-					current = next;
-					setBitmap(next);
-					invalidate();
-					return;
-				} catch {
-					// The next candidate can still be the proxied Wikipedia image.
-				}
-			}
-			if (active) {
-				setBitmap(null);
-				invalidate();
-			}
-		}
-
-		void load();
-		return () => {
-			active = false;
-			current?.close();
-		};
-	}, [sources, invalidate]);
-
-	return bitmap;
+		const matrix = quadToCssMatrix(projected.map((point) => ({
+			x: (point.x + 1) * size.width / 2,
+			y: (1 - point.y) * size.height / 2,
+		})) as [
+			{ x: number; y: number }, { x: number; y: number }, { x: number; y: number }, { x: number; y: number },
+		], 392, 302);
+		element.style.display = matrix ? "block" : "none";
+		if (matrix) element.style.transform = matrix;
+	});
+	return null;
 }
 
 export function PhysicalWikiCard({ placement, definition, position, animate, reduced, onClick }: {
@@ -288,11 +273,10 @@ export function PhysicalWikiCard({ placement, definition, position, animate, red
 	const rarity = definition?.rarity ?? "BASIC";
 	const artworkCandidates = useMemo(
 		() => artworkSources(definition),
-		[definition?.imageOverrideUrl, definition?.article.imageUrl],
+		[definition?.imageOverrideUrl, definition?.article.imageOverrideUrl, definition?.article.imageUrl],
 	);
-	const artwork = useArticleBitmap(artworkCandidates);
 	const face = useMemo(
-		() => makeFaceTexture(placement, definition, artwork),
+		() => makeFaceTexture(placement, definition),
 		[
 			placement.card.attack,
 			placement.card.defense,
@@ -301,7 +285,6 @@ export function PhysicalWikiCard({ placement, definition, position, animate, red
 			definition?.rarity,
 			definition?.article.title,
 			definition?.article.description,
-			artwork,
 		],
 	);
 
@@ -349,6 +332,7 @@ export function PhysicalWikiCard({ placement, definition, position, animate, red
 			<planeGeometry args={[.90, 1.26]} />
 			<meshBasicMaterial map={face} toneMapped={false} side={DoubleSide} depthTest={false} depthWrite={false} />
 		</mesh>
+		<CardArtwork sources={artworkCandidates} cardGroup={group} />
 
 		<mesh position={[0, -FACE_Y, 0]} rotation={[Math.PI / 2, 0, 0]}>
 			<planeGeometry args={[.90, 1.26]} />

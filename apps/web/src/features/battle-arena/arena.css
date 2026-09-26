@@ -884,15 +884,159 @@
 	line-height: 1;
 }
 
-/* 3D artwork: plain browser image layer avoids CanvasTexture CORS taint. */
+/* The browser image is projected onto the same four corners as the 3D artwork. */
 .arena-physical-artwork {
-	width: 336px;
-	height: 214px;
+	position: absolute;
+	top: 0;
+	left: 0;
+	display: none;
+	width: 392px;
+	height: 302px;
+	transform-origin: 0 0;
+	pointer-events: none;
 	overflow: hidden;
-	border: 4px solid rgba(229,219,194,.18);
 	border-radius: 18px;
 	background: #0b1713;
-	box-shadow: inset 0 0 0 2px rgba(0,0,0,.25);
+	box-shadow: inset 0 0 0 2px rgba(229,219,194,.18), inset 0 -55px 50px rgba(3,10,8,.4);
+}
+
+/* Board controls remain outside the canvas so zooming cannot cover zone labels. */
+.arena-utility-row { flex-wrap: wrap; }
+.arena-view-tools {
+	display: flex;
+	align-items: center;
+	justify-content: flex-end;
+	flex-wrap: wrap;
+	gap: 6px;
+	margin-left: auto;
+}
+.arena-view-tools span,
+.arena-view-tools button {
+	min-height: 32px;
+	padding: 6px 10px;
+	border: 1px solid rgba(189, 165, 121, .42);
+	border-radius: 8px;
+	background: rgba(6, 22, 17, .91);
+	color: #e5d7b6;
+	font: 600 10px "IBM Plex Mono", monospace;
+}
+.arena-view-tools span { display: inline-flex; align-items: center; }
+.arena-view-tools button { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
+.arena-view-tools button:hover { border-color: var(--arena-gold); background: #204335; }
+
+.arena-play-dashboard {
+	display: grid;
+	gap: 16px;
+	margin: 14px 0 12px;
+	padding: clamp(14px, 1.7vw, 24px);
+	border: 1px solid rgba(189, 165, 121, .27);
+	border-radius: 18px;
+	background: #0c2019;
+}
+.arena-dashboard-heading,
+.arena-zone-section-heading {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	gap: 16px;
+}
+.arena-dashboard-heading > div > span,
+.arena-zone-section-heading span {
+	display: block;
+	color: var(--arena-gold);
+	font: 800 10px "IBM Plex Mono", monospace;
+	letter-spacing: .16em;
+}
+.arena-dashboard-heading > small,
+.arena-zone-section-heading small { color: #a89d88; font-size: 11px; }
+.arena-dashboard-heading .arena-status {
+	margin: 7px 0 0;
+	border: 0;
+	border-radius: 0;
+	background: transparent;
+	padding: 0;
+	font-size: 15px;
+	font-weight: 700;
+	color: #ede2c9;
+}
+.arena-play-dashboard .arena-quick-rules {
+	display: block;
+	margin: 0;
+	padding: 0;
+	overflow: visible;
+	border-radius: 10px;
+}
+.arena-quick-rules > summary {
+	padding: 9px 12px;
+	color: #d9c8a4;
+	font-weight: 700;
+	cursor: pointer;
+}
+.arena-quick-rules-content { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 10px 10px; }
+.arena-play-dashboard .arena-controls {
+	padding: 14px;
+	border: 1px solid rgba(189, 165, 121, .18);
+	border-radius: 14px;
+	background: rgba(5, 17, 13, .4);
+}
+.arena-play-dashboard .arena-hand { justify-content: flex-start; }
+.arena-zone-section { padding-top: 15px; border-top: 1px solid rgba(189, 165, 121, .23); }
+.arena-zone-section-heading b { display: block; margin-top: 3px; font-size: 16px; color: #e9dfc8; }
+.arena-play-dashboard .arena-zone-rail { margin-top: 12px; }
+.arena-play-dashboard .arena-zone-rail button { min-height: 78px; }
+.arena-play-dashboard .arena-zone-rail button:disabled { opacity: .78; }
+.arena-zone-card {
+	display: grid;
+	grid-template-columns: 1fr auto;
+	align-items: baseline;
+	gap: 4px 10px;
+	min-height: 78px;
+	padding: 10px clamp(9px, 1.5vw, 16px);
+	border: 1px solid rgba(148, 127, 89, .31);
+	border-radius: 12px;
+	background: rgba(11, 28, 22, .84);
+	color: #dfd7c8;
+}
+.arena-zone-card span { font-weight: 700; text-transform: uppercase; letter-spacing: .12em; font-size: 11px; }
+.arena-zone-card strong { color: var(--arena-gold); font: 700 15px "IBM Plex Mono", monospace; }
+.arena-zone-card small, .arena-zone-card em { font: 11px "IBM Plex Mono", monospace; color: #bcb29f; }
+.arena-zone-card em { text-align: right; font-style: normal; }
+.arena-history { margin-top: 0; background: #0a1b15; }
+.arena-history > summary { cursor: pointer; list-style: none; align-items: center; }
+.arena-history > summary::-webkit-details-marker { display: none; }
+.arena-history:not([open]) > summary { border-bottom: 0; }
+.arena-history > summary > small { margin-left: auto; }
+.arena-history > summary > svg { color: var(--arena-gold); flex: 0 0 auto; transition: transform .18s ease; }
+.arena-history[open] > summary > svg { transform: rotate(180deg); }
+.arena-history > summary:hover { background: rgba(29, 56, 43, .55); }
+
+@media (max-width: 760px) {
+	.arena-view-tools { width: 100%; justify-content: flex-start; margin-left: 0; }
+	.arena-view-tools span { display: none; }
+	.arena-view-tools button { min-height: 30px; padding: 5px 7px; font-size: 9px; }
+	.arena-play-dashboard { gap: 12px; padding: 12px; }
+	.arena-dashboard-heading > small { display: none; }
+	.arena-dashboard-heading .arena-status { font-size: 13px; }
+	.arena-quick-rules-content { flex-wrap: wrap; overflow: visible; }
+	.arena-play-dashboard .arena-controls { padding: 9px; }
+	.arena-zone-section-heading small { display: none; }
+	.arena-history > summary > small { display: none; }
+}
+
+@media (max-width: 540px) {
+	.arena-play-dashboard .arena-zone-rail { grid-template-columns: 1fr; gap: 7px; }
+	.arena-play-dashboard .arena-zone-rail button,
+	.arena-play-dashboard .arena-zone-card {
+		grid-template-columns: 1fr auto;
+		align-items: center;
+		gap: 3px 10px;
+		min-height: 64px;
+		padding: 9px 12px;
+	}
+	.arena-play-dashboard .arena-zone-rail small,
+	.arena-play-dashboard .arena-zone-card small { font-size: 11px; }
+	.arena-play-dashboard .arena-zone-rail em,
+	.arena-play-dashboard .arena-zone-card em { text-align: right; }
 }
 .arena-physical-artwork img {
 	display: block;
@@ -1233,6 +1377,8 @@
 }
 .arena-confirm-summary span { color: #8f9388; font: 800 8px "IBM Plex Mono", monospace; letter-spacing: .1em; }
 .arena-confirm-summary b { color: #dfd3ba; text-align: right; }
+.arena-confirm-summary .arena-confirm-rule { display: grid; gap: 6px; }
+.arena-confirm-rule b { text-align: left; line-height: 1.4; font-size: 13px; font-weight: 600; }
 .arena-confirm-dialog > footer {
 	display: flex;
 	justify-content: flex-end;

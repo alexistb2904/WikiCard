@@ -944,7 +944,7 @@ export function FriendProfilePage() {
 					<span>Batailles gagnées</span>
 				</article>
 				<article>
-					<strong>{guild ? `[${guild.tag}]` : "—"}</strong>
+					<strong>{guild ? `[${guild.tag}]` : "-"}</strong>
 					<span>{guild?.name ?? "Sans guilde"}</span>
 				</article>
 			</div>

@@ -41,7 +41,7 @@
 	.wiki-card .power-chip {
 		gap: 3px;
 		font-size: 8px;
-		letter-spacing: .025em;
+		letter-spacing: 0.025em;
 	}
 
 	.wiki-card .rarity-pill svg {
@@ -88,7 +88,6 @@
 	.wiki-card .card-stats > span {
 		column-gap: 3px;
 		padding: 4px;
-		border-radius: 7px;
 	}
 
 	.wiki-card .card-stats svg {
@@ -148,7 +147,6 @@
 		grid-template-columns: auto minmax(0, 1fr);
 		column-gap: 2px;
 		padding: 3px;
-		border-radius: 6px;
 	}
 
 	.wiki-card .card-stats svg {
@@ -200,12 +198,12 @@
 
 	.wiki-card .card-copy {
 		height: 32%;
-		padding: 2.8% 1% .5%;
+		padding: 2.8% 1% 0.5%;
 	}
 
 	.wiki-card .card-copy h3 {
 		font-size: 9.5px;
-		letter-spacing: -.025em;
+		letter-spacing: -0.025em;
 		-webkit-line-clamp: 2;
 	}
 

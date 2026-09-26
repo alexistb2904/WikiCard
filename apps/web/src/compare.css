@@ -365,7 +365,7 @@
 }
 
 .compare-why::before {
-	content: "Pourquoi ça compte — ";
+	content: "Pourquoi ça compte - ";
 	color: var(--compare-gold);
 	font-weight: 800;
 }
