@@ -6,8 +6,8 @@ import { redis } from "../lib/redis.js";
 import { recordGameEvent } from "./quest.service.js";
 import { recordGuildBattleWin } from "./guild-competition.service.js";
 import { createNotification } from "./notification.service.js";
-import { ARENA_ENGINE_VERSION, ARENA_TURN_MS } from "@wikicard/shared";
-import { scheduleArenaTurn, snapshotArenaDeck } from "./arena.service.js";
+import { ARENA_ENGINE_VERSION } from "@wikicard/shared";
+import { snapshotArenaDeck } from "./arena.service.js";
 
 async function validateDeck(userId: string, deckId: string, db: Pick<Prisma.TransactionClient, "deck"> = prisma) {
 	const deck = await db.deck.findUnique({ where: { id: deckId }, include: { cards: { include: { cardInstance: true } } } });
@@ -58,10 +58,11 @@ export async function acceptBattle(input: { battleId: string; userId: string; de
 		if (current.status !== "PENDING") throw Object.assign(new Error("Challenge is no longer pending"), { statusCode: 409 });
 		await tx.battlePlayer.create({ data: { battleId: current.id, userId: input.userId, deckId: input.deckId, arenaDeck: await snapshotArenaDeck(tx, input.deckId) as unknown as Prisma.InputJsonValue } });
 		const acceptedAt = new Date();
-		await tx.battle.update({ where: { id: current.id }, data: { status: "ACTIVE", acceptedAt, turnDeadline: new Date(acceptedAt.getTime() + ARENA_TURN_MS) } });
+		// Arena starts in a briefing phase. The authoritative 20 s clock only starts
+		// after both players explicitly confirm that they have read the rules.
+		await tx.battle.update({ where: { id: current.id }, data: { status: "ACTIVE", acceptedAt, turnDeadline: null } });
 		return tx.battle.findUniqueOrThrow({ where: { id: current.id }, include: { players: true } });
 	});
-	if (battle.turnDeadline) await scheduleArenaTurn(battle.id, 1, battle.turnDeadline).catch(() => undefined);
 	await createNotification({
 		userId: battle.challengerId,
 		type: "BATTLE_ACCEPTED",
