@@ -32,7 +32,7 @@ export function BattleTurnHistory({ battle, ownId, onOpenCard }: {
 			<small>{battle.turns.length} tour{battle.turns.length > 1 ? "s" : ""} résolu{battle.turns.length > 1 ? "s" : ""}</small>
 		</header>
 		<div className="arena-history-list">
-			{battle.turns.map((turn, index) => {
+			{battle.turns.map((turn) => {
 				const ownAction = turn.actions[ownId];
 				const opponentEntry = Object.entries(turn.actions).find(([id]) => id !== ownId);
 				const opponentAction = opponentEntry?.[1];
