@@ -66,7 +66,7 @@ export function browse(data) {
   const packs = http.get(`${base}/packs`, { headers: data.headers, tags: { endpoint: "packs" } });
   check(packs, { "packs ok": (r) => r.status === 200 });
 
-  const collection = http.get(`${base}/collection/instances?page=1&limit=40`, {
+  const collection = http.get(`${base}/cards?owned=true&page=1&limit=24&sort=rarity&direction=desc`, {
     headers: data.headers,
     tags: { endpoint: "collection" },
   });
