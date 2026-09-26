@@ -207,6 +207,7 @@ test("HTTP queue producers fail fast while workers keep retrying Redis", async (
 	assert.match(redisSource, /queueConnection[\s\S]*?enableOfflineQueue: false/);
 	assert.match(redisSource, /bullConnection[\s\S]*?maxRetriesPerRequest: null/);
 	assert.match(queues, /queueConnection/);
+	assert.match(queues, /skipWaitingForReady: true/);
 	assert.doesNotMatch(queues, /bullConnection/);
 });
 
