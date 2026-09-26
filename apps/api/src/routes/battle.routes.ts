@@ -8,7 +8,7 @@ import { requireUser } from "../services/auth.service.js";
 import { acceptBattle, createBattleChallenge, submitBattleAction } from "../services/battle.service.js";
 import { createNotification } from "../services/notification.service.js";
 import { ARENA_ENGINE_VERSION, ARENA_ZONES } from "@wikicard/shared";
-import { getArenaSnapshot, scoutArena, settleOverdueArena, submitArenaAction } from "../services/arena.service.js";
+import { getArenaSnapshot, readyArenaBattle, scoutArena, settleOverdueArena, submitArenaAction } from "../services/arena.service.js";
 import { arenaPlayerView } from "../services/arena-state.js";
 
 export async function battleRoutes(app: FastifyInstance) {
@@ -37,6 +37,12 @@ export async function battleRoutes(app: FastifyInstance) {
 		const accepted = await acceptBattle({ battleId: id, userId: user.id, deckId });
 		emitToBattle(id, "battle:update", { status: "ACTIVE" });
 		return accepted;
+	});
+
+	app.post("/battles/:id/ready", { config: { rateLimit: { max: 10, timeWindow: "1 minute" } } }, async (request) => {
+		const user = await requireUser(request);
+		const { id } = z.object({ id: z.string().uuid() }).parse(request.params);
+		return readyArenaBattle({ battleId: id, userId: user.id });
 	});
 
 	app.post("/battles/:id/decline", async (request) => {
