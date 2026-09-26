@@ -19,6 +19,14 @@ const adminCardServiceUrl = new URL("../src/services/admin-card.service.ts", imp
 const wikipediaServiceUrl = new URL("../src/services/wikipedia.service.ts", import.meta.url);
 const wikipediaDumpImportUrl = new URL("../src/services/wikipedia-dump-import.service.ts", import.meta.url);
 const rarityRegradeUrl = new URL("../src/services/rarity-regrade.service.ts", import.meta.url);
+const wikipediaRoutesUrl = new URL("../src/routes/wikipedia.routes.ts", import.meta.url);
+const wikipediaWorkerUrl = new URL("../src/jobs/worker.ts", import.meta.url);
+const wikipediaWorkerControlUrl = new URL("../src/services/wikipedia-worker-control.service.ts", import.meta.url);
+const prismaUrl = new URL("../src/lib/prisma.ts", import.meta.url);
+const configUrl = new URL("../src/lib/config.ts", import.meta.url);
+const nginxUrl = new URL("../../../infra/nginx/default.conf", import.meta.url);
+const composeUrl = new URL("../../../docker-compose.yml", import.meta.url);
+const externalComposeUrl = new URL("../../../docker-compose.external-db.yml", import.meta.url);
 
 test("authenticated hot paths use redis before PostgreSQL and throttle lastSeen writes", async () => {
 	const source = await readFile(authUrl, "utf8");
@@ -105,6 +113,54 @@ test("library catalogue uses bounded Redis caches and mutation-driven invalidati
 	assert.match(wikipedia, /invalidateLibraryCache/);
 	assert.match(dumpImport, /invalidateLibraryCache/);
 	assert.match(regrade, /invalidateLibraryCache/);
+});
+
+
+test("Wikipedia workers expose a global audited pause and resume control", async () => {
+	const [routes, worker, control, wikipedia] = await Promise.all([
+		readFile(wikipediaRoutesUrl, "utf8"),
+		readFile(wikipediaWorkerUrl, "utf8"),
+		readFile(wikipediaWorkerControlUrl, "utf8"),
+		readFile(wikipediaServiceUrl, "utf8"),
+	]);
+	assert.match(routes, /"\/admin\/wikipedia\/workers\/pause"/);
+	assert.match(routes, /"\/admin\/wikipedia\/workers\/resume"/);
+	assert.match(routes, /await queue\.pause\(\)/);
+	assert.match(routes, /await queue\.resume\(\)/);
+	assert.match(routes, /WIKIPEDIA_WORKERS_PAUSE/);
+	assert.match(routes, /WIKIPEDIA_WORKERS_RESUME/);
+	assert.match(control, /wikicard:wikipedia:workers:paused/);
+	assert.match(worker, /areWikipediaWorkersPaused\(\)/);
+	assert.match(worker, /wikipediaService\.hydrate\(String\(job\.data\.title\), wikipediaWorkersShouldContinue\)/);
+	assert.match(wikipedia, /async hydrate\(title: string, shouldContinue\?: \(\) => Promise<boolean>\)/);
+	assert.match(wikipedia, /fallbackUnlessCancelled/);
+});
+
+test("10k readiness keeps API upstreams warm and Redis safe for BullMQ", async () => {
+	const [nginx, compose, externalCompose] = await Promise.all([
+		readFile(nginxUrl, "utf8"),
+		readFile(composeUrl, "utf8"),
+		readFile(externalComposeUrl, "utf8"),
+	]);
+	assert.match(nginx, /upstream wikicard_api/);
+	assert.match(nginx, /keepalive 128/);
+	assert.match(nginx, /keepalive_requests 10000/);
+	assert.match(nginx, /location \/api\/[\s\S]*?proxy_set_header Connection ""/);
+	for (const source of [compose, externalCompose]) {
+		assert.match(source, /--appendfsync", "everysec"/);
+		assert.match(source, /--maxmemory-policy", "noeviction"/);
+		assert.match(source, /--tcp-keepalive", "60"/);
+	}
+});
+
+test("PostgreSQL pool is bounded for horizontal API scaling", async () => {
+	const [prisma, config] = await Promise.all([readFile(prismaUrl, "utf8"), readFile(configUrl, "utf8")]);
+	assert.match(config, /DATABASE_POOL_MAX/);
+	assert.match(config, /DATABASE_POOL_TIMEOUT_MS/);
+	assert.match(config, /DATABASE_POOL_IDLE_MS/);
+	assert.match(prisma, /max: env\.DATABASE_POOL_MAX/);
+	assert.match(prisma, /connectionTimeoutMillis: env\.DATABASE_POOL_TIMEOUT_MS/);
+	assert.match(prisma, /idleTimeoutMillis: env\.DATABASE_POOL_IDLE_MS/);
 });
 
 test("public demo pack uses five cards, stays read-only and can be rerolled by admins", async () => {
