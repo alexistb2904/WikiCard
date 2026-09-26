@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 
 const lobbyUrl = new URL("../src/pages/BattlePage.tsx", import.meta.url);
-const cssUrl = new URL("../src/battle-rework.css", import.meta.url);
+const cssUrl = new URL("../src/styles/battle.css", import.meta.url);
 
 test("loadouts open a detail view and can be edited in place", async () => {
 	const source = await readFile(lobbyUrl, "utf8");
