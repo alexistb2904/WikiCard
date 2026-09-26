@@ -4,7 +4,7 @@ import type { Prisma } from "../../generated/prisma/client.js";
 import { z } from "zod";
 import { prisma } from "../lib/prisma.js";
 import { redis } from "../lib/redis.js";
-import { getAuctionQueue, getMaintenanceQueue, getWikipediaQueue, jobKey } from "../lib/queues.js";
+import { getAuctionQueue, getBattleQueue, getMaintenanceQueue, getWikipediaQueue, jobKey } from "../lib/queues.js";
 import { jsonSafe } from "../lib/json.js";
 import { disconnectUserSockets, emitToBattle } from "../lib/realtime.js";
 import { hashPassword, invalidateUserSessionCache, requireAdmin } from "../services/auth.service.js";
@@ -1358,13 +1358,19 @@ export async function adminRoutes(app: FastifyInstance) {
 		const wikipedia = getWikipediaQueue();
 		const auctionQueue = getAuctionQueue();
 		const maintenanceQueue = getMaintenanceQueue();
-		const [wiki, auction, maintenance] = await Promise.all([wikipedia.getJobCounts(), auctionQueue.getJobCounts(), maintenanceQueue.getJobCounts()]);
+		const battleQueue = getBattleQueue();
+		const [wiki, auction, maintenance, battleArena] = await Promise.all([
+			wikipedia.getJobCounts(),
+			auctionQueue.getJobCounts(),
+			maintenanceQueue.getJobCounts(),
+			battleQueue.getJobCounts(),
+		]);
 		const [failed, completedWikipedia] = await Promise.all([
-			Promise.all([wikipedia.getFailed(0, 25), auctionQueue.getFailed(0, 25), maintenanceQueue.getFailed(0, 25)]),
+			Promise.all([wikipedia.getFailed(0, 25), auctionQueue.getFailed(0, 25), maintenanceQueue.getFailed(0, 25), battleQueue.getFailed(0, 25)]),
 			wikipedia.getCompleted(0, 14),
 		]);
 		return {
-			counts: { wikipedia: wiki, auction, maintenance },
+			counts: { wikipedia: wiki, auction, maintenance, "battle-arena": battleArena },
 			failed: failed.flat().map((job) => ({ id: job.id, queue: job.queueName, name: job.name, failedReason: job.failedReason, timestamp: job.timestamp })),
 			recentWikipedia: completedWikipedia.map((job) => ({
 				id: job.id,
@@ -1377,9 +1383,10 @@ export async function adminRoutes(app: FastifyInstance) {
 	});
 	app.post("/admin/jobs/:queue/:id/retry", async (request) => {
 		const admin = await requireAdmin(request);
-		const { queue, id } = z.object({ queue: z.enum(["wikipedia", "auction", "maintenance"]), id: z.string().min(1).max(250) }).parse(request.params);
+		const { queue, id } = z.object({ queue: z.enum(["wikipedia", "auction", "maintenance", "battle-arena"]), id: z.string().min(1).max(250) }).parse(request.params);
 		const { reason } = z.object({ reason: z.string().trim().min(5).max(500) }).parse(request.body);
-		const selectedQueue = queue === "wikipedia" ? getWikipediaQueue() : queue === "auction" ? getAuctionQueue() : getMaintenanceQueue();
+		const selectedQueue =
+			queue === "wikipedia" ? getWikipediaQueue() : queue === "auction" ? getAuctionQueue() : queue === "battle-arena" ? getBattleQueue() : getMaintenanceQueue();
 		const job = await selectedQueue.getJob(id);
 		if (!job || (await job.getState()) !== "failed") throw Object.assign(new Error("Job is not failed or no longer exists"), { statusCode: 409 });
 		await job.retry();
