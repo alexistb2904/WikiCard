@@ -40,6 +40,7 @@ test("battle actions emit room updates so polling remains only a fallback", asyn
 test("collection hot paths have dedicated database indexes", async () => {
 	const schema = await readFile(schemaUrl, "utf8");
 	assert.match(schema, /@@index\(\[ownerId, status, mintedAt\(sort: Desc\)\]\)/);
+	assert.match(schema, /@@index\(\[ownerId, recycledAt, cardDefinitionId\]\)/);
 	assert.match(schema, /@@index\(\[rarityScore\(sort: Desc\)\]\)/);
 	assert.match(schema, /@@index\(\[attack\(sort: Desc\)\]\)/);
 	assert.match(schema, /@@index\(\[defense\(sort: Desc\)\]\)/);
