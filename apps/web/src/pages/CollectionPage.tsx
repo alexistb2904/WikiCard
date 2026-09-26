@@ -75,8 +75,8 @@ export function CollectionPage({ library = false }: { library?: boolean }) {
 		queryKey: ["server-sale"],
 		queryFn: () => api<{ enabled: boolean; payoutPercent: number }>("/collection/server-sale"),
 		enabled: !library && online,
-		staleTime: 15_000,
-		refetchInterval: 30_000,
+		staleTime: 60_000,
+		refetchInterval: 60_000,
 	});
 	const prepareSale = useMutation({
 		mutationFn: (card: CardDefinition) => api<ServerSalePreview>(`/collection/server-sale/preview/${card.id}`),
