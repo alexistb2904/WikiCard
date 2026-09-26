@@ -817,3 +817,476 @@
 	.arena-rules-stack-example { min-height: 180px; padding: 10px; }
 	.arena-rules-stack-example > strong { font-size: 15px; }
 }
+
+
+/* ===== Arena UX pass: HUD, pending lobby, compact 2D board, confirm flow ===== */
+.arena-page {
+	max-width: 1820px;
+}
+
+/* Symmetric score HUD: opponent identity and score stay together on the right. */
+.arena-hud {
+	grid-template-columns: minmax(0, 1fr) 128px minmax(0, 1fr);
+	min-height: 74px;
+}
+.arena-hud-side {
+	display: flex;
+	align-items: center;
+	gap: 16px;
+	min-width: 0;
+}
+.arena-hud-side-self { justify-content: flex-start; }
+.arena-hud-side-opponent { justify-content: flex-end; }
+.arena-hud-identity {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	min-width: 0;
+}
+.arena-hud-side-opponent .arena-hud-identity { text-align: right; }
+.arena-hud-identity img,
+.arena-hud-avatar-fallback {
+	width: 34px;
+	height: 34px;
+	flex: 0 0 34px;
+	border-radius: 50%;
+	border: 1px solid rgba(189,165,121,.42);
+	object-fit: cover;
+}
+.arena-hud-avatar-fallback {
+	display: grid;
+	place-items: center;
+	background: rgba(28,58,45,.82);
+	color: #e4cf9f;
+	font: 800 14px "IBM Plex Mono", monospace;
+}
+.arena-hud-identity div {
+	display: grid;
+	min-width: 0;
+	gap: 1px;
+}
+.arena-hud-identity small {
+	color: #838d82;
+	font: 800 8px "IBM Plex Mono", monospace;
+	letter-spacing: .13em;
+}
+.arena-hud-identity b {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	color: #e9dfc9;
+	font-size: 13px;
+}
+.arena-hud-score {
+	flex: 0 0 auto;
+	color: var(--arena-gold) !important;
+	font: 800 clamp(28px, 3vw, 42px) "IBM Plex Mono", monospace !important;
+	line-height: 1;
+}
+
+/* 3D artwork: plain browser image layer avoids CanvasTexture CORS taint. */
+.arena-physical-artwork {
+	width: 336px;
+	height: 214px;
+	overflow: hidden;
+	border: 4px solid rgba(229,219,194,.18);
+	border-radius: 18px;
+	background: #0b1713;
+	box-shadow: inset 0 0 0 2px rgba(0,0,0,.25);
+}
+.arena-physical-artwork img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+/* Arena-native pending state; legacy duel layout is no longer used for arena-v1. */
+.arena-pending-page {
+	min-height: 72vh;
+}
+.arena-pending-lobby {
+	width: min(820px, 100%);
+	margin: clamp(50px, 9vh, 110px) auto 0;
+	padding: clamp(26px, 4vw, 44px);
+	border: 1px solid rgba(189,165,121,.24);
+	border-radius: 24px;
+	background:
+		radial-gradient(circle at 50% 0%, rgba(47,91,70,.26), transparent 58%),
+		rgba(9,25,19,.78);
+	box-shadow: 0 28px 70px rgba(0,0,0,.22);
+	text-align: center;
+}
+.arena-pending-icon {
+	display: grid;
+	place-items: center;
+	width: 58px;
+	height: 58px;
+	margin: 0 auto 15px;
+	border: 1px solid rgba(189,165,121,.35);
+	border-radius: 18px;
+	background: rgba(28,60,46,.78);
+	color: #d4b777;
+}
+.arena-pending-icon svg { width: 27px; height: 27px; }
+.arena-pending-kicker {
+	display: block;
+	color: var(--arena-gold);
+	font: 800 9px "IBM Plex Mono", monospace;
+	letter-spacing: .16em;
+}
+.arena-pending-lobby h1 {
+	margin: 7px 0 8px;
+	color: #f0e7d4;
+	font-size: clamp(25px, 4vw, 38px);
+}
+.arena-pending-lobby > p {
+	max-width: 610px;
+	margin: 0 auto;
+	color: #aba895;
+	line-height: 1.6;
+}
+.arena-pending-decks {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+	gap: 9px;
+	margin-top: 25px;
+}
+.arena-pending-decks > button {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	min-height: 70px;
+	padding: 12px 14px;
+	border: 1px solid rgba(189,165,121,.25);
+	border-radius: 14px;
+	background: rgba(19,44,34,.72);
+	color: #eaddc3;
+	text-align: left;
+	cursor: pointer;
+}
+.arena-pending-decks > button:hover:not(:disabled) {
+	border-color: rgba(211,184,124,.62);
+	background: rgba(29,61,47,.86);
+}
+.arena-pending-decks > button svg { color: #cfb474; }
+.arena-pending-decks > button span { display: grid; gap: 3px; }
+.arena-pending-decks > button small { color: #8d9488; }
+.arena-pending-pulse {
+	display: inline-flex;
+	align-items: center;
+	gap: 9px;
+	margin-top: 28px;
+	padding: 10px 14px;
+	border-radius: 999px;
+	background: rgba(25,55,42,.68);
+	color: #cfc4a9;
+	font-size: 12px;
+}
+.arena-pending-pulse > span {
+	width: 9px;
+	height: 9px;
+	border-radius: 50%;
+	background: #c5a969;
+	box-shadow: 0 0 0 5px rgba(197,169,105,.1);
+	animation: arenaPendingPulse 1.6s ease-in-out infinite;
+}
+@keyframes arenaPendingPulse {
+	50% { opacity: .42; transform: scale(.8); }
+}
+.arena-pending-actions { margin-top: 22px; }
+.arena-pending-actions button {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	border: 0;
+	border-radius: 999px;
+	background: transparent;
+	color: #b88878;
+	padding: 8px 12px;
+	cursor: pointer;
+}
+.arena-pending-actions button:hover { background: rgba(156,85,66,.1); color: #d69a87; }
+
+/* Compact, tactical 2D board. No giant empty column and no full-height card wall. */
+.arena-page[data-quality="2D"] {
+	max-width: 1960px;
+	width: min(1960px, calc(100vw - 18px));
+}
+.arena-page[data-quality="2D"] .arena-stage {
+	height: clamp(420px, 52vh, 560px);
+	min-height: 420px;
+}
+.arena-board-2d {
+	height: 100%;
+	gap: 7px;
+	padding: 9px;
+	background: radial-gradient(circle at 50% 38%, #123126, #07140f 78%);
+}
+.arena-2d-zone {
+	min-height: 0;
+	border-radius: 14px;
+	overflow: hidden;
+	border: 1px solid rgba(150,130,90,.32);
+	background: rgba(16,45,34,.77);
+}
+.arena-2d-zone.selected {
+	border-color: rgba(213,183,119,.78);
+	box-shadow: inset 0 0 0 1px rgba(213,183,119,.14);
+}
+.arena-2d-zone-head {
+	display: grid;
+	grid-template-columns: minmax(0,1fr) auto;
+	grid-template-rows: auto auto;
+	gap: 2px 10px;
+	min-height: 58px;
+	padding: 9px 11px;
+	border-bottom: 1px solid rgba(189,165,121,.18);
+	background: rgba(7,20,15,.72);
+}
+.arena-2d-zone-head > div { display: grid; gap: 1px; }
+.arena-2d-zone-head > div > span {
+	color: #e9dfca;
+	font: 800 11px "IBM Plex Mono", monospace;
+	letter-spacing: .11em;
+}
+.arena-2d-zone-head > div > small { color: #8f9587; font-size: 9px; }
+.arena-2d-zone-head > strong {
+	color: #d1b477;
+	font: 900 18px "IBM Plex Mono", monospace;
+}
+.arena-2d-zone-head > em {
+	grid-column: 1 / -1;
+	display: flex;
+	align-items: baseline;
+	gap: 5px;
+	color: #8f9186;
+	font: 9px "IBM Plex Mono", monospace;
+	font-style: normal;
+}
+.arena-2d-zone-head > em b { color: #dcd2bb; font-size: 11px; }
+.arena-2d-zone-head > em i { color: #666c64; font-style: normal; }
+.arena-2d-zone-body {
+	display: grid;
+	grid-template-rows: minmax(0, 1fr) auto minmax(0, 1fr);
+	height: calc(100% - 58px);
+	min-height: 0;
+}
+.arena-2d-row {
+	display: grid;
+	grid-template-columns: 54px minmax(0, 1fr);
+	gap: 6px;
+	align-items: center;
+	min-height: 0;
+	padding: 7px 8px;
+}
+.arena-2d-row-label {
+	writing-mode: vertical-rl;
+	transform: rotate(180deg);
+	color: #8c9589;
+	font: 800 8px "IBM Plex Mono", monospace;
+	letter-spacing: .12em;
+	text-align: center;
+}
+.arena-2d-card-strip {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	min-width: 0;
+	height: 100%;
+	overflow-x: auto;
+	overflow-y: hidden;
+	padding: 2px 4px;
+	scrollbar-width: thin;
+}
+.arena-2d-placement-card {
+	flex: 0 0 clamp(92px, 8.6vw, 124px);
+	width: auto;
+	max-width: none;
+}
+.arena-2d-placement-card .wiki-card {
+	width: 100%;
+	max-width: none;
+}
+.arena-2d-empty-slot {
+	display: grid;
+	place-items: center;
+	min-width: 110px;
+	height: 92px;
+	border: 1px dashed rgba(161,143,103,.22);
+	border-radius: 10px;
+	color: #69736c;
+	font-size: 9px;
+}
+.arena-2d-hidden-card {
+	flex: 0 0 100px;
+	min-height: 136px;
+	border-radius: 9px;
+}
+.arena-2d-midline {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding-inline: 10px;
+}
+.arena-2d-midline::before,
+.arena-2d-midline::after {
+	content: "";
+	flex: 1;
+	height: 1px;
+	background: rgba(189,165,121,.22);
+}
+.arena-2d-midline span {
+	color: #9d8c67;
+	font: 800 8px "IBM Plex Mono", monospace;
+}
+
+/* The hand must remain immediately reachable before history in both 2D and 3D. */
+.arena-hand-heading {
+	display: flex;
+	align-items: flex-end;
+	justify-content: space-between;
+	gap: 12px;
+	padding: 4px 3px 0;
+}
+.arena-hand-heading > div { display: grid; gap: 2px; }
+.arena-hand-heading span {
+	color: var(--arena-gold);
+	font: 800 8px "IBM Plex Mono", monospace;
+	letter-spacing: .14em;
+}
+.arena-hand-heading b { color: #e6dcc6; font-size: 13px; }
+.arena-hand-heading small { color: #8d9288; font-size: 10px; }
+.arena-zone-confirm-hint {
+	display: inline-flex;
+	align-items: center;
+	gap: 7px;
+	margin-left: auto;
+	color: #b8ae99;
+	font-size: 11px;
+}
+
+/* Zone click now opens an explicit confirm / cancel modal. */
+.arena-confirm-backdrop {
+	position: fixed;
+	inset: 0;
+	z-index: 245;
+	display: grid;
+	place-items: center;
+	padding: 16px;
+	background: rgba(3,9,7,.76);
+	backdrop-filter: blur(9px);
+}
+.arena-confirm-dialog {
+	width: min(640px, 95vw);
+	border: 1px solid rgba(205,177,116,.38);
+	border-radius: 20px;
+	background: #0c1f18;
+	box-shadow: 0 28px 90px rgba(0,0,0,.5);
+	overflow: hidden;
+}
+.arena-confirm-dialog > header {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 12px;
+	padding: 20px 22px 13px;
+}
+.arena-confirm-dialog > header span {
+	display: block;
+	margin-bottom: 4px;
+	color: #c4a768;
+	font: 800 8px "IBM Plex Mono", monospace;
+	letter-spacing: .15em;
+}
+.arena-confirm-dialog h2 { margin: 0; color: #efe5cf; font-size: 22px; }
+.arena-confirm-dialog > header > button {
+	display: grid;
+	place-items: center;
+	width: 36px;
+	height: 36px;
+	border: 1px solid rgba(189,165,121,.2);
+	border-radius: 50%;
+	background: transparent;
+	color: #d6ccb8;
+	cursor: pointer;
+}
+.arena-confirm-content {
+	display: grid;
+	grid-template-columns: 150px minmax(0,1fr);
+	gap: 20px;
+	align-items: center;
+	padding: 8px 22px 20px;
+}
+.arena-confirm-card .wiki-card { width: 150px; }
+.arena-confirm-summary { display: grid; gap: 8px; }
+.arena-confirm-summary > div {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 12px;
+	padding: 10px 11px;
+	border: 1px solid rgba(189,165,121,.16);
+	border-radius: 11px;
+	background: rgba(22,47,36,.5);
+}
+.arena-confirm-summary span { color: #8f9388; font: 800 8px "IBM Plex Mono", monospace; letter-spacing: .1em; }
+.arena-confirm-summary b { color: #dfd3ba; text-align: right; }
+.arena-confirm-dialog > footer {
+	display: flex;
+	justify-content: flex-end;
+	gap: 8px;
+	padding: 14px 22px 20px;
+	border-top: 1px solid rgba(189,165,121,.13);
+}
+.arena-confirm-dialog > footer button {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	min-height: 42px;
+	padding: 9px 14px;
+	border-radius: 10px;
+	cursor: pointer;
+}
+.arena-confirm-dialog > footer .secondary {
+	border: 1px solid rgba(189,165,121,.23);
+	background: transparent;
+	color: #cfc5b0;
+}
+.arena-confirm-dialog > footer .primary {
+	border: 1px solid #c3a66d;
+	background: #bda16b;
+	color: #132117;
+	font-weight: 800;
+}
+
+@media (max-width: 900px) {
+	.arena-hud { grid-template-columns: 1fr 82px 1fr; }
+	.arena-hud-side { gap: 7px; }
+	.arena-hud-identity img,
+	.arena-hud-avatar-fallback { display: none; }
+	.arena-page[data-quality="2D"] .arena-stage { height: 470px; }
+	.arena-2d-row { grid-template-columns: 25px minmax(0,1fr); padding-inline: 4px; }
+	.arena-2d-placement-card { flex-basis: 96px; }
+}
+
+@media (max-width: 760px) {
+	.arena-hud { grid-template-columns: minmax(0,1fr) 68px minmax(0,1fr); }
+	.arena-hud-identity b { font-size: 10px; }
+	.arena-hud-score { font-size: 26px !important; }
+	.arena-hud-center { min-width: 0; font-size: 8px; }
+	.arena-pending-lobby { margin-top: 30px; border-radius: 18px; padding: 24px 16px; }
+	.arena-page[data-quality="2D"] .arena-stage { height: 430px; min-height: 430px; }
+	.arena-board-2d { grid-template-columns: repeat(3, minmax(250px, 1fr)); overflow-x: auto; }
+	.arena-2d-zone { min-width: 250px; }
+	.arena-2d-card-strip { justify-content: flex-start; }
+	.arena-confirm-content { grid-template-columns: 110px minmax(0,1fr); gap: 12px; padding-inline: 16px; }
+	.arena-confirm-card .wiki-card { width: 110px; }
+	.arena-confirm-dialog > header, .arena-confirm-dialog > footer { padding-inline: 16px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.arena-pending-pulse > span { animation: none; }
+	.arena-confirm-backdrop { backdrop-filter: none; }
+}
