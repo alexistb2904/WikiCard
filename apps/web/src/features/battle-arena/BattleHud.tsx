@@ -30,7 +30,7 @@ export function BattleHud({ battle, ownId, onRefresh }: { battle: ArenaBattle; o
 	}, [battle.status, battle.arena.ownAction, battle.arena.turn, seconds]);
 	return <header className="arena-hud" aria-label="Score du duel">
 		<div className="arena-hud-player">{own.avatarUrl && <img src={own.avatarUrl} alt="" />}<span>VOUS · @{own.username}</span><strong>{ownChallenger ? battle.challengerScore : battle.opponentScore}</strong></div>
-		<div className="arena-hud-center"><span>{battle.status === "COMPLETED" ? "PARTIE TERMINÉE" : `TOUR ${battle.arena.turn}/5`}</span><strong aria-live={seconds <= 5 ? "polite" : "off"} className={seconds <= 5 && battle.status === "ACTIVE" ? "urgent" : ""}>{battle.status === "ACTIVE" ? `${seconds}s` : "✦"}</strong></div>
+		<div className="arena-hud-center"><span>{battle.status === "COMPLETED" ? "PARTIE TERMINÉE" : battle.arena.phase === "BRIEFING" ? "BRIEFING" : `TOUR ${battle.arena.turn}/5`}</span><strong aria-live={seconds <= 5 ? "polite" : "off"} className={seconds <= 5 && battle.status === "ACTIVE" && battle.arena.phase !== "BRIEFING" ? "urgent" : ""}>{battle.arena.phase === "BRIEFING" ? battle.arena.briefing.ownReady ? "PRÊT" : "RÈGLES" : battle.status === "ACTIVE" ? `${seconds}s` : "✦"}</strong></div>
 		<div className="arena-hud-player opponent">{opponent.avatarUrl && <img src={opponent.avatarUrl} alt="" />}<span>@{opponent.username}</span><strong>{ownChallenger ? battle.opponentScore : battle.challengerScore}</strong></div>
 	</header>;
 }
