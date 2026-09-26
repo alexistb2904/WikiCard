@@ -61,6 +61,30 @@ async function lockedBattle(tx: Tx, id: string) {
 	return tx.battle.findUnique({ where: { id }, include: { players: true, turns: { orderBy: { turn: "asc" } } } });
 }
 
+export async function readyArenaBattle(input: { battleId: string; userId: string }) {
+	const result = await prisma.$transaction(async (tx) => {
+		const battle = await lockedBattle(tx, input.battleId);
+		if (!battle || battle.status !== "ACTIVE" || battle.battleEngineVersion !== ARENA_ENGINE_VERSION) fail("Arena battle is not active");
+		if (battle.challengerId !== input.userId && battle.opponentId !== input.userId) fail("Battle is private", 403);
+		if (battle.turnDeadline || battle.currentTurn > 1 || battle.turns.length > 0) {
+			return { started: Boolean(battle.turnDeadline), newlyStarted: false, deadline: battle.turnDeadline };
+		}
+		const player = battle.players.find((entry) => entry.userId === input.userId);
+		if (!player) fail("Battle participant missing", 403);
+		if (!player.arenaReadyAt) {
+			await tx.battlePlayer.update({ where: { id: player.id }, data: { arenaReadyAt: new Date() } });
+		}
+		const readyCount = await tx.battlePlayer.count({ where: { battleId: battle.id, arenaReadyAt: { not: null } } });
+		if (readyCount < 2) return { started: false, newlyStarted: false, deadline: null };
+		const deadline = new Date(Date.now() + ARENA_TURN_MS);
+		await tx.battle.update({ where: { id: battle.id }, data: { turnDeadline: deadline } });
+		return { started: true, newlyStarted: true, deadline };
+	});
+	if (result.newlyStarted && result.deadline) await scheduleArenaTurn(input.battleId, 1, result.deadline).catch(() => undefined);
+	emitToBattle(input.battleId, "battle:update", { status: result.started ? "TURN_START" : "BRIEFING_READY" });
+	return { started: result.started, deadline: result.deadline?.toISOString() ?? null };
+}
+
 function fromRow(row: {
 	userId: string; cardInstanceId: string; zone: string; focusType: string | null; moveCardInstanceId: string | null; moveTo: string | null;
 }, deck: ArenaDeck): ArenaAction {
@@ -229,6 +253,7 @@ export async function getArenaSnapshot(battleId: string, userId: string) {
 	if (battle.challengerId !== userId && battle.opponentId !== userId) fail("Battle is private", 403);
 	const opponentId = userId === battle.challengerId ? battle.opponentId : battle.challengerId;
 	const player = battle.players.find((entry) => entry.userId === userId);
+	const opponentPlayer = battle.players.find((entry) => entry.userId === opponentId);
 	const actions = battle.arenaActions.filter((action) => action.turn === battle.currentTurn);
 	const publicTurns = battle.status === "COMPLETED" ? ARENA_TURNS : battle.currentTurn - 1;
 	const opponentFocus = ARENA_START_FOCUS
@@ -241,11 +266,13 @@ export async function getArenaSnapshot(battleId: string, userId: string) {
 		[battle.challengerId]: board.filter((placement) => placement.zone === zone && placement.playerId === battle.challengerId).reduce((sum, placement) => sum + placement.card[currentRules[zone]], 0),
 		[battle.opponentId]: board.filter((placement) => placement.zone === zone && placement.playerId === battle.opponentId).reduce((sum, placement) => sum + placement.card[currentRules[zone]], 0),
 	}]));
+	const briefingActive = battle.status === "ACTIVE" && battle.currentTurn === 1 && battle.turns.length === 0 && !battle.turnDeadline;
 	return { serverNow: new Date().toISOString(), ...buildArenaSnapshot({
 		viewerId: userId, opponentId, turn: battle.currentTurn, deadline: battle.turnDeadline, actions,
 		scoutUsed: battle.arenaScouts.some((scout) => scout.turn === battle.currentTurn && scout.userId === userId),
 		board, scores: { [battle.challengerId]: battle.challengerScore, [battle.opponentId]: battle.opponentScore },
 		focus: player?.focus ?? ARENA_START_FOCUS,
 	}), currentRules, nextRules, zoneValues, opponentFocus,
-		phase: battle.status === "COMPLETED" ? "COMPLETED" : actions.some((action) => action.userId === userId) ? "LOCKED" : "CHOOSING" };
+		briefing: { active: briefingActive, ownReady: Boolean(player?.arenaReadyAt), opponentReady: Boolean(opponentPlayer?.arenaReadyAt) },
+		phase: battle.status === "COMPLETED" ? "COMPLETED" : briefingActive ? "BRIEFING" : actions.some((action) => action.userId === userId) ? "LOCKED" : "CHOOSING" };
 }
