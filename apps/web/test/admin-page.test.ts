@@ -17,3 +17,15 @@ test("Wikipedia administration exposes global worker pause and resume controls",
 	assert.match(source, /\/admin\/wikipedia\/workers\/resume/);
 	assert.match(source, /data\.workers\?\.active/);
 });
+
+
+test("game settings expose supported defaults and save server sale atomically", async () => {
+	const source = await readFile(new URL("../src/pages/AdminPage.tsx", import.meta.url), "utf8");
+	for (const key of ["cardsPerPack", "pityThreshold", "pityMinimumRarity", "auctionAntiSnipeWindowSeconds", "auctionAntiSnipeExtensionSeconds"]) {
+		assert.match(source, new RegExp(key));
+	}
+	assert.match(source, /value: data\.effectiveGame\?\.\[key\]/);
+	assert.match(source, /\/admin\/settings\/server-card-sale/);
+	assert.match(source, /serverSaleDiscountPercent \?\? 95/);
+	assert.doesNotMatch(source, /serverCardSale"\) \{[\s\S]*?Promise\.all/);
+});
