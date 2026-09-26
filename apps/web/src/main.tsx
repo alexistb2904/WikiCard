@@ -7,13 +7,13 @@ import { AudioDirector } from "./components/AudioDirector";
 import { playTone } from "./stores/audio";
 import { registerWikiCardPwa } from "./lib/pwa";
 import "./styles/core.css";
-import "./styles/shell.css";
 import "./styles/auth.css";
-import "./styles/cards.css";
-import "./styles/commerce.css";
 import "./styles/social.css";
+import "./styles/shell.css";
+import "./styles/commerce.css";
 import "./styles/battle.css";
 import "./styles/admin.css";
+import "./styles/cards.css";
 import "./styles/responsive.css";
 
 const CHUNK_RELOAD_KEY = "wikicard:chunk-recovery";
