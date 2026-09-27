@@ -1436,3 +1436,30 @@
 	.arena-pending-pulse > span { animation: none; }
 	.arena-confirm-backdrop { backdrop-filter: none; }
 }
+
+
+.arena-autoplay-notice {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	margin: 10px 0 0;
+	padding: 10px 14px;
+	border: 1px solid rgba(216, 189, 134, .34);
+	border-radius: 12px;
+	background: rgba(216, 189, 134, .08);
+	font-size: .9rem;
+}
+
+.arena-autoplay-notice svg {
+	flex: 0 0 auto;
+}
+
+.arena-forfeit-trigger,
+.arena-forfeit-confirm {
+	border-color: rgba(207, 97, 97, .45) !important;
+}
+
+.arena-forfeit-trigger:hover,
+.arena-forfeit-confirm:hover {
+	background: rgba(207, 97, 97, .12) !important;
+}
