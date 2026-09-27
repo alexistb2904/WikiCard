@@ -61,13 +61,18 @@ BEGIN
         RETURN;
     END IF;
 
-    INSERT INTO "UserCollectionRarityStat" ("userId", "rarity", "distinctCount")
-    VALUES (p_user_id, p_rarity, GREATEST(0, p_delta))
-    ON CONFLICT ("userId", "rarity") DO UPDATE
-    SET "distinctCount" = GREATEST(
-        0,
-        "UserCollectionRarityStat"."distinctCount" + p_delta
-    );
+    IF p_delta > 0 THEN
+        INSERT INTO "UserCollectionRarityStat" ("userId", "rarity", "distinctCount")
+        VALUES (p_user_id, p_rarity, p_delta)
+        ON CONFLICT ("userId", "rarity") DO UPDATE
+        SET "distinctCount" = "UserCollectionRarityStat"."distinctCount" + p_delta;
+        RETURN;
+    END IF;
+
+    UPDATE "UserCollectionRarityStat"
+    SET "distinctCount" = GREATEST(0, "distinctCount" + p_delta)
+    WHERE "userId" = p_user_id
+      AND "rarity" = p_rarity;
 
     DELETE FROM "UserCollectionRarityStat"
     WHERE "userId" = p_user_id
