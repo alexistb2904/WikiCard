@@ -101,7 +101,7 @@ test("claiming a completed quest restores a missing wallet", async () => {
 	try {
 		const quests = await app.inject({ method: "GET", url: "/quests", headers: { cookie } });
 		assert.equal(quests.statusCode, 200, quests.body);
-		const quest = (quests.json() as Array<{ id: string; eventType: string; target: number; creditReward: string; metadata: { rarity?: string } }>).find((item) => BigInt(item.creditReward) > 0n);
+		const quest = (quests.json() as Array<{ id: string; eventType: string; cadence: string; target: number; creditReward: string; metadata: { rarity?: string } }>).find((item) => item.cadence !== "ACHIEVEMENT" && BigInt(item.creditReward) > 0n);
 		assert.ok(quest);
 		await recordGameEvent({ userId, eventType: quest.eventType, amount: quest.target, idempotencyKey: `questwallet:${randomUUID()}`, metadata: quest.metadata });
 		const refreshed = await app.inject({ method: "GET", url: "/quests", headers: { cookie } });
@@ -131,40 +131,45 @@ test("permanent collection quest counts unique cards and pays large rewards as b
 	assert.equal(registered.statusCode, 201, registered.body);
 	const cookie = String(registered.headers["set-cookie"]).split(";", 1)[0];
 	const userId = registered.json().id as string;
-	const article = await prisma.wikipediaArticle.create({
-		data: {
-			pageId: BigInt(Date.now()) * 100_000n + BigInt(parseInt(suffix, 16)),
-			title: `Permanent collection ${suffix}`,
-			normalizedTitle: `permanent-collection-${suffix}`,
-			description: "Carte de test collection",
-			extract: "Contenu jouable de test",
-			url: `https://fr.wikipedia.org/wiki/Permanent_collection_${suffix}`,
-			articleLength: 1000,
-		},
-	});
-	const definition = await prisma.cardDefinition.create({
-		data: {
-			wikipediaArticleId: article.id,
-			rarity: "MYTHIC",
-			rarityScore: 100,
-			rarityVersion: "test",
-			rarityFactors: {},
-			attack: 999,
-			defense: 999,
-			power: 999,
-			statsVersion: "test",
-			baseValue: 1n,
-			marketValue: 1n,
-		},
-	});
+	const articles = [];
+	const definitions = [];
+	for (const index of [1, 2]) {
+		const article = await prisma.wikipediaArticle.create({
+			data: {
+				pageId: BigInt(Date.now()) * 100_000n + BigInt(parseInt(suffix, 16)) + BigInt(index),
+				title: `Permanent collection ${suffix} ${index}`,
+				normalizedTitle: `permanent-collection-${suffix}-${index}`,
+				description: "Carte de test collection",
+				extract: "Contenu jouable de test",
+				url: `https://fr.wikipedia.org/wiki/Permanent_collection_${suffix}_${index}`,
+				articleLength: 1000,
+			},
+		});
+		articles.push(article);
+		definitions.push(await prisma.cardDefinition.create({
+			data: {
+				wikipediaArticleId: article.id,
+				rarity: "MYTHIC",
+				rarityScore: 100,
+				rarityVersion: "test",
+				rarityFactors: {},
+				attack: 999,
+				defense: 999,
+				power: 999,
+				statsVersion: "test",
+				baseValue: 1n,
+				marketValue: 1n,
+			},
+		}));
+	}
 	const quest = await prisma.quest.create({
 		data: {
 			key: `test-permanent-collection-${suffix}`,
 			title: "Collection mythique test",
-			description: "Posséder chaque mythique de test.",
+			description: "Posséder deux mythiques distinctes.",
 			cadence: "ACHIEVEMENT",
 			eventType: "COLLECT_RARITY_SET",
-			target: 1,
+			target: 2,
 			creditReward: 10_000n,
 			xpReward: 1_000,
 			packReward: 25,
@@ -174,13 +179,18 @@ test("permanent collection quest counts unique cards and pays large rewards as b
 	try {
 		await prisma.cardInstance.createMany({
 			data: [
-				{ ownerId: userId, cardDefinitionId: definition.id },
-				{ ownerId: userId, cardDefinitionId: definition.id },
+				{ ownerId: userId, cardDefinitionId: definitions[0]!.id },
+				{ ownerId: userId, cardDefinitionId: definitions[0]!.id },
 			],
 		});
 		await synchronizeCollectionQuests(userId);
-		const progress = await prisma.questProgress.findFirstOrThrow({ where: { userId, questId: quest.id } });
+		let progress = await prisma.questProgress.findFirstOrThrow({ where: { userId, questId: quest.id } });
 		assert.equal(progress.progress, 1, "duplicate copies must count once");
+		assert.equal(progress.status, "ACTIVE");
+		await prisma.cardInstance.create({ data: { ownerId: userId, cardDefinitionId: definitions[1]!.id } });
+		await synchronizeCollectionQuests(userId);
+		progress = await prisma.questProgress.findFirstOrThrow({ where: { userId, questId: quest.id } });
+		assert.equal(progress.progress, 2);
 		assert.equal(progress.status, "COMPLETED");
 		const before = await prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { bonusPackCount: true } });
 		const claimed = await app.inject({ method: "POST", url: `/quests/${progress.id}/claim`, headers: { cookie } });
@@ -192,9 +202,10 @@ test("permanent collection quest counts unique cards and pays large rewards as b
 		await prisma.walletTransaction.deleteMany({ where: { wallet: { userId } } });
 		await prisma.questProgress.deleteMany({ where: { questId: quest.id } });
 		await prisma.quest.delete({ where: { id: quest.id } });
-		await prisma.cardInstance.deleteMany({ where: { ownerId: userId, cardDefinitionId: definition.id } });
-		await prisma.cardDefinition.delete({ where: { id: definition.id } });
-		await prisma.wikipediaArticle.delete({ where: { id: article.id } });
+		await prisma.cardInstance.deleteMany({ where: { ownerId: userId, cardDefinitionId: { in: definitions.map((definition) => definition.id) } } });
+		await prisma.cardDefinition.deleteMany({ where: { id: { in: definitions.map((definition) => definition.id) } } });
+		await prisma.wikipediaArticle.deleteMany({ where: { id: { in: articles.map((article) => article.id) } } });
 		await prisma.user.delete({ where: { id: userId } });
 	}
 });
+
