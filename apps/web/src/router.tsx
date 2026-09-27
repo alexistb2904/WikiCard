@@ -46,7 +46,26 @@ const rootRoute = createRootRouteWithContext<RouterContext>()({
 	),
 });
 
-const landingRoute = createRoute({ getParentRoute: () => rootRoute, path: "/", component: LoginPage });
+async function redirectAuthenticatedSession(context: RouterContext) {
+	try {
+		await context.queryClient.fetchQuery({
+			queryKey: ["me"],
+			queryFn: () => api("/me"),
+			staleTime: BACKGROUND_RESYNC_MS,
+		});
+		throw redirect({ to: "/play" });
+	} catch (error) {
+		if (error instanceof ApiError && error.status === 401) return;
+		throw error;
+	}
+}
+
+const landingRoute = createRoute({
+	getParentRoute: () => rootRoute,
+	path: "/",
+	component: LoginPage,
+	beforeLoad: async ({ context }) => redirectAuthenticatedSession(context),
+});
 const forgotPasswordRoute = createRoute({ getParentRoute: () => rootRoute, path: "/forgot-password", component: () => <PasswordResetPage mode="request" /> });
 const resetPasswordRoute = createRoute({ getParentRoute: () => rootRoute, path: "/reset-password", component: () => <PasswordResetPage mode="reset" /> });
 const loginRoute = createRoute({
