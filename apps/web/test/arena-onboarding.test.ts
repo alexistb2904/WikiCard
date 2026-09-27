@@ -16,10 +16,14 @@ test("arena teaches the complete game before the first timed turn", async () => 
 	}
 	assert.match(rules, /500 \+ 880/);
 	assert.match(rules, /1380 > 1097/);
-	assert.match(rules, /20 secondes/);
+	assert.match(rules, /60 secondes/);
 	assert.match(page, /\/battles\/\$\{battle\.id\}\/ready/);
 	assert.match(page, /phase === "BRIEFING"/);
 	assert.match(page, /Briefing obligatoire/);
+	assert.match(page, /Premier coup disponible/);
+	assert.match(page, /\/battles\/\$\{battle\.id\}\/forfeit/);
+	assert.match(page, /Confirmer le forfait/);
+	assert.match(page, /joué automatiquement après 60 s/);
 });
 
 test("2D arena reuses the canonical WikiCard instead of cropped battle thumbnails", async () => {
