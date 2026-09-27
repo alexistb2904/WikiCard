@@ -260,14 +260,14 @@ function ArenaActiveBattle({ battle, ownId }: { battle: ArenaBattle; ownId: stri
 
 	return (
 		<div className="page arena-page" data-quality={quality}>
-			<BattleHud battle={battle} ownId={ownId} onRefresh={refresh} />
-
 			{automaticNotice && (
 				<div className="arena-autoplay-notice" role="status">
 					<Clock3 size={16} />
 					<span>{automaticNotice}</span>
 				</div>
 			)}
+
+			<BattleHud battle={battle} ownId={ownId} onRefresh={refresh} />
 
 			<div className="arena-utility-row">
 				<button type="button" className="arena-rules-trigger" onClick={() => setRulesOpen(true)}>
