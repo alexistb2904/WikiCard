@@ -629,7 +629,7 @@ function ArenaActiveBattle({ battle, ownId }: { battle: ArenaBattle; ownId: stri
 							<button type="button" onClick={() => setForfeitOpen(false)} aria-label="Fermer"><X /></button>
 						</header>
 						<div className="arena-confirm-content">
-							<p>La partie sera immédiatement terminée et @${opponentName} gagnera par forfait.</p>
+							<p>La partie sera immédiatement terminée et @{opponentName} gagnera par forfait.</p>
 						</div>
 						<footer>
 							<button type="button" className="secondary" disabled={forfeit.isPending} onClick={() => setForfeitOpen(false)}>Continuer le combat</button>
