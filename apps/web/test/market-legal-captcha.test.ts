@@ -50,14 +50,15 @@ test("market compact cards keep fixed readable typography instead of viewport-si
 	assert.match(css, /\.auction-seller-link/);
 });
 
-test("market mobile lots use a compact two-column layout with restrained actions", async () => {
+test("market mobile lots stack safely without horizontal overflow", async () => {
 	const css = await readFile(marketCssUrl, "utf8");
 	const mobile = css;
 	assert.match(mobile, /@media \(max-width: 620px\)/);
-	assert.match(mobile, /grid-template-columns:\s*clamp\(108px, 31vw, 122px\) minmax\(0, 1fr\)/);
-	assert.match(mobile, /\.auction-lot-number\s*\{[\s\S]*?display:\s*none/);
-	assert.match(mobile, /\.auction-lot \.auction-bid\s*\{[\s\S]*?height:\s*42px/);
-	assert.match(mobile, /\.auction-lot-stats > div:first-child\s*\{[\s\S]*?grid-column:\s*1 \/ -1/);
+	assert.match(mobile, /\.market-page \.auction-lot[\s\S]*?grid-template-columns:\s*minmax\(0, 1fr\)/);
+	assert.match(mobile, /\.market-page \.auction-lot-stats\s*\{[\s\S]*?grid-template-columns:\s*minmax\(0, 1fr\) minmax\(0, 1fr\)/);
+	assert.match(mobile, /\.market-page \.auction-lot-stats > div:nth-child\(3\)[\s\S]*?grid-column:\s*1 \/ -1/);
+	assert.match(mobile, /\.market-page \.auction-lot-head h2[\s\S]*?white-space:\s*normal/);
+	assert.match(mobile, /\.market-page \.auction-latest-bidder[\s\S]*?text-overflow:\s*ellipsis/);
 });
 
 test("desktop market uses two unclipped auction columns with compact actions", async () => {
