@@ -18,12 +18,6 @@ function questMatches(metadata: Prisma.JsonValue | null, eventMetadata: Prisma.I
 	return true;
 }
 
-function starterDefinitionIds(metadata: Prisma.JsonValue | null): string[] {
-	if (!metadata || typeof metadata !== "object" || Array.isArray(metadata)) return [];
-	const value = (metadata as Record<string, unknown>).definitionIds;
-	return Array.isArray(value) && value.every((id) => typeof id === "string") ? [...new Set(value)] : [];
-}
-
 function collectionQuestMetadata(metadata: Prisma.JsonValue | null): { scope: "ALL" | "RARITY"; rarity?: string } | null {
 	if (!metadata || typeof metadata !== "object" || Array.isArray(metadata)) return null;
 	const value = metadata as Record<string, unknown>;
@@ -82,7 +76,7 @@ async function setCollectionProgress(
 export async function synchronizeCollectionQuests(userId: string): Promise<string[]> {
 	const completed = await prisma.$transaction(async (tx) => {
 		const quests = await tx.quest.findMany({
-			where: { active: true, eventType: { in: ["COMPLETE_BASIC_STARTER_SET", "COLLECT_RARITY_SET", "COLLECT_ALL_CARDS"] } },
+			where: { active: true, eventType: { in: ["COLLECT_RARITY_SET", "COLLECT_ALL_CARDS"] } },
 		});
 		const completed: string[] = [];
 		const [rarityStats, existingProgress] = await Promise.all([
@@ -99,21 +93,9 @@ export async function synchronizeCollectionQuests(userId: string): Promise<strin
 		const ownedTotal = rarityStats.reduce((sum, entry) => sum + entry.distinctCount, 0);
 		const progressByQuestId = new Map(existingProgress.map((entry) => [entry.questId, entry]));
 		for (const quest of quests) {
-			let progress = 0;
-			if (quest.eventType === "COMPLETE_BASIC_STARTER_SET") {
-				const definitionIds = starterDefinitionIds(quest.metadata);
-				if (!definitionIds.length) continue;
-				const owned = await tx.cardInstance.findMany({
-					where: { ownerId: userId, recycledAt: null, cardDefinitionId: { in: definitionIds } },
-					distinct: ["cardDefinitionId"],
-					select: { cardDefinitionId: true },
-				});
-				progress = owned.length;
-			} else {
-				const metadata = collectionQuestMetadata(quest.metadata);
-				if (!metadata) continue;
-				progress = metadata.scope === "ALL" ? ownedTotal : ownedByRarity.get(metadata.rarity ?? "") ?? 0;
-			}
+			const metadata = collectionQuestMetadata(quest.metadata);
+			if (!metadata) continue;
+			const progress = metadata.scope === "ALL" ? ownedTotal : ownedByRarity.get(metadata.rarity ?? "") ?? 0;
 			const completedQuestId = await setCollectionProgress(tx, userId, quest, progress, progressByQuestId.get(quest.id));
 			if (completedQuestId) completed.push(completedQuestId);
 		}
