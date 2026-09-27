@@ -183,11 +183,17 @@ test("permanent collection quest counts unique cards and pays large rewards as b
 				{ ownerId: userId, cardDefinitionId: definitions[0]!.id },
 			],
 		});
+		assert.equal(
+			(await prisma.userCardDefinitionStat.findUniqueOrThrow({ where: { userId_cardDefinitionId: { userId, cardDefinitionId: definitions[0]!.id } } })).copyCount,
+			2
+		);
+		assert.equal((await prisma.userCollectionRarityStat.findUniqueOrThrow({ where: { userId_rarity: { userId, rarity: "MYTHIC" } } })).distinctCount, 1);
 		await synchronizeCollectionQuests(userId);
 		let progress = await prisma.questProgress.findFirstOrThrow({ where: { userId, questId: quest.id } });
 		assert.equal(progress.progress, 1, "duplicate copies must count once");
 		assert.equal(progress.status, "ACTIVE");
 		await prisma.cardInstance.create({ data: { ownerId: userId, cardDefinitionId: definitions[1]!.id } });
+		assert.equal((await prisma.userCollectionRarityStat.findUniqueOrThrow({ where: { userId_rarity: { userId, rarity: "MYTHIC" } } })).distinctCount, 2);
 		await synchronizeCollectionQuests(userId);
 		progress = await prisma.questProgress.findFirstOrThrow({ where: { userId, questId: quest.id } });
 		assert.equal(progress.progress, 2);
