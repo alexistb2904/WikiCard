@@ -60,7 +60,7 @@ export function buildPermanentCollectionQuestCatalog(
 		return {
 			key: `collection-completion-v1:${entry.rarity}`,
 			title: entry.title,
-			description: `Posséder au moins un exemplaire de chacune des ${target.toLocaleString("fr-FR")} cartes ${entry.label} disponibles dans WikiCard.`,
+			description: `Posséder au moins un exemplaire de chaque carte ${entry.label} disponible dans WikiCard.`,
 			cadence: "ACHIEVEMENT" as const,
 			eventType: "COLLECT_RARITY_SET",
 			target,
@@ -77,7 +77,7 @@ export function buildPermanentCollectionQuestCatalog(
 		{
 			key: "collection-completion-v1:ALL",
 			title: "WikiCard : collection absolue",
-			description: `Posséder au moins un exemplaire de chacune des ${masterTarget.toLocaleString("fr-FR")} cartes disponibles, toutes raretés confondues.`,
+			description: "Posséder au moins un exemplaire de chaque carte disponible dans WikiCard, toutes raretés confondues.",
 			cadence: "ACHIEVEMENT" as const,
 			eventType: "COLLECT_ALL_CARDS",
 			target: masterTarget,
