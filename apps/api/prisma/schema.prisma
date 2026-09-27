@@ -173,6 +173,7 @@ model User {
   passkeys             Passkey[]
   oauthAccounts        OAuthAccount[]
   cards                CardInstance[]
+  collectionDefinitionStats UserCardDefinitionStat[]
   collectionRarityStats UserCollectionRarityStat[]
   packOpenings         PackOpening[]
   decks                Deck[]
@@ -376,6 +377,7 @@ model CardDefinition {
   packCards          PackOpeningCard[]
   guildWishlistItems GuildWishlistItem[]
   guildCardGifts     GuildCardGift[]
+  ownerCollectionStats UserCardDefinitionStat[]
 
   @@index([rarity, active, selectionKey])
   @@index([rarityScore(sort: Desc)])
@@ -407,6 +409,17 @@ model CardInstance {
   @@index([ownerId, status, mintedAt(sort: Desc)])
   @@index([ownerId, recycledAt])
   @@index([ownerId, recycledAt, cardDefinitionId])
+}
+
+model UserCardDefinitionStat {
+  userId           String         @db.Uuid
+  cardDefinitionId String         @db.Uuid
+  copyCount        Int            @default(0)
+  user             User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  definition       CardDefinition @relation(fields: [cardDefinitionId], references: [id], onDelete: Cascade)
+
+  @@id([userId, cardDefinitionId])
+  @@index([cardDefinitionId, userId])
 }
 
 model UserCollectionRarityStat {
