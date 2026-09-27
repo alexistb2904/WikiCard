@@ -10,5 +10,5 @@ test("quest journal surfaces permanent collection achievements and huge rewards 
 	assert.match(source, /objectifs ultimes, sans limite de temps/);
 	assert.match(source, /formatNumber/);
 	assert.match(source, /crédits/);
-	assert.match(source, /packs?\{quest\.packReward > 1 \? "s" : ""\} bonus/);
+	assert.match(source, /pack\{quest\.packReward > 1 \? "s" : ""\} bonus/);
 });
