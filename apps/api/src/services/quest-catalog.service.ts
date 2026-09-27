@@ -40,13 +40,13 @@ const weekly: Template[] = [
 ];
 
 const collectionRarities = [
-	{ rarity: "BASIC", label: "basiques", title: "Fondations absolues", credits: 250_000n, xp: 5_000, packs: 10 },
-	{ rarity: "COMMON", label: "communes", title: "Collection commune complète", credits: 500_000n, xp: 8_000, packs: 15 },
-	{ rarity: "ULTRA_COMMON", label: "ultra-communes", title: "Toutes les ultra-communes", credits: 750_000n, xp: 12_000, packs: 20 },
-	{ rarity: "RARE", label: "rares", title: "Galerie des rares", credits: 1_500_000n, xp: 20_000, packs: 30 },
-	{ rarity: "ULTRA_RARE", label: "ultra-rares", title: "Archive ultra-rare", credits: 3_000_000n, xp: 35_000, packs: 50 },
-	{ rarity: "LEGENDARY", label: "légendaires", title: "Panthéon légendaire", credits: 7_500_000n, xp: 75_000, packs: 100 },
-	{ rarity: "MYTHIC", label: "mythiques", title: "Collection mythique absolue", credits: 15_000_000n, xp: 150_000, packs: 200 },
+	{ rarity: "BASIC", label: "de rareté basique", title: "Fondations absolues", credits: 250_000n, xp: 5_000, packs: 10 },
+	{ rarity: "COMMON", label: "de rareté commune", title: "Collection commune complète", credits: 500_000n, xp: 8_000, packs: 15 },
+	{ rarity: "ULTRA_COMMON", label: "de rareté ultra-commune", title: "Toutes les ultra-communes", credits: 750_000n, xp: 12_000, packs: 20 },
+	{ rarity: "RARE", label: "de rareté rare", title: "Galerie des rares", credits: 1_500_000n, xp: 20_000, packs: 30 },
+	{ rarity: "ULTRA_RARE", label: "de rareté ultra-rare", title: "Archive ultra-rare", credits: 3_000_000n, xp: 35_000, packs: 50 },
+	{ rarity: "LEGENDARY", label: "de rareté légendaire", title: "Panthéon légendaire", credits: 7_500_000n, xp: 75_000, packs: 100 },
+	{ rarity: "MYTHIC", label: "de rareté mythique", title: "Collection mythique absolue", credits: 15_000_000n, xp: 150_000, packs: 200 },
 ] as const;
 
 export type PermanentCollectionRarity = (typeof collectionRarities)[number]["rarity"];
@@ -62,12 +62,12 @@ export function buildPermanentCollectionQuestCatalog(
 			title: entry.title,
 			description: `Posséder au moins un exemplaire de chaque carte ${entry.label} disponible dans WikiCard.`,
 			cadence: "ACHIEVEMENT" as const,
-			eventType: "COLLECT_RARITY_SET",
+			eventType: "COLLECT_RARITY_SET" as const,
 			target,
 			creditReward: entry.credits,
 			xpReward: entry.xp,
 			packReward: entry.packs,
-			metadata: { collectionScope: "RARITY", rarity: entry.rarity },
+			metadata: { collectionScope: "RARITY" as const, rarity: entry.rarity },
 			active: true,
 		};
 	});
@@ -79,12 +79,12 @@ export function buildPermanentCollectionQuestCatalog(
 			title: "WikiCard : collection absolue",
 			description: "Posséder au moins un exemplaire de chaque carte disponible dans WikiCard, toutes raretés confondues.",
 			cadence: "ACHIEVEMENT" as const,
-			eventType: "COLLECT_ALL_CARDS",
+			eventType: "COLLECT_ALL_CARDS" as const,
 			target: masterTarget,
 			creditReward: 50_000_000n,
 			xpReward: 500_000,
 			packReward: 500,
-			metadata: { collectionScope: "ALL" },
+			metadata: { collectionScope: "ALL" as const },
 			active: true,
 		},
 	];
