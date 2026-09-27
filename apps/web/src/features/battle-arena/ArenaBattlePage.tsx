@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BookOpen, CheckCircle2, Clock3, RotateCcw, ShieldCheck, Swords, X } from "lucide-react";
+import { BookOpen, CheckCircle2, Clock3, Flag, RotateCcw, ShieldCheck, Swords, X } from "lucide-react";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CardDetailModal } from "../../components/CardDetailModal";
 import { WikiCard } from "../../components/WikiCard";
@@ -130,6 +130,7 @@ function ArenaActiveBattle({ battle, ownId }: { battle: ArenaBattle; ownId: stri
 	const [opponentPresent, setOpponentPresent] = useState<boolean | null>(null);
 	const [rulesOpen, setRulesOpen] = useState(() => battle.arena.phase === "BRIEFING" && !battle.arena.briefing.ownReady);
 	const [confirmOpen, setConfirmOpen] = useState(false);
+	const [forfeitOpen, setForfeitOpen] = useState(false);
 	const previous = useRef<Placement[] | null>(null);
 	const refresh = useCallback(() => {
 		void qc.invalidateQueries({ queryKey: ["battle", battle.id] });
@@ -184,7 +185,7 @@ function ArenaActiveBattle({ battle, ownId }: { battle: ArenaBattle; ownId: stri
 	const selectedFocus: FocusChoice =
 		focus === "BOOST" ? { type: "BOOST" } : focus === "MOVE" && moveCardId && destinations.includes(moveTo) ? { type: "MOVE", cardId: moveCardId, to: moveTo } : null;
 	const briefing = battle.arena.phase === "BRIEFING";
-	const waiting = battle.status !== "ACTIVE" || briefing || Boolean(battle.arena.ownAction);
+	const waiting = battle.status !== "ACTIVE" || Boolean(battle.arena.ownAction) || (briefing && !battle.arena.briefing.ownReady);
 	const focusReady = focus !== "MOVE" || Boolean(selectedFocus);
 	const canConfirmChoice = !waiting && Boolean(cardId) && focusReady && (focus === "NONE" || battle.arena.focus > 0) && !(battle.arena.scoutUsed && focus !== "NONE");
 
@@ -214,6 +215,13 @@ function ArenaActiveBattle({ battle, ownId }: { battle: ArenaBattle; ownId: stri
 			refresh();
 		},
 	});
+	const forfeit = useMutation({
+		mutationFn: () => api(`/battles/${battle.id}/forfeit`, { method: "POST", body: "{}" }),
+		onSuccess: () => {
+			setForfeitOpen(false);
+			refresh();
+		},
+	});
 
 	const detail = useMemo(
 		() =>
@@ -225,6 +233,17 @@ function ArenaActiveBattle({ battle, ownId }: { battle: ArenaBattle; ownId: stri
 	const selectedCard = hand.find((entry) => entry.cardInstance.id === cardId)?.cardInstance.definition ?? null;
 	const ownChallenger = ownId === battle.challengerId;
 	const opponentName = ownChallenger ? battle.opponent.username : battle.challenger.username;
+	const opponentId = ownChallenger ? battle.opponentId : battle.challengerId;
+	const latestResolvedTurn = battle.turns.at(-1);
+	const ownAutomatic = Boolean(latestResolvedTurn?.actions?.[ownId]?.automatic);
+	const opponentAutomatic = Boolean(latestResolvedTurn?.actions?.[opponentId]?.automatic);
+	const automaticNotice = !latestResolvedTurn || (!ownAutomatic && !opponentAutomatic)
+		? null
+		: ownAutomatic && opponentAutomatic
+			? `Tour ${latestResolvedTurn.turn} : aucun choix n’a été validé à temps. Le serveur a joué automatiquement pour les deux joueurs.`
+			: ownAutomatic
+				? `Tour ${latestResolvedTurn.turn} : votre coup a été joué automatiquement après 60 s sans choix.`
+				: `Tour ${latestResolvedTurn.turn} : @${opponentName} n’a pas choisi à temps ; son coup a été joué automatiquement.`;
 
 	const selectZone = (next: Zone) => {
 		if (waiting) return;
@@ -243,6 +262,13 @@ function ArenaActiveBattle({ battle, ownId }: { battle: ArenaBattle; ownId: stri
 		<div className="page arena-page" data-quality={quality}>
 			<BattleHud battle={battle} ownId={ownId} onRefresh={refresh} />
 
+			{automaticNotice && (
+				<div className="arena-autoplay-notice" role="status">
+					<Clock3 size={16} />
+					<span>{automaticNotice}</span>
+				</div>
+			)}
+
 			<div className="arena-utility-row">
 				<button type="button" className="arena-rules-trigger" onClick={() => setRulesOpen(true)}>
 					<BookOpen size={15} /> Règles
@@ -250,7 +276,7 @@ function ArenaActiveBattle({ battle, ownId }: { battle: ArenaBattle; ownId: stri
 				{briefing ? (
 					<span className="arena-briefing-state">
 						<CheckCircle2 size={15} />
-						{battle.arena.briefing.ownReady ? `Vous êtes prêt · en attente de @${opponentName}` : "Briefing obligatoire · le chrono est en pause"}
+						{battle.arena.briefing.ownReady ? `Premier coup disponible · en attente de @${opponentName} · chrono en pause` : "Briefing obligatoire · le chrono est en pause"}
 					</span>
 				) : (
 					<span>
@@ -271,12 +297,19 @@ function ArenaActiveBattle({ battle, ownId }: { battle: ArenaBattle; ownId: stri
 					<button type="button" onClick={() => setQuality(quality === "2D" ? "REDUCED" : "2D")}>
 						{quality === "2D" ? "Plateau 3D" : "Vue 2D"}
 					</button>
+					{battle.status === "ACTIVE" && (
+						<button type="button" className="arena-forfeit-trigger" onClick={() => setForfeitOpen(true)}>
+							<Flag size={14} /> Abandonner
+						</button>
+					)}
 				</div>
 			</div>
 
-			{battle.status === "COMPLETED" && (
+			{(battle.status === "COMPLETED" || battle.status === "FORFEITED") && (
 				<p className="arena-outcome" role="status">
-					{!battle.winnerId ? "Match nul" : battle.winnerId === ownId ? "Victoire" : "Défaite"} · {battle.challengerScore}–{battle.opponentScore}
+					{battle.status === "FORFEITED"
+						? battle.winnerId === ownId ? "Victoire par forfait" : "Défaite par forfait"
+						: !battle.winnerId ? "Match nul" : battle.winnerId === ownId ? "Victoire" : "Défaite"} · {battle.challengerScore}–{battle.opponentScore}
 				</p>
 			)}
 
@@ -423,10 +456,12 @@ function ArenaActiveBattle({ battle, ownId }: { battle: ArenaBattle; ownId: stri
 						<div className="arena-status" role="status">
 							{briefing
 								? battle.arena.briefing.ownReady
-									? "Briefing terminé · le tour commencera dès que les deux joueurs seront prêts"
+									? "Briefing terminé · vous pouvez déjà verrouiller votre premier coup pendant que le chrono reste en pause"
 									: "Consultez les règles puis confirmez que vous êtes prêt"
 								: battle.status === "COMPLETED"
 									? "Combat terminé"
+									: battle.status === "FORFEITED"
+										? battle.winnerId === ownId ? "Victoire par forfait" : "Défaite par forfait"
 									: !connected
 										? "Connexion perdue · resynchronisation en cours"
 										: battle.status === "ACTIVE"
@@ -582,6 +617,29 @@ function ArenaActiveBattle({ battle, ownId }: { battle: ArenaBattle; ownId: stri
 				<p className="form-error arena-ready-error" role="alert">
 					{actionError(ready.error.message)}
 				</p>
+			)}
+			{forfeitOpen && battle.status === "ACTIVE" && (
+				<div className="arena-confirm-backdrop" role="presentation">
+					<section className="arena-confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="arena-forfeit-title">
+						<header>
+							<div>
+								<span>FORFAIT</span>
+								<h2 id="arena-forfeit-title">Quitter ce combat ?</h2>
+							</div>
+							<button type="button" onClick={() => setForfeitOpen(false)} aria-label="Fermer"><X /></button>
+						</header>
+						<div className="arena-confirm-content">
+							<p>La partie sera immédiatement terminée et @${opponentName} gagnera par forfait.</p>
+						</div>
+						<footer>
+							<button type="button" className="secondary" disabled={forfeit.isPending} onClick={() => setForfeitOpen(false)}>Continuer le combat</button>
+							<button type="button" className="primary arena-forfeit-confirm" disabled={forfeit.isPending} onClick={() => forfeit.mutate()}>
+								<Flag size={16} /> Confirmer le forfait
+							</button>
+						</footer>
+						{forfeit.isError && <p className="form-error" role="alert">{actionError(forfeit.error.message)}</p>}
+					</section>
+				</div>
 			)}
 			<CardDetailModal card={detail} onClose={() => setDetailId(null)} contextLabel="WikiCard Arena" />
 		</div>
