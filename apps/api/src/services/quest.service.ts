@@ -198,7 +198,7 @@ export async function claimQuest(userId: string, progressId: string) {
 				},
 			});
 		}
-		const user = await tx.user.findUniqueOrThrow({ where: { id: userId }, select: { packCount: true, bonusPackCount: true, xp: true, role: true } });
+		const user = await tx.user.findUniqueOrThrow({ where: { id: userId }, select: { packCount: true, xp: true, role: true } });
 		const nextXp = user.xp + quest.xpReward;
 		const packRule = config.packRulesByRole[user.role];
 		const permanentReward = quest.cadence === "ACHIEVEMENT";
