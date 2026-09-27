@@ -34,6 +34,9 @@ const redisUrl = new URL("../src/lib/redis.ts", import.meta.url);
 const queuesUrl = new URL("../src/lib/queues.ts", import.meta.url);
 const loadTestUrl = new URL("../../../loadtest/k6.js", import.meta.url);
 const serverSaleServiceUrl = new URL("../src/services/card-server-sale.service.ts", import.meta.url);
+const questServiceUrl = new URL("../src/services/quest.service.ts", import.meta.url);
+const questCatalogUrl = new URL("../src/services/quest-catalog.service.ts", import.meta.url);
+const collectionQuestMigrationUrl = new URL("../prisma/migrations/20260927162500_collection_rarity_stats/migration.sql", import.meta.url);
 
 test("authenticated hot paths use redis before PostgreSQL and throttle lastSeen writes", async () => {
 	const source = await readFile(authUrl, "utf8");
@@ -139,6 +142,31 @@ test("owned collection starts from indexed instances and avoids a duplicate rela
 	assert.doesNotMatch(owned, /cardDefinition\.count/);
 	assert.doesNotMatch(owned, /instances:\s*\{\s*some:/);
 	assert.match(owned, /viewerId: user\.id/);
+});
+
+test("permanent collection quests use O(1) materialized counters instead of rescanning CardInstance", async () => {
+	const [service, catalog, migration] = await Promise.all([
+		readFile(questServiceUrl, "utf8"),
+		readFile(questCatalogUrl, "utf8"),
+		readFile(collectionQuestMigrationUrl, "utf8"),
+	]);
+	const syncStart = service.indexOf("export async function synchronizeCollectionQuests");
+	const syncEnd = service.indexOf("export async function recordGameEvent", syncStart);
+	assert.ok(syncStart >= 0 && syncEnd > syncStart);
+	const sync = service.slice(syncStart, syncEnd);
+	assert.match(sync, /userCollectionRarityStat\.findMany/);
+	assert.match(sync, /questProgress\.findMany/);
+	assert.doesNotMatch(sync, /COUNT\(DISTINCT/);
+	assert.doesNotMatch(sync, /JOIN "CardDefinition"/);
+	assert.match(catalog, /getLibrarySummary\(\)/);
+	assert.doesNotMatch(catalog, /cardDefinition\.groupBy/);
+	assert.match(migration, /CREATE TABLE "UserCardDefinitionStat"/);
+	assert.match(migration, /CREATE TABLE "UserCollectionRarityStat"/);
+	assert.match(migration, /UserCardDefinitionStat_cardDefinitionId_userId_idx/);
+	assert.match(migration, /CardInstance_collection_stat_insert/);
+	assert.match(migration, /CardInstance_collection_stat_update/);
+	assert.match(migration, /CardInstance_collection_stat_delete/);
+	assert.match(migration, /ON CONFLICT \("userId", "cardDefinitionId"\) DO UPDATE/);
 });
 
 test("server-sale collection polling is backed by the shared Redis game-config cache", async () => {
