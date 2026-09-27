@@ -229,9 +229,7 @@ export async function deckRoutes(app: FastifyInstance) {
 		const { id } = z.object({ id: z.string().uuid() }).parse(request.params);
 		return prisma.$transaction(async (tx) => {
 			await tx.$queryRaw`SELECT id FROM "Deck" WHERE id = ${id}::uuid FOR UPDATE`;
-			const deck = await tx.deck.findUniqueOrThrow({ where: { id }, include: { cards: true, _count: { select: { battlePlayers: true } } } });
-			if (deck.userId !== user.id) throw Object.assign(new Error("Deck does not belong to you"), { statusCode: 403 });
-			if (deck._count.battlePlayers > 0) throw Object.assign(new Error("Ce deck est utilisé dans un combat et ne peut pas être supprimé"), { statusCode: 409 });
+			const deck = await assertEditableDeck(tx, id, user.id);
 			await tx.deckCard.deleteMany({ where: { deckId: id } });
 			await tx.cardInstance.updateMany({ where: { id: { in: deck.cards.map((card) => card.cardInstanceId) }, status: "IN_DECK" }, data: { status: "AVAILABLE" } });
 			await tx.deck.delete({ where: { id } });
