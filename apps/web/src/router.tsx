@@ -53,11 +53,10 @@ async function redirectAuthenticatedSession(context: RouterContext) {
 			queryFn: () => api("/me"),
 			staleTime: BACKGROUND_RESYNC_MS,
 		});
-		throw redirect({ to: "/play" });
-	} catch (error) {
-		if (error instanceof ApiError && error.status === 401) return;
-		throw error;
+	} catch {
+		return;
 	}
+	throw redirect({ to: "/play" });
 }
 
 const landingRoute = createRoute({
@@ -71,7 +70,8 @@ const resetPasswordRoute = createRoute({ getParentRoute: () => rootRoute, path: 
 const loginRoute = createRoute({
 	getParentRoute: () => rootRoute,
 	path: "/login",
-	beforeLoad: () => {
+	beforeLoad: async ({ context }) => {
+		await redirectAuthenticatedSession(context);
 		throw redirect({ to: "/" });
 	},
 	component: LoginPage,
