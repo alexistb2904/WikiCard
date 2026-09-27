@@ -159,6 +159,9 @@ test("permanent collection quests use O(1) materialized counters instead of resc
 	assert.doesNotMatch(sync, /COUNT\(DISTINCT/);
 	assert.doesNotMatch(sync, /JOIN "CardDefinition"/);
 	assert.doesNotMatch(sync, /cardInstance\./);
+	assert.match(service, /type CollectionQuestMetadata =/);
+	assert.match(service, /\| \{ scope: "RARITY"; rarity: Rarity \}/);
+	assert.doesNotMatch(sync, /metadata\.rarity \?\? ""/);
 	assert.match(catalog, /getLibrarySummary\(\)/);
 	assert.doesNotMatch(catalog, /cardDefinition\.groupBy/);
 	assert.match(migration, /CREATE TABLE "UserCardDefinitionStat"/);
