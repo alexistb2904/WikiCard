@@ -1,3 +1,8 @@
+BEGIN;
+
+LOCK TABLE "CardInstance" IN SHARE ROW EXCLUSIVE MODE;
+LOCK TABLE "CardDefinition" IN SHARE ROW EXCLUSIVE MODE;
+
 CREATE TABLE "UserCardDefinitionStat" (
     "userId" UUID NOT NULL,
     "cardDefinitionId" UUID NOT NULL,
@@ -225,8 +230,29 @@ EXECUTE FUNCTION "wikicard_track_card_instance_collection_stat"();
 CREATE OR REPLACE FUNCTION "wikicard_reclassify_card_definition_collection_stats"()
 RETURNS TRIGGER
 LANGUAGE plpgsql
-AS $$
+AS $
 BEGIN
+    IF TG_OP = 'DELETE' THEN
+        IF OLD."active" THEN
+            UPDATE "UserCollectionRarityStat" stat
+            SET "distinctCount" = GREATEST(0, stat."distinctCount" - 1)
+            FROM "UserCardDefinitionStat" owned
+            WHERE owned."cardDefinitionId" = OLD."id"
+              AND owned."copyCount" > 0
+              AND stat."userId" = owned."userId"
+              AND stat."rarity" = OLD."rarity";
+
+            DELETE FROM "UserCollectionRarityStat" stat
+            USING "UserCardDefinitionStat" owned
+            WHERE owned."cardDefinitionId" = OLD."id"
+              AND owned."copyCount" > 0
+              AND stat."userId" = owned."userId"
+              AND stat."rarity" = OLD."rarity"
+              AND stat."distinctCount" = 0;
+        END IF;
+        RETURN OLD;
+    END IF;
+
     IF OLD."active" IS NOT DISTINCT FROM NEW."active"
        AND OLD."rarity" IS NOT DISTINCT FROM NEW."rarity" THEN
         RETURN NEW;
@@ -262,9 +288,16 @@ BEGIN
 
     RETURN NEW;
 END;
-$$;
+$;
 
 CREATE TRIGGER "CardDefinition_collection_stat_reclassify"
 AFTER UPDATE OF "rarity", "active" ON "CardDefinition"
 FOR EACH ROW
 EXECUTE FUNCTION "wikicard_reclassify_card_definition_collection_stats"();
+
+CREATE TRIGGER "CardDefinition_collection_stat_delete"
+BEFORE DELETE ON "CardDefinition"
+FOR EACH ROW
+EXECUTE FUNCTION "wikicard_reclassify_card_definition_collection_stats"();
+
+COMMIT;
