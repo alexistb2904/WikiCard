@@ -145,10 +145,11 @@ test("owned collection starts from indexed instances and avoids a duplicate rela
 });
 
 test("permanent collection quests use O(1) materialized counters instead of rescanning CardInstance", async () => {
-	const [service, catalog, migration] = await Promise.all([
+	const [service, catalog, migration, deploy] = await Promise.all([
 		readFile(questServiceUrl, "utf8"),
 		readFile(questCatalogUrl, "utf8"),
 		readFile(collectionQuestMigrationUrl, "utf8"),
+		readFile(prismaDeployUrl, "utf8"),
 	]);
 	const syncStart = service.indexOf("export async function synchronizeCollectionQuests");
 	const syncEnd = service.indexOf("export async function recordGameEvent", syncStart);
@@ -176,7 +177,14 @@ test("permanent collection quests use O(1) materialized counters instead of resc
 	assert.match(migration, /CardDefinition_collection_stat_delete/);
 	assert.match(migration, /BEFORE DELETE ON "CardDefinition"/);
 	assert.match(migration, /ON CONFLICT \("userId", "cardDefinitionId"\) DO UPDATE/);
+	assert.match(migration, /CREATE OR REPLACE FUNCTION "wikicard_reclassify_card_definition_collection_stats"\(\)[\s\S]*LANGUAGE plpgsql\s+AS \$\$/);
+	assert.doesNotMatch(migration, /LANGUAGE plpgsql\s+AS \$\s*\n/);
+	assert.match(migration, /END;\s*\$\$;\s*\n\s*CREATE TRIGGER "CardDefinition_collection_stat_reclassify"/);
 	assert.match(migration, /COMMIT;/);
+	assert.match(deploy, /RECOVERABLE_TRANSACTIONAL_MIGRATIONS/);
+	assert.match(deploy, /20260927162500_collection_rarity_stats/);
+	assert.match(deploy, /recoverTransactionalMigration/);
+	assert.match(deploy, /migrate", "resolve", "--rolled-back"/);
 });
 
 test("server-sale collection polling is backed by the shared Redis game-config cache", async () => {

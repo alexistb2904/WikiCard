@@ -230,7 +230,7 @@ EXECUTE FUNCTION "wikicard_track_card_instance_collection_stat"();
 CREATE OR REPLACE FUNCTION "wikicard_reclassify_card_definition_collection_stats"()
 RETURNS TRIGGER
 LANGUAGE plpgsql
-AS $
+AS $$
 BEGIN
     IF TG_OP = 'DELETE' THEN
         IF OLD."active" THEN
@@ -288,7 +288,7 @@ BEGIN
 
     RETURN NEW;
 END;
-$;
+$$;
 
 CREATE TRIGGER "CardDefinition_collection_stat_reclassify"
 AFTER UPDATE OF "rarity", "active" ON "CardDefinition"

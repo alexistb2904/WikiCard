@@ -7,6 +7,10 @@ const CONCURRENT_INDEX_MIGRATIONS = [
 	"20260926151000_collection_loading_index",
 ] as const;
 
+const RECOVERABLE_TRANSACTIONAL_MIGRATIONS = [
+	"20260927162500_collection_rarity_stats",
+] as const;
+
 function migrationSqlUrl(migration: string) {
 	return new URL(`./migrations/${migration}/migration.sql`, import.meta.url);
 }
@@ -28,7 +32,7 @@ function databaseUrl() {
 	return value;
 }
 
-async function unresolvedConcurrentMigration(): Promise<string | null> {
+async function unresolvedMigration(migrations: readonly string[]): Promise<string | null> {
 	const client = new Client({ connectionString: databaseUrl() });
 	try {
 		await client.connect();
@@ -40,7 +44,7 @@ async function unresolvedConcurrentMigration(): Promise<string | null> {
 			   AND "rolled_back_at" IS NULL
 			 ORDER BY "started_at" ASC
 			 LIMIT 1`,
-			[CONCURRENT_INDEX_MIGRATIONS],
+			[migrations],
 		);
 		return result.rows[0]?.migration_name ?? null;
 	} catch (error) {
@@ -50,6 +54,10 @@ async function unresolvedConcurrentMigration(): Promise<string | null> {
 	} finally {
 		await client.end().catch(() => undefined);
 	}
+}
+
+async function unresolvedConcurrentMigration(): Promise<string | null> {
+	return unresolvedMigration(CONCURRENT_INDEX_MIGRATIONS);
 }
 
 async function applyConcurrentIndexesOutsideTransaction(migration: string) {
@@ -90,17 +98,32 @@ async function recoverConcurrentMigration(migration: string) {
 	console.warn(`[prisma-deploy] ${migration} recovered successfully.`);
 }
 
+async function recoverTransactionalMigration(migration: string) {
+	console.warn(`[prisma-deploy] Recovering ${migration}: previous deployment failed before the transactional migration completed.`);
+	const rolledBack = runPrisma(["migrate", "resolve", "--rolled-back", migration]);
+	if (rolledBack !== 0) throw new Error(`Could not mark ${migration} as rolled back`);
+}
+
 async function main() {
-	for (let attempt = 0; attempt <= CONCURRENT_INDEX_MIGRATIONS.length; attempt += 1) {
+	const maxAttempts = CONCURRENT_INDEX_MIGRATIONS.length + RECOVERABLE_TRANSACTIONAL_MIGRATIONS.length + 1;
+	for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
 		const status = runPrisma(["migrate", "deploy"]);
 		if (status === 0) return;
 
-		const migration = await unresolvedConcurrentMigration();
-		if (!migration) {
-			process.exitCode = status;
-			return;
+		const transactionalMigration = await unresolvedMigration(RECOVERABLE_TRANSACTIONAL_MIGRATIONS);
+		if (transactionalMigration) {
+			await recoverTransactionalMigration(transactionalMigration);
+			continue;
 		}
-		await recoverConcurrentMigration(migration);
+
+		const concurrentMigration = await unresolvedConcurrentMigration();
+		if (concurrentMigration) {
+			await recoverConcurrentMigration(concurrentMigration);
+			continue;
+		}
+
+		process.exitCode = status;
+		return;
 	}
 	process.exitCode = 1;
 }
