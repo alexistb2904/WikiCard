@@ -1,4 +1,4 @@
-import { levelFromXp } from "@wikicard/shared";
+import { levelFromXp, RARITIES, type Rarity } from "@wikicard/shared";
 import type { Prisma } from "../../generated/prisma/client.js";
 import { prisma } from "../lib/prisma.js";
 import { getRuntimeGameConfig } from "./config.service.js";
@@ -18,14 +18,11 @@ function questMatches(metadata: Prisma.JsonValue | null, eventMetadata: Prisma.I
 	return true;
 }
 
-const COLLECTION_RARITIES = ["BASIC", "COMMON", "ULTRA_COMMON", "RARE", "ULTRA_RARE", "LEGENDARY", "MYTHIC"] as const;
-type CollectionRarity = (typeof COLLECTION_RARITIES)[number];
-
-function isCollectionRarity(value: unknown): value is CollectionRarity {
-	return typeof value === "string" && (COLLECTION_RARITIES as readonly string[]).includes(value);
+function isCollectionRarity(value: unknown): value is Rarity {
+	return typeof value === "string" && (RARITIES as readonly string[]).includes(value);
 }
 
-function collectionQuestMetadata(metadata: Prisma.JsonValue | null): { scope: "ALL" | "RARITY"; rarity?: CollectionRarity } | null {
+function collectionQuestMetadata(metadata: Prisma.JsonValue | null): { scope: "ALL" | "RARITY"; rarity?: Rarity } | null {
 	if (!metadata || typeof metadata !== "object" || Array.isArray(metadata)) return null;
 	const value = metadata as Record<string, unknown>;
 	if (value.collectionScope === "ALL") return { scope: "ALL" };
