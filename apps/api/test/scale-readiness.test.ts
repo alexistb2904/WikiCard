@@ -158,6 +158,7 @@ test("permanent collection quests use O(1) materialized counters instead of resc
 	assert.match(sync, /questProgress\.findMany/);
 	assert.doesNotMatch(sync, /COUNT\(DISTINCT/);
 	assert.doesNotMatch(sync, /JOIN "CardDefinition"/);
+	assert.doesNotMatch(sync, /cardInstance\./);
 	assert.match(catalog, /getLibrarySummary\(\)/);
 	assert.doesNotMatch(catalog, /cardDefinition\.groupBy/);
 	assert.match(migration, /CREATE TABLE "UserCardDefinitionStat"/);
