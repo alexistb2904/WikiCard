@@ -13,8 +13,9 @@ test("landing redirects an already authenticated session directly to play", asyn
 	assert.match(source, /async function redirectAuthenticatedSession/);
 	assert.match(source, /queryKey: \["me"\][\s\S]*?api\("\/me"\)/);
 	assert.match(source, /redirect\(\{ to: "\/play" \}\)/);
-	assert.match(source, /error instanceof ApiError && error\.status === 401/);
+	assert.match(source, /catch \{[\s\S]*?return;[\s\S]*?redirect\(\{ to: "\/play" \}\)/);
 	assert.match(source, /path: "\/"[\s\S]*?beforeLoad: async \(\{ context \}\) => redirectAuthenticatedSession\(context\)/);
+	assert.match(source, /path: "\/login"[\s\S]*?await redirectAuthenticatedSession\(context\)[\s\S]*?redirect\(\{ to: "\/" \}\)/);
 });
 
 test("passkey login enters the authenticated game after verification", async () => {
