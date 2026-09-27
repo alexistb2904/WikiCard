@@ -36,24 +36,45 @@ async function setCollectionProgress(
 	tx: Prisma.TransactionClient,
 	userId: string,
 	quest: { id: string; cadence: "DAILY" | "WEEKLY" | "ACHIEVEMENT"; target: number; title: string },
-	progress: number
+	progress: number,
+	existing?: { id: string; progress: number; status: "ACTIVE" | "COMPLETED" | "CLAIMED" }
 ) {
 	const key = periodKey(quest.cadence);
-	const current = await tx.questProgress.upsert({
-		where: { userId_questId_periodKey: { userId, questId: quest.id, periodKey: key } },
-		create: { userId, questId: quest.id, periodKey: key, progress: Math.min(quest.target, progress) },
-		update: { progress: Math.min(quest.target, progress) },
-	});
+	const desired = Math.min(quest.target, progress);
+	let current = existing;
+
+	if (!current) {
+		if (desired <= 0) return null;
+		current = await tx.questProgress.upsert({
+			where: { userId_questId_periodKey: { userId, questId: quest.id, periodKey: key } },
+			create: { userId, questId: quest.id, periodKey: key, progress: desired },
+			update: {},
+			select: { id: true, progress: true, status: true },
+		});
+	}
+
 	if (current.status !== "ACTIVE") {
 		if (current.progress !== quest.target) {
 			await tx.questProgress.update({ where: { id: current.id }, data: { progress: quest.target } });
 		}
 		return null;
 	}
-	if (progress >= quest.target) {
-		await tx.questProgress.update({ where: { id: current.id }, data: { progress: quest.target, status: "COMPLETED" } });
+
+	if (desired >= quest.target) {
+		const completed = await tx.questProgress.updateMany({
+			where: { id: current.id, status: "ACTIVE" },
+			data: { progress: quest.target, status: "COMPLETED" },
+		});
+		if (completed.count === 0) return null;
 		await tx.notification.create({ data: { userId, type: "QUEST_COMPLETE", title: "Quête terminée", body: quest.title, metadata: { questId: quest.id } } });
 		return quest.id;
+	}
+
+	if (current.progress !== desired) {
+		await tx.questProgress.updateMany({
+			where: { id: current.id, status: "ACTIVE" },
+			data: { progress: desired },
+		});
 	}
 	return null;
 }
@@ -64,12 +85,19 @@ export async function synchronizeCollectionQuests(userId: string): Promise<strin
 			where: { active: true, eventType: { in: ["COMPLETE_BASIC_STARTER_SET", "COLLECT_RARITY_SET", "COLLECT_ALL_CARDS"] } },
 		});
 		const completed: string[] = [];
-		const rarityStats = await tx.userCollectionRarityStat.findMany({
-			where: { userId },
-			select: { rarity: true, distinctCount: true },
-		});
+		const [rarityStats, existingProgress] = await Promise.all([
+			tx.userCollectionRarityStat.findMany({
+				where: { userId },
+				select: { rarity: true, distinctCount: true },
+			}),
+			tx.questProgress.findMany({
+				where: { userId, questId: { in: quests.map((quest) => quest.id) }, periodKey: "lifetime" },
+				select: { id: true, questId: true, progress: true, status: true },
+			}),
+		]);
 		const ownedByRarity = new Map(rarityStats.map((entry) => [entry.rarity, entry.distinctCount]));
 		const ownedTotal = rarityStats.reduce((sum, entry) => sum + entry.distinctCount, 0);
+		const progressByQuestId = new Map(existingProgress.map((entry) => [entry.questId, entry]));
 		for (const quest of quests) {
 			let progress = 0;
 			if (quest.eventType === "COMPLETE_BASIC_STARTER_SET") {
@@ -86,7 +114,7 @@ export async function synchronizeCollectionQuests(userId: string): Promise<strin
 				if (!metadata) continue;
 				progress = metadata.scope === "ALL" ? ownedTotal : ownedByRarity.get(metadata.rarity ?? "") ?? 0;
 			}
-			const completedQuestId = await setCollectionProgress(tx, userId, quest, progress);
+			const completedQuestId = await setCollectionProgress(tx, userId, quest, progress, progressByQuestId.get(quest.id));
 			if (completedQuestId) completed.push(completedQuestId);
 		}
 		return completed;
