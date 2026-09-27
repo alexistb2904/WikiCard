@@ -1659,8 +1659,8 @@ gap: 10px;
 
 .auction-lot {
 min-height: 0;
-grid-template-columns: clamp(108px, 31vw, 122px) minmax(0, 1fr);
-gap: 11px;
+grid-template-columns: minmax(0, 1fr);
+gap: 12px;
 align-items: start;
 padding: 12px;
 border-radius: 19px;
@@ -1685,16 +1685,17 @@ display: none;
 }
 
 .auction-lot-card {
-align-self: start;
+align-self: stretch;
 align-content: start;
+justify-items: center;
 gap: 6px;
 padding: 1px 0 0;
 }
 
 .auction-lot-card > .wiki-card {
-width: 100%;
-max-width: 122px;
-margin: 0;
+width: min(100%, 164px);
+max-width: 164px;
+margin-inline: auto;
 }
 
 .auction-lot-card > .wiki-card.compact .card-copy h3 {
@@ -1840,14 +1841,15 @@ width: min(100%, calc(100vw - 14px));
 }
 
 .auction-lot {
-grid-template-columns: clamp(100px, 30vw, 112px) minmax(0, 1fr);
-gap: 9px;
+grid-template-columns: minmax(0, 1fr);
+gap: 10px;
 padding: 10px;
 border-radius: 17px;
 }
 
 .auction-lot-card > .wiki-card {
-max-width: 112px;
+width: min(100%, 152px);
+max-width: 152px;
 }
 
 .auction-lot-head h2 {
