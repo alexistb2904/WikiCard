@@ -1,6 +1,6 @@
 /** Deterministic rules shared by the server and the read-only battle UI. */
 export const ARENA_ENGINE_VERSION = "arena-v1";
-export const ARENA_TURN_MS = 20_000;
+export const ARENA_TURN_MS = 60_000;
 export const ARENA_TURNS = 5;
 export const ARENA_START_FOCUS = 3;
 export const ARENA_ZONES = ["LEFT", "CENTER", "RIGHT"] as const;
