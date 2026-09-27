@@ -279,5 +279,5 @@ export async function getArenaSnapshot(battleId: string, userId: string) {
 		focus: player?.focus ?? ARENA_START_FOCUS,
 	}), currentRules, nextRules, zoneValues, opponentFocus,
 		briefing: { active: briefingActive, ownReady: Boolean(player?.arenaReadyAt), opponentReady: Boolean(opponentPlayer?.arenaReadyAt) },
-		phase: battle.status === "COMPLETED" ? "COMPLETED" : briefingActive ? "BRIEFING" : actions.some((action) => action.userId === userId) ? "LOCKED" : "CHOOSING" };
+		phase: battle.status === "COMPLETED" || battle.status === "FORFEITED" ? "COMPLETED" : briefingActive ? "BRIEFING" : actions.some((action) => action.userId === userId) ? "LOCKED" : "CHOOSING" };
 }
