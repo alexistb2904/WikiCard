@@ -39,6 +39,57 @@ const weekly: Template[] = [
 	{ id: "list-10", eventType: "LIST_CARD", title: "Tenir l’étal", description: "Mettre 10 cartes aux enchères cette semaine.", target: 10, credits: 4000n, xp: 180 },
 ];
 
+const collectionRarities = [
+	{ rarity: "BASIC", label: "basiques", title: "Fondations absolues", credits: 250_000n, xp: 5_000, packs: 10 },
+	{ rarity: "COMMON", label: "communes", title: "Collection commune complète", credits: 500_000n, xp: 8_000, packs: 15 },
+	{ rarity: "ULTRA_COMMON", label: "ultra-communes", title: "Toutes les ultra-communes", credits: 750_000n, xp: 12_000, packs: 20 },
+	{ rarity: "RARE", label: "rares", title: "Galerie des rares", credits: 1_500_000n, xp: 20_000, packs: 30 },
+	{ rarity: "ULTRA_RARE", label: "ultra-rares", title: "Archive ultra-rare", credits: 3_000_000n, xp: 35_000, packs: 50 },
+	{ rarity: "LEGENDARY", label: "légendaires", title: "Panthéon légendaire", credits: 7_500_000n, xp: 75_000, packs: 100 },
+	{ rarity: "MYTHIC", label: "mythiques", title: "Collection mythique absolue", credits: 15_000_000n, xp: 150_000, packs: 200 },
+] as const;
+
+export type PermanentCollectionRarity = (typeof collectionRarities)[number]["rarity"];
+
+export function buildPermanentCollectionQuestCatalog(
+	counts: Partial<Record<PermanentCollectionRarity, number>>,
+	total: number
+) {
+	const rarityQuests = collectionRarities.map((entry) => {
+		const target = Math.max(1, counts[entry.rarity] ?? 0);
+		return {
+			key: `collection-completion-v1:${entry.rarity}`,
+			title: entry.title,
+			description: `Posséder au moins un exemplaire de chacune des ${target.toLocaleString("fr-FR")} cartes ${entry.label} disponibles dans WikiCard.`,
+			cadence: "ACHIEVEMENT" as const,
+			eventType: "COLLECT_RARITY_SET",
+			target,
+			creditReward: entry.credits,
+			xpReward: entry.xp,
+			packReward: entry.packs,
+			metadata: { collectionScope: "RARITY", rarity: entry.rarity },
+			active: true,
+		};
+	});
+	const masterTarget = Math.max(1, total);
+	return [
+		...rarityQuests,
+		{
+			key: "collection-completion-v1:ALL",
+			title: "WikiCard : collection absolue",
+			description: `Posséder au moins un exemplaire de chacune des ${masterTarget.toLocaleString("fr-FR")} cartes disponibles, toutes raretés confondues.`,
+			cadence: "ACHIEVEMENT" as const,
+			eventType: "COLLECT_ALL_CARDS",
+			target: masterTarget,
+			creditReward: 50_000_000n,
+			xpReward: 500_000,
+			packReward: 500,
+			metadata: { collectionScope: "ALL" },
+			active: true,
+		},
+	];
+}
+
 export function questPeriod(cadence: Cadence, now = new Date()): string {
 	if (cadence === "DAILY") return now.toISOString().slice(0, 10);
 	const date = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
@@ -102,7 +153,18 @@ export async function ensureQuestCatalog(now = new Date()): Promise<void> {
 	loading = prisma
 		.$transaction(async (tx) => {
 			await tx.$executeRaw`SELECT pg_advisory_xact_lock(71549012)`;
-			const catalogue = buildQuestCatalog(now);
+			const rarityCounts = await tx.cardDefinition.groupBy({
+				by: ["rarity"],
+				where: {
+					active: true,
+					article: { description: { not: null }, extract: { not: null }, articleLength: { gte: 500 } },
+					NOT: [{ article: { extract: "" } }, { article: { description: "" } }],
+				},
+				_count: { _all: true },
+			});
+			const counts = Object.fromEntries(rarityCounts.map((entry) => [entry.rarity, entry._count._all])) as Partial<Record<PermanentCollectionRarity, number>>;
+			const total = rarityCounts.reduce((sum, entry) => sum + entry._count._all, 0);
+			const catalogue = [...buildQuestCatalog(now), ...buildPermanentCollectionQuestCatalog(counts, total)];
 			await tx.quest.updateMany({ where: { active: true, key: { notIn: catalogue.map((quest) => quest.key) } }, data: { active: false } });
 			for (const quest of catalogue) {
 				const { key, ...questData } = quest;
