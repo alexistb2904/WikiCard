@@ -5,7 +5,7 @@ import { redis } from "../lib/redis.js";
 import { jsonSafe } from "../lib/json.js";
 import { emitToBattle } from "../lib/realtime.js";
 import { requireUser } from "../services/auth.service.js";
-import { acceptBattle, createBattleChallenge, submitBattleAction } from "../services/battle.service.js";
+import { acceptBattle, createBattleChallenge, forfeitBattle, submitBattleAction } from "../services/battle.service.js";
 import { createNotification } from "../services/notification.service.js";
 import { ARENA_ENGINE_VERSION, ARENA_ZONES } from "@wikicard/shared";
 import { getArenaSnapshot, readyArenaBattle, scoutArena, settleOverdueArena, submitArenaAction } from "../services/arena.service.js";
@@ -74,6 +74,14 @@ export async function battleRoutes(app: FastifyInstance) {
 		if (!result.count) throw Object.assign(new Error("This pending challenge cannot be cancelled"), { statusCode: 409 });
 		emitToBattle(id, "battle:update", { status: "CANCELLED" });
 		return { ok: true };
+	});
+
+	app.post("/battles/:id/forfeit", { config: { rateLimit: { max: 4, timeWindow: "1 minute" } } }, async (request) => {
+		const user = await requireUser(request);
+		const { id } = z.object({ id: z.string().uuid() }).parse(request.params);
+		const result = await forfeitBattle({ battleId: id, userId: user.id });
+		emitToBattle(id, "battle:update", { status: "FORFEITED", winnerId: result.winnerId });
+		return jsonSafe(result);
 	});
 
 	app.post("/battles/:id/actions", { config: { rateLimit: { max: 20, timeWindow: "1 minute" } } }, async (request) => {
