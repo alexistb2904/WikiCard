@@ -81,6 +81,20 @@ export async function synchronizeCollectionQuests(userId: string): Promise<strin
 		`;
 		const ownedByRarity = new Map(ownedByRarityRows.map((entry) => [entry.rarity, Number(entry.count)]));
 		const ownedTotal = [...ownedByRarity.values()].reduce((sum, count) => sum + count, 0);
+		const availableByRarityRows = await tx.$queryRaw<Array<{ rarity: string; count: bigint }>>`
+			SELECT cd."rarity"::text AS rarity, COUNT(*)::bigint AS count
+			FROM "CardDefinition" cd
+			JOIN "WikipediaArticle" wa ON wa.id = cd."wikipediaArticleId"
+			WHERE cd.active = true
+				AND wa.description IS NOT NULL
+				AND wa.extract IS NOT NULL
+				AND wa.description <> ''
+				AND wa.extract <> ''
+				AND wa."articleLength" >= 500
+			GROUP BY cd."rarity"
+		`;
+		const availableByRarity = new Map(availableByRarityRows.map((entry) => [entry.rarity, Number(entry.count)]));
+		const availableTotal = [...availableByRarity.values()].reduce((sum, count) => sum + count, 0);
 		for (const quest of quests) {
 			let progress = 0;
 			if (quest.eventType === "COMPLETE_BASIC_STARTER_SET") {
@@ -96,6 +110,11 @@ export async function synchronizeCollectionQuests(userId: string): Promise<strin
 				const metadata = collectionQuestMetadata(quest.metadata);
 				if (!metadata) continue;
 				progress = metadata.scope === "ALL" ? ownedTotal : ownedByRarity.get(metadata.rarity ?? "") ?? 0;
+				const target = Math.max(1, metadata.scope === "ALL" ? availableTotal : availableByRarity.get(metadata.rarity ?? "") ?? 0);
+				if (quest.target !== target) await tx.quest.update({ where: { id: quest.id }, data: { target } });
+				const completedQuestId = await setCollectionProgress(tx, userId, { ...quest, target }, progress);
+				if (completedQuestId) completed.push(completedQuestId);
+				continue;
 			}
 			const completedQuestId = await setCollectionProgress(tx, userId, quest, progress);
 			if (completedQuestId) completed.push(completedQuestId);
@@ -208,7 +227,7 @@ export async function claimQuest(userId: string, progressId: string) {
 				xp: nextXp,
 				level: levelFromXp(nextXp),
 				...(permanentReward
-					? { bonusPackCount: user.bonusPackCount + quest.packReward }
+					? { bonusPackCount: { increment: quest.packReward } }
 					: { packCount: Math.min(packRule.maxPacks, user.packCount + quest.packReward) }),
 			},
 		});
