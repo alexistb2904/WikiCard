@@ -22,7 +22,11 @@ function isCollectionRarity(value: unknown): value is Rarity {
 	return typeof value === "string" && (RARITIES as readonly string[]).includes(value);
 }
 
-function collectionQuestMetadata(metadata: Prisma.JsonValue | null): { scope: "ALL" | "RARITY"; rarity?: Rarity } | null {
+type CollectionQuestMetadata =
+	| { scope: "ALL" }
+	| { scope: "RARITY"; rarity: Rarity };
+
+function collectionQuestMetadata(metadata: Prisma.JsonValue | null): CollectionQuestMetadata | null {
 	if (!metadata || typeof metadata !== "object" || Array.isArray(metadata)) return null;
 	const value = metadata as Record<string, unknown>;
 	if (value.collectionScope === "ALL") return { scope: "ALL" };
@@ -99,7 +103,7 @@ export async function synchronizeCollectionQuests(userId: string): Promise<strin
 		for (const quest of quests) {
 			const metadata = collectionQuestMetadata(quest.metadata);
 			if (!metadata) continue;
-			const progress = metadata.scope === "ALL" ? ownedTotal : ownedByRarity.get(metadata.rarity ?? "") ?? 0;
+			const progress = metadata.scope === "ALL" ? ownedTotal : ownedByRarity.get(metadata.rarity) ?? 0;
 			const completedQuestId = await setCollectionProgress(tx, userId, quest, progress, progressByQuestId.get(quest.id));
 			if (completedQuestId) completed.push(completedQuestId);
 		}
