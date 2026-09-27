@@ -36,11 +36,13 @@ export function BattleHud({ battle, ownId, onRefresh }: { battle: ArenaBattle; o
 
 	const phaseLabel = battle.status === "PENDING"
 		? "EN ATTENTE"
-		: battle.status === "COMPLETED"
-			? "PARTIE TERMINÉE"
-			: battle.arena.phase === "BRIEFING"
-				? "BRIEFING"
-				: `TOUR ${battle.arena.turn}/5`;
+		: battle.status === "FORFEITED"
+			? "FORFAIT"
+			: battle.status === "COMPLETED"
+				? "PARTIE TERMINÉE"
+				: battle.arena.phase === "BRIEFING"
+					? "BRIEFING"
+					: `TOUR ${battle.arena.turn}/5`;
 
 	const phaseValue = battle.status === "PENDING"
 		? "VS"
