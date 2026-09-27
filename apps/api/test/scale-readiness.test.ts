@@ -166,8 +166,14 @@ test("permanent collection quests use O(1) materialized counters instead of resc
 	assert.match(migration, /UserCardDefinitionStat_cardDefinitionId_userId_idx/);
 	assert.match(migration, /CardInstance_collection_stat_insert/);
 	assert.match(migration, /CardInstance_collection_stat_update/);
+	assert.match(migration, /^BEGIN;/);
+	assert.match(migration, /LOCK TABLE "CardInstance" IN SHARE ROW EXCLUSIVE MODE/);
+	assert.match(migration, /LOCK TABLE "CardDefinition" IN SHARE ROW EXCLUSIVE MODE/);
 	assert.match(migration, /CardInstance_collection_stat_delete/);
+	assert.match(migration, /CardDefinition_collection_stat_delete/);
+	assert.match(migration, /BEFORE DELETE ON "CardDefinition"/);
 	assert.match(migration, /ON CONFLICT \("userId", "cardDefinitionId"\) DO UPDATE/);
+	assert.match(migration, /COMMIT;/);
 });
 
 test("server-sale collection polling is backed by the shared Redis game-config cache", async () => {
