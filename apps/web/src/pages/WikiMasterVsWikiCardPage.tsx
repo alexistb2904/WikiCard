@@ -1,7 +1,13 @@
+import { useEffect } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft, ArrowRight, BookOpen, Check, Coins, ExternalLink, Gamepad2, Layers3, ShieldCheck, Sparkles, Swords } from "lucide-react";
+
 import { BrandMark } from "../components/BrandMark";
 import { SiteFooter } from "../components/SiteFooter";
+
+const SEO_TITLE = "Alternative à WikiMaster, Wiki-Pick & WikiTCG | WikiCard";
+const SEO_DESCRIPTION =
+	"Vous cherchez une alternative à WikiMaster, Wiki-Pick.com ou WikiTCG (wikitcg.net / wiki-tcg.com) ? Découvrez WikiCard, un jeu de cartes inspiré de Wikipédia.";
 
 const comparison = [
 	{
@@ -35,14 +41,59 @@ const comparison = [
 	},
 ];
 
+const alternativeTargets = [
+	{
+		icon: BookOpen,
+		title: "Alternative à WikiMaster et WikiMasters",
+		copy: (
+			<>
+				Si vous recherchez une <strong>alternative à WikiMaster</strong>, une <strong>alternative à WikiMasters</strong> ou une alternative à<strong> Wiki Masters</strong>,
+				WikiCard reprend l’idée d’une collection construite autour de contenus encyclopédiques tout en proposant sa propre économie, ses propres cartes, ses decks, ses
+				combats, ses quêtes, ses guildes et son marché.
+			</>
+		),
+		queries: "Recherches associées : alternative WikiMaster · alternative WikiMasters · jeu comme WikiMaster",
+	},
+	{
+		icon: Layers3,
+		title: "Alternative à Wiki-Pick.com et Wiki Pick",
+		copy: (
+			<>
+				Vous avez connu <strong>Wiki-Pick.com</strong>, <strong>Wiki-Pick</strong> ou cherchez simplement un autre jeu de cartes basé sur Wikipédia ? WikiCard constitue une
+				option indépendante à découvrir directement dans le navigateur, avec une collection persistante et plusieurs systèmes de jeu autour des cartes.
+			</>
+		),
+		queries: "Recherches associées : alternative à Wiki-Pick · alternative Wiki-Pick.com · alternative Wiki Pick",
+	},
+	{
+		icon: Swords,
+		title: "Alternative à WikiTCG, wikitcg.net et wiki-tcg.com",
+		copy: (
+			<>
+				Si votre recherche est <strong>alternative à WikiTCG</strong>, <strong>alternative à wikitcg.net</strong> ou <strong>alternative à wiki-tcg.com</strong>, WikiCard
+				se place dans le même grand univers des jeux de cartes inspirés de Wikipédia, mais avec son propre fonctionnement, son identité visuelle et sa propre progression.
+			</>
+		),
+		queries: "Recherches associées : alternative WikiTCG · alternative wikitcg.net · alternative wiki-tcg.com · jeu comme WikiTCG",
+	},
+];
+
 const faqs = [
 	{
 		q: "Quelle alternative à WikiMaster existe en 2026 ?",
-		a: "WikiCard est une alternative indépendante à WikiMaster / WikiMasters. Le jeu part de la même idée générale - transformer des sujets Wikipédia en cartes à collectionner - mais avec sa propre interface, ses propres règles, ses combats, ses guildes et son marché.",
+		a: "WikiCard est une alternative indépendante à WikiMaster / WikiMasters. Le jeu part de la même idée générale — transformer des sujets Wikipédia en cartes à collectionner — mais avec sa propre interface, ses propres règles, ses combats, ses guildes et son marché.",
 	},
 	{
 		q: "Existe-t-il une alternative gratuite à WikiMaster ?",
 		a: "Oui. La version actuelle de WikiCard permet de jouer sans acheter de cartes, de packs ou de crédits contre de l’argent réel. La progression repose sur les mécaniques du jeu.",
+	},
+	{
+		q: "Quelle alternative à Wiki-Pick.com peut-on essayer ?",
+		a: "WikiCard peut être essayé comme alternative indépendante à Wiki-Pick.com ou Wiki-Pick si vous recherchez un jeu de collection de cartes basé sur des sujets encyclopédiques et jouable directement dans le navigateur.",
+	},
+	{
+		q: "Quelle alternative à WikiTCG ou wiki-tcg.com existe ?",
+		a: "WikiCard est une autre proposition indépendante dans l’univers des jeux de cartes inspirés de Wikipédia. Si vous cherchez une alternative à WikiTCG, wiki-tcg.com ou wikitcg.net, vous pouvez créer une collection WikiCard et comparer les expériences par vous-même.",
 	},
 	{
 		q: "WikiCard est-il gratuit ?",
@@ -53,18 +104,100 @@ const faqs = [
 		a: "WikiCard pousse davantage la présentation façon jeu vidéo : ouvertures de packs mises en scène, raretés visuelles, decks de cinq cartes et combats au tour par tour.",
 	},
 	{
-		q: "Est-ce que WikiCard reprend les comptes ou les cartes de WikiMasters ?",
-		a: "Non. Les deux services sont indépendants. Un compte, une collection ou une progression WikiMasters ne sont pas transférés automatiquement vers WikiCard.",
+		q: "Est-ce que WikiCard reprend les comptes ou les cartes des autres jeux ?",
+		a: "Non. WikiCard est indépendant. Les comptes, collections et progressions provenant de WikiMasters, Wiki-Pick ou WikiTCG ne sont pas transférés automatiquement vers WikiCard.",
 	},
 	{
-		q: "WikiCard est-il affilié à WikiMasters ?",
-		a: "Non. WikiCard est un projet indépendant. WikiMasters et wiki-masters.com appartiennent à leurs propriétaires respectifs et ne sont ni édités ni exploités par WikiCard.",
+		q: "WikiCard est-il affilié à WikiMasters, Wiki-Pick ou WikiTCG ?",
+		a: "Non. WikiCard est un projet indépendant. Les noms WikiMasters, Wiki-Pick, WikiTCG ainsi que leurs domaines respectifs appartiennent à leurs propriétaires et ne sont ni édités ni exploités par WikiCard.",
 	},
 ];
 
+const structuredData = {
+	"@context": "https://schema.org",
+	"@graph": [
+		{
+			"@type": "WebPage",
+			name: SEO_TITLE,
+			headline: "Alternative à WikiMaster, Wiki-Pick et WikiTCG : découvrez WikiCard",
+			description: SEO_DESCRIPTION,
+			inLanguage: "fr-FR",
+			dateModified: "2026-09-27",
+			about: [
+				{ "@type": "Thing", name: "Alternative à WikiMaster" },
+				{ "@type": "Thing", name: "Alternative à WikiMasters" },
+				{ "@type": "Thing", name: "Alternative à Wiki-Pick.com" },
+				{ "@type": "Thing", name: "Alternative à WikiTCG" },
+				{ "@type": "Thing", name: "Alternative à wikitcg.net" },
+				{ "@type": "Thing", name: "Alternative à wiki-tcg.com" },
+			],
+		},
+		{
+			"@type": "FAQPage",
+			mainEntity: faqs.map((faq) => ({
+				"@type": "Question",
+				name: faq.q,
+				acceptedAnswer: {
+					"@type": "Answer",
+					text: faq.a,
+				},
+			})),
+		},
+	],
+};
+
+function useSeoMetadata() {
+	useEffect(() => {
+		const previousTitle = document.title;
+		document.title = SEO_TITLE;
+
+		const upsertMeta = (name: string, content: string, attribute: "name" | "property" = "name") => {
+			let element = document.head.querySelector<HTMLMetaElement>(`meta[${attribute}="${name}"]`);
+			const created = !element;
+
+			if (!element) {
+				element = document.createElement("meta");
+				element.setAttribute(attribute, name);
+				document.head.appendChild(element);
+			}
+
+			const previousContent = element.getAttribute("content");
+			element.setAttribute("content", content);
+
+			return () => {
+				if (created) {
+					element?.remove();
+				} else if (element && previousContent !== null) {
+					element.setAttribute("content", previousContent);
+				}
+			};
+		};
+
+		const cleanups = [
+			upsertMeta("description", SEO_DESCRIPTION),
+			upsertMeta("robots", "index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1"),
+			upsertMeta("og:title", SEO_TITLE, "property"),
+			upsertMeta("og:description", SEO_DESCRIPTION, "property"),
+			upsertMeta("og:type", "website", "property"),
+			upsertMeta("twitter:card", "summary_large_image"),
+			upsertMeta("twitter:title", SEO_TITLE),
+			upsertMeta("twitter:description", SEO_DESCRIPTION),
+		];
+
+		return () => {
+			document.title = previousTitle;
+			cleanups.reverse().forEach((cleanup) => cleanup());
+		};
+	}, []);
+}
+
 export function WikiMasterVsWikiCardPage() {
+	useSeoMetadata();
+
 	return (
 		<div className="compare-page">
+			<script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }} />
+
 			<header className="compare-topbar">
 				<Link to="/" className="compare-back">
 					<ArrowLeft size={16} />
@@ -79,35 +212,27 @@ export function WikiMasterVsWikiCardPage() {
 			<main>
 				<section className="compare-hero" aria-labelledby="compare-title">
 					<div className="compare-hero-copy">
-						<span className="compare-kicker">ALTERNATIVE À WIKIMASTER · MIS À JOUR LE 25 SEPTEMBRE 2026</span>
 						<h1 id="compare-title">
-							Alternative à WikiMaster :
+							Alternative à WikiMaster, Wiki-Pick ou WikiTCG ?
 							<br />
-							<span>découvrez WikiCard.</span>
+							<span>Découvrez WikiCard.</span>
 						</h1>
 						<p className="compare-lead">
-							Vous cherchez une <strong>alternative à WikiMaster</strong>, <strong>WikiMasters</strong> ou <strong>Wiki Masters</strong> ? WikiCard est un jeu
-							indépendant qui transforme lui aussi Wikipédia en cartes à collectionner, avec sa propre interface, ses propres combats et une expérience pensée comme
-							un véritable jeu de cartes. Voici ce qui change concrètement avant de choisir où commencer votre collection.
+							Vous cherchez une <strong>alternative à WikiMaster</strong>, <strong>WikiMasters</strong>, <strong>Wiki-Pick.com</strong> ou <strong>WikiTCG</strong> ?
+							WikiCard est un jeu indépendant inspiré de Wikipédia, avec ses propres cartes, packs, combats, quêtes, guildes, échanges, enchères et progression. Cette
+							page vous aide aussi si vous avez recherché <strong>alternative à wikitcg.net</strong>, <strong>alternative à wiki-tcg.com</strong> ou simplement un{" "}
+							<strong>jeu comme WikiMaster</strong> basé sur une collection encyclopédique.
 						</p>
+
 						<div className="compare-actions">
 							<a className="compare-primary" href="/#auth-entry">
 								Essayer WikiCard gratuitement <ArrowRight size={17} />
 							</a>
-							<a className="compare-secondary" href="https://www.wiki-masters.com/" target="_blank" rel="noreferrer">
-								Voir WikiMasters <ExternalLink size={15} />
-							</a>
 						</div>
+
 						<p className="compare-disclaimer">
-							Comparatif éditorial fondé sur les fonctions publiquement visibles de WikiMasters et sur la version actuelle de WikiCard. Sources WikiMasters :{" "}
-							<a href="https://www.wiki-masters.com/signup" target="_blank" rel="noreferrer">
-								présentation du service
-							</a>{" "}
-							et{" "}
-							<a href="https://www.wiki-masters.com/terms" target="_blank" rel="noreferrer">
-								conditions d’utilisation
-							</a>
-							. WikiCard n’est pas affilié à WikiMasters.
+							WikiCard est un projet indépendant. Les noms WikiMasters, Wiki-Pick et WikiTCG ainsi que les domaines mentionnés sur cette page appartiennent à leurs
+							propriétaires respectifs. Les comparaisons détaillées ci-dessous portent uniquement sur les éléments de WikiMasters que nous avons choisi de présenter.
 						</p>
 					</div>
 
@@ -133,21 +258,68 @@ export function WikiMasterVsWikiCardPage() {
 					</div>
 				</section>
 
+				<section className="compare-context" aria-labelledby="alternatives-title">
+					<div>
+						<span className="compare-section-index">01 / LES ALTERNATIVES RECHERCHÉES</span>
+						<h2 id="alternatives-title">Un autre jeu de cartes Wikipédia à essayer.</h2>
+					</div>
+					<p>
+						WikiCard s’adresse aux joueurs qui recherchent une autre expérience de collection autour de Wikipédia. Que vous arriviez après une recherche sur WikiMaster,
+						Wiki-Pick ou WikiTCG, vous pouvez tester WikiCard sans transférer de compte ni de collection et vous faire votre propre avis.
+					</p>
+				</section>
+
+				<section className="compare-points" aria-labelledby="seo-alternatives-title">
+					<div className="compare-section-heading">
+						<span className="compare-section-index">02 / ALTERNATIVE À WIKIMASTER, WIKI-PICK ET WIKITCG</span>
+						<h2 id="seo-alternatives-title">Vous cherchez une alternative à l’un de ces jeux ?</h2>
+						<p>
+							Les noms ci-dessous correspondent aux recherches les plus proches de WikiCard. Chaque service reste indépendant : l’objectif est de vous aider à trouver
+							une autre option, pas de faire croire qu’il s’agit du même jeu.
+						</p>
+					</div>
+
+					<div className="compare-list">
+						{alternativeTargets.map((item, index) => {
+							const Icon = item.icon;
+							return (
+								<article className="compare-item" key={item.title}>
+									<div className="compare-item-title">
+										<span>{String(index + 1).padStart(2, "0")}</span>
+										<Icon size={22} />
+										<h3>{item.title}</h3>
+									</div>
+									<div className="compare-columns">
+										<div className="compare-column compare-column-wikicard">
+											<span>WikiCard</span>
+											<p>{item.copy}</p>
+										</div>
+										<div className="compare-column">
+											<span>Requêtes proches</span>
+											<p>{item.queries}</p>
+										</div>
+									</div>
+								</article>
+							);
+						})}
+					</div>
+				</section>
+
 				<section className="compare-context" aria-labelledby="same-start-title">
 					<div>
-						<span className="compare-section-index">01 / LE POINT DE DÉPART</span>
-						<h2 id="same-start-title">Une alternative à WikiMasters, sans prétendre que WikiMasters ne fait rien.</h2>
+						<span className="compare-section-index">03 / COMPARATIF WIKIMASTER</span>
+						<h2 id="same-start-title">WikiCard face à WikiMasters : un point de départ proche, une expérience différente.</h2>
 					</div>
 					<p>
 						WikiMasters propose déjà des packs, une collection, des duels, des échanges, des enchères, des guildes, des amis, une messagerie et des classements.
-						WikiCard ne prétend donc pas avoir inventé chacune de ces briques. Le projet essaie plutôt de les assembler avec une expérience plus proche d’un vrai TCG
+						WikiCard ne prétend donc pas avoir inventé chacune de ces briques. Le projet essaie plutôt de les assembler avec une expérience plus proche d’un TCG
 						moderne.
 					</p>
 				</section>
 
 				<section className="compare-points" aria-labelledby="points-title">
 					<div className="compare-section-heading">
-						<span className="compare-section-index">02 / POINT PAR POINT</span>
+						<span className="compare-section-index">04 / WIKIMASTER VS WIKICARD</span>
 						<h2 id="points-title">Pourquoi essayer WikiCard comme alternative à WikiMaster.</h2>
 						<p>Pas de faux “X n’existe pas chez eux”. On compare ce qui change réellement dans l’expérience.</p>
 					</div>
@@ -181,7 +353,7 @@ export function WikiMasterVsWikiCardPage() {
 
 				<section className="compare-feature-band" aria-labelledby="feature-band-title">
 					<div>
-						<span className="compare-section-index">03 / CE QUI CHANGE AU QUOTIDIEN</span>
+						<span className="compare-section-index">05 / CE QUI CHANGE AU QUOTIDIEN</span>
 						<h2 id="feature-band-title">Une collection qui ressemble moins à une base de données, plus à un jeu.</h2>
 						<p>
 							Le meilleur moyen de comprendre la différence reste de jouer quelques minutes : ouvrir un pack, regarder une rareté apparaître, composer un deck,
@@ -214,8 +386,8 @@ export function WikiMasterVsWikiCardPage() {
 
 				<section className="compare-faq" aria-labelledby="faq-title">
 					<div className="compare-section-heading">
-						<span className="compare-section-index">04 / QUESTIONS FRÉQUENTES</span>
-						<h2 id="faq-title">Questions sur les alternatives à WikiMaster et WikiMasters.</h2>
+						<span className="compare-section-index">06 / QUESTIONS FRÉQUENTES</span>
+						<h2 id="faq-title">Alternatives à WikiMaster, Wiki-Pick et WikiTCG : questions fréquentes.</h2>
 					</div>
 					<div className="compare-faq-list">
 						{faqs.map((faq) => (
@@ -229,7 +401,7 @@ export function WikiMasterVsWikiCardPage() {
 
 				<section className="compare-final-cta">
 					<div>
-						<span className="compare-kicker">ENVIE DE VOIR LA DIFFÉRENCE ?</span>
+						<span className="compare-kicker">ENVIE D’ESSAYER UNE AUTRE ALTERNATIVE ?</span>
 						<h2>Ouvrez votre premier pack sur WikiCard.</h2>
 						<p>Aucune carte à acheter pour commencer. Créez votre compte, récupérez vos packs et faites-vous votre propre avis.</p>
 					</div>
