@@ -64,23 +64,12 @@ export async function synchronizeCollectionQuests(userId: string): Promise<strin
 			where: { active: true, eventType: { in: ["COMPLETE_BASIC_STARTER_SET", "COLLECT_RARITY_SET", "COLLECT_ALL_CARDS"] } },
 		});
 		const completed: string[] = [];
-		const ownedByRarityRows = await tx.$queryRaw<Array<{ rarity: string; count: bigint }>>`
-			SELECT cd."rarity"::text AS rarity, COUNT(DISTINCT ci."cardDefinitionId")::bigint AS count
-			FROM "CardInstance" ci
-			JOIN "CardDefinition" cd ON cd.id = ci."cardDefinitionId"
-			JOIN "WikipediaArticle" wa ON wa.id = cd."wikipediaArticleId"
-			WHERE ci."ownerId" = ${userId}::uuid
-				AND ci."recycledAt" IS NULL
-				AND cd.active = true
-				AND wa.description IS NOT NULL
-				AND wa.extract IS NOT NULL
-				AND wa.description <> ''
-				AND wa.extract <> ''
-				AND wa."articleLength" >= 500
-			GROUP BY cd."rarity"
-		`;
-		const ownedByRarity = new Map(ownedByRarityRows.map((entry) => [entry.rarity, Number(entry.count)]));
-		const ownedTotal = [...ownedByRarity.values()].reduce((sum, count) => sum + count, 0);
+		const rarityStats = await tx.userCollectionRarityStat.findMany({
+			where: { userId },
+			select: { rarity: true, distinctCount: true },
+		});
+		const ownedByRarity = new Map(rarityStats.map((entry) => [entry.rarity, entry.distinctCount]));
+		const ownedTotal = rarityStats.reduce((sum, entry) => sum + entry.distinctCount, 0);
 		for (const quest of quests) {
 			let progress = 0;
 			if (quest.eventType === "COMPLETE_BASIC_STARTER_SET") {
