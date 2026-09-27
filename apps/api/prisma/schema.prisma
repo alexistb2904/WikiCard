@@ -173,6 +173,7 @@ model User {
   passkeys             Passkey[]
   oauthAccounts        OAuthAccount[]
   cards                CardInstance[]
+  collectionRarityStats UserCollectionRarityStat[]
   packOpenings         PackOpening[]
   decks                Deck[]
   questProgress        QuestProgress[]
@@ -406,6 +407,15 @@ model CardInstance {
   @@index([ownerId, status, mintedAt(sort: Desc)])
   @@index([ownerId, recycledAt])
   @@index([ownerId, recycledAt, cardDefinitionId])
+}
+
+model UserCollectionRarityStat {
+  userId        String @db.Uuid
+  rarity        Rarity
+  distinctCount Int    @default(0)
+  user          User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, rarity])
 }
 
 model PackOpening {
