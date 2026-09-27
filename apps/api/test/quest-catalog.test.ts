@@ -67,10 +67,10 @@ test("permanent collection quests cover every rarity plus the full catalogue wit
 	assert.equal(new Set(quests.map((quest) => quest.key)).size, 8);
 	assert.ok(quests.every((quest) => quest.cadence === "ACHIEVEMENT"));
 	assert.deepEqual(
-		quests.filter((quest) => quest.eventType === "COLLECT_RARITY_SET").map((quest) => quest.metadata.rarity),
+		quests.filter((quest) => quest.eventType === "COLLECT_RARITY_SET").map((quest) => "rarity" in quest.metadata ? quest.metadata.rarity : undefined),
 		["BASIC", "COMMON", "ULTRA_COMMON", "RARE", "ULTRA_RARE", "LEGENDARY", "MYTHIC"]
 	);
-	const mythic = quests.find((quest) => quest.metadata.rarity === "MYTHIC");
+	const mythic = quests.find((quest) => "rarity" in quest.metadata && quest.metadata.rarity === "MYTHIC");
 	assert.ok(mythic);
 	assert.equal(mythic.target, 5);
 	assert.equal(mythic.creditReward, 15_000_000n);
