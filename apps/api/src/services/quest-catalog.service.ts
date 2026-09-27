@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { prisma } from "../lib/prisma.js";
+import { getLibrarySummary } from "./catalog-cache.service.js";
 
 type Cadence = "DAILY" | "WEEKLY";
 type Template = {
@@ -150,27 +151,18 @@ export async function ensureQuestCatalog(now = new Date()): Promise<void> {
 		await loading;
 		if (loadedPeriod === period) return;
 	}
-	loading = prisma
-		.$transaction(async (tx) => {
-			await tx.$executeRaw`SELECT pg_advisory_xact_lock(71549012)`;
-			const rarityCounts = await tx.cardDefinition.groupBy({
-				by: ["rarity"],
-				where: {
-					active: true,
-					article: { description: { not: null }, extract: { not: null }, articleLength: { gte: 500 } },
-					NOT: [{ article: { extract: "" } }, { article: { description: "" } }],
-				},
-				_count: { _all: true },
-			});
-			const counts = Object.fromEntries(rarityCounts.map((entry) => [entry.rarity, entry._count._all])) as Partial<Record<PermanentCollectionRarity, number>>;
-			const total = rarityCounts.reduce((sum, entry) => sum + entry._count._all, 0);
-			const catalogue = [...buildQuestCatalog(now), ...buildPermanentCollectionQuestCatalog(counts, total)];
-			await tx.quest.updateMany({ where: { active: true, key: { notIn: catalogue.map((quest) => quest.key) } }, data: { active: false } });
-			for (const quest of catalogue) {
-				const { key, ...questData } = quest;
-				await tx.quest.upsert({ where: { key }, create: { key, ...questData }, update: questData });
-			}
-		})
+	loading = getLibrarySummary()
+		.then((summary) =>
+			prisma.$transaction(async (tx) => {
+				await tx.$executeRaw`SELECT pg_advisory_xact_lock(71549012)`;
+				const catalogue = [...buildQuestCatalog(now), ...buildPermanentCollectionQuestCatalog(summary.byRarity, summary.total)];
+				await tx.quest.updateMany({ where: { active: true, key: { notIn: catalogue.map((quest) => quest.key) } }, data: { active: false } });
+				for (const quest of catalogue) {
+					const { key, ...questData } = quest;
+					await tx.quest.upsert({ where: { key }, create: { key, ...questData }, update: questData });
+				}
+			})
+		)
 		.then(() => {
 			loadedPeriod = period;
 		})
