@@ -32,7 +32,7 @@ test("public landing is the root while private game routes live outside the inde
 	assert.match(router, /path: "\/"[\s\S]*?component: LoginPage[\s\S]*?redirectAuthenticatedSession/);
 	assert.match(router, /path: "\/play", component: HomePage/);
 	assert.match(router, /SeoManager/);
-	assert.match(router, /path: "\/login"[\s\S]*?redirect\(\{ to: "\/" \}\)/);
+	assert.match(router, /path: "\/login"[\s\S]*?redirectAuthenticatedSession\(context\)[\s\S]*?redirect\(\{ to: "\/" \}\)/);
 });
 
 test("route SEO manager sets canonical, crawl directives and structured data", async () => {
