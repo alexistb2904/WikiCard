@@ -392,7 +392,7 @@ function ArenaActiveBattle({ battle, ownId }: { battle: ArenaBattle; ownId: stri
 								))}
 								<button
 									type="button"
-									disabled={waiting || battle.arena.scoutUsed || battle.arena.focus < 1 || scout.isPending}
+									disabled={waiting || briefing || battle.arena.scoutUsed || battle.arena.focus < 1 || scout.isPending}
 									onClick={() => scout.mutate()}
 									title="Révéler uniquement la zone adverse si elle est déjà choisie">
 									Scout · 1
