@@ -5,7 +5,7 @@ import { redis } from "../lib/redis.js";
 import { jsonSafe } from "../lib/json.js";
 import { emitToBattle } from "../lib/realtime.js";
 import { requireUser } from "../services/auth.service.js";
-import { acceptBattle, createBattleChallenge, submitBattleAction } from "../services/battle.service.js";
+import { acceptBattle, createBattleChallenge, forfeitBattle, submitBattleAction } from "../services/battle.service.js";
 import { createNotification } from "../services/notification.service.js";
 import { ARENA_ENGINE_VERSION, ARENA_ZONES } from "@wikicard/shared";
 import { getArenaSnapshot, readyArenaBattle, scoutArena, settleOverdueArena, submitArenaAction } from "../services/arena.service.js";
@@ -74,6 +74,14 @@ export async function battleRoutes(app: FastifyInstance) {
 		if (!result.count) throw Object.assign(new Error("This pending challenge cannot be cancelled"), { statusCode: 409 });
 		emitToBattle(id, "battle:update", { status: "CANCELLED" });
 		return { ok: true };
+	});
+
+	app.post("/battles/:id/forfeit", { config: { rateLimit: { max: 4, timeWindow: "1 minute" } } }, async (request) => {
+		const user = await requireUser(request);
+		const { id } = z.object({ id: z.string().uuid() }).parse(request.params);
+		const result = await forfeitBattle({ battleId: id, userId: user.id });
+		emitToBattle(id, "battle:update", { status: "FORFEITED", winnerId: result.winnerId });
+		return jsonSafe(result);
 	});
 
 	app.post("/battles/:id/actions", { config: { rateLimit: { max: 20, timeWindow: "1 minute" } } }, async (request) => {
@@ -168,7 +176,7 @@ export async function battleRoutes(app: FastifyInstance) {
 		});
 		if (battle.challengerId !== user.id && battle.opponentId !== user.id) throw Object.assign(new Error("Battle is private"), { statusCode: 403 });
 		const ownPlayer = battle.players.find((player) => player.userId === user.id);
-		const ownDeck = ownPlayer && battle.battleEngineVersion !== ARENA_ENGINE_VERSION
+		const ownDeck = ownPlayer?.deckId && battle.battleEngineVersion !== ARENA_ENGINE_VERSION
 			? await prisma.deck.findUnique({
 					where: { id: ownPlayer.deckId },
 					include: { cards: { orderBy: { slot: "asc" }, include: { cardInstance: { include: { definition: { include: { article: true } } } } } } },
@@ -179,7 +187,7 @@ export async function battleRoutes(app: FastifyInstance) {
 			? ownPlayer.arenaDeck.flatMap((card) => typeof card === "object" && card !== null && !Array.isArray(card) && typeof card.id === "string" ? [card.id] : [])
 			: [];
 		const snapshotCards = snapshotIds.length ? await prisma.cardInstance.findMany({ where: { id: { in: snapshotIds } }, select: { id: true, definition: { include: { article: true } } } }) : [];
-		const arenaOwnDeck = ownPlayer ? { id: ownPlayer.deckId, name: ownPlayer.deck?.name ?? "Deck Arena", cards: snapshotIds.flatMap((id) => {
+		const arenaOwnDeck = ownPlayer ? { id: ownPlayer.deckId, name: ownPlayer.deck?.name ?? "Deck Arena (supprimé)", cards: snapshotIds.flatMap((id) => {
 			const cardInstance = snapshotCards.find((card) => card.id === id);
 			return cardInstance ? [{ cardInstance }] : [];
 		}) } : null;

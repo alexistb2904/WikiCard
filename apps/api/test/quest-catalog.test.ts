@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { buildQuestCatalog, questPeriod } from "../src/services/quest-catalog.service.js";
+import { buildPermanentCollectionQuestCatalog, buildQuestCatalog, questPeriod } from "../src/services/quest-catalog.service.js";
 
 test("procedural quests are stable within a period and rotate across periods", () => {
 	const monday = new Date("2026-09-21T10:00:00.000Z");
@@ -55,4 +55,31 @@ test("daily quests stay medium value while weekly quests are harder and more rew
 	assert.ok(weekly.every((quest) => quest.target >= 6));
 	assert.equal(new Set(daily.map((quest) => quest.eventType)).size, 5, "daily selection should favor distinct activities");
 	assert.equal(new Set(weekly.map((quest) => quest.eventType)).size, 3, "weekly selection should favor distinct activities");
+});
+
+
+test("permanent collection quests cover every rarity plus the full catalogue with gigantic rewards", () => {
+	const quests = buildPermanentCollectionQuestCatalog(
+		{ BASIC: 100, COMMON: 80, ULTRA_COMMON: 60, RARE: 40, ULTRA_RARE: 20, LEGENDARY: 10, MYTHIC: 5 },
+		315
+	);
+	assert.equal(quests.length, 8);
+	assert.equal(new Set(quests.map((quest) => quest.key)).size, 8);
+	assert.ok(quests.every((quest) => quest.cadence === "ACHIEVEMENT"));
+	assert.deepEqual(
+		quests.filter((quest) => quest.eventType === "COLLECT_RARITY_SET").map((quest) => "rarity" in quest.metadata ? quest.metadata.rarity : undefined),
+		["BASIC", "COMMON", "ULTRA_COMMON", "RARE", "ULTRA_RARE", "LEGENDARY", "MYTHIC"]
+	);
+	const mythic = quests.find((quest) => "rarity" in quest.metadata && quest.metadata.rarity === "MYTHIC");
+	assert.ok(mythic);
+	assert.equal(mythic.target, 5);
+	assert.equal(mythic.creditReward, 15_000_000n);
+	assert.equal(mythic.xpReward, 150_000);
+	assert.equal(mythic.packReward, 200);
+	const master = quests.find((quest) => quest.eventType === "COLLECT_ALL_CARDS");
+	assert.ok(master);
+	assert.equal(master.target, 315);
+	assert.equal(master.creditReward, 50_000_000n);
+	assert.equal(master.xpReward, 500_000);
+	assert.equal(master.packReward, 500);
 });

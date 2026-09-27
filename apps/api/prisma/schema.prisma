@@ -173,6 +173,8 @@ model User {
   passkeys             Passkey[]
   oauthAccounts        OAuthAccount[]
   cards                CardInstance[]
+  collectionDefinitionStats UserCardDefinitionStat[]
+  collectionRarityStats UserCollectionRarityStat[]
   packOpenings         PackOpening[]
   decks                Deck[]
   questProgress        QuestProgress[]
@@ -375,6 +377,7 @@ model CardDefinition {
   packCards          PackOpeningCard[]
   guildWishlistItems GuildWishlistItem[]
   guildCardGifts     GuildCardGift[]
+  ownerCollectionStats UserCardDefinitionStat[]
 
   @@index([rarity, active, selectionKey])
   @@index([rarityScore(sort: Desc)])
@@ -406,6 +409,26 @@ model CardInstance {
   @@index([ownerId, status, mintedAt(sort: Desc)])
   @@index([ownerId, recycledAt])
   @@index([ownerId, recycledAt, cardDefinitionId])
+}
+
+model UserCardDefinitionStat {
+  userId           String         @db.Uuid
+  cardDefinitionId String         @db.Uuid
+  copyCount        Int            @default(0)
+  user             User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  definition       CardDefinition @relation(fields: [cardDefinitionId], references: [id], onDelete: Cascade)
+
+  @@id([userId, cardDefinitionId])
+  @@index([cardDefinitionId, userId])
+}
+
+model UserCollectionRarityStat {
+  userId        String @db.Uuid
+  rarity        Rarity
+  distinctCount Int    @default(0)
+  user          User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, rarity])
 }
 
 model PackOpening {
@@ -571,14 +594,14 @@ model BattlePlayer {
   id       String @id @default(uuid()) @db.Uuid
   battleId String @db.Uuid
   userId   String @db.Uuid
-  deckId   String @db.Uuid
+  deckId   String? @db.Uuid
   focus        Int       @default(3)
   afkStreak    Int       @default(0)
   arenaReadyAt DateTime?
   arenaDeck    Json?
   battle   Battle @relation(fields: [battleId], references: [id], onDelete: Cascade)
   user     User   @relation(fields: [userId], references: [id], onDelete: Restrict)
-  deck     Deck   @relation(fields: [deckId], references: [id], onDelete: Restrict)
+  deck     Deck?  @relation(fields: [deckId], references: [id], onDelete: SetNull)
 
   @@unique([battleId, userId])
 }

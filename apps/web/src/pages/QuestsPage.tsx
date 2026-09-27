@@ -25,8 +25,10 @@ interface Quest {
 const groups = [
 	{ key: "DAILY" as const, title: "Aujourd’hui", caption: "Des objectifs rapides qui reviennent chaque jour.", icon: CalendarDays },
 	{ key: "WEEKLY" as const, title: "Cette semaine", caption: "Des objectifs plus longs avec de meilleures récompenses.", icon: Trophy },
-	{ key: "ACHIEVEMENT" as const, title: "Succès", caption: "Des étapes permanentes de votre collection.", icon: Star },
+	{ key: "ACHIEVEMENT" as const, title: "Collections permanentes", caption: "Des objectifs ultimes, sans limite de temps, avec des récompenses exceptionnelles.", icon: Star },
 ];
+
+const formatNumber = (value: string | number | bigint) => new Intl.NumberFormat("fr-FR").format(typeof value === "string" ? BigInt(value) : value);
 
 export function QuestsPage() {
 	const qc = useQueryClient();
@@ -104,25 +106,25 @@ export function QuestsPage() {
 														<p>{quest.description}</p>
 													</div>
 													<strong>
-														{value}/{quest.target}
+														{formatNumber(value)}/{formatNumber(quest.target)}
 													</strong>
 												</div>
-												<Progress value={value} max={quest.target} label={`${value} sur ${quest.target}`} />
+												<Progress value={value} max={quest.target} label={`${formatNumber(value)} sur ${formatNumber(quest.target)}`} />
 												<div className="quest-ticket-bottom">
 													<div className="quest-reward-chips" aria-label="Récompenses">
 														{BigInt(quest.creditReward) > 0n && (
 															<span>
-																<Coins size={13} /> {quest.creditReward} crédits
+																<Coins size={13} /> {formatNumber(quest.creditReward)} crédits
 															</span>
 														)}
 														{quest.xpReward > 0 && (
 															<span>
-																<Star size={13} /> {quest.xpReward} XP
+																<Star size={13} /> {formatNumber(quest.xpReward)} XP
 															</span>
 														)}
 														{quest.packReward > 0 && (
 															<span>
-																<Package size={13} /> {quest.packReward} pack{quest.packReward > 1 ? "s" : ""}
+																<Package size={13} /> {formatNumber(quest.packReward)} pack{quest.packReward > 1 ? "s" : ""} bonus
 															</span>
 														)}
 													</div>

@@ -61,7 +61,7 @@ export async function acceptBattle(input: { battleId: string; userId: string; de
 		if (current.status !== "PENDING") throw Object.assign(new Error("Challenge is no longer pending"), { statusCode: 409 });
 		await tx.battlePlayer.create({ data: { battleId: current.id, userId: input.userId, deckId: input.deckId, arenaDeck: await snapshotArenaDeck(tx, input.deckId) as unknown as Prisma.InputJsonValue } });
 		const acceptedAt = new Date();
-		// Arena starts in a briefing phase. The authoritative 20 s clock only starts
+		// Arena starts in a briefing phase. The authoritative 60 s clock only starts
 		// after both players explicitly confirm that they have read the rules.
 		await tx.battle.update({ where: { id: current.id }, data: { status: "ACTIVE", acceptedAt, turnDeadline: null } });
 		return tx.battle.findUniqueOrThrow({ where: { id: current.id }, include: { players: true } });
@@ -74,6 +74,60 @@ export async function acceptBattle(input: { battleId: string; userId: string; de
 		metadata: { battleId: battle.id },
 	});
 	return { id: battle.id, status: battle.status, acceptedAt: battle.acceptedAt, turnDeadline: battle.turnDeadline };
+}
+
+export async function forfeitBattle(input: { battleId: string; userId: string }) {
+	const outcome = await prisma.$transaction(async (tx) => {
+		await tx.$queryRaw`SELECT id FROM "Battle" WHERE id = ${input.battleId}::uuid FOR UPDATE`;
+		const battle = await tx.battle.findUniqueOrThrow({ where: { id: input.battleId } });
+		if (battle.challengerId !== input.userId && battle.opponentId !== input.userId) {
+			throw Object.assign(new Error("Battle is private"), { statusCode: 403 });
+		}
+		if (battle.status === "FORFEITED") {
+			return { processed: false, battle, winnerId: battle.winnerId, loserId: input.userId };
+		}
+		if (battle.status !== "ACTIVE") {
+			throw Object.assign(new Error("Only an active battle can be forfeited"), { statusCode: 409 });
+		}
+		const winnerId = input.userId === battle.challengerId ? battle.opponentId : battle.challengerId;
+		const loserId = input.userId;
+		const completedAt = new Date();
+		const [winner, loser] = await Promise.all([
+			tx.user.findUniqueOrThrow({ where: { id: winnerId }, select: { xp: true } }),
+			tx.user.findUniqueOrThrow({ where: { id: loserId }, select: { xp: true } }),
+		]);
+		const winnerXp = winner.xp + 50;
+		const loserXp = loser.xp + 15;
+		await tx.user.update({ where: { id: winnerId }, data: { wins: { increment: 1 }, xp: winnerXp, level: levelFromXp(winnerXp) } });
+		await tx.user.update({ where: { id: loserId }, data: { losses: { increment: 1 }, xp: loserXp, level: levelFromXp(loserXp) } });
+		const updated = await tx.battle.update({
+			where: { id: battle.id },
+			data: { status: "FORFEITED", winnerId, completedAt, turnDeadline: null },
+		});
+		return { processed: true, battle: updated, winnerId, loserId };
+	});
+	if (outcome.processed && outcome.winnerId) {
+		await Promise.allSettled([
+			recordGameEvent({ userId: outcome.winnerId, eventType: "BATTLE_WIN", idempotencyKey: `battle-win:${input.battleId}` }),
+			recordGuildBattleWin({ winnerUserId: outcome.winnerId, loserUserId: outcome.loserId, battleId: input.battleId }),
+			createNotification({
+				userId: outcome.winnerId,
+				type: "BATTLE_RESULT",
+				title: "Victoire par forfait",
+				body: "Votre adversaire a quitté le duel. La victoire vous est attribuée.",
+				metadata: { battleId: input.battleId, reason: "forfeit" },
+			}),
+			createNotification({
+				userId: outcome.loserId,
+				type: "BATTLE_RESULT",
+				title: "Défaite par forfait",
+				body: "Vous avez quitté le duel en cours.",
+				metadata: { battleId: input.battleId, reason: "forfeit" },
+			}),
+		]);
+		await redis.del(`battle:${input.battleId}:turn:${outcome.battle.currentTurn}:actions`).catch(() => undefined);
+	}
+	return { id: outcome.battle.id, status: outcome.battle.status, winnerId: outcome.winnerId, completedAt: outcome.battle.completedAt };
 }
 
 export async function submitBattleAction(input: { battleId: string; userId: string; cardInstanceId: string }) {

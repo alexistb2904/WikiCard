@@ -57,6 +57,7 @@ export const options = {
     http_req_failed: ["rate<0.01"],
     http_req_duration: ["p(95)<500"],
     "http_req_duration{endpoint:collection}": ["p(95)<400"],
+    "http_req_duration{endpoint:quests}": ["p(95)<300"],
     "http_req_duration{endpoint:market}": ["p(95)<400"],
   },
 };
@@ -120,6 +121,12 @@ export function browse(data) {
   });
   collectionLatency.add(collection.timings.duration);
   check(collection, { "collection ok": (r) => r.status === 200 });
+
+  const quests = http.get(`${base}/quests`, {
+    headers,
+    tags: { endpoint: "quests" },
+  });
+  check(quests, { "quests ok": (r) => r.status === 200 });
   sleep(Math.random() * 2);
 }
 

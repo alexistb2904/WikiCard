@@ -176,9 +176,14 @@ export async function submitArenaAction(input: { battleId: string; userId: strin
 		if (!battle || battle.status !== "ACTIVE" || battle.battleEngineVersion !== ARENA_ENGINE_VERSION) fail("Arena battle is not active");
 		if (battle.challengerId !== input.userId && battle.opponentId !== input.userId) fail("Battle is private", 403);
 		if (battle.currentTurn !== input.turn) fail("Turn is out of sequence");
-		if (!battle.turnDeadline || now >= battle.turnDeadline) fail("The turn timer has expired");
 		const player = battle.players.find((entry) => entry.userId === input.userId);
 		if (!player) fail("Battle participant missing", 403);
+		const briefingPreplay = battle.currentTurn === 1 && battle.turns.length === 0 && !battle.turnDeadline;
+		if (briefingPreplay) {
+			if (!player.arenaReadyAt) fail("Finish the rules briefing before choosing your first card");
+		} else if (!battle.turnDeadline || now >= battle.turnDeadline) {
+			fail("The turn timer has expired");
+		}
 		const existing = await tx.battleArenaAction.findUnique({ where: { battleId_turn_userId: { battleId: input.battleId, turn: input.turn, userId: input.userId } } });
 		if (existing) {
 			if (existing.cardInstanceId === input.cardInstanceId && existing.zone === input.zone && existing.focusType === (input.focus?.type ?? null) && existing.moveCardInstanceId === (input.focus?.type === "MOVE" ? input.focus.cardId : null) && existing.moveTo === (input.focus?.type === "MOVE" ? input.focus.to : null)) return { outcome: null, battle, replay: true };
@@ -199,7 +204,7 @@ export async function submitArenaAction(input: { battleId: string; userId: strin
 		} });
 		await tx.battlePlayer.update({ where: { id: player.id }, data: { afkStreak: 0, ...(input.focus ? { focus: { decrement: 1 } } : {}) } });
 		const count = await tx.battleArenaAction.count({ where: { battleId: input.battleId, turn: input.turn } });
-		return { outcome: count === 2 ? await resolveTurn(tx, battle, now) : null, battle, replay: false };
+		return { outcome: count === 2 && Boolean(battle.turnDeadline) ? await resolveTurn(tx, battle, now) : null, battle, replay: false };
 	});
 	await finishAfterCommit(input.battleId, result.outcome, result.battle.challengerId, result.battle.opponentId);
 	if (!result.outcome && !result.replay) emitToBattle(input.battleId, "battle:update", { turn: input.turn, status: "PLAYER_READY" });
@@ -274,5 +279,5 @@ export async function getArenaSnapshot(battleId: string, userId: string) {
 		focus: player?.focus ?? ARENA_START_FOCUS,
 	}), currentRules, nextRules, zoneValues, opponentFocus,
 		briefing: { active: briefingActive, ownReady: Boolean(player?.arenaReadyAt), opponentReady: Boolean(opponentPlayer?.arenaReadyAt) },
-		phase: battle.status === "COMPLETED" ? "COMPLETED" : briefingActive ? "BRIEFING" : actions.some((action) => action.userId === userId) ? "LOCKED" : "CHOOSING" };
+		phase: battle.status === "COMPLETED" || battle.status === "FORFEITED" ? "COMPLETED" : briefingActive ? "BRIEFING" : actions.some((action) => action.userId === userId) ? "LOCKED" : "CHOOSING" };
 }
