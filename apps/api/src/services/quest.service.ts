@@ -18,11 +18,18 @@ function questMatches(metadata: Prisma.JsonValue | null, eventMetadata: Prisma.I
 	return true;
 }
 
-function collectionQuestMetadata(metadata: Prisma.JsonValue | null): { scope: "ALL" | "RARITY"; rarity?: string } | null {
+const COLLECTION_RARITIES = ["BASIC", "COMMON", "ULTRA_COMMON", "RARE", "ULTRA_RARE", "LEGENDARY", "MYTHIC"] as const;
+type CollectionRarity = (typeof COLLECTION_RARITIES)[number];
+
+function isCollectionRarity(value: unknown): value is CollectionRarity {
+	return typeof value === "string" && (COLLECTION_RARITIES as readonly string[]).includes(value);
+}
+
+function collectionQuestMetadata(metadata: Prisma.JsonValue | null): { scope: "ALL" | "RARITY"; rarity?: CollectionRarity } | null {
 	if (!metadata || typeof metadata !== "object" || Array.isArray(metadata)) return null;
 	const value = metadata as Record<string, unknown>;
 	if (value.collectionScope === "ALL") return { scope: "ALL" };
-	if (value.collectionScope === "RARITY" && typeof value.rarity === "string") return { scope: "RARITY", rarity: value.rarity };
+	if (value.collectionScope === "RARITY" && isCollectionRarity(value.rarity)) return { scope: "RARITY", rarity: value.rarity };
 	return null;
 }
 
