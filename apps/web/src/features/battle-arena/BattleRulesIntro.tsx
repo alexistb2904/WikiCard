@@ -46,8 +46,8 @@ const STEPS = [
 	},
 	{
 		kicker: "07 · TIMER & STRATÉGIE",
-		title: "Vous avez 20 secondes quand le match commence",
-		copy: "Le chrono de 20 secondes démarre seulement quand les deux joueurs ont fini ce briefing. Si vous ne jouez pas à temps, le serveur choisit automatiquement une carte et une zone légales, sans dépenser de Focus.",
+		title: "Vous avez 60 secondes quand le match commence",
+		copy: "Le chrono de 60 secondes démarre seulement quand les deux joueurs ont fini ce briefing. Si vous ne jouez pas à temps, le serveur choisit automatiquement une carte et une zone légales, sans dépenser de Focus.",
 		bullets: ["Regardez la statistique active avant de choisir votre carte", "Regardez aussi « prochain tour » pour préparer votre plateau", "Essayez de renforcer une zone sans abandonner complètement les deux autres"],
 		visual: "timer",
 	},
@@ -97,7 +97,7 @@ function RulesVisual({ type }: { type: (typeof STEPS)[number]["visual"] }) {
 	</div>;
 
 	return <div className="arena-rules-timer">
-		<Clock3 /><strong>20</strong><span>secondes par tour</span>
+		<Clock3 /><strong>60</strong><span>secondes par tour</span>
 		<small><ShieldCheck size={15} /> Le serveur joue automatiquement si le temps expire</small>
 	</div>;
 }
