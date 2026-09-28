@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://wikicard.example/spec/collection-export/v1",
+  "$id": "urn:wikicard:schema:collection-export:1.0.0",
   "title": "WikiCard Portable Collection Export v1",
   "description": "Signed portable collection snapshot. The normative property documentation is in README.md.",
   "type": "object",
