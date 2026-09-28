@@ -45,7 +45,10 @@ const canonicalWebOrigin = new URL(parsedEnv.WEB_ORIGIN).origin;
 const allowedWebOrigins = [
 	...new Set([canonicalWebOrigin, ...(parsedEnv.WEB_ORIGINS ?? []).map((origin) => new URL(origin).origin)]),
 ];
-const collectionExportIssuer = (parsedEnv.COLLECTION_EXPORT_ISSUER ?? parsedEnv.OAUTH_CALLBACK_ORIGIN ?? `http://localhost:${parsedEnv.PORT}`).replace(/\/+$/, "");
+const callbackOrigin = new URL(parsedEnv.OAUTH_CALLBACK_ORIGIN ?? canonicalWebOrigin).origin;
+const defaultCollectionExportIssuer =
+	callbackOrigin === canonicalWebOrigin ? `${callbackOrigin}/api` : callbackOrigin;
+const collectionExportIssuer = (parsedEnv.COLLECTION_EXPORT_ISSUER ?? defaultCollectionExportIssuer).replace(/\/+$/, "");
 
 export const env = {
 	...parsedEnv,
