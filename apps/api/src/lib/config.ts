@@ -35,7 +35,7 @@ const schema = z.object({
 	GOOGLE_CLIENT_SECRET: z.string().optional().default(""),
 	DISCORD_CLIENT_ID: z.string().optional().default(""),
 	DISCORD_CLIENT_SECRET: z.string().optional().default(""),
-	WIKIMEDIA_USER_AGENT: z.string().min(8).default("WikiCard/0.2 (+https://github.com/alexistb2904/WikiCard)"),
+	WIKIMEDIA_USER_AGENT: z.string().min(8).default("WikiCard/0.2 (+https://github.com/alexistb2904/WikiCard)"),\n\tCOLLECTION_EXPORT_ISSUER: optionalUrl,\n\tCOLLECTION_EXPORT_PRIVATE_KEY_BASE64: z.string().optional().default(""),
 });
 
 const parsedEnv = schema.parse(process.env);
