@@ -8,11 +8,13 @@ import { getPushPublicKey, sendPushNotification } from "../services/push.service
 
 export async function profileRoutes(app: FastifyInstance) {
 	app.get("/.well-known/wikicard-issuer.json", async (_request, reply) => {
+		reply.header("Access-Control-Allow-Origin", "*");
 		reply.header("Cache-Control", "public, max-age=300");
 		return getCollectionIssuerDocument();
 	});
 
 	app.get("/.well-known/wikicard-collection-schema.json", async (_request, reply) => {
+		reply.header("Access-Control-Allow-Origin", "*");
 		reply.header("Cache-Control", "public, max-age=3600");
 		return COLLECTION_EXPORT_SCHEMA;
 	});
