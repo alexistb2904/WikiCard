@@ -3,7 +3,8 @@ import { z } from "zod";
 import { prisma } from "../lib/prisma.js";
 import { jsonSafe } from "../lib/json.js";
 import { requireUser } from "../services/auth.service.js";
-import { getPackBalance } from "../services/pack.service.js";\nimport { buildSignedCollectionExport, COLLECTION_EXPORT_SCHEMA, getCollectionIssuerDocument } from "../services/collection-export.service.js";
+import { getPackBalance } from "../services/pack.service.js";
+import { buildSignedCollectionExport, COLLECTION_EXPORT_SCHEMA, getCollectionIssuerDocument } from "../services/collection-export.service.js";
 import { getPushPublicKey, sendPushNotification } from "../services/push.service.js";
 
 export async function profileRoutes(app: FastifyInstance) {
