@@ -135,6 +135,22 @@ export function ProfilePage() {
 		});
 	}
 
+	function exportCollection() {
+		void run(async () => {
+			const exported = await api<unknown>("/me/collection/export");
+			const blob = new Blob([JSON.stringify(exported, null, 2)], { type: "application/json;charset=utf-8" });
+			const url = URL.createObjectURL(blob);
+			const link = document.createElement("a");
+			link.href = url;
+			link.download = `wikicard-collection-${me?.username ?? "collection"}-${new Date().toISOString().slice(0, 10)}.json`;
+			document.body.appendChild(link);
+			link.click();
+			link.remove();
+			URL.revokeObjectURL(url);
+			setMessage("Votre collection signée a été exportée.");
+		});
+	}
+
 	function updatePrivacy(preference: "publicAvatarVisible" | "adminLeaderboardVisible", value: boolean) {
 		void run(async () => {
 			await api("/me/privacy", { method: "PATCH", body: JSON.stringify({ [preference]: value }) });
@@ -205,6 +221,20 @@ export function ProfilePage() {
 							Enregistrer le pseudo
 						</button>
 					</form>
+				</section>
+				<section className="wc-panel profile-section profile-collection-export">
+					<h2>
+						<ShieldCheck size={22} /> Collection portable
+					</h2>
+					<p>
+						Exportez votre collection dans un format JSON signé et réutilisable par des applications compatibles. L’identité des cartes repose en priorité sur Wikidata.
+					</p>
+					<p className="profile-auth-note">
+						La signature permet à un autre site de vérifier que le fichier vient bien de WikiCard et qu’aucune carte n’a été ajoutée ou modifiée après l’export.
+					</p>
+					<button type="button" className="wc-button" onClick={exportCollection} disabled={busy || !me}>
+						<Download size={17} /> Exporter ma collection
+					</button>
 				</section>
 				<section className="wc-panel profile-section profile-privacy">
 					<h2>
