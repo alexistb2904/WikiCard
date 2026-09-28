@@ -1,4 +1,4 @@
-import { createHash, createPrivateKey, createPublicKey, sign, verify, type JsonWebKey, type KeyObject } from "node:crypto";
+import { createHash, createPrivateKey, createPublicKey, sign, verify, type KeyObject } from "node:crypto";
 import { randomUUID } from "node:crypto";
 import { env } from "../lib/config.js";
 import { prisma } from "../lib/prisma.js";
@@ -70,7 +70,7 @@ export type SignedCollectionExport = {
 	};
 };
 
-type PublicJwk = JsonWebKey & {
+type PublicJwk = {
 	kty: "OKP";
 	crv: "Ed25519";
 	x: string;
