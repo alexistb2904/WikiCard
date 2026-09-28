@@ -1,0 +1,400 @@
+import { createHash, createPrivateKey, createPublicKey, sign, verify, type KeyObject } from "node:crypto";
+import { randomUUID } from "node:crypto";
+import { env } from "../lib/config.js";
+import { prisma } from "../lib/prisma.js";
+
+export const COLLECTION_EXPORT_FORMAT = "org.wikicard.collection";
+export const COLLECTION_EXPORT_VERSION = "1.0.0";
+export const COLLECTION_EXPORT_CANONICALIZATION = "WIKICARD-C14N-JSON-1";
+export const COLLECTION_EXPORT_SIGNATURE_CONTEXT = "WikiCard Collection Export v1\n";
+
+export type CollectionExportPayload = {
+	format: typeof COLLECTION_EXPORT_FORMAT;
+	version: typeof COLLECTION_EXPORT_VERSION;
+	exportId: string;
+	issuer: {
+		id: string;
+		name: string;
+	};
+	subject: {
+		id: string;
+		username: string;
+	};
+	issuedAt: string;
+	collection: {
+		count: number;
+		cards: Array<{
+			id: string;
+			instanceId: string;
+			serialNumber: string;
+			mintedAt: string;
+			definition: {
+				id: string;
+				canonicalId: string;
+				wikidataId: string | null;
+				source: {
+					provider: "wikipedia";
+					language: string;
+					pageId: string;
+					url: string;
+				};
+				presentation: {
+					title: string;
+					description: string | null;
+					imageUrl: string | null;
+				};
+			};
+			extensions: {
+				"org.wikicard.game.v1": {
+					rarity: string;
+					rarityVersion: string;
+					attack: number;
+					defense: number;
+					power: number;
+					statsVersion: string;
+				};
+			};
+		}>;
+	};
+};
+
+export type SignedCollectionExport = {
+	payload: CollectionExportPayload;
+	proof: {
+		type: "Ed25519Signature";
+		algorithm: "Ed25519";
+		canonicalization: typeof COLLECTION_EXPORT_CANONICALIZATION;
+		keyId: string;
+		payloadHash: string;
+		signature: string;
+	};
+};
+
+type PublicJwk = {
+	kty: string;
+	crv?: string;
+	x?: string;
+	[key: string]: unknown;
+};
+
+function base64url(input: Buffer): string {
+	return input.toString("base64url");
+}
+
+function canonicalizeNumber(value: number): string {
+	if (!Number.isFinite(value)) throw new TypeError("Collection export cannot contain non-finite numbers");
+	return JSON.stringify(value);
+}
+
+export function canonicalizeCollectionJson(value: unknown): string {
+	if (value === null) return "null";
+	if (typeof value === "string") return JSON.stringify(value);
+	if (typeof value === "number") return canonicalizeNumber(value);
+	if (typeof value === "boolean") return value ? "true" : "false";
+	if (Array.isArray(value)) return `[${value.map((entry) => canonicalizeCollectionJson(entry)).join(",")}]`;
+	if (typeof value === "object") {
+		const record = value as Record<string, unknown>;
+		const entries = Object.keys(record)
+			.sort()
+			.map((key) => `${JSON.stringify(key)}:${canonicalizeCollectionJson(record[key])}`);
+		return `{${entries.join(",")}}`;
+	}
+	throw new TypeError(`Unsupported value in collection export: ${typeof value}`);
+}
+
+function signatureInput(payload: CollectionExportPayload): Buffer {
+	return Buffer.from(COLLECTION_EXPORT_SIGNATURE_CONTEXT + canonicalizeCollectionJson(payload), "utf8");
+}
+
+function publicJwkFromPrivateKey(privateKey: KeyObject): PublicJwk {
+	return createPublicKey(privateKey).export({ format: "jwk" }) as PublicJwk;
+}
+
+function keyIdForJwk(jwk: PublicJwk): string {
+	const canonicalJwk = canonicalizeCollectionJson({ crv: jwk.crv, kty: jwk.kty, x: jwk.x });
+	const digest = base64url(createHash("sha256").update(canonicalJwk).digest());
+	return `ed25519-sha256-${digest}`;
+}
+
+function configuredPrivateKey(): KeyObject {
+	if (!env.COLLECTION_EXPORT_PRIVATE_KEY_BASE64) {
+		throw Object.assign(new Error("Collection export signing is not configured"), { statusCode: 503 });
+	}
+	try {
+		return createPrivateKey({
+			key: Buffer.from(env.COLLECTION_EXPORT_PRIVATE_KEY_BASE64, "base64"),
+			format: "der",
+			type: "pkcs8",
+		});
+	} catch {
+		throw Object.assign(new Error("Collection export signing key is invalid"), { statusCode: 503 });
+	}
+}
+
+function normalizedIssuer(): string {
+	return env.COLLECTION_EXPORT_ISSUER.replace(/\/+$/, "");
+}
+
+function sourceLanguage(url: string): string {
+	try {
+		const firstLabel = new URL(url).hostname.split(".")[0];
+		return firstLabel && /^[a-z0-9-]{2,16}$/i.test(firstLabel) ? firstLabel.toLowerCase() : "und";
+	} catch {
+		return "und";
+	}
+}
+
+export function signCollectionPayload(payload: CollectionExportPayload, privateKey: KeyObject = configuredPrivateKey()): SignedCollectionExport {
+	const publicJwk = publicJwkFromPrivateKey(privateKey);
+	const keyId = keyIdForJwk(publicJwk);
+	const canonical = signatureInput(payload);
+	return {
+		payload,
+		proof: {
+			type: "Ed25519Signature",
+			algorithm: "Ed25519",
+			canonicalization: COLLECTION_EXPORT_CANONICALIZATION,
+			keyId,
+			payloadHash: base64url(createHash("sha256").update(canonical).digest()),
+			signature: base64url(sign(null, canonical, privateKey)),
+		},
+	};
+}
+
+export function verifyCollectionExport(exported: SignedCollectionExport, publicJwk: PublicJwk): boolean {
+	if (
+		exported.payload.format !== COLLECTION_EXPORT_FORMAT ||
+		exported.payload.version !== COLLECTION_EXPORT_VERSION ||
+		exported.proof.type !== "Ed25519Signature" ||
+		exported.proof.algorithm !== "Ed25519" ||
+		exported.proof.canonicalization !== COLLECTION_EXPORT_CANONICALIZATION ||
+		exported.proof.keyId !== keyIdForJwk(publicJwk)
+	) {
+		return false;
+	}
+	try {
+		const canonical = signatureInput(exported.payload);
+		const expectedHash = base64url(createHash("sha256").update(canonical).digest());
+		if (expectedHash !== exported.proof.payloadHash) return false;
+		const key = createPublicKey({ key: publicJwk, format: "jwk" });
+		return verify(null, canonical, key, Buffer.from(exported.proof.signature, "base64url"));
+	} catch {
+		return false;
+	}
+}
+
+export function getCollectionIssuerDocument() {
+	const privateKey = configuredPrivateKey();
+	const jwk = publicJwkFromPrivateKey(privateKey);
+	const issuer = normalizedIssuer();
+	const keyId = keyIdForJwk(jwk);
+	return {
+		issuer,
+		protocol: COLLECTION_EXPORT_FORMAT,
+		version: COLLECTION_EXPORT_VERSION,
+		keys: [
+			{
+				id: keyId,
+				use: "sig",
+				alg: "EdDSA",
+				kty: jwk.kty,
+				crv: jwk.crv,
+				x: jwk.x,
+			},
+		],
+		verification: {
+			signatureContext: COLLECTION_EXPORT_SIGNATURE_CONTEXT.trimEnd(),
+			canonicalization: COLLECTION_EXPORT_CANONICALIZATION,
+			schema: `${issuer}/.well-known/wikicard-collection-schema.json`,
+		},
+	};
+}
+
+export const COLLECTION_EXPORT_SCHEMA = {
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "https://wikicard.example/spec/collection-export/v1",
+	title: "WikiCard Portable Collection Export v1",
+	type: "object",
+	required: ["payload", "proof"],
+	additionalProperties: false,
+	properties: {
+		payload: {
+			type: "object",
+			required: ["format", "version", "exportId", "issuer", "subject", "issuedAt", "collection"],
+			additionalProperties: false,
+			properties: {
+				format: { const: COLLECTION_EXPORT_FORMAT },
+				version: { const: COLLECTION_EXPORT_VERSION },
+				exportId: { type: "string", format: "uuid" },
+				issuer: {
+					type: "object",
+					required: ["id", "name"],
+					additionalProperties: false,
+					properties: { id: { type: "string", format: "uri" }, name: { type: "string" } },
+				},
+				subject: {
+					type: "object",
+					required: ["id", "username"],
+					additionalProperties: false,
+					properties: { id: { type: "string" }, username: { type: "string" } },
+				},
+				issuedAt: { type: "string", format: "date-time" },
+				collection: {
+					type: "object",
+					required: ["count", "cards"],
+					additionalProperties: false,
+					properties: {
+						count: { type: "integer", minimum: 0 },
+						cards: {
+							type: "array",
+							items: {
+								type: "object",
+								required: ["id", "instanceId", "serialNumber", "mintedAt", "definition", "extensions"],
+								additionalProperties: false,
+								properties: {
+									id: { type: "string" },
+									instanceId: { type: "string", format: "uuid" },
+									serialNumber: { type: "string", pattern: "^[0-9]+$" },
+									mintedAt: { type: "string", format: "date-time" },
+									definition: {
+										type: "object",
+										required: ["id", "canonicalId", "wikidataId", "source", "presentation"],
+										additionalProperties: false,
+										properties: {
+											id: { type: "string", format: "uuid" },
+											canonicalId: { type: "string" },
+											wikidataId: { type: ["string", "null"] },
+											source: {
+												type: "object",
+												required: ["provider", "language", "pageId", "url"],
+												additionalProperties: false,
+												properties: {
+													provider: { const: "wikipedia" },
+													language: { type: "string" },
+													pageId: { type: "string", pattern: "^[0-9]+$" },
+													url: { type: "string", format: "uri" },
+												},
+											},
+											presentation: {
+												type: "object",
+												required: ["title", "description", "imageUrl"],
+												additionalProperties: false,
+												properties: {
+													title: { type: "string" },
+													description: { type: ["string", "null"] },
+													imageUrl: { type: ["string", "null"] },
+												},
+											},
+										},
+									},
+									extensions: { type: "object" },
+								},
+							},
+						},
+					},
+				},
+			},
+		},
+		proof: {
+			type: "object",
+			required: ["type", "algorithm", "canonicalization", "keyId", "payloadHash", "signature"],
+			additionalProperties: false,
+			properties: {
+				type: { const: "Ed25519Signature" },
+				algorithm: { const: "Ed25519" },
+				canonicalization: { const: COLLECTION_EXPORT_CANONICALIZATION },
+				keyId: { type: "string" },
+				payloadHash: { type: "string" },
+				signature: { type: "string" },
+			},
+		},
+	},
+} as const;
+
+export async function buildSignedCollectionExport(userId: string): Promise<SignedCollectionExport> {
+	const issuer = normalizedIssuer();
+	const [user, cards] = await Promise.all([
+		prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { id: true, username: true } }),
+		prisma.cardInstance.findMany({
+			where: { ownerId: userId, recycledAt: null },
+			orderBy: [{ serialNumber: "asc" }, { id: "asc" }],
+			select: {
+				id: true,
+				serialNumber: true,
+				mintedAt: true,
+				definition: {
+					select: {
+						id: true,
+						rarity: true,
+						rarityVersion: true,
+						attack: true,
+						defense: true,
+						power: true,
+						statsVersion: true,
+						article: {
+							select: {
+								pageId: true,
+								wikidataId: true,
+								title: true,
+								description: true,
+								url: true,
+								imageUrl: true,
+							},
+						},
+					},
+				},
+			},
+		}),
+	]);
+
+	const issuedAt = new Date().toISOString();
+	const payload: CollectionExportPayload = {
+		format: COLLECTION_EXPORT_FORMAT,
+		version: COLLECTION_EXPORT_VERSION,
+		exportId: randomUUID(),
+		issuer: { id: issuer, name: "WikiCard" },
+		subject: { id: `${issuer}:user:${user.id}`, username: user.username },
+		issuedAt,
+		collection: {
+			count: cards.length,
+			cards: cards.map((card) => {
+				const article = card.definition.article;
+				const canonicalId = article.wikidataId ? `wikidata:${article.wikidataId}` : `wikipedia:${sourceLanguage(article.url)}:${article.pageId}`;
+				return {
+					id: `urn:uuid:${card.id}`,
+					instanceId: card.id,
+					serialNumber: card.serialNumber.toString(),
+					mintedAt: card.mintedAt.toISOString(),
+					definition: {
+						id: card.definition.id,
+						canonicalId,
+						wikidataId: article.wikidataId,
+						source: {
+							provider: "wikipedia" as const,
+							language: sourceLanguage(article.url),
+							pageId: article.pageId.toString(),
+							url: article.url,
+						},
+						presentation: {
+							title: article.title,
+							description: article.description,
+							imageUrl: article.imageUrl,
+						},
+					},
+					extensions: {
+						"org.wikicard.game.v1": {
+							rarity: card.definition.rarity,
+							rarityVersion: card.definition.rarityVersion,
+							attack: card.definition.attack,
+							defense: card.definition.defense,
+							power: card.definition.power,
+							statsVersion: card.definition.statsVersion,
+						},
+					},
+				};
+			}),
+		},
+	};
+
+	return signCollectionPayload(payload);
+}
