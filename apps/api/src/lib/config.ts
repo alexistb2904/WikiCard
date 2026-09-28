@@ -35,7 +35,9 @@ const schema = z.object({
 	GOOGLE_CLIENT_SECRET: z.string().optional().default(""),
 	DISCORD_CLIENT_ID: z.string().optional().default(""),
 	DISCORD_CLIENT_SECRET: z.string().optional().default(""),
-	WIKIMEDIA_USER_AGENT: z.string().min(8).default("WikiCard/0.2 (+https://github.com/alexistb2904/WikiCard)"),\n\tCOLLECTION_EXPORT_ISSUER: optionalUrl,\n\tCOLLECTION_EXPORT_PRIVATE_KEY_BASE64: z.string().optional().default(""),
+	WIKIMEDIA_USER_AGENT: z.string().min(8).default("WikiCard/0.2 (+https://github.com/alexistb2904/WikiCard)"),
+	COLLECTION_EXPORT_ISSUER: optionalUrl,
+	COLLECTION_EXPORT_PRIVATE_KEY_BASE64: z.string().optional().default(""),
 });
 
 const parsedEnv = schema.parse(process.env);
@@ -43,11 +45,13 @@ const canonicalWebOrigin = new URL(parsedEnv.WEB_ORIGIN).origin;
 const allowedWebOrigins = [
 	...new Set([canonicalWebOrigin, ...(parsedEnv.WEB_ORIGINS ?? []).map((origin) => new URL(origin).origin)]),
 ];
+const collectionExportIssuer = (parsedEnv.COLLECTION_EXPORT_ISSUER ?? parsedEnv.OAUTH_CALLBACK_ORIGIN ?? `http://localhost:${parsedEnv.PORT}`).replace(/\/+$/, "");
 
 export const env = {
 	...parsedEnv,
 	WEB_ORIGIN: canonicalWebOrigin,
 	WEB_ORIGINS: allowedWebOrigins,
+	COLLECTION_EXPORT_ISSUER: collectionExportIssuer,
 };
 export const isProduction = env.NODE_ENV === "production";
 
