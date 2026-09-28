@@ -1,4 +1,4 @@
-import { createHash, createPrivateKey, createPublicKey, sign, verify, type KeyObject } from "node:crypto";
+import { createHash, createPrivateKey, createPublicKey, sign, verify, type JsonWebKey, type KeyObject } from "node:crypto";
 import { randomUUID } from "node:crypto";
 import { env } from "../lib/config.js";
 import { prisma } from "../lib/prisma.js";
@@ -70,11 +70,10 @@ export type SignedCollectionExport = {
 	};
 };
 
-type PublicJwk = {
-	kty: string;
-	crv?: string;
-	x?: string;
-	[key: string]: unknown;
+type PublicJwk = JsonWebKey & {
+	kty: "OKP";
+	crv: "Ed25519";
+	x: string;
 };
 
 function base64url(input: Buffer): string {
@@ -107,7 +106,11 @@ function signatureInput(payload: CollectionExportPayload): Buffer {
 }
 
 function publicJwkFromPrivateKey(privateKey: KeyObject): PublicJwk {
-	return createPublicKey(privateKey).export({ format: "jwk" }) as PublicJwk;
+	const jwk = createPublicKey(privateKey).export({ format: "jwk" });
+	if (jwk.kty !== "OKP" || jwk.crv !== "Ed25519" || !jwk.x) {
+		throw new Error("Collection export signing key must be Ed25519");
+	}
+	return { kty: "OKP", crv: "Ed25519", x: jwk.x };
 }
 
 function keyIdForJwk(jwk: PublicJwk): string {
@@ -212,7 +215,7 @@ export function getCollectionIssuerDocument() {
 
 export const COLLECTION_EXPORT_SCHEMA = {
 	"$schema": "https://json-schema.org/draft/2020-12/schema",
-	"$id": "https://wikicard.example/spec/collection-export/v1",
+	"$id": "urn:wikicard:schema:collection-export:1.0.0",
 	title: "WikiCard Portable Collection Export v1",
 	type: "object",
 	required: ["payload", "proof"],
