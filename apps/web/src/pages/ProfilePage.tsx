@@ -27,12 +27,22 @@ type Me = {
 	adminLeaderboardVisible: boolean;
 };
 type Passkey = { id: string; createdAt: string; lastUsedAt: string | null };
+type ExternalCollectionLink = {
+	id: string;
+	issuer: string;
+	subjectId: string;
+	subjectUsername: string;
+	lastVerifiedAt: string;
+	sourceIssuedAt: string;
+	cardCount: number;
+};
 
 export function ProfilePage() {
 	const qc = useQueryClient();
 	const navigate = useNavigate();
 	const { data: me } = useQuery({ queryKey: ["me"], queryFn: () => api<Me>("/me") });
 	const { data: passkeys } = useQuery({ queryKey: ["passkeys"], queryFn: () => api<Passkey[]>("/me/passkeys") });
+	const { data: externalCollections } = useQuery({ queryKey: ["external-collections"], queryFn: () => api<ExternalCollectionLink[]>("/me/collection/import/links") });
 	const [message, setMessage] = useState("");
 	const [error, setError] = useState("");
 	const [busy, setBusy] = useState(false);
@@ -43,6 +53,21 @@ export function ProfilePage() {
 	const collectionImportInput = useRef<HTMLInputElement>(null);
 
 	useEffect(() => subscribePwaInstall(() => setPwaState(getPwaInstallState())), []);
+	useEffect(() => {
+		const params = new URLSearchParams(window.location.search);
+		const result = params.get("collection_import");
+		if (result === "linked") {
+			setMessage("Collection externe vérifiée et liée à votre compte.");
+			void qc.invalidateQueries({ queryKey: ["external-collections"] });
+		} else if (result === "failed") {
+			setError("La vérification de la collection externe a échoué ou a expiré.");
+		}
+		if (result) {
+			params.delete("collection_import");
+			const suffix = params.toString();
+			window.history.replaceState({}, "", `${window.location.pathname}${suffix ? `?${suffix}` : ""}`);
+		}
+	}, [qc]);
 	useEffect(() => {
 		const refresh = () =>
 			void getPushNotificationState()
@@ -166,17 +191,23 @@ export function ProfilePage() {
 				throw new Error("Le fichier sélectionné n’est pas un export JSON valide.");
 			}
 			const result = await api<{
-				verified: true;
+				status: "AUTHORIZATION_REQUIRED";
 				issuer: string;
 				issuerName: string;
 				subjectUsername: string;
 				cardCount: number;
-				ownershipImportAllowed: false;
-				reason: "IDENTITY_LINK_REQUIRED";
-			}>("/me/collection/import/verify", { method: "POST", body: JSON.stringify(exported) });
-			setMessage(
-				`Export vérifié : ${result.cardCount} carte(s) signée(s) par ${result.issuerName}. L’ajout à votre collection reste bloqué tant que la liaison d’identité avec cet émetteur n’est pas disponible.`
-			);
+				authorizationUrl: string;
+				expiresIn: number;
+			}>("/me/collection/import/start", { method: "POST", body: JSON.stringify(exported) });
+			window.location.assign(result.authorizationUrl);
+		});
+	}
+
+	function unlinkCollection(id: string) {
+		void run(async () => {
+			await api(`/me/collection/import/links/${id}`, { method: "DELETE" });
+			await qc.invalidateQueries({ queryKey: ["external-collections"] });
+			setMessage("Collection externe déliée.");
 		});
 	}
 
@@ -299,6 +330,27 @@ export function ProfilePage() {
 							onChange={importCollectionFile}
 						/>
 					</div>
+					{externalCollections?.length ? (
+						<div className="profile-linked-collections">
+							<strong>Collections externes liées</strong>
+							{externalCollections.map((link) => (
+								<div className="profile-linked-collection" key={link.id}>
+									<div>
+										<b>{link.subjectUsername}</b>
+										<small>
+											{new URL(link.issuer).hostname} · {link.cardCount} carte{link.cardCount === 1 ? "" : "s"} · vérifiée le{" "}
+											{new Date(link.lastVerifiedAt).toLocaleString("fr-FR")}
+										</small>
+									</div>
+									<button type="button" onClick={() => unlinkCollection(link.id)} disabled={busy}>
+										Délier
+									</button>
+								</div>
+							))}
+						</div>
+					) : (
+						<small className="profile-no-linked-collection">Aucune collection externe liée.</small>
+					)}
 				</section>
 				<section className="wc-panel profile-section profile-privacy">
 					<h2>
