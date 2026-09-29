@@ -40,7 +40,7 @@ export async function battleRoutes(app: FastifyInstance) {
 		return accepted;
 	});
 
-	app.post("/battles/:id/ready", { config: { rateLimit: { ...RATE_LIMITS.battleControl, max: 10, keyGenerator: authenticatedRateLimitKey } } }, async (request) => {
+	app.post("/battles/:id/ready", { config: { rateLimit: { max: 10, timeWindow: "1 minute", groupId: "battle-ready", keyGenerator: authenticatedRateLimitKey } } }, async (request) => {
 		const user = await requireUser(request);
 		const { id } = z.object({ id: z.string().uuid() }).parse(request.params);
 		return readyArenaBattle({ battleId: id, userId: user.id });
@@ -77,7 +77,7 @@ export async function battleRoutes(app: FastifyInstance) {
 		return { ok: true };
 	});
 
-	app.post("/battles/:id/forfeit", { config: { rateLimit: { ...RATE_LIMITS.battleControl, max: 4, keyGenerator: authenticatedRateLimitKey } } }, async (request) => {
+	app.post("/battles/:id/forfeit", { config: { rateLimit: { max: 4, timeWindow: "1 minute", groupId: "battle-forfeit", keyGenerator: authenticatedRateLimitKey } } }, async (request) => {
 		const user = await requireUser(request);
 		const { id } = z.object({ id: z.string().uuid() }).parse(request.params);
 		const result = await forfeitBattle({ battleId: id, userId: user.id });
@@ -85,7 +85,7 @@ export async function battleRoutes(app: FastifyInstance) {
 		return jsonSafe(result);
 	});
 
-	app.post("/battles/:id/actions", { config: { rateLimit: { ...RATE_LIMITS.battleAction, max: 20, keyGenerator: authenticatedRateLimitKey } } }, async (request) => {
+	app.post("/battles/:id/actions", { config: { rateLimit: { max: 20, timeWindow: "1 minute", groupId: "battle-http-action", keyGenerator: authenticatedRateLimitKey } } }, async (request) => {
 		const user = await requireUser(request);
 		const { id } = z.object({ id: z.string().uuid() }).parse(request.params);
 		const battle = await prisma.battle.findUnique({ where: { id }, select: { battleEngineVersion: true } });
@@ -107,7 +107,7 @@ export async function battleRoutes(app: FastifyInstance) {
 		return jsonSafe(result);
 	});
 
-	app.post("/battles/:id/scout", { config: { rateLimit: { ...RATE_LIMITS.battleControl, max: 8, keyGenerator: authenticatedRateLimitKey } } }, async (request) => {
+	app.post("/battles/:id/scout", { config: { rateLimit: { max: 8, timeWindow: "1 minute", groupId: "battle-scout", keyGenerator: authenticatedRateLimitKey } } }, async (request) => {
 		const user = await requireUser(request);
 		const { id } = z.object({ id: z.string().uuid() }).parse(request.params);
 		const { turn } = z.object({ turn: z.number().int().min(1).max(5) }).parse(request.body);
