@@ -25,6 +25,8 @@ export default defineConfig({
 				text: "Reference",
 				items: [
 					{ text: "Protocol", link: "/protocol" },
+					{ text: "SDK Reference", link: "/sdk-reference" },
+					{ text: "Conformance", link: "/conformance" },
 					{ text: "Security", link: "/security" },
 					{ text: "Deployment", link: "/deployment" },
 				],
