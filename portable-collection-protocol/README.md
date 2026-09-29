@@ -26,8 +26,9 @@ portable-collection-protocol/
 ├── packages/
 │   ├── core/                Node/TypeScript signing and verification
 │   └── server/              Node authorization/import orchestration
-├── python-sdk/              Python signing + authorization/import SDK
-├── agent-guides/            Instructions written for coding agents
+├── AGENTS.md                Entry point for coding agents
+├── python-sdk/              Python protocol SDK
+├── docs/agents/             Detailed coding-agent guides
 ├── examples/
 │   ├── fastify/             Fastify
 │   ├── node-express/        Express
