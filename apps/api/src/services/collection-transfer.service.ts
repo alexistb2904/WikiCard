@@ -258,6 +258,9 @@ function validateAuthorizationRequest(userId: string, input: unknown) {
 	if (normalizeUrl(request.redirect_uri) !== expectedCallback(clientId)) {
 		throw Object.assign(new Error("URI de retour du client invalide"), { statusCode: 400 });
 	}
+	if (!request.destination_account.startsWith(`${clientId}:user:`)) {
+		throw Object.assign(new Error("Le compte destination ne correspond pas au client autorisé"), { statusCode: 400 });
+	}
 	const subjectId = localSubjectId(userId);
 	if (request.subject_id !== subjectId) {
 		throw Object.assign(new Error("Cette demande d’import ne correspond pas au compte WikiCard connecté"), { statusCode: 403 });
