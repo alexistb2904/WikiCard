@@ -330,6 +330,10 @@ export async function verifyPortableCollectionImport(
 	}
 	const exported = parsed.data as unknown as SignedCollectionExport;
 	const issuer = normalizeIssuer(exported.payload.issuer.id);
+	const issuerUrl = new URL(issuer);
+	if (env.NODE_ENV === "production" && issuerUrl.protocol !== "https:") {
+		throw Object.assign(new Error("Les imports externes doivent utiliser un émetteur HTTPS"), { statusCode: 403 });
+	}
 	const trustedIssuers = (options.trustedIssuers ?? env.COLLECTION_IMPORT_TRUSTED_ISSUERS).map(normalizeIssuer);
 	if (!trustedIssuers.includes(issuer)) {
 		throw Object.assign(new Error("Cet émetteur de collection n’est pas approuvé par WikiCard"), { statusCode: 403 });
@@ -404,6 +408,10 @@ export function getCollectionIssuerDocument() {
 			signatureContext: COLLECTION_EXPORT_SIGNATURE_CONTEXT.trimEnd(),
 			canonicalization: COLLECTION_EXPORT_CANONICALIZATION,
 			schema: `${issuer}/.well-known/wikicard-collection-schema.json`,
+		},
+		contact: {
+			discord: "alexistb2904",
+			email: "wikicard@alexistb.com",
 		},
 	};
 }
