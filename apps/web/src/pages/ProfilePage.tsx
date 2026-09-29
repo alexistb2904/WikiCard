@@ -1,9 +1,9 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { browserSupportsWebAuthn, startRegistration } from "@simplewebauthn/browser";
 import type { PublicKeyCredentialCreationOptionsJSON } from "@simplewebauthn/browser";
-import { BellOff, BellRing, Download, Eye, KeyRound, ShieldCheck, Smartphone, Trash2, UserRound } from "lucide-react";
+import { BellOff, BellRing, Download, Eye, Info, KeyRound, ShieldCheck, Smartphone, Trash2, Upload, UserRound } from "lucide-react";
 import { api } from "../lib/api";
 import {
 	disablePushNotifications,
@@ -39,6 +39,8 @@ export function ProfilePage() {
 	const [confirmDelete, setConfirmDelete] = useState(false);
 	const [pwaState, setPwaState] = useState(() => getPwaInstallState());
 	const [pushState, setPushState] = useState<PushNotificationState>("unsupported");
+	const [showCollectionProtocolInfo, setShowCollectionProtocolInfo] = useState(false);
+	const collectionImportInput = useRef<HTMLInputElement>(null);
 
 	useEffect(() => subscribePwaInstall(() => setPwaState(getPwaInstallState())), []);
 	useEffect(() => {
@@ -151,6 +153,33 @@ export function ProfilePage() {
 		});
 	}
 
+	function importCollectionFile(event: ChangeEvent<HTMLInputElement>) {
+		const file = event.currentTarget.files?.[0];
+		event.currentTarget.value = "";
+		if (!file) return;
+		void run(async () => {
+			if (file.size > 8 * 1024 * 1024) throw new Error("Le fichier dépasse la limite de 8 Mo.");
+			let exported: unknown;
+			try {
+				exported = JSON.parse(await file.text());
+			} catch {
+				throw new Error("Le fichier sélectionné n’est pas un export JSON valide.");
+			}
+			const result = await api<{
+				verified: true;
+				issuer: string;
+				issuerName: string;
+				subjectUsername: string;
+				cardCount: number;
+				ownershipImportAllowed: false;
+				reason: "IDENTITY_LINK_REQUIRED";
+			}>("/me/collection/import/verify", { method: "POST", body: JSON.stringify(exported) });
+			setMessage(
+				`Export vérifié : ${result.cardCount} carte(s) signée(s) par ${result.issuerName}. L’ajout à votre collection reste bloqué tant que la liaison d’identité avec cet émetteur n’est pas disponible.`
+			);
+		});
+	}
+
 	function updatePrivacy(preference: "publicAvatarVisible" | "adminLeaderboardVisible", value: boolean) {
 		void run(async () => {
 			await api("/me/privacy", { method: "PATCH", body: JSON.stringify({ [preference]: value }) });
@@ -223,18 +252,53 @@ export function ProfilePage() {
 					</form>
 				</section>
 				<section className="wc-panel profile-section profile-collection-export">
-					<h2>
-						<ShieldCheck size={22} /> Collection portable
-					</h2>
+					<div className="profile-portable-heading">
+						<h2>
+							<ShieldCheck size={22} /> Collection portable
+						</h2>
+						<button
+							type="button"
+							className="profile-protocol-info-trigger"
+							aria-label="Informations sur le protocole de collection portable"
+							aria-expanded={showCollectionProtocolInfo}
+							onClick={() => setShowCollectionProtocolInfo((value) => !value)}
+						>
+							<Info size={17} />
+						</button>
+					</div>
 					<p>
 						Exportez votre collection dans un format JSON signé et réutilisable par des applications compatibles. L’identité des cartes repose en priorité sur Wikidata.
 					</p>
+					{showCollectionProtocolInfo && (
+						<div className="profile-protocol-info">
+							<strong>Intégrer le protocole à un autre site</strong>
+							<span>
+								Pour ajouter le support de ce protocole de partage contactez <b>alexistb2904</b> sur Discord ou{" "}
+								<a href="mailto:wikicard@alexistb.com">wikicard@alexistb.com</a>.
+							</span>
+							<small>
+								Les imports ne sont acceptés que depuis des émetteurs explicitement approuvés par WikiCard. Aucun site externe n’est approuvé pour le moment.
+							</small>
+						</div>
+					)}
 					<p className="profile-auth-note">
 						La signature permet à un autre site de vérifier que le fichier vient bien de WikiCard et qu’aucune carte n’a été ajoutée ou modifiée après l’export.
 					</p>
-					<button type="button" className="wc-button" onClick={exportCollection} disabled={busy || !me}>
-						<Download size={17} /> Exporter ma collection
-					</button>
+					<div className="profile-portable-actions">
+						<button type="button" className="wc-button" onClick={exportCollection} disabled={busy || !me}>
+							<Download size={17} /> Exporter ma collection
+						</button>
+						<button type="button" onClick={() => collectionImportInput.current?.click()} disabled={busy || !me}>
+							<Upload size={17} /> Importer une collection
+						</button>
+						<input
+							ref={collectionImportInput}
+							className="profile-portable-file-input"
+							type="file"
+							accept="application/json,.json"
+							onChange={importCollectionFile}
+						/>
+					</div>
 				</section>
 				<section className="wc-panel profile-section profile-privacy">
 					<h2>
