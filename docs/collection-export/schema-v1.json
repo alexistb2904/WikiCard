@@ -191,9 +191,6 @@
                   },
                   "extensions": {
                     "type": "object",
-                    "required": [
-                      "org.wikicard.game.v1"
-                    ],
                     "additionalProperties": true,
                     "properties": {
                       "org.wikicard.game.v1": {
