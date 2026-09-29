@@ -1,3 +1,4 @@
+import "dotenv/config";
 import { z } from "zod";
 import { privateKeyFromBase64Pkcs8 } from "@wikicard/portable-collection-core";
 
@@ -14,8 +15,8 @@ const schema = z.object({
 });
 
 const parsed = schema.parse(process.env);
-if (parsed.NODE_ENV === "production" && parsed.DEMO_MODE === "1") {
-	throw new Error("The demo authentication adapter must not run in production");
+if (parsed.NODE_ENV === "production") {
+	throw new Error("The Fastify reference example uses demo authentication. Replace src/site-adapter.ts before running a production build.");
 }
 
 function urlSet(value: string): ReadonlySet<string> {
