@@ -225,3 +225,13 @@ export async function enforceRealtimeRateLimit(userId: string, scope: "battle-ac
 		max,
 	});
 }
+
+export async function enforceAdminMutationRateLimit(request: FastifyRequest) {
+	if (!request.url.startsWith("/admin/")) return;
+	if (!["POST", "PUT", "PATCH", "DELETE"].includes(request.method)) return;
+	await enforceRedisRateLimit({
+		scope: "admin-write",
+		key: authenticatedRateLimitKey(request),
+		max: 60,
+	});
+}
