@@ -8,7 +8,9 @@ Copy the prompt below into a code agent that has access to the target applicatio
 
 You are integrating the **WikiCard Portable Collection Protocol v1** into an existing application.
 
-The protocol documentation and reference implementation are available in the `portable-collection-protocol` directory. Read these files before editing code:
+The protocol documentation and reference implementation are available in the `portable-collection-protocol` directory. Read root `AGENTS.md` first. Detect the host framework using `docs/agents/framework-selection.md`, then read the matching Node/Python guide and the local `AGENT.md` inside the closest framework example.
+
+Read these files before editing code:
 
 - `README.md`
 - `docs/quick-start.md`
@@ -109,6 +111,21 @@ If ROLE includes DESTINATION:
 - persist a verified external-collection link;
 - do not mint or clone local ownership just because a backup was uploaded;
 - provide UI to display and revoke/unlink external collection relationships.
+
+### Framework selection
+
+Do not migrate the host application to another framework just to match an example.
+
+Reference mapping:
+
+- Fastify → `examples/fastify`
+- Express → `examples/node-express`
+- NestJS → `examples/node-nestjs`
+- FastAPI → `examples/python-fastapi`
+- Flask → `examples/python-flask`
+- Django → `examples/python-django`
+
+For Node use the shared TypeScript protocol packages. For Python use `python-sdk`. Do not copy cryptographic logic into controllers/routes.
 
 ### Engineering requirements
 
