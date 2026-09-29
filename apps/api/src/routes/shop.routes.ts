@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { jsonSafe } from "../lib/json.js";
+import { authenticatedRateLimitKey } from "../lib/rate-limit.js";
 import { requireUser } from "../services/auth.service.js";
 import { getShopState, purchaseShopItem } from "../services/shop.service.js";
 
