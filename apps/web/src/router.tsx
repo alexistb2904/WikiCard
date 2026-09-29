@@ -25,6 +25,7 @@ const LeaderboardPage = lazy(() => import("./pages/LeaderboardPage").then((modul
 const AdminPage = lazy(() => import("./pages/AdminPage").then((module) => ({ default: module.AdminPage })));
 const LegalPage = lazy(() => import("./pages/LegalPage").then((module) => ({ default: module.LegalPage })));
 const WikiMasterVsWikiCardPage = lazy(() => import("./pages/WikiMasterVsWikiCardPage").then((module) => ({ default: module.WikiMasterVsWikiCardPage })));
+const CollectionAuthorizationPage = lazy(() => import("./pages/CollectionAuthorizationPage").then((module) => ({ default: module.CollectionAuthorizationPage })));
 
 export interface RouterContext {
 	queryClient: QueryClient;
@@ -114,6 +115,7 @@ const marketRoute = createRoute({ getParentRoute: () => authenticated, path: "/m
 const shopRoute = createRoute({ getParentRoute: () => authenticated, path: "/shop", component: ShopPage });
 const questsRoute = createRoute({ getParentRoute: () => authenticated, path: "/quests", component: QuestsPage });
 const profileRoute = createRoute({ getParentRoute: () => authenticated, path: "/profile", component: ProfilePage });
+const collectionAuthorizationRoute = createRoute({ getParentRoute: () => authenticated, path: "/collection/authorize", component: CollectionAuthorizationPage });
 const publicProfileRoute = createRoute({ getParentRoute: () => authenticated, path: "/user/$username", component: PublicProfilePage });
 const friendsRoute = createRoute({ getParentRoute: () => authenticated, path: "/friends", component: FriendsPage });
 const friendProfileRoute = createRoute({ getParentRoute: () => authenticated, path: "/friends/$userId", component: FriendProfilePage });
@@ -156,6 +158,7 @@ const routeTree = rootRoute.addChildren([
 		shopRoute,
 		questsRoute,
 		profileRoute,
+		collectionAuthorizationRoute,
 		publicProfileRoute,
 		friendsRoute,
 		friendProfileRoute,
