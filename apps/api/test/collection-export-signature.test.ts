@@ -113,3 +113,25 @@ test("portable import verifies an approved issuer but does not grant ownership w
 	assert.equal(result.ownershipImportAllowed, false);
 	assert.equal(result.reason, "IDENTITY_LINK_REQUIRED");
 });
+
+
+test("portable import rejects WikiCard exports as backups even if the issuer is trusted", async () => {
+	const signed = signCollectionPayload(
+		{
+			...fixture,
+			issuer: { id: "http://localhost:3001", name: "WikiCard" },
+			subject: { id: "http://localhost:3001:user:123", username: "alice" },
+		},
+		privateKey
+	);
+	await assert.rejects(
+		() =>
+			verifyPortableCollectionImport(signed, {
+				trustedIssuers: ["http://localhost:3001"],
+				fetcher: async () => {
+					throw new Error("network should not be reached");
+				},
+			}),
+		/exports WikiCard ne peuvent pas être réimportés/
+	);
+});
