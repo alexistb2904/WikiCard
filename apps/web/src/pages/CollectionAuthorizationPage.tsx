@@ -18,7 +18,7 @@ type AuthorizePayload = {
 export function CollectionAuthorizationPage() {
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState("");
-	const [preview, setPreview] = useState<{ clientHost: string; scope: "collection:read"; expiresIn: number } | null>(null);
+	const [preview, setPreview] = useState<{ clientHost: string; scope: "collection:read"; codeExpiresIn: number } | null>(null);
 	const [checking, setChecking] = useState(true);
 	const request = useMemo(() => {
 		const params = new URLSearchParams(window.location.search);
@@ -44,7 +44,7 @@ export function CollectionAuthorizationPage() {
 			setChecking(false);
 			return;
 		}
-		void api<{ clientHost: string; scope: "collection:read"; expiresIn: number }>("/collection-transfer/authorize/preview", {
+		void api<{ clientHost: string; scope: "collection:read"; codeExpiresIn: number }>("/collection-transfer/authorize/preview", {
 			method: "POST",
 			body: JSON.stringify(request),
 		})
