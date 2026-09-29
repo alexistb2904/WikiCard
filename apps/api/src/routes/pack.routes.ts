@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { jsonSafe } from "../lib/json.js";
+import { RATE_LIMITS } from "../lib/rate-limit.js";
 import { requireUser } from "../services/auth.service.js";
 import { getPackBalance, openPack } from "../services/pack.service.js";
 import { getRuntimeGameConfig } from "../services/config.service.js";
