@@ -1,0 +1,47 @@
+import { defineConfig } from "vitepress";
+
+export default defineConfig({
+	title: "Portable Collection Protocol",
+	description: "Signed collectible exports and live ownership authorization",
+	cleanUrls: true,
+	themeConfig: {
+		nav: [
+			{ text: "Guide", link: "/quick-start" },
+			{ text: "Protocol", link: "/protocol" },
+			{ text: "Security", link: "/security" },
+			{ text: "AI Prompt", link: "/ai-integration-prompt" },
+		],
+		sidebar: [
+			{
+				text: "Getting started",
+				items: [
+					{ text: "Overview", link: "/" },
+					{ text: "Quick Start", link: "/quick-start" },
+					{ text: "Integration Guide", link: "/integration-guide" },
+				],
+			},
+			{
+				text: "Reference",
+				items: [
+					{ text: "Protocol", link: "/protocol" },
+					{ text: "Security", link: "/security" },
+					{ text: "Deployment", link: "/deployment" },
+				],
+			},
+			{
+				text: "Partners",
+				items: [
+					{ text: "Partner Onboarding", link: "/partner-onboarding" },
+					{ text: "AI Integration Prompt", link: "/ai-integration-prompt" },
+					{ text: "Troubleshooting", link: "/troubleshooting" },
+				],
+			},
+		],
+		socialLinks: [{ icon: "github", link: "https://github.com/alexistb2904" }],
+		footer: {
+			message: "Portable Collection Protocol reference implementation by WikiCard.",
+			copyright: "Protocol documentation v1.0.0",
+		},
+		search: { provider: "local" },
+	},
+});
