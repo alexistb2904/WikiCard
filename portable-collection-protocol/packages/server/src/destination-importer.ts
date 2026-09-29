@@ -6,7 +6,6 @@ import {
 	validateCollectionStructure,
 	verifyCollection,
 	verifyImportAuthorization,
-	type SignedCollection,
 } from "@wikicard/portable-collection-core";
 import { assertEndpointOnIssuerOrigin, fetchIssuerDocument, findIssuerSigningKey } from "./http.js";
 import { hashOpaqueToken } from "./store.js";
