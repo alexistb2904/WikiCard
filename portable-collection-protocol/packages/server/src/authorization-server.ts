@@ -10,6 +10,7 @@ import {
 	signCollection,
 	signImportAuthorization,
 	type IssuerDocument,
+	type PublicEd25519Jwk,
 } from "@wikicard/portable-collection-core";
 import { hashOpaqueToken } from "./store.js";
 import type { CollectionSourceAdapter, ProtocolStore } from "./types.js";
@@ -58,6 +59,7 @@ export type AuthorizationServerOptions = {
 	store: ProtocolStore;
 	source: CollectionSourceAdapter;
 	trustedClients: ReadonlySet<string>;
+	additionalPublishedKeys?: ReadonlyArray<PublicEd25519Jwk>;
 	codeTtlSeconds?: number;
 	tokenTtlSeconds?: number;
 };
@@ -198,11 +200,13 @@ export class CollectionAuthorizationServer {
 
 	issuerDocument(): IssuerDocument {
 		const jwk = publicJwkFromPrivateKey(this.options.privateKey);
+		const published = [jwk, ...(this.options.additionalPublishedKeys ?? [])];
+		const unique = new Map(published.map((key) => [keyIdForJwk(key), key]));
 		return {
 			issuer: this.issuer,
 			protocol: COLLECTION_FORMAT,
 			version: COLLECTION_VERSION,
-			keys: [{ id: keyIdForJwk(jwk), use: "sig", alg: "EdDSA", ...jwk }],
+			keys: [...unique].map(([id, key]) => ({ id, use: "sig" as const, alg: "EdDSA" as const, ...key })),
 			authorization: {
 				protocol: AUTHORIZATION_PROTOCOL,
 				authorizationEndpoint: `${normalizeIssuer(this.options.webOrigin)}/collection/authorize`,
