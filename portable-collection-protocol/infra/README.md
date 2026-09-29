@@ -34,4 +34,4 @@ The reference API is exposed at `http://localhost:3100`.
 
 For production, integrate the server package into the host application's backend or replace the Fastify example adapter with real authentication, authoritative ownership queries and persistent external-link storage.
 
-Do not enable `DEMO_MODE` in production.
+The reference API intentionally refuses `NODE_ENV=production` until its demo authentication adapter has been replaced.
