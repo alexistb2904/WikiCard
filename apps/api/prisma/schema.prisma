@@ -217,6 +217,25 @@ model User {
   @@index([registrationIpHash])
 }
 
+model ExternalCollectionLink {
+  id                 String   @id @default(uuid()) @db.Uuid
+  userId             String   @db.Uuid
+  issuer             String
+  subjectId          String
+  subjectUsername    String
+  lastVerifiedAt     DateTime
+  sourceIssuedAt     DateTime
+  liveCollectionHash String
+  cardCount          Int
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+  user               User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, issuer, subjectId])
+  @@index([userId, updatedAt(sort: Desc)])
+  @@index([issuer, subjectId])
+}
+
 model Session {
   id               String   @id @default(uuid()) @db.Uuid
   userId           String   @db.Uuid

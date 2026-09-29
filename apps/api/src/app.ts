@@ -22,6 +22,7 @@ import { battleRoutes } from "./routes/battle.routes.js";
 import { questRoutes } from "./routes/quest.routes.js";
 import { guildRoutes } from "./routes/guild.routes.js";
 import { profileRoutes } from "./routes/profile.routes.js";
+import { collectionTransferRoutes } from "./routes/collection-transfer.routes.js";
 import { socialRoutes } from "./routes/social.routes.js";
 import { leaderboardRoutes } from "./routes/leaderboard.routes.js";
 import { adminRoutes } from "./routes/admin.routes.js";
@@ -110,6 +111,7 @@ export async function buildApp(options: { enableRealtime?: boolean } = {}) {
 	await app.register(questRoutes);
 	await app.register(guildRoutes);
 	await app.register(profileRoutes);
+	await app.register(collectionTransferRoutes);
 	await app.register(socialRoutes);
 	await app.register(moderationRoutes);
 	await app.register(leaderboardRoutes);

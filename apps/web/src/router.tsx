@@ -25,6 +25,9 @@ const LeaderboardPage = lazy(() => import("./pages/LeaderboardPage").then((modul
 const AdminPage = lazy(() => import("./pages/AdminPage").then((module) => ({ default: module.AdminPage })));
 const LegalPage = lazy(() => import("./pages/LegalPage").then((module) => ({ default: module.LegalPage })));
 const WikiMasterVsWikiCardPage = lazy(() => import("./pages/WikiMasterVsWikiCardPage").then((module) => ({ default: module.WikiMasterVsWikiCardPage })));
+const CollectionAuthorizationPage = lazy(() => import("./pages/CollectionAuthorizationPage").then((module) => ({ default: module.CollectionAuthorizationPage })));
+
+const POST_AUTH_REDIRECT_KEY = "wikicard:post-auth-redirect";
 
 export interface RouterContext {
 	queryClient: QueryClient;
@@ -100,20 +103,37 @@ const authenticated = createRoute({
 		try {
 			await context.queryClient.fetchQuery({ queryKey: ["me"], queryFn: () => api("/me"), staleTime: BACKGROUND_RESYNC_MS });
 		} catch (error) {
-			if (error instanceof ApiError && error.status === 401) throw redirect({ to: "/" });
+			if (error instanceof ApiError && error.status === 401) {
+				if (typeof window !== "undefined" && location.pathname === "/collection/authorize") {
+					window.sessionStorage.setItem(POST_AUTH_REDIRECT_KEY, `${window.location.pathname}${window.location.search}`);
+				}
+				throw redirect({ to: "/" });
+			}
 			throw error;
 		}
 	},
 	component: AppShell,
 });
 
-const homeRoute = createRoute({ getParentRoute: () => authenticated, path: "/play", component: HomePage });
+const homeRoute = createRoute({
+	getParentRoute: () => authenticated,
+	path: "/play",
+	beforeLoad: () => {
+		if (typeof window === "undefined") return;
+		const pending = window.sessionStorage.getItem(POST_AUTH_REDIRECT_KEY);
+		if (!pending?.startsWith("/collection/authorize?")) return;
+		window.sessionStorage.removeItem(POST_AUTH_REDIRECT_KEY);
+		window.location.replace(pending);
+	},
+	component: HomePage,
+});
 const collectionRoute = createRoute({ getParentRoute: () => authenticated, path: "/collection", component: CollectionPage });
 const libraryRoute = createRoute({ getParentRoute: () => authenticated, path: "/library", component: LibraryPage });
 const marketRoute = createRoute({ getParentRoute: () => authenticated, path: "/market", component: MarketPage });
 const shopRoute = createRoute({ getParentRoute: () => authenticated, path: "/shop", component: ShopPage });
 const questsRoute = createRoute({ getParentRoute: () => authenticated, path: "/quests", component: QuestsPage });
 const profileRoute = createRoute({ getParentRoute: () => authenticated, path: "/profile", component: ProfilePage });
+const collectionAuthorizationRoute = createRoute({ getParentRoute: () => authenticated, path: "/collection/authorize", component: CollectionAuthorizationPage });
 const publicProfileRoute = createRoute({ getParentRoute: () => authenticated, path: "/user/$username", component: PublicProfilePage });
 const friendsRoute = createRoute({ getParentRoute: () => authenticated, path: "/friends", component: FriendsPage });
 const friendProfileRoute = createRoute({ getParentRoute: () => authenticated, path: "/friends/$userId", component: FriendProfilePage });
@@ -156,6 +176,7 @@ const routeTree = rootRoute.addChildren([
 		shopRoute,
 		questsRoute,
 		profileRoute,
+		collectionAuthorizationRoute,
 		publicProfileRoute,
 		friendsRoute,
 		friendProfileRoute,
