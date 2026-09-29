@@ -1,0 +1,64 @@
+import type { FastifyInstance } from "fastify";
+import { z } from "zod";
+import { env } from "../lib/config.js";
+import { requireUser } from "../services/auth.service.js";
+import {
+	authorizeCollectionTransfer,
+	completeCollectionImport,
+	consumeLiveCollectionTransfer,
+	exchangeCollectionTransferCode,
+	listExternalCollectionLinks,
+	startCollectionImport,
+	unlinkExternalCollection,
+} from "../services/collection-transfer.service.js";
+
+export async function collectionTransferRoutes(app: FastifyInstance) {
+	app.post("/collection-transfer/authorize", async (request) => {
+		const user = await requireUser(request);
+		return authorizeCollectionTransfer(user.id, request.body);
+	});
+
+	app.post("/collection-transfer/token", async (request) => {
+		return exchangeCollectionTransferCode(request.body);
+	});
+
+	app.get("/collection-transfer/current", async (request) => {
+		const authorization = request.headers.authorization;
+		if (!authorization?.startsWith("Bearer ")) {
+			throw Object.assign(new Error("Jeton Bearer requis"), { statusCode: 401 });
+		}
+		return consumeLiveCollectionTransfer(authorization.slice(7));
+	});
+
+	app.post("/me/collection/import/start", { bodyLimit: 8 * 1024 * 1024 }, async (request) => {
+		const user = await requireUser(request);
+		return startCollectionImport(user.id, request.body);
+	});
+
+	app.get("/collection-transfer/callback", async (request, reply) => {
+		const query = z
+			.object({
+				code: z.string().min(32).max(512),
+				state: z.string().min(32).max(512),
+			})
+			.parse(request.query);
+		try {
+			await completeCollectionImport(query.code, query.state);
+			return reply.redirect(`${env.WEB_ORIGIN}/profile?collection_import=linked`);
+		} catch (error) {
+			request.log.warn({ err: error }, "collection import callback failed");
+			return reply.redirect(`${env.WEB_ORIGIN}/profile?collection_import=failed`);
+		}
+	});
+
+	app.get("/me/collection/import/links", async (request) => {
+		const user = await requireUser(request);
+		return listExternalCollectionLinks(user.id);
+	});
+
+	app.delete("/me/collection/import/links/:id", async (request) => {
+		const user = await requireUser(request);
+		const { id } = z.object({ id: z.string().uuid() }).parse(request.params);
+		return unlinkExternalCollection(user.id, id);
+	});
+}
