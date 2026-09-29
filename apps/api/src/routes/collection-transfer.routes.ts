@@ -1,7 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { env } from "../lib/config.js";
-import { RATE_LIMITS } from "../lib/rate-limit.js";
+import { enforceRedisRateLimit, RATE_LIMITS } from "../lib/rate-limit.js";
 import { requireUser } from "../services/auth.service.js";
 import {
 	authorizeCollectionTransfer,
@@ -38,6 +38,11 @@ export async function collectionTransferRoutes(app: FastifyInstance) {
 		reply.header("Pragma", "no-cache");
 		const authorization = request.headers.authorization;
 		if (!authorization?.startsWith("Bearer ")) {
+			await enforceRedisRateLimit({
+				scope: "collection-protocol:invalid-current",
+				key: request.ip,
+				max: 60,
+			});
 			throw Object.assign(new Error("Jeton Bearer requis"), { statusCode: 401 });
 		}
 		return consumeLiveCollectionTransfer(authorization.slice(7), request.ip);
