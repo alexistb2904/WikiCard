@@ -2,6 +2,7 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { Prisma } from "../../generated/prisma/client.js";
 import { prisma } from "../lib/prisma.js";
+import { authenticatedRateLimitKey, RATE_LIMITS } from "../lib/rate-limit.js";
 import { jsonSafe } from "../lib/json.js";
 import { requireUser } from "../services/auth.service.js";
 import { getRecyclePreview, recycleCard, recycleCardsBulk } from "../services/card-recycle.service.js";
@@ -11,7 +12,7 @@ import { getCachedLibraryPage, getLibrarySummary, libraryPageCacheSegment } from
 const rarity = z.enum(["BASIC", "COMMON", "ULTRA_COMMON", "RARE", "ULTRA_RARE", "LEGENDARY", "MYTHIC"]);
 
 export async function cardRoutes(app: FastifyInstance) {
-	app.get("/collection/instances", async (request) => {
+	app.get("/collection/instances", { config: { rateLimit: RATE_LIMITS.heavyRead } }, async (request) => {
 		const user = await requireUser(request);
 		const query = z
 			.object({
@@ -108,7 +109,7 @@ export async function cardRoutes(app: FastifyInstance) {
 		return getLibrarySummary();
 	});
 
-	app.get("/cards", async (request) => {
+	app.get("/cards", { config: { rateLimit: RATE_LIMITS.heavyRead } }, async (request) => {
 		const user = await requireUser(request);
 		const query = z
 			.object({
@@ -356,7 +357,7 @@ export async function cardRoutes(app: FastifyInstance) {
 		return jsonSafe(card);
 	});
 
-	app.patch("/collection/:instanceId", async (request) => {
+	app.patch("/collection/:instanceId", { config: { rateLimit: RATE_LIMITS.profileWrite } }, async (request) => {
 		const user = await requireUser(request);
 		const { instanceId } = z.object({ instanceId: z.string().uuid() }).parse(request.params);
 		const body = z.object({ favorite: z.boolean().optional() }).parse(request.body);
@@ -371,13 +372,13 @@ export async function cardRoutes(app: FastifyInstance) {
 		return getServerSaleState();
 	});
 
-	app.get("/collection/server-sale/preview/:definitionId", { config: { rateLimit: { max: 180, timeWindow: "1 minute" } } }, async (request) => {
+	app.get("/collection/server-sale/preview/:definitionId", { config: { rateLimit: { max: 180, timeWindow: "1 minute", groupId: "collection-economy", keyGenerator: authenticatedRateLimitKey } } }, async (request) => {
 		const user = await requireUser(request);
 		const { definitionId } = z.object({ definitionId: z.string().uuid() }).parse(request.params);
 		return jsonSafe(await getServerSalePreview({ userId: user.id, cardDefinitionId: definitionId }));
 	});
 
-	app.post("/collection/server-sale/bulk", { config: { rateLimit: { max: 24, timeWindow: "1 minute" } } }, async (request) => {
+	app.post("/collection/server-sale/bulk", { config: { rateLimit: { max: 24, timeWindow: "1 minute", groupId: "collection-economy", keyGenerator: authenticatedRateLimitKey } } }, async (request) => {
 		const user = await requireUser(request);
 		const { definitionIds } = z.object({ definitionIds: z.array(z.string().uuid()).min(1).max(50) }).parse(request.body);
 		const rawKey = request.headers["idempotency-key"];
@@ -388,7 +389,7 @@ export async function cardRoutes(app: FastifyInstance) {
 		return jsonSafe(await sellCardsToServerBulk({ userId: user.id, cardDefinitionIds: definitionIds, idempotencyKey }));
 	});
 
-	app.post("/collection/:instanceId/server-sale", { config: { rateLimit: { max: 90, timeWindow: "1 minute" } } }, async (request) => {
+	app.post("/collection/:instanceId/server-sale", { config: { rateLimit: { max: 90, timeWindow: "1 minute", groupId: "collection-economy", keyGenerator: authenticatedRateLimitKey } } }, async (request) => {
 		const user = await requireUser(request);
 		const { instanceId } = z.object({ instanceId: z.string().uuid() }).parse(request.params);
 		const { expectedPayout, expectedMarketValue } = z
@@ -413,13 +414,13 @@ export async function cardRoutes(app: FastifyInstance) {
 		);
 	});
 
-	app.get("/collection/recycle-preview/:definitionId", { config: { rateLimit: { max: 180, timeWindow: "1 minute" } } }, async (request) => {
+	app.get("/collection/recycle-preview/:definitionId", { config: { rateLimit: { max: 180, timeWindow: "1 minute", groupId: "collection-economy", keyGenerator: authenticatedRateLimitKey } } }, async (request) => {
 		const user = await requireUser(request);
 		const { definitionId } = z.object({ definitionId: z.string().uuid() }).parse(request.params);
 		return jsonSafe(await getRecyclePreview({ userId: user.id, cardDefinitionId: definitionId }));
 	});
 
-	app.post("/collection/recycle/bulk", { config: { rateLimit: { max: 24, timeWindow: "1 minute" } } }, async (request) => {
+	app.post("/collection/recycle/bulk", { config: { rateLimit: { max: 24, timeWindow: "1 minute", groupId: "collection-economy", keyGenerator: authenticatedRateLimitKey } } }, async (request) => {
 		const user = await requireUser(request);
 		const { definitionIds } = z.object({ definitionIds: z.array(z.string().uuid()).min(1).max(50) }).parse(request.body);
 		const rawKey = request.headers["idempotency-key"];
@@ -430,7 +431,7 @@ export async function cardRoutes(app: FastifyInstance) {
 		return jsonSafe(await recycleCardsBulk({ userId: user.id, cardDefinitionIds: definitionIds, idempotencyKey }));
 	});
 
-	app.post("/collection/:instanceId/recycle", { config: { rateLimit: { max: 90, timeWindow: "1 minute" } } }, async (request) => {
+	app.post("/collection/:instanceId/recycle", { config: { rateLimit: { max: 90, timeWindow: "1 minute", groupId: "collection-economy", keyGenerator: authenticatedRateLimitKey } } }, async (request) => {
 		const user = await requireUser(request);
 		const { instanceId } = z.object({ instanceId: z.string().uuid() }).parse(request.params);
 		const rawKey = request.headers["idempotency-key"];
