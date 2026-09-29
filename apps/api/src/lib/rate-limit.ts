@@ -14,6 +14,11 @@ export function authenticatedRateLimitKey(request: FastifyRequest) {
 	return session ? `session:${stableHash(session)}` : `ip:${request.ip}`;
 }
 
+export function refreshRateLimitKey(request: FastifyRequest) {
+	const refresh = request.cookies?.[env.REFRESH_COOKIE_NAME];
+	return refresh ? `refresh:${stableHash(refresh)}` : `ip:${request.ip}`;
+}
+
 export const RATE_LIMITS = {
 	heavyRead: {
 		max: 240,
@@ -26,6 +31,12 @@ export const RATE_LIMITS = {
 		timeWindow: "1 minute",
 		groupId: "profile-write",
 		keyGenerator: authenticatedRateLimitKey,
+	},
+	sessionRefresh: {
+		max: 60,
+		timeWindow: "1 minute",
+		groupId: "session-refresh",
+		keyGenerator: refreshRateLimitKey,
 	},
 	collectionExport: {
 		max: 30,
