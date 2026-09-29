@@ -13,7 +13,7 @@ You must replace:
 - the in-memory `linked` map with persistent storage;
 - demo card mapping with your real card data.
 
-The example refuses `DEMO_MODE=1` when `NODE_ENV=production`.
+The example refuses to start with `NODE_ENV=production` until the demo authentication adapter has been replaced.
 
 ## Start
 
