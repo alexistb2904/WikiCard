@@ -28,6 +28,14 @@ export async function profileRoutes(app: FastifyInstance) {
 		return exported;
 	});
 
+	app.get("/collection/export", async (request, reply) => {
+		const user = await requireUser(request);
+		const exported = await buildSignedCollectionExport(user.id);
+		reply.header("Cache-Control", "no-store");
+		reply.header("Content-Disposition", `attachment; filename="wikicard-collection-${user.id}.json"`);
+		return exported;
+	});
+
 	app.post("/me/collection/import/verify", { bodyLimit: 8 * 1024 * 1024 }, async (request) => {
 		await requireUser(request);
 		return verifyPortableCollectionImport(request.body);
