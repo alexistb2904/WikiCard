@@ -10,7 +10,7 @@ import { getRuntimeGameConfig } from "../services/config.service.js";
 import { createAuction, createAuctionsBatch, placeBid } from "../services/market.service.js";
 
 export async function marketRoutes(app: FastifyInstance) {
-	app.get("/market", async (request) => {
+	app.get("/market", { config: { rateLimit: RATE_LIMITS.heavyRead } }, async (request) => {
 		await requireUser(request);
 		const query = z
 			.object({
@@ -67,7 +67,7 @@ export async function marketRoutes(app: FastifyInstance) {
 		return jsonSafe({ items: publicItems, total, page: query.page, pages: Math.ceil(total / query.limit) });
 	});
 
-	app.get("/market/sellable", async (request) => {
+	app.get("/market/sellable", { config: { rateLimit: RATE_LIMITS.heavyRead } }, async (request) => {
 		const user = await requireUser(request);
 		const query = z
 			.object({
