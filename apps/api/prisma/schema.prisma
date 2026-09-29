@@ -173,6 +173,7 @@ model User {
   passkeys             Passkey[]
   oauthAccounts        OAuthAccount[]
   cards                CardInstance[]
+  externalCollectionLinks ExternalCollectionLink[]
   collectionDefinitionStats UserCardDefinitionStat[]
   collectionRarityStats UserCollectionRarityStat[]
   packOpenings         PackOpening[]
