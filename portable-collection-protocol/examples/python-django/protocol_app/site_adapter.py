@@ -41,7 +41,7 @@ class DemoCollectionSource:
             id=f"urn:uuid:{instance_id}",
             instanceId=instance_id,
             serialNumber="1",
-            mintedAt=datetime(2026, 1, 1, tzinfo=timezone.utc),
+            mintedAt="2026-01-01T00:00:00.000Z",
             definition=CardDefinition(
                 id=stable_uuid("django-demo:definition:Q937"),
                 canonicalId="wikidata:Q937",
@@ -67,6 +67,6 @@ class DemoCollectionSource:
                 id=self.subject_id_for_user(user_id),
                 username=f"demo_{user_id[:8]}",
             ),
-            issuedAt=datetime.now(timezone.utc),
+            issuedAt=datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z"),
             collection=CollectionBody(count=1, cards=[card]),
         )
