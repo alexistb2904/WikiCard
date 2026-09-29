@@ -39,6 +39,9 @@ export default defineConfig({
 				items: [
 					{ text: "Partner Onboarding", link: "/partner-onboarding" },
 					{ text: "AI Integration Prompt", link: "/ai-integration-prompt" },
+					{ text: "Agent Framework Selection", link: "/agents/framework-selection" },
+					{ text: "Node Agent Guide", link: "/agents/node-agent-guide" },
+					{ text: "Python Agent Guide", link: "/agents/python-agent-guide" },
 					{ text: "Troubleshooting", link: "/troubleshooting" },
 					{ text: "FAQ", link: "/faq" },
 				],
