@@ -53,12 +53,12 @@ Default weighted policy:
 | Operation | Standard trusted partner | Certified partner | Cost |
 | --- | ---: | ---: | ---: |
 | token exchange | 600 units/min | 6,000 units/min | 1 |
-| current collection | 600 units/min | 6,000 units/min | 5 |
+| current collection | 600 units/min | 3,000 units/min | 5 |
 
 A full current-collection request therefore allows approximately:
 
 - **120/min** for a normal trusted partner
-- **1,200/min** for a certified partner
+- **600/min** for a certified partner
 
 The expensive current-collection operation costs more because it rebuilds and signs a fresh collection.
 
