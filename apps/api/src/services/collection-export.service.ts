@@ -330,6 +330,9 @@ export async function verifyPortableCollectionImport(
 	}
 	const exported = parsed.data as unknown as SignedCollectionExport;
 	const issuer = normalizeIssuer(exported.payload.issuer.id);
+	if (issuer === normalizedIssuer()) {
+		throw Object.assign(new Error("Les exports WikiCard ne peuvent pas être réimportés dans WikiCard"), { statusCode: 409 });
+	}
 	const issuerUrl = new URL(issuer);
 	if (env.NODE_ENV === "production" && issuerUrl.protocol !== "https:") {
 		throw Object.assign(new Error("Les imports externes doivent utiliser un émetteur HTTPS"), { statusCode: 403 });
