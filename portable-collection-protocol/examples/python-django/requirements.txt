@@ -1,3 +1,0 @@
--e ../../python-sdk
-django>=6.1.1
-python-dotenv>=1.1.1
