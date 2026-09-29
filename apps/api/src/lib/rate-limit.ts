@@ -162,7 +162,10 @@ export async function enforceRedisRateLimit({
 }: ManualRateLimitOptions) {
 	const bucket = Math.floor(Date.now() / windowMs);
 	const redisKey = `wikicard:ratelimit:manual:${scope}:${stableHash(key)}:${bucket}`;
-	const result = (await redis.eval(FIXED_WINDOW_SCRIPT, 1, redisKey, cost, windowMs)) as [number, number];
+	const result = await redis.eval(FIXED_WINDOW_SCRIPT, 1, redisKey, String(cost), String(windowMs));
+	if (!Array.isArray(result) || result.length < 2) {
+		throw new Error("Unexpected Redis rate-limit response");
+	}
 	const current = Number(result[0]);
 	const ttlMs = Math.max(1, Number(result[1]));
 
@@ -184,7 +187,7 @@ const PROTOCOL_PARTNER_LIMITS: Record<
 	{ standard: number; certified: number; cost: number }
 > = {
 	token: { standard: 600, certified: 6_000, cost: 1 },
-	current: { standard: 600, certified: 6_000, cost: 5 },
+	current: { standard: 600, certified: 3_000, cost: 5 },
 };
 
 export function isCertifiedProtocolPartner(partnerId: string) {
