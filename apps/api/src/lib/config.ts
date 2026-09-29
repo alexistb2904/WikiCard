@@ -40,6 +40,7 @@ const schema = z.object({
 	COLLECTION_EXPORT_PRIVATE_KEY_BASE64: z.string().optional().default(""),
 	COLLECTION_IMPORT_TRUSTED_ISSUERS: optionalUrlList,
 	COLLECTION_TRANSFER_TRUSTED_CLIENTS: optionalUrlList,
+	COLLECTION_CERTIFIED_PARTNERS: optionalUrlList,
 });
 
 const parsedEnv = schema.parse(process.env);
@@ -53,6 +54,13 @@ const defaultCollectionExportIssuer =
 const collectionExportIssuer = (parsedEnv.COLLECTION_EXPORT_ISSUER ?? defaultCollectionExportIssuer).replace(/\/+$/, "");
 const collectionImportTrustedIssuers = (parsedEnv.COLLECTION_IMPORT_TRUSTED_ISSUERS ?? []).map((issuer) => issuer.replace(/\/+$/, ""));
 const collectionTransferTrustedClients = (parsedEnv.COLLECTION_TRANSFER_TRUSTED_CLIENTS ?? []).map((client) => client.replace(/\/+$/, ""));
+const collectionCertifiedPartners = (parsedEnv.COLLECTION_CERTIFIED_PARTNERS ?? []).map((partner) => partner.replace(/\/+$/, ""));
+const trustedProtocolPartners = new Set([...collectionImportTrustedIssuers, ...collectionTransferTrustedClients]);
+for (const partner of collectionCertifiedPartners) {
+	if (!trustedProtocolPartners.has(partner)) {
+		throw new Error(`COLLECTION_CERTIFIED_PARTNERS contains an untrusted partner: ${partner}`);
+	}
+}
 
 export const env = {
 	...parsedEnv,
@@ -61,6 +69,7 @@ export const env = {
 	COLLECTION_EXPORT_ISSUER: collectionExportIssuer,
 	COLLECTION_IMPORT_TRUSTED_ISSUERS: collectionImportTrustedIssuers,
 	COLLECTION_TRANSFER_TRUSTED_CLIENTS: collectionTransferTrustedClients,
+	COLLECTION_CERTIFIED_PARTNERS: collectionCertifiedPartners,
 };
 export const isProduction = env.NODE_ENV === "production";
 
