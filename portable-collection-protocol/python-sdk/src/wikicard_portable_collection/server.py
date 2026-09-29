@@ -319,7 +319,7 @@ class CollectionDestinationImporter:
         ) as client:
             document = await self._issuer_document(issuer, client)
         verified = verify_collection(
-            signed.model_dump(mode="json"),
+            value,
             self._public_jwk(document, signed.proof.keyId),
         )
         if not verified:
@@ -414,13 +414,14 @@ class CollectionDestinationImporter:
             live_response.raise_for_status()
             if len(live_response.content) > 16 * 1024 * 1024:
                 raise ValueError("Live collection response too large")
-            live = LiveCollectionResponse.model_validate(live_response.json())
+            raw_live = live_response.json()
+            live = LiveCollectionResponse.model_validate(raw_live)
 
             document = await self._issuer_document(stored["issuer"], client)
 
         collection_jwk = self._public_jwk(document, live.collection.proof.keyId)
         verified_collection = verify_collection(
-            live.collection.model_dump(mode="json"),
+            raw_live["collection"],
             collection_jwk,
         )
         if not verified_collection:
@@ -441,7 +442,7 @@ class CollectionDestinationImporter:
 
         authorization_jwk = self._public_jwk(document, live.authorization.proof.keyId)
         authorization = verify_import_authorization(
-            live.authorization.model_dump(mode="json"),
+            raw_live["authorization"],
             authorization_jwk,
         )
         if not authorization:
