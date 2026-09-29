@@ -18,6 +18,7 @@ export default defineConfig({
 					{ text: "Overview", link: "/" },
 					{ text: "Quick Start", link: "/quick-start" },
 					{ text: "Integration Guide", link: "/integration-guide" },
+					{ text: "Framework Examples", link: "/framework-examples" },
 					{ text: "Card Model", link: "/card-model" },
 				],
 			},
