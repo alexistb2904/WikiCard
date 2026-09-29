@@ -24,6 +24,7 @@ function requestFor(userId: string) {
 		code_challenge: challenge,
 		code_challenge_method: "S256" as const,
 		subject_id: `${env.COLLECTION_EXPORT_ISSUER}:user:${userId}`,
+		destination_account: `${clientId}:user:destination-test`,
 		export_hash: "A".repeat(43),
 	};
 }
@@ -84,6 +85,7 @@ test("collection authorization uses one-time PKCE-bound codes and one-time live 
 		const live = await consumeLiveCollectionTransfer(token.access_token);
 		assert.equal(live.collection.payload.subject.id, `${env.COLLECTION_EXPORT_ISSUER}:user:${user.id}`);
 		assert.equal(live.authorization.payload.audience, clientId);
+		assert.equal(live.authorization.payload.destinationAccount, `${clientId}:user:destination-test`);
 		assert.equal(live.authorization.payload.requestedExportHash, "A".repeat(43));
 
 		await assert.rejects(
