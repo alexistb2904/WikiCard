@@ -118,3 +118,39 @@ For framework wiring see:
 - `examples/python-fastapi`
 - `examples/python-flask`
 - `examples/python-django`
+
+
+## Python SDK
+
+Directory:
+
+```text
+python-sdk/
+```
+
+Install from the standalone repository:
+
+```bash
+pip install -e "./python-sdk[dev]"
+```
+
+Main exports include:
+
+- `sign_collection()`
+- `verify_collection()`
+- `sign_import_authorization()`
+- `verify_import_authorization()`
+- `CollectionAuthorizationServer`
+- `CollectionDestinationImporter`
+- `RedisProtocolStore`
+- `ThreadedRedisProtocolStore`
+- `MemoryProtocolStore`
+
+The Python SDK uses the same wire objects, Ed25519 proof construction and canonical JSON semantics as the Node reference.
+
+Use:
+
+- `RedisProtocolStore` in async applications such as FastAPI;
+- `ThreadedRedisProtocolStore` when async protocol services are invoked from frameworks where a process-global `redis.asyncio` pool could cross event loops, such as the provided Flask/Django examples.
+
+Framework routes should remain thin and delegate protocol behavior to the SDK.
