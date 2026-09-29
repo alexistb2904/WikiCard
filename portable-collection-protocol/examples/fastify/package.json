@@ -14,7 +14,8 @@
     "@wikicard/portable-collection-server": "workspace:*",
     "fastify": "^5.12.5",
     "ioredis": "^5.7.0",
-    "zod": "^4.1.11"
+    "zod": "^4.1.11",
+    "dotenv": "^17.2.2"
   },
   "devDependencies": {
     "@types/node": "^24.5.2",
