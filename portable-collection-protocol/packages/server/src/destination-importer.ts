@@ -7,7 +7,7 @@ import {
 	verifyCollection,
 	verifyImportAuthorization,
 } from "@wikicard/portable-collection-core";
-import { assertEndpointOnIssuerOrigin, fetchIssuerDocument, findIssuerSigningKey } from "./http.js";
+import { assertEndpointOnIssuerOrigin, fetchIssuerDocument, findIssuerSigningKey, readJsonLimited } from "./http.js";
 import { hashOpaqueToken } from "./store.js";
 import type { FetchLike, ProtocolStore, VerifiedExternalCollection } from "./types.js";
 
@@ -90,6 +90,9 @@ export class CollectionDestinationImporter {
 
 		assertEndpointOnIssuerOrigin(capabilities.tokenEndpoint, issuerDocument.issuer);
 		assertEndpointOnIssuerOrigin(capabilities.collectionEndpoint, issuerDocument.issuer);
+		if (new URL(issuerDocument.issuer).protocol === "https:" && new URL(capabilities.authorizationEndpoint).protocol !== "https:") {
+			throw new Error("Production authorization endpoint must use HTTPS");
+		}
 
 		const verifier = secureToken(48);
 		const state = secureToken(32);
@@ -139,7 +142,7 @@ export class CollectionDestinationImporter {
 			}),
 		});
 		if (!tokenResponse.ok) throw new Error(`Authorization code exchange failed with HTTP ${tokenResponse.status}`);
-		const token = tokenResponseSchema.parse(await tokenResponse.json());
+		const token = tokenResponseSchema.parse(await readJsonLimited(tokenResponse, 65_536));
 
 		const liveResponse = await this.fetcher(stored.collectionEndpoint, {
 			headers: { authorization: `Bearer ${token.access_token}`, accept: "application/json" },
@@ -147,12 +150,15 @@ export class CollectionDestinationImporter {
 			signal: AbortSignal.timeout(10_000),
 		});
 		if (!liveResponse.ok) throw new Error(`Live collection request failed with HTTP ${liveResponse.status}`);
-		const live = liveCollectionResponseSchema.parse(await liveResponse.json());
+		const live = liveCollectionResponseSchema.parse(await readJsonLimited(liveResponse, 16 * 1024 * 1024));
 
 		const liveExport = validateCollectionStructure(live.collection);
 		if (normalizeIssuer(liveExport.payload.issuer.id) !== stored.issuer) throw new Error("Live issuer mismatch");
 		if (liveExport.payload.subject.id !== stored.subjectId) throw new Error("Live subject mismatch");
-		if (Date.now() - Date.parse(liveExport.payload.issuedAt) > this.maxLiveAge) throw new Error("Live collection is stale");
+		const liveIssuedAt = Date.parse(liveExport.payload.issuedAt);
+		const nowBeforeAuthorization = Date.now();
+		if (!Number.isFinite(liveIssuedAt) || liveIssuedAt > nowBeforeAuthorization + 5 * 60_000) throw new Error("Live collection timestamp is invalid");
+		if (nowBeforeAuthorization - liveIssuedAt > this.maxLiveAge) throw new Error("Live collection is stale");
 
 		const document = await fetchIssuerDocument(stored.issuer, this.fetcher);
 		const collectionKey = findIssuerSigningKey(document, liveExport.proof.keyId);
@@ -170,6 +176,8 @@ export class CollectionDestinationImporter {
 		if (authorization.payload.destinationAccount !== stored.destinationAccount) throw new Error("Destination account mismatch");
 		if (authorization.payload.requestedExportHash !== stored.originalExportHash) throw new Error("Original export hash mismatch");
 		if (authorization.payload.liveCollectionHash !== verifiedCollection.proof.payloadHash) throw new Error("Live collection hash mismatch");
+		const authorizationIssuedAt = Date.parse(authorization.payload.issuedAt);
+		if (!Number.isFinite(authorizationIssuedAt) || authorizationIssuedAt > now + 5 * 60_000) throw new Error("Import authorization timestamp is invalid");
 		if (Date.parse(authorization.payload.expiresAt) <= now) throw new Error("Import authorization expired");
 
 		return {
