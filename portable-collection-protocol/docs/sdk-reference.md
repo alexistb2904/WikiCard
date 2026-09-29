@@ -87,3 +87,34 @@ The second method must query current authoritative ownership. Never read the upl
 The SDK does not own HTTP authentication.
 
 Your existing route handler authenticates the user first, then calls the protocol service. This keeps the SDK compatible with session cookies, OAuth, OIDC, passkeys, SSO and application-specific authentication.
+
+
+## Python SDK
+
+The Python reference implementation lives in `python-sdk/`.
+
+Install locally:
+
+```bash
+pip install -e ./python-sdk
+```
+
+Main primitives mirror the Node SDK:
+
+```py
+from wikicard_portable_collection import (
+    sign_collection,
+    verify_collection,
+    CollectionAuthorizationServer,
+    CollectionDestinationImporter,
+    RedisProtocolStore,
+)
+```
+
+Python signed models preserve the original lexical representation of signed URLs and timestamps before canonicalization. Do not replace them with models that normalize those values before signature verification.
+
+For framework wiring see:
+
+- `examples/python-fastapi`
+- `examples/python-flask`
+- `examples/python-django`
