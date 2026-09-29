@@ -4,6 +4,7 @@ import { env } from "../lib/config.js";
 import { requireUser } from "../services/auth.service.js";
 import {
 	authorizeCollectionTransfer,
+	inspectCollectionTransferRequest,
 	completeCollectionImport,
 	consumeLiveCollectionTransfer,
 	exchangeCollectionTransferCode,
@@ -13,6 +14,11 @@ import {
 } from "../services/collection-transfer.service.js";
 
 export async function collectionTransferRoutes(app: FastifyInstance) {
+	app.post("/collection-transfer/authorize/preview", async (request) => {
+		const user = await requireUser(request);
+		return inspectCollectionTransferRequest(user.id, request.body);
+	});
+
 	app.post("/collection-transfer/authorize", async (request) => {
 		const user = await requireUser(request);
 		return authorizeCollectionTransfer(user.id, request.body);
