@@ -2,6 +2,7 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { prisma } from "../lib/prisma.js";
 import { jsonSafe } from "../lib/json.js";
+import { RATE_LIMITS } from "../lib/rate-limit.js";
 import { requireUser } from "../services/auth.service.js";
 import { createNotification } from "../services/notification.service.js";
 import { guildWeekPeriod, guildWeeklyQuests, recordGuildActivityTx } from "../services/guild-competition.service.js";
@@ -25,7 +26,7 @@ export async function guildRoutes(app: FastifyInstance) {
 		});
 	});
 
-	app.get("/guilds", async (request) => {
+	app.get("/guilds", { config: { rateLimit: RATE_LIMITS.heavyRead } }, async (request) => {
 		await requireUser(request);
 		return jsonSafe(
 			await prisma.guild.findMany({
@@ -37,7 +38,7 @@ export async function guildRoutes(app: FastifyInstance) {
 		);
 	});
 
-	app.get("/guilds/:id", async (request) => {
+	app.get("/guilds/:id", { config: { rateLimit: RATE_LIMITS.heavyRead } }, async (request) => {
 		await requireUser(request);
 		const { id } = z.object({ id: z.string().uuid() }).parse(request.params);
 		const guild = await prisma.guild.findFirstOrThrow({
@@ -78,7 +79,7 @@ export async function guildRoutes(app: FastifyInstance) {
 		});
 	});
 
-	app.get("/guilds/:id/members/:username", async (request) => {
+	app.get("/guilds/:id/members/:username", { config: { rateLimit: RATE_LIMITS.heavyRead } }, async (request) => {
 		const viewer = await requireUser(request);
 		const { id, username } = z.object({ id: z.string().uuid(), username: z.string().min(3).max(24) }).parse(request.params);
 		const query = z.object({ page: z.coerce.number().int().min(1).default(1), limit: z.coerce.number().int().min(1).max(48).default(24) }).parse(request.query);
@@ -152,7 +153,7 @@ export async function guildRoutes(app: FastifyInstance) {
 	});
 
 
-	app.get("/guilds/:id/competition", async (request) => {
+	app.get("/guilds/:id/competition", { config: { rateLimit: RATE_LIMITS.heavyRead } }, async (request) => {
 		await requireUser(request);
 		const { id } = z.object({ id: z.string().uuid() }).parse(request.params);
 		const now = new Date();
@@ -192,7 +193,7 @@ export async function guildRoutes(app: FastifyInstance) {
 		};
 	});
 
-	app.get("/guilds/:id/wishlist", async (request) => {
+	app.get("/guilds/:id/wishlist", { config: { rateLimit: RATE_LIMITS.heavyRead } }, async (request) => {
 		const user = await requireUser(request);
 		const { id } = z.object({ id: z.string().uuid() }).parse(request.params);
 		const membership = await prisma.guildMember.findFirst({ where: { guildId: id, userId: user.id }, select: { id: true } });
@@ -240,7 +241,7 @@ export async function guildRoutes(app: FastifyInstance) {
 		});
 	});
 
-	app.get("/guilds/:id/wishlist/catalog", async (request) => {
+	app.get("/guilds/:id/wishlist/catalog", { config: { rateLimit: RATE_LIMITS.heavyRead } }, async (request) => {
 		const user = await requireUser(request);
 		const { id } = z.object({ id: z.string().uuid() }).parse(request.params);
 		const { q } = z.object({ q: z.string().trim().min(2).max(80) }).parse(request.query);
@@ -263,7 +264,7 @@ export async function guildRoutes(app: FastifyInstance) {
 		});
 	});
 
-	app.post("/guilds/:id/wishlist", async (request, reply) => {
+	app.post("/guilds/:id/wishlist", { config: { rateLimit: RATE_LIMITS.guildWrite } }, async (request, reply) => {
 		const user = await requireUser(request);
 		const { id } = z.object({ id: z.string().uuid() }).parse(request.params);
 		const { cardDefinitionId } = z.object({ cardDefinitionId: z.string().uuid() }).parse(request.body);
@@ -280,7 +281,7 @@ export async function guildRoutes(app: FastifyInstance) {
 		reply.code(201).send(item);
 	});
 
-	app.delete("/guilds/:id/wishlist/:wishlistId", async (request) => {
+	app.delete("/guilds/:id/wishlist/:wishlistId", { config: { rateLimit: RATE_LIMITS.guildWrite } }, async (request) => {
 		const user = await requireUser(request);
 		const { id, wishlistId } = z.object({ id: z.string().uuid(), wishlistId: z.string().uuid() }).parse(request.params);
 		const membership = await prisma.guildMember.findFirst({ where: { guildId: id, userId: user.id }, select: { id: true } });
@@ -290,7 +291,7 @@ export async function guildRoutes(app: FastifyInstance) {
 		return { ok: true };
 	});
 
-	app.post("/guilds/:id/wishlist/:wishlistId/gift", async (request) => {
+	app.post("/guilds/:id/wishlist/:wishlistId/gift", { config: { rateLimit: RATE_LIMITS.guildWrite } }, async (request) => {
 		const user = await requireUser(request);
 		const { id, wishlistId } = z.object({ id: z.string().uuid(), wishlistId: z.string().uuid() }).parse(request.params);
 		const dayKey = new Date().toISOString().slice(0, 10);
@@ -370,7 +371,7 @@ export async function guildRoutes(app: FastifyInstance) {
 		return gift;
 	});
 
-	app.post("/guilds", async (request, reply) => {
+	app.post("/guilds", { config: { rateLimit: RATE_LIMITS.guildWrite } }, async (request, reply) => {
 		const user = await requireUser(request);
 		const input = z
 			.object({
@@ -388,7 +389,7 @@ export async function guildRoutes(app: FastifyInstance) {
 		reply.code(201).send(guild);
 	});
 
-	app.post("/guilds/:id/invitations", async (request) => {
+	app.post("/guilds/:id/invitations", { config: { rateLimit: RATE_LIMITS.guildWrite } }, async (request) => {
 		const user = await requireUser(request);
 		const { id } = z.object({ id: z.string().uuid() }).parse(request.params);
 		const { username } = z.object({ username: z.string().min(3).max(24) }).parse(request.body);
@@ -416,7 +417,7 @@ export async function guildRoutes(app: FastifyInstance) {
 		return invite;
 	});
 
-	app.post("/guild-invitations/:id/respond", async (request) => {
+	app.post("/guild-invitations/:id/respond", { config: { rateLimit: RATE_LIMITS.guildWrite } }, async (request) => {
 		const user = await requireUser(request);
 		const { id } = z.object({ id: z.string().uuid() }).parse(request.params);
 		const { accept } = z.object({ accept: z.boolean() }).parse(request.body);
@@ -434,7 +435,7 @@ export async function guildRoutes(app: FastifyInstance) {
 		});
 	});
 
-	app.delete("/guilds/:id/members/:memberId", async (request) => {
+	app.delete("/guilds/:id/members/:memberId", { config: { rateLimit: RATE_LIMITS.guildWrite } }, async (request) => {
 		const user = await requireUser(request);
 		const { id, memberId } = z.object({ id: z.string().uuid(), memberId: z.string().uuid() }).parse(request.params);
 
@@ -454,7 +455,7 @@ export async function guildRoutes(app: FastifyInstance) {
 		});
 	});
 
-	app.post("/guilds/:id/owner", async (request) => {
+	app.post("/guilds/:id/owner", { config: { rateLimit: RATE_LIMITS.guildWrite } }, async (request) => {
 		const user = await requireUser(request);
 		const { id } = z.object({ id: z.string().uuid() }).parse(request.params);
 		const { memberId } = z.object({ memberId: z.string().uuid() }).parse(request.body);
@@ -480,7 +481,7 @@ export async function guildRoutes(app: FastifyInstance) {
 		});
 	});
 
-	app.delete("/guilds/:id", async (request) => {
+	app.delete("/guilds/:id", { config: { rateLimit: RATE_LIMITS.guildWrite } }, async (request) => {
 		const user = await requireUser(request);
 		const { id } = z.object({ id: z.string().uuid() }).parse(request.params);
 
@@ -498,7 +499,7 @@ export async function guildRoutes(app: FastifyInstance) {
 		});
 	});
 
-	app.post("/guilds/:id/leave", async (request) => {
+	app.post("/guilds/:id/leave", { config: { rateLimit: RATE_LIMITS.guildWrite } }, async (request) => {
 		const user = await requireUser(request);
 		const { id } = z.object({ id: z.string().uuid() }).parse(request.params);
 		const member = await prisma.guildMember.findFirst({ where: { guildId: id, userId: user.id } });
