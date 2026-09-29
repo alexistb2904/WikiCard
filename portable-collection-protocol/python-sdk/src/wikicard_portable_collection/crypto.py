@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import hmac
 from typing import Any
 
 from cryptography.hazmat.primitives import serialization
@@ -63,7 +64,7 @@ def _verify_payload(payload: dict[str, Any], proof: SignatureProof, context: str
         return False
     data = (context + canonicalize_json(payload)).encode("utf-8")
     expected = _b64url(hashlib.sha256(data).digest())
-    if not hashlib.compare_digest(expected, proof.payloadHash):
+    if not hmac.compare_digest(expected, proof.payloadHash):
         return False
     try:
         key = Ed25519PublicKey.from_public_bytes(_b64url_decode(jwk["x"]))
