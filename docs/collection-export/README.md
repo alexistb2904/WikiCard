@@ -218,7 +218,7 @@ A signed export cannot be silently rewritten after issuance. This is intentional
 
 If a card is later traded, recycled, revoked or removed, an old export remains a valid historical statement. It should not be treated as permanent proof of current ownership.
 
-For high-value trading or competitive play, consumers should require a recent `issuedAt` and eventually use a live verification/revocation endpoint. v1 deliberately separates snapshot portability from future real-time ownership synchronization.
+For ownership-sensitive import, consumers must not rely on the snapshot alone. WikiCard implements the companion `WIKICARD-AUTH-CODE-1` live authorization flow described in `AUTHORIZATION.md`, which re-authenticates the source user and returns a fresh signed collection before a destination link is accepted.
 
 ## Key rotation
 
@@ -268,41 +268,75 @@ A French WikiCard export for a person can be imported by an English application,
 
 ## Importing collections into WikiCard
 
-WikiCard exposes a server-side verification endpoint for portable collection files:
+WikiCard implements two separate stages:
+
+1. **cryptographic file verification**;
+2. **live source-account authorization**.
+
+The signed JSON file is never sufficient by itself to establish current ownership.
+
+The initial verification endpoint remains available for diagnostics:
 
 ```text
 POST /me/collection/import/verify
 ```
 
-The endpoint performs the expensive and security-sensitive work on the server:
+The user-facing import flow uses:
 
-- validates the v1 envelope and limits the export to 20,000 card instances;
-- rejects duplicate instance identifiers and inconsistent canonical identifiers;
-- checks the issuer against an explicit allowlist before performing any network request;
-- downloads the issuer discovery document only from the exact approved issuer URL;
-- refuses HTTP redirects during issuer discovery;
-- limits issuer discovery documents to 64 KiB and a 5 second timeout;
-- caches approved issuer discovery documents for 5 minutes;
-- verifies the Ed25519 key identifier, payload hash and signature.
-
-Trusted issuers are configured with:
-
-```env
-COLLECTION_IMPORT_TRUSTED_ISSUERS=https://partner.example/api,https://another.example/api
+```text
+POST /me/collection/import/start
 ```
 
-The default is empty. **WikiCard currently trusts no external issuer.** A mathematically valid signature from an unknown website is therefore rejected before WikiCard contacts that website.
+It validates the export, verifies the trusted issuer and then starts the `WIKICARD-AUTH-CODE-1` authorization-code flow.
 
-### Why verification does not immediately add cards
+### Threats this prevents
 
-A signed export proves that an issuer said a subject owned those cards at a given time. The file itself can still be copied and shared.
+**Stolen export file** — the importer is redirected to the source issuer and must authenticate as the signed `subject.id`. Logging in as a different account is rejected.
 
-For that reason WikiCard does not turn a verified file directly into local ownership. Doing so would allow someone to import another player's legitimate export. A future issuer integration must provide an identity-binding or live ownership proof that ties the source subject to the currently authenticated destination account.
+**Old backup** — after authorization, WikiCard ignores the old snapshot as proof of current ownership and requests a new signed live collection from the source issuer.
 
-Until such a binding exists, successful verification returns `ownershipImportAllowed: false` with `IDENTITY_LINK_REQUIRED`. This is deliberate and prevents the portable format from becoming a duplication mechanism.
+**Replay** — authorization codes, access tokens and import state are random, short-lived and consumed with Redis `GETDEL`. They cannot be reused.
+
+**Authorization sent to another account or application** — the signed authorization contains the destination issuer in `audience`, the original export hash and the fresh live collection hash.
+
+**Malicious issuer** — the issuer must already be in `COLLECTION_IMPORT_TRUSTED_ISSUERS`. Unknown issuers are rejected before any outbound request.
+
+### Trust configuration
+
+Trusted source issuers accepted by WikiCard:
+
+```env
+COLLECTION_IMPORT_TRUSTED_ISSUERS=https://partner.example/api
+```
+
+Trusted destination applications allowed to request a live WikiCard collection:
+
+```env
+COLLECTION_TRANSFER_TRUSTED_CLIENTS=https://partner.example/api
+```
+
+Both lists are empty by default. **No external site is trusted automatically.**
+
+In production, trusted issuers and clients must use HTTPS. Server-to-server token and live collection endpoints must stay on the approved issuer origin.
+
+### What is persisted
+
+A successful live authorization creates or refreshes an `ExternalCollectionLink` containing only the verified relationship and summary metadata:
+
+- destination WikiCard account;
+- source issuer;
+- source subject identifier and display username;
+- last verified time;
+- source snapshot time;
+- current signed collection hash;
+- current card count.
+
+WikiCard does not blindly mint local cards from the uploaded file. The link is the secure foundation for later gameplay interoperability without turning backups into a duplication mechanism.
+
+See `AUTHORIZATION.md` for the complete authorization protocol.
 
 ## Integration contact
 
 If you want to add support for this collection-sharing protocol to another game, website or service, contact **alexistb2904 on Discord** or **wikicard@alexistb.com**.
 
-When proposing an issuer for WikiCard imports, include the public issuer URL, implementation details, ownership/identity verification model and intended card distribution rules. An issuer is never trusted automatically.
+A partner review should include the public issuer URL, signing-key handling, identity model, authorization endpoints, ownership semantics and card distribution rules. An issuer or client is never trusted automatically.
