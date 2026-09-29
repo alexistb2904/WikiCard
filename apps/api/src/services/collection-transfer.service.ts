@@ -4,6 +4,7 @@ import { env } from "../lib/config.js";
 import { prisma } from "../lib/prisma.js";
 import { redis } from "../lib/redis.js";
 import { hashToken, secureToken } from "../lib/security.js";
+import { enforceProtocolPartnerRateLimit } from "../lib/rate-limit.js";
 import {
 	buildSignedCollectionExport,
 	canonicalizeCollectionJson,
@@ -334,6 +335,12 @@ export async function authorizeCollectionTransfer(userId: string, input: unknown
 
 export async function exchangeCollectionTransferCode(input: unknown) {
 	const request = tokenSchema.parse(input);
+	const clientId = normalizeUrl(request.client_id);
+	if (!trustedClient(clientId)) {
+		throw Object.assign(new Error("Client de transfert non autorisé"), { statusCode: 403 });
+	}
+	await enforceProtocolPartnerRateLimit(clientId, "token");
+
 	const raw = await redis.getdel(authCodeKey(request.code));
 	if (!raw) throw Object.assign(new Error("Code d’autorisation invalide ou expiré"), { statusCode: 400 });
 	const stored = JSON.parse(raw) as StoredAuthCode;
@@ -357,7 +364,13 @@ export async function exchangeCollectionTransferCode(input: unknown) {
 }
 
 export async function consumeLiveCollectionTransfer(accessToken: string) {
-	const raw = await redis.getdel(accessTokenKey(accessToken));
+	const tokenKey = accessTokenKey(accessToken);
+	const previewRaw = await redis.get(tokenKey);
+	if (!previewRaw) throw Object.assign(new Error("Jeton de collection invalide ou expiré"), { statusCode: 401 });
+	const preview = JSON.parse(previewRaw) as StoredAccessToken;
+	await enforceProtocolPartnerRateLimit(preview.clientId, "current");
+
+	const raw = await redis.getdel(tokenKey);
 	if (!raw) throw Object.assign(new Error("Jeton de collection invalide ou expiré"), { statusCode: 401 });
 	const stored = JSON.parse(raw) as StoredAccessToken;
 	const collection = await buildSignedCollectionExport(stored.userId);
