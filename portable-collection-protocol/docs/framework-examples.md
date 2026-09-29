@@ -8,7 +8,7 @@ The standalone kit includes equivalent integrations for the most common Node.js 
 | --- | --- | --- |
 | Fastify | `examples/fastify` | route plugin + existing auth hook + shared services |
 | Express 5 | `examples/node-express` | Router + middleware + protocol service |
-| NestJS 11 | `examples/node-nestjs` | dedicated Module + Controller + injected Service |
+| NestJS 12 | `examples/node-nestjs` | dedicated Module + Controller + injected Service |
 
 All Node examples reuse:
 
@@ -21,7 +21,7 @@ All Node examples reuse:
 | --- | --- | --- |
 | FastAPI | `examples/python-fastapi` | dependency auth + async service lifetime |
 | Flask 3 | `examples/python-flask` | Blueprint + async views + existing auth extension |
-| Django 5 | `examples/python-django` | dedicated Django app + async views + ORM model |
+| Django 6.1 | `examples/python-django` | dedicated Django app + async views + ORM model |
 
 All Python examples reuse:
 
@@ -58,6 +58,6 @@ For production, integrate the same flow into the host application's design syste
 
 ## Agent guides
 
-Coding agents should read `agent-guides/` instead of mechanically copying an example.
+Coding agents should start with root `AGENTS.md` and then read `docs/agents/` instead of mechanically copying an example.
 
-The guides tell the agent how to map each reference implementation onto an existing architecture.
+Each framework example also contains a local `AGENT.md` with framework-specific replacement points.
