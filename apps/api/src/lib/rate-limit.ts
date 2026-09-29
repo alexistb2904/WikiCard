@@ -192,14 +192,17 @@ export function isCertifiedProtocolPartner(partnerId: string) {
 	return env.COLLECTION_CERTIFIED_PARTNERS.includes(normalized);
 }
 
-export function protocolPartnerRateLimitPolicy(partnerId: string, operation: ProtocolPartnerOperation) {
-	const certified = isCertifiedProtocolPartner(partnerId);
+export function protocolPartnerRateLimitPolicyForTier(certified: boolean, operation: ProtocolPartnerOperation) {
 	const profile = PROTOCOL_PARTNER_LIMITS[operation];
 	return {
 		certified,
 		max: certified ? profile.certified : profile.standard,
 		cost: profile.cost,
 	};
+}
+
+export function protocolPartnerRateLimitPolicy(partnerId: string, operation: ProtocolPartnerOperation) {
+	return protocolPartnerRateLimitPolicyForTier(isCertifiedProtocolPartner(partnerId), operation);
 }
 
 export async function enforceProtocolPartnerRateLimit(partnerId: string, operation: ProtocolPartnerOperation) {
