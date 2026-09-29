@@ -83,6 +83,7 @@ The destination redirects the browser to `authorizationEndpoint` with:
 | `code_challenge` | PKCE SHA-256 challenge. |
 | `code_challenge_method` | `S256`. |
 | `subject_id` | Source subject from the signed export. |
+| `destination_account` | Opaque destination account identifier namespaced under `client_id`. |
 | `export_hash` | Signed export `proof.payloadHash`. |
 
 The source must reject the request unless:
@@ -138,6 +139,7 @@ The response contains:
       "issuer": "https://source.example/api",
       "subjectId": "https://source.example/api:user:...",
       "audience": "https://destination.example/api",
+      "destinationAccount": "https://destination.example/api:user:...",
       "requestedExportHash": "...",
       "liveCollectionHash": "...",
       "issuedAt": "...",
@@ -177,10 +179,11 @@ The destination must verify all of the following before persisting a link:
 4. live collection issuer and subject match the uploaded export;
 5. authorization signature is valid under the issuer key;
 6. `audience` equals the destination issuer;
-7. `requestedExportHash` equals the uploaded export hash;
-8. `liveCollectionHash` equals the fresh collection hash;
-9. authorization is not expired;
-10. import `state` was created locally and is consumed once.
+7. `destinationAccount` equals the exact destination account that started the import;
+8. `requestedExportHash` equals the uploaded export hash;
+9. `liveCollectionHash` equals the fresh collection hash;
+10. authorization is not expired;
+11. import `state` was created locally and is consumed once.
 
 ## Why a stolen file fails
 
