@@ -144,7 +144,7 @@ class ImportAuthorizationPayload(StrictModel):
     destinationAccount: str
     requestedExportHash: str
     liveCollectionHash: str
-    issuedAt: datetime
+    issuedAt: DateTimeString
     expiresAt: DateTimeString
 
 
