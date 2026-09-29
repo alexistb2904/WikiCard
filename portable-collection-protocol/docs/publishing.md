@@ -50,6 +50,17 @@ VitePress outputs static files to:
 
 That directory can be deployed to any static hosting provider.
 
+## Python package
+
+The Python SDK is under `python-sdk/`.
+
+Before publishing it to a package index, choose the final distribution name and run:
+
+```bash
+pip install -e "./python-sdk[dev]"
+pytest python-sdk/tests
+```
+
 ## Publish SDK packages
 
 If you later publish the TypeScript SDK:
