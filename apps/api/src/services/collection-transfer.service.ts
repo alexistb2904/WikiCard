@@ -241,7 +241,7 @@ function expectedCallback(clientId: string) {
 	return `${normalizeUrl(clientId)}/collection-transfer/callback`;
 }
 
-export async function authorizeCollectionTransfer(userId: string, input: unknown) {
+function validateAuthorizationRequest(userId: string, input: unknown) {
 	const request = authorizeSchema.parse(input);
 	const clientId = normalizeUrl(request.client_id);
 	if (!trustedClient(clientId)) {
@@ -257,6 +257,21 @@ export async function authorizeCollectionTransfer(userId: string, input: unknown
 	if (request.subject_id !== subjectId) {
 		throw Object.assign(new Error("Cette demande d’import ne correspond pas au compte WikiCard connecté"), { statusCode: 403 });
 	}
+	return { request, clientId, subjectId };
+}
+
+export function inspectCollectionTransferRequest(userId: string, input: unknown) {
+	const { request, clientId } = validateAuthorizationRequest(userId, input);
+	return {
+		clientId,
+		clientHost: new URL(clientId).hostname,
+		scope: request.scope,
+		expiresIn: AUTH_CODE_TTL_SECONDS,
+	};
+}
+
+export async function authorizeCollectionTransfer(userId: string, input: unknown) {
+	const { request, clientId, subjectId } = validateAuthorizationRequest(userId, input);
 
 	const code = secureToken(32);
 	const stored: StoredAuthCode = {
@@ -323,6 +338,15 @@ export async function startCollectionImport(userId: string, exported: unknown) {
 	const verified = await verifyPortableCollectionImport(exported);
 	if (!verified.authorization || !verified.authorization.codeChallengeMethods.includes("S256")) {
 		throw Object.assign(new Error("Cet émetteur ne prend pas en charge l’autorisation live requise par WikiCard"), { statusCode: 409 });
+	}
+	const issuerOrigin = new URL(verified.issuer).origin;
+	for (const endpoint of [verified.authorization.tokenEndpoint, verified.authorization.collectionEndpoint]) {
+		if (new URL(endpoint).origin !== issuerOrigin) {
+			throw Object.assign(new Error("Les endpoints serveur de l’émetteur doivent rester sur son origine approuvée"), { statusCode: 422 });
+		}
+	}
+	if (env.NODE_ENV === "production" && new URL(verified.authorization.authorizationEndpoint).protocol !== "https:") {
+		throw Object.assign(new Error("L’endpoint d’autorisation doit utiliser HTTPS"), { statusCode: 422 });
 	}
 	const verifier = secureToken(48);
 	const state = secureToken(32);
