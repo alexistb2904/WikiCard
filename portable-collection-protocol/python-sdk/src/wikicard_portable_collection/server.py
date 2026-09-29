@@ -11,7 +11,7 @@ from urllib.parse import urlencode, urlparse
 
 import httpx
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
-from pydantic import BaseModel, ConfigDict, Field, HttpUrl
+from pydantic import BaseModel, ConfigDict, Field
 
 from .constants import AUTHORIZATION_PROTOCOL, COLLECTION_FORMAT, COLLECTION_VERSION
 from .crypto import (
@@ -28,6 +28,7 @@ from .models import (
     IssuerDocument,
     LiveCollectionResponse,
     SignedCollection,
+    UrlString,
 )
 from .store import ProtocolStore, hash_opaque_token
 
@@ -64,8 +65,8 @@ class CollectionSourceAdapter(Protocol):
 class AuthorizationRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    client_id: HttpUrl
-    redirect_uri: HttpUrl
+    client_id: UrlString
+    redirect_uri: UrlString
     response_type: str
     scope: str
     state: str = Field(min_length=32, max_length=512)
@@ -81,8 +82,8 @@ class TokenRequest(BaseModel):
 
     grant_type: str
     code: str
-    client_id: HttpUrl
-    redirect_uri: HttpUrl
+    client_id: UrlString
+    redirect_uri: UrlString
     code_verifier: str = Field(min_length=43, max_length=128)
 
 
