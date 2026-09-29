@@ -30,6 +30,7 @@ const authorizeSchema = z
 		code_challenge: z.string().regex(/^[A-Za-z0-9_-]{43,128}$/),
 		code_challenge_method: z.literal("S256"),
 		subject_id: z.string().min(1).max(2048),
+		destination_account: z.string().min(1).max(2048),
 		export_hash: z.string().regex(/^[A-Za-z0-9_-]+$/).max(128),
 	})
 	.strict();
@@ -79,6 +80,7 @@ const authorizationPayloadSchema = z
 		issuer: z.string().url(),
 		subjectId: z.string(),
 		audience: z.string().url(),
+		destinationAccount: z.string(),
 		requestedExportHash: z.string(),
 		liveCollectionHash: z.string(),
 		issuedAt: z.string().datetime(),
@@ -114,6 +116,7 @@ type StoredAuthCode = {
 	clientId: string;
 	redirectUri: string;
 	subjectId: string;
+	destinationAccount: string;
 	requestedExportHash: string;
 	codeChallenge: string;
 };
@@ -122,6 +125,7 @@ type StoredAccessToken = {
 	userId: string;
 	clientId: string;
 	subjectId: string;
+	destinationAccount: string;
 	requestedExportHash: string;
 };
 
@@ -129,6 +133,7 @@ type StoredImportState = {
 	userId: string;
 	issuer: string;
 	subjectId: string;
+	destinationAccount: string;
 	originalExportHash: string;
 	codeVerifier: string;
 	tokenEndpoint: string;
@@ -279,6 +284,7 @@ export async function authorizeCollectionTransfer(userId: string, input: unknown
 		clientId,
 		redirectUri: request.redirect_uri,
 		subjectId,
+		destinationAccount: request.destination_account,
 		requestedExportHash: request.export_hash,
 		codeChallenge: request.code_challenge,
 	};
@@ -307,6 +313,7 @@ export async function exchangeCollectionTransferCode(input: unknown) {
 		userId: stored.userId,
 		clientId: stored.clientId,
 		subjectId: stored.subjectId,
+		destinationAccount: stored.destinationAccount,
 		requestedExportHash: stored.requestedExportHash,
 	};
 	await redis.set(accessTokenKey(accessToken), JSON.stringify(token), "EX", ACCESS_TOKEN_TTL_SECONDS, "NX");
@@ -326,6 +333,7 @@ export async function consumeLiveCollectionTransfer(accessToken: string) {
 		issuer: localIssuer(),
 		subjectId: stored.subjectId,
 		audience: stored.clientId,
+		destinationAccount: stored.destinationAccount,
 		requestedExportHash: stored.requestedExportHash,
 		liveCollectionHash: collection.proof.payloadHash,
 		issuedAt: new Date(now).toISOString(),
@@ -354,6 +362,7 @@ export async function startCollectionImport(userId: string, exported: unknown) {
 		userId,
 		issuer: normalizeUrl(verified.issuer),
 		subjectId: verified.subjectId,
+		destinationAccount: `${localIssuer()}:user:${userId}`,
 		originalExportHash: verified.payloadHash,
 		codeVerifier: verifier,
 		tokenEndpoint: verified.authorization.tokenEndpoint,
@@ -370,6 +379,7 @@ export async function startCollectionImport(userId: string, exported: unknown) {
 	authorizationUrl.searchParams.set("code_challenge", pkceChallenge(verifier));
 	authorizationUrl.searchParams.set("code_challenge_method", "S256");
 	authorizationUrl.searchParams.set("subject_id", verified.subjectId);
+	authorizationUrl.searchParams.set("destination_account", `${localIssuer()}:user:${userId}`);
 	authorizationUrl.searchParams.set("export_hash", verified.payloadHash);
 
 	return {
@@ -445,6 +455,7 @@ export async function completeCollectionImport(code: string, state: string) {
 		normalizeUrl(authorization.payload.issuer) !== stored.issuer ||
 		normalizeUrl(authorization.payload.audience) !== localIssuer() ||
 		authorization.payload.subjectId !== stored.subjectId ||
+		authorization.payload.destinationAccount !== stored.destinationAccount ||
 		authorization.payload.requestedExportHash !== stored.originalExportHash ||
 		authorization.payload.liveCollectionHash !== (live.collection as SignedCollectionExport).proof.payloadHash ||
 		Date.parse(authorization.payload.expiresAt) <= now ||
