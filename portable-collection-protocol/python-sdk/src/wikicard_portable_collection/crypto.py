@@ -81,11 +81,12 @@ def sign_collection(payload: CollectionPayload, private_key: Ed25519PrivateKey) 
 
 def verify_collection(value: Any, jwk: dict[str, str]) -> SignedCollection | None:
     try:
-        signed = SignedCollection.model_validate(value)
+        raw_envelope = value.model_dump(mode="json") if isinstance(value, SignedCollection) else value
+        signed = SignedCollection.model_validate(raw_envelope)
+        raw_payload = raw_envelope["payload"]
     except Exception:
         return None
-    raw = signed.payload.model_dump(mode="json")
-    return signed if _verify_payload(raw, signed.proof, COLLECTION_SIGNATURE_CONTEXT, jwk) else None
+    return signed if _verify_payload(raw_payload, signed.proof, COLLECTION_SIGNATURE_CONTEXT, jwk) else None
 
 
 def sign_import_authorization(
@@ -101,8 +102,9 @@ def sign_import_authorization(
 
 def verify_import_authorization(value: Any, jwk: dict[str, str]) -> SignedImportAuthorization | None:
     try:
-        signed = SignedImportAuthorization.model_validate(value)
+        raw_envelope = value.model_dump(mode="json") if isinstance(value, SignedImportAuthorization) else value
+        signed = SignedImportAuthorization.model_validate(raw_envelope)
+        raw_payload = raw_envelope["payload"]
     except Exception:
         return None
-    raw = signed.payload.model_dump(mode="json")
-    return signed if _verify_payload(raw, signed.proof, AUTHORIZATION_SIGNATURE_CONTEXT, jwk) else None
+    return signed if _verify_payload(raw_payload, signed.proof, AUTHORIZATION_SIGNATURE_CONTEXT, jwk) else None
