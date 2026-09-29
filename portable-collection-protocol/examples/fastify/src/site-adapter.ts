@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import type { FastifyRequest } from "fastify";
 import type { CollectionPayload } from "@wikicard/portable-collection-core";
 import type { CollectionSourceAdapter } from "@wikicard/portable-collection-server";
@@ -34,14 +34,17 @@ export function createCollectionSource(issuer: string): CollectionSourceAdapter 
 			 * It must rebuild current ownership and must never read the uploaded backup.
 			 */
 			const user = { id: userId, username: `demo_${userId.slice(0, 8)}` };
+			const instanceId = stableUuid(`demo-instance:${userId}:Q937`);
+			const definitionId = stableUuid("demo-definition:Q937");
+			const serialNumber = BigInt(`0x${createHash("sha256").update(instanceId).digest("hex").slice(0, 12)}`).toString();
 			const cards = [
 				{
-					id: `urn:uuid:${randomUUID()}`,
-					instanceId: randomUUID(),
-					serialNumber: "1",
-					mintedAt: new Date().toISOString(),
+					id: `urn:uuid:${instanceId}`,
+					instanceId,
+					serialNumber,
+					mintedAt: "2026-01-01T00:00:00.000Z",
 					definition: {
-						id: randomUUID(),
+						id: definitionId,
 						canonicalId: "wikidata:Q937",
 						wikidataId: "Q937",
 						source: {
