@@ -24,10 +24,17 @@ portable-collection-protocol/
 ├── docs/                    Developer portal and integration documentation
 ├── spec/                    Machine-readable schemas and OpenAPI
 ├── packages/
-│   ├── core/                Signing, canonicalization, schemas and verification
-│   └── server/              Reference authorization/import orchestration
+│   ├── core/                Node/TypeScript signing and verification
+│   └── server/              Node authorization/import orchestration
+├── python-sdk/              Python signing + authorization/import SDK
+├── agent-guides/            Instructions written for coding agents
 ├── examples/
-│   ├── fastify/             Backend integration reference
+│   ├── fastify/             Fastify
+│   ├── node-express/        Express
+│   ├── node-nestjs/         NestJS
+│   ├── python-fastapi/      FastAPI
+│   ├── python-flask/        Flask
+│   ├── python-django/       Django
 │   └── browser-ui/          Framework-neutral consent/import UI
 ├── infra/                   Docker deployment examples
 ├── scripts/                 Maintenance guidance
@@ -66,6 +73,8 @@ PHP, Python, Java, Go, Rust and .NET services can implement the protocol from:
 
 ## Local development
 
+Node/TypeScript:
+
 ```bash
 cd portable-collection-protocol
 pnpm install
@@ -73,6 +82,17 @@ pnpm build
 pnpm test
 pnpm docs:dev
 ```
+
+Python:
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+pip install -e "./python-sdk[dev]"
+pytest python-sdk/tests
+```
+
+See `docs/framework-examples.md` for Express, Fastify, NestJS, FastAPI, Flask and Django integration examples.
 
 Generate an Ed25519 PKCS#8 key with Node.js:
 
