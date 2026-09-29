@@ -6,11 +6,16 @@ import {
 	COLLECTION_EXPORT_VERSION,
 	signCollectionPayload,
 	verifyCollectionExport,
+	verifyPortableCollectionImport,
 	type CollectionExportPayload,
 } from "../src/services/collection-export.service.js";
 
 const { privateKey, publicKey } = generateKeyPairSync("ed25519");
-const publicJwk = publicKey.export({ format: "jwk" });
+const publicJwkRaw = publicKey.export({ format: "jwk" });
+assert.equal(publicJwkRaw.kty, "OKP");
+assert.equal(publicJwkRaw.crv, "Ed25519");
+assert.ok(publicJwkRaw.x);
+const publicJwk = { kty: "OKP" as const, crv: "Ed25519" as const, x: publicJwkRaw.x };
 
 const fixture: CollectionExportPayload = {
 	format: COLLECTION_EXPORT_FORMAT,
@@ -18,7 +23,7 @@ const fixture: CollectionExportPayload = {
 	exportId: "0f10bc28-9955-4e4f-ab0c-a17806b40a15",
 	issuer: { id: "https://cards.example/api", name: "WikiCard" },
 	subject: { id: "https://cards.example/api:user:123", username: "alice" },
-	issuedAt: "2026-09-28T18:00:00.000Z",
+	issuedAt: "2026-09-29T06:00:00.000Z",
 	collection: {
 		count: 1,
 		cards: [
@@ -47,12 +52,64 @@ test("collection signature detects payload changes", () => {
 	assert.equal(verifyCollectionExport(signed, publicJwk), true);
 
 	const tampered = structuredClone(signed);
-	tampered.payload.collection.cards[0]!.extensions["org.wikicard.game.v1"].attack = 999;
+	const extension = tampered.payload.collection.cards[0]!.extensions["org.wikicard.game.v1"] as { attack: number };
+	extension.attack = 999;
 	assert.equal(verifyCollectionExport(tampered, publicJwk), false);
 });
 
 test("collection signature is bound to the issuer key", () => {
 	const signed = signCollectionPayload(fixture, privateKey);
-	const other = generateKeyPairSync("ed25519").publicKey.export({ format: "jwk" });
+	const otherRaw = generateKeyPairSync("ed25519").publicKey.export({ format: "jwk" });
+	assert.equal(otherRaw.kty, "OKP");
+	assert.equal(otherRaw.crv, "Ed25519");
+	assert.ok(otherRaw.x);
+	const other = { kty: "OKP" as const, crv: "Ed25519" as const, x: otherRaw.x };
 	assert.equal(verifyCollectionExport(signed, other), false);
+});
+
+test("portable import rejects an issuer before any network request when it is not trusted", async () => {
+	const signed = signCollectionPayload(fixture, privateKey);
+	let fetched = false;
+	await assert.rejects(
+		() =>
+			verifyPortableCollectionImport(signed, {
+				trustedIssuers: [],
+				fetcher: async () => {
+					fetched = true;
+					return new Response();
+				},
+			}),
+		/émetteur de collection n’est pas approuvé/
+	);
+	assert.equal(fetched, false);
+});
+
+test("portable import verifies an approved issuer but does not grant ownership without identity binding", async () => {
+	const signed = signCollectionPayload(fixture, privateKey);
+	const result = await verifyPortableCollectionImport(signed, {
+		trustedIssuers: ["https://cards.example/api"],
+		fetcher: async () =>
+			new Response(
+				JSON.stringify({
+					issuer: "https://cards.example/api",
+					protocol: COLLECTION_EXPORT_FORMAT,
+					version: COLLECTION_EXPORT_VERSION,
+					keys: [
+						{
+							id: signed.proof.keyId,
+							use: "sig",
+							alg: "EdDSA",
+							kty: "OKP",
+							crv: "Ed25519",
+							x: publicJwk.x,
+						},
+					],
+				}),
+				{ status: 200, headers: { "content-type": "application/json" } }
+			),
+	});
+	assert.equal(result.verified, true);
+	assert.equal(result.cardCount, 1);
+	assert.equal(result.ownershipImportAllowed, false);
+	assert.equal(result.reason, "IDENTITY_LINK_REQUIRED");
 });
