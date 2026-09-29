@@ -4,7 +4,7 @@ import { z } from "zod";
 import { getWikipediaQueue, jobKey } from "../lib/queues.js";
 import { jsonSafe } from "../lib/json.js";
 import { prisma } from "../lib/prisma.js";
-import { RATE_LIMITS } from "../lib/rate-limit.js";
+import { RATE_LIMITS, enforceAdminMutationRateLimit } from "../lib/rate-limit.js";
 import { requireAdmin, requireUser } from "../services/auth.service.js";
 import { wikipediaService } from "../services/wikipedia.service.js";
 import { claimWikipediaScan, cancelWikipediaScan, finishWikipediaScan, getActiveWikipediaScan, getWikipediaScan, listWikipediaScans } from "../services/wikipedia-scan.service.js";
@@ -18,6 +18,7 @@ const wikipediaJobOptions = {
 };
 
 export async function wikipediaRoutes(app: FastifyInstance) {
+	app.addHook("preHandler", enforceAdminMutationRateLimit);
 	app.get("/wikipedia/search", { config: { rateLimit: RATE_LIMITS.heavyRead } }, async (request) => {
 		await requireUser(request);
 		const { q } = z.object({ q: z.string().min(2).max(120) }).parse(request.query);
