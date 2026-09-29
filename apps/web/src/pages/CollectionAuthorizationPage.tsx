@@ -11,6 +11,7 @@ type AuthorizePayload = {
 	code_challenge: string;
 	code_challenge_method: "S256";
 	subject_id: string;
+	destination_account: string;
 	export_hash: string;
 };
 
@@ -30,6 +31,7 @@ export function CollectionAuthorizationPage() {
 			code_challenge: params.get("code_challenge"),
 			code_challenge_method: params.get("code_challenge_method"),
 			subject_id: params.get("subject_id"),
+			destination_account: params.get("destination_account"),
 			export_hash: params.get("export_hash"),
 		};
 		if (Object.values(value).some((entry) => !entry)) return null;
