@@ -38,6 +38,7 @@ const schema = z.object({
 	WIKIMEDIA_USER_AGENT: z.string().min(8).default("WikiCard/0.2 (+https://github.com/alexistb2904/WikiCard)"),
 	COLLECTION_EXPORT_ISSUER: optionalUrl,
 	COLLECTION_EXPORT_PRIVATE_KEY_BASE64: z.string().optional().default(""),
+	COLLECTION_IMPORT_TRUSTED_ISSUERS: optionalUrlList,
 });
 
 const parsedEnv = schema.parse(process.env);
@@ -49,12 +50,14 @@ const callbackOrigin = new URL(parsedEnv.OAUTH_CALLBACK_ORIGIN ?? canonicalWebOr
 const defaultCollectionExportIssuer =
 	callbackOrigin === canonicalWebOrigin ? `${callbackOrigin}/api` : callbackOrigin;
 const collectionExportIssuer = (parsedEnv.COLLECTION_EXPORT_ISSUER ?? defaultCollectionExportIssuer).replace(/\/+$/, "");
+const collectionImportTrustedIssuers = (parsedEnv.COLLECTION_IMPORT_TRUSTED_ISSUERS ?? []).map((issuer) => issuer.replace(/\/+$/, ""));
 
 export const env = {
 	...parsedEnv,
 	WEB_ORIGIN: canonicalWebOrigin,
 	WEB_ORIGINS: allowedWebOrigins,
 	COLLECTION_EXPORT_ISSUER: collectionExportIssuer,
+	COLLECTION_IMPORT_TRUSTED_ISSUERS: collectionImportTrustedIssuers,
 };
 export const isProduction = env.NODE_ENV === "production";
 
