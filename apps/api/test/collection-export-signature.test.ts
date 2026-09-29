@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
-import { generateKeyPairSync } from "node:crypto";
+import { createHash, generateKeyPairSync } from "node:crypto";
 import test from "node:test";
 import {
 	COLLECTION_EXPORT_FORMAT,
 	COLLECTION_EXPORT_VERSION,
+	canonicalizeCollectionJson,
 	signCollectionPayload,
 	verifyCollectionExport,
 	verifyPortableCollectionImport,
@@ -133,5 +134,16 @@ test("portable import rejects WikiCard exports as backups even if the issuer is 
 				},
 			}),
 		/exports WikiCard ne peuvent pas être réimportés/
+	);
+});
+
+
+test("canonical JSON matches the portable protocol conformance vector", () => {
+	const input = { b: 2, a: [1, 0.5], c: "hi" };
+	const canonical = canonicalizeCollectionJson(input);
+	assert.equal(canonical, '{"a":[1,0.5],"b":2,"c":"hi"}');
+	assert.equal(
+		createHash("sha256").update(canonical).digest("hex"),
+		"54927d21fad3946f67210fdacd35b9eecc06842b4a0c4fcf33e382a301f7246f"
 	);
 });
