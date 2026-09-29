@@ -10,16 +10,28 @@ Your service can be:
 - **Destination only** — users link collections from trusted issuers.
 - **Both** — users can move or reuse collections in both directions.
 
-## 2. Install the reference packages
+## 2. Choose the reference SDK
 
-For Node.js/TypeScript:
+### Node.js / TypeScript
 
 ```bash
 pnpm add @wikicard/portable-collection-core
 pnpm add @wikicard/portable-collection-server
 ```
 
-Until packages are published, use the workspace packages in this repository or copy the standalone directory.
+Until packages are published, use the workspace packages in this repository.
+
+### Python
+
+From the standalone checkout:
+
+```bash
+pip install -e ./python-sdk
+```
+
+The Python SDK implements the same signed objects and live authorization flow.
+
+Framework examples are available for Express, Fastify, NestJS, FastAPI, Flask and Django.
 
 ## 3. Configure an issuer identity
 
