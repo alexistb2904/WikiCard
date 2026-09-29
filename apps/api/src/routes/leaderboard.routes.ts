@@ -1,11 +1,12 @@
 import type { FastifyInstance } from "fastify";
 import { prisma } from "../lib/prisma.js";
 import { jsonSafe } from "../lib/json.js";
+import { RATE_LIMITS } from "../lib/rate-limit.js";
 import { requireUser } from "../services/auth.service.js";
 import { guildWeekPeriod } from "../services/guild-competition.service.js";
 
 export async function leaderboardRoutes(app: FastifyInstance) {
-	app.get("/leaderboard", async (request) => {
+	app.get("/leaderboard", { config: { rateLimit: RATE_LIMITS.heavyRead } }, async (request) => {
 		await requireUser(request);
 		const period = guildWeekPeriod();
 		const guildSelect = {
