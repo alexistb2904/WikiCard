@@ -1,4 +1,4 @@
-import { createHash, randomBytes, type KeyObject } from "node:crypto";
+import { createHash, randomBytes, randomUUID, type KeyObject } from "node:crypto";
 import { z } from "zod";
 import {
 	AUTHORIZATION_PROTOCOL,
@@ -180,7 +180,7 @@ export class CollectionAuthorizationServer {
 			{
 				format: "org.wikicard.collection-import-authorization",
 				version: "1.0.0",
-				authorizationId: crypto.randomUUID(),
+				authorizationId: randomUUID(),
 				issuer: this.issuer,
 				subjectId: stored.subjectId,
 				audience: stored.clientId,
