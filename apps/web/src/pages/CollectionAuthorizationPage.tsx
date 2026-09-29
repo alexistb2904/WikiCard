@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ShieldCheck, XCircle } from "lucide-react";
 import { api } from "../lib/api";
 
@@ -17,6 +17,8 @@ type AuthorizePayload = {
 export function CollectionAuthorizationPage() {
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState("");
+	const [preview, setPreview] = useState<{ clientHost: string; scope: "collection:read"; expiresIn: number } | null>(null);
+	const [checking, setChecking] = useState(true);
 	const request = useMemo(() => {
 		const params = new URLSearchParams(window.location.search);
 		const value = {
@@ -35,17 +37,28 @@ export function CollectionAuthorizationPage() {
 		return value as AuthorizePayload;
 	}, []);
 
-	const destination = useMemo(() => {
-		if (!request) return null;
-		try {
-			return new URL(request.client_id);
-		} catch {
-			return null;
+	useEffect(() => {
+		if (!request) {
+			setChecking(false);
+			return;
 		}
+		void api<{ clientHost: string; scope: "collection:read"; expiresIn: number }>("/collection-transfer/authorize/preview", {
+			method: "POST",
+			body: JSON.stringify(request),
+		})
+			.then((result) => {
+				setPreview(result);
+				setError("");
+			})
+			.catch((cause) => {
+				setPreview(null);
+				setError(cause instanceof Error ? cause.message : "Demande d’autorisation invalide.");
+			})
+			.finally(() => setChecking(false));
 	}, [request]);
 
 	async function authorize() {
-		if (!request) return;
+		if (!request || !preview) return;
 		setBusy(true);
 		setError("");
 		try {
@@ -66,10 +79,10 @@ export function CollectionAuthorizationPage() {
 				<div className="collection-authorization-icon"><ShieldCheck size={28} /></div>
 				<span className="eyebrow">PROTOCOLE COLLECTION PORTABLE</span>
 				<h1>Autoriser l’accès à votre collection</h1>
-				{request && destination ? (
+				{request && preview ? (
 					<>
 						<p>
-							<strong>{destination.hostname}</strong> demande une preuve récente de votre collection WikiCard afin de vérifier que le fichier importé vous appartient toujours.
+							<strong>{preview.clientHost}</strong> demande une preuve récente de votre collection WikiCard afin de vérifier que le fichier importé vous appartient toujours.
 						</p>
 						<div className="collection-authorization-summary">
 							<span><b>Accès</b><small>Lecture ponctuelle de la collection actuelle</small></span>
@@ -85,8 +98,10 @@ export function CollectionAuthorizationPage() {
 							<button type="button" className="wc-button" onClick={authorize} disabled={busy}>{busy ? "Autorisation…" : "Autoriser une fois"}</button>
 						</div>
 					</>
+				) : checking ? (
+					<p>Vérification de la demande d’autorisation…</p>
 				) : (
-					<p className="profile-feedback error">La demande d’autorisation est incomplète ou invalide.</p>
+					<p className="profile-feedback error">{error || "La demande d’autorisation est incomplète ou invalide."}</p>
 				)}
 			</section>
 		</div>
