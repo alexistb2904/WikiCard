@@ -6,6 +6,35 @@ import {
 } from "@wikicard/portable-collection-core";
 import type { FetchLike } from "./types.js";
 
+export async function readJsonLimited(response: Response, maxBytes: number): Promise<unknown> {
+	const declared = Number(response.headers.get("content-length") ?? "0");
+	if (Number.isFinite(declared) && declared > maxBytes) throw new Error(`Response exceeds ${maxBytes} bytes`);
+
+	if (!response.body) {
+		const text = await response.text();
+		if (Buffer.byteLength(text, "utf8") > maxBytes) throw new Error(`Response exceeds ${maxBytes} bytes`);
+		return JSON.parse(text);
+	}
+
+	const reader = response.body.getReader();
+	const chunks: Uint8Array[] = [];
+	let total = 0;
+	for (;;) {
+		const { done, value } = await reader.read();
+		if (done) break;
+		if (!value) continue;
+		total += value.byteLength;
+		if (total > maxBytes) {
+			await reader.cancel("response too large").catch(() => undefined);
+			throw new Error(`Response exceeds ${maxBytes} bytes`);
+		}
+		chunks.push(value);
+	}
+
+	const merged = Buffer.concat(chunks.map((chunk) => Buffer.from(chunk)));
+	return JSON.parse(merged.toString("utf8"));
+}
+
 export async function fetchIssuerDocument(
 	issuer: string,
 	fetcher: FetchLike = fetch,
@@ -19,10 +48,8 @@ export async function fetchIssuerDocument(
 	});
 	if (!response.ok) throw new Error(`Issuer discovery failed with HTTP ${response.status}`);
 
-	const body = await response.text();
-	if (body.length > 65_536) throw new Error("Issuer discovery document exceeds 64 KiB");
-
-	const parsed = issuerDocumentSchema.parse(JSON.parse(body)) as IssuerDocument;
+	const raw = await readJsonLimited(response, 65_536);
+	const parsed = issuerDocumentSchema.parse(raw) as IssuerDocument;
 	if (normalizeIssuer(parsed.issuer) !== normalized) throw new Error("Issuer discovery identity mismatch");
 	return parsed;
 }
