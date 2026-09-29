@@ -4,7 +4,7 @@ import { prisma } from "../lib/prisma.js";
 import { jsonSafe } from "../lib/json.js";
 import { requireUser } from "../services/auth.service.js";
 import { getPackBalance } from "../services/pack.service.js";
-import { buildSignedCollectionExport, COLLECTION_EXPORT_SCHEMA, getCollectionIssuerDocument } from "../services/collection-export.service.js";
+import { buildSignedCollectionExport, COLLECTION_EXPORT_SCHEMA, getCollectionIssuerDocument, verifyPortableCollectionImport } from "../services/collection-export.service.js";
 import { getPushPublicKey, sendPushNotification } from "../services/push.service.js";
 
 export async function profileRoutes(app: FastifyInstance) {
@@ -26,6 +26,11 @@ export async function profileRoutes(app: FastifyInstance) {
 		reply.header("Cache-Control", "no-store");
 		reply.header("Content-Disposition", `attachment; filename="wikicard-collection-${user.id}.json"`);
 		return exported;
+	});
+
+	app.post("/me/collection/import/verify", { bodyLimit: 8 * 1024 * 1024 }, async (request) => {
+		await requireUser(request);
+		return verifyPortableCollectionImport(request.body);
 	});
 
 	app.get("/home", async (request) => {
