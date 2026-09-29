@@ -32,6 +32,7 @@ import { validateUserGeneratedBody } from "./services/content-moderation.service
 import { submitBattleAction } from "./services/battle.service.js";
 import { authenticateAccessToken } from "./services/auth.service.js";
 import { bindRealtimeServer, dispatchRedisRealtimeMessage, REALTIME_REDIS_CHANNEL } from "./lib/realtime.js";
+import { enforceRealtimeRateLimit } from "./lib/rate-limit.js";
 
 function parseCookie(header: string | undefined): Record<string, string> {
 	if (!header) return {};
@@ -73,7 +74,16 @@ export async function buildApp(options: { enableRealtime?: boolean } = {}) {
 	await app.register(cookie);
 	await app.register(cors, { origin: env.WEB_ORIGINS, credentials: true, methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"] });
 	await app.register(helmet, { contentSecurityPolicy: { directives: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] } } });
-	if (env.NODE_ENV !== "test") await app.register(rateLimit, { max: 240, timeWindow: "1 minute", redis });
+	if (env.NODE_ENV !== "test") {
+		await app.register(rateLimit, {
+			max: 1_200,
+			timeWindow: "1 minute",
+			redis,
+			nameSpace: "wikicard:ratelimit:http:",
+			enableDraftSpec: true,
+			skipOnError: false,
+		});
+	}
 
 	const browserOrigins = new Set(env.WEB_ORIGINS);
 	app.addHook("preValidation", async (request) => {
@@ -120,6 +130,10 @@ export async function buildApp(options: { enableRealtime?: boolean } = {}) {
 	app.setErrorHandler((error, request, reply) => {
 		if (error instanceof ZodError) return reply.code(400).send({ error: "VALIDATION_ERROR", message: "Invalid request", details: error.issues, requestId: request.id });
 		const statusCode = Number((error as { statusCode?: number }).statusCode ?? 500);
+		const retryAfterSeconds = Number((error as { retryAfterSeconds?: number }).retryAfterSeconds ?? 0);
+		if (statusCode === 429 && Number.isFinite(retryAfterSeconds) && retryAfterSeconds > 0) {
+			reply.header("Retry-After", String(Math.ceil(retryAfterSeconds)));
+		}
 		const errorMessage = error instanceof Error ? error.message : "Request failed";
 		if (statusCode >= 500) request.log.error({ err: error }, "request failed");
 		return reply
@@ -188,6 +202,7 @@ export async function buildApp(options: { enableRealtime?: boolean } = {}) {
 			};
 			socket.on("battle:join", async (battleId: string, ack?: (payload: unknown) => void) => {
 				try {
+					await enforceRealtimeRateLimit(userId, "battle-join");
 					await reauthenticate();
 					const battle = await prisma.battle.findUnique({ where: { id: battleId }, select: { challengerId: true, opponentId: true } });
 					if (!battle || (battle.challengerId !== userId && battle.opponentId !== userId)) return ack?.({ ok: false });
@@ -204,6 +219,7 @@ export async function buildApp(options: { enableRealtime?: boolean } = {}) {
 			});
 			socket.on("market:join", async () => {
 				try {
+					await enforceRealtimeRateLimit(userId, "market-join");
 					await reauthenticate();
 					await socket.join("market");
 				} catch {
@@ -215,6 +231,7 @@ export async function buildApp(options: { enableRealtime?: boolean } = {}) {
 			});
 			socket.on("battle:action", async (payload: { battleId: string; cardInstanceId: string }, ack?: (payload: unknown) => void) => {
 				try {
+					await enforceRealtimeRateLimit(userId, "battle-action");
 					await reauthenticate();
 					const result = await submitBattleAction({ battleId: payload.battleId, userId, cardInstanceId: payload.cardInstanceId });
 					io?.to(`battle:${payload.battleId}`).emit("battle:update", result);
