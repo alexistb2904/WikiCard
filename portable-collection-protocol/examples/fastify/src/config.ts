@@ -11,7 +11,6 @@ const schema = z.object({
 	PORTABLE_COLLECTION_PRIVATE_KEY_BASE64: z.string().min(1),
 	PORTABLE_COLLECTION_TRUSTED_CLIENTS: z.string().default(""),
 	PORTABLE_COLLECTION_TRUSTED_ISSUERS: z.string().default(""),
-	DEMO_MODE: z.enum(["0", "1"]).default("0"),
 });
 
 const parsed = schema.parse(process.env);
