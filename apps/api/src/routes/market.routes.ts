@@ -2,6 +2,7 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import type { Prisma } from "../../generated/prisma/client.js";
 import { prisma } from "../lib/prisma.js";
+import { RATE_LIMITS } from "../lib/rate-limit.js";
 import { getAuctionQueue, jobKey } from "../lib/queues.js";
 import { jsonSafe } from "../lib/json.js";
 import { requireUser } from "../services/auth.service.js";
@@ -127,7 +128,7 @@ export async function marketRoutes(app: FastifyInstance) {
 		});
 	});
 
-	app.post("/market/auctions", { config: { rateLimit: { max: 90, timeWindow: "1 minute" } } }, async (request) => {
+	app.post("/market/auctions", { config: { rateLimit: RATE_LIMITS.marketWrite } }, async (request) => {
 		const user = await requireUser(request);
 		const input = z
 			.object({ cardInstanceId: z.string().uuid(), startingPrice: z.coerce.bigint().positive(), durationMinutes: z.coerce.number().int().min(5).max(10080).default(1440) })
@@ -142,7 +143,7 @@ export async function marketRoutes(app: FastifyInstance) {
 		return jsonSafe(auction);
 	});
 
-	app.post("/market/auctions/batch", { config: { rateLimit: { max: 30, timeWindow: "1 minute" } } }, async (request) => {
+	app.post("/market/auctions/batch", { config: { rateLimit: { ...RATE_LIMITS.marketWrite, max: 20 } } }, async (request) => {
 		const user = await requireUser(request);
 		const input = z
 			.object({
@@ -169,7 +170,7 @@ export async function marketRoutes(app: FastifyInstance) {
 		return jsonSafe({ items: auctions, count: auctions.length });
 	});
 
-	app.post("/market/auctions/:id/bids", { config: { rateLimit: { max: 120, timeWindow: "1 minute" } } }, async (request) => {
+	app.post("/market/auctions/:id/bids", { config: { rateLimit: RATE_LIMITS.marketBid } }, async (request) => {
 		const user = await requireUser(request);
 		const { id } = z.object({ id: z.string().uuid() }).parse(request.params);
 		const { amount } = z.object({ amount: z.coerce.bigint().positive() }).parse(request.body);
