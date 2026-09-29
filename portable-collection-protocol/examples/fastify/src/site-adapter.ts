@@ -21,7 +21,7 @@ function stableUuid(seed: string): string {
  * Replace this function with the host application's existing authentication.
  *
  * The demo header MUST NOT be used in production. The reference server refuses
- * DEMO_MODE when NODE_ENV=production.
+ * to start with NODE_ENV=production until this adapter is replaced.
  */
 export async function requireSiteUser(request: FastifyRequest): Promise<AuthenticatedSiteUser> {
 	const userId = request.headers["x-demo-user-id"];
