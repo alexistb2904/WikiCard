@@ -1,5 +1,6 @@
 import { createHash, createPrivateKey, createPublicKey, sign, verify, type KeyObject } from "node:crypto";
 import { randomUUID } from "node:crypto";
+import { z } from "zod";
 import { env } from "../lib/config.js";
 import { prisma } from "../lib/prisma.js";
 
@@ -44,8 +45,8 @@ export type CollectionExportPayload = {
 					imageUrl: string | null;
 				};
 			};
-			extensions: {
-				"org.wikicard.game.v1": {
+			extensions: Record<string, unknown> & {
+				"org.wikicard.game.v1"?: {
 					rarity: string;
 					rarityVersion: string;
 					attack: number;
@@ -75,6 +76,95 @@ type PublicJwk = {
 	crv: "Ed25519";
 	x: string;
 };
+
+const portableCardSchema = z
+	.object({
+		id: z.string().min(1).max(256),
+		instanceId: z.string().uuid(),
+		serialNumber: z.string().regex(/^[0-9]+$/).max(40),
+		mintedAt: z.string().datetime(),
+		definition: z
+			.object({
+				id: z.string().uuid(),
+				canonicalId: z.string().min(1).max(256),
+				wikidataId: z.string().regex(/^Q[1-9][0-9]*$/).nullable(),
+				source: z
+					.object({
+						provider: z.literal("wikipedia"),
+						language: z.string().min(2).max(16),
+						pageId: z.string().regex(/^[0-9]+$/).max(40),
+						url: z.string().url().max(2048),
+					})
+					.strict(),
+				presentation: z
+					.object({
+						title: z.string().max(1000),
+						description: z.string().max(5000).nullable(),
+						imageUrl: z.string().max(4096).nullable(),
+					})
+					.strict(),
+			})
+			.strict(),
+		extensions: z.record(z.string().max(200), z.unknown()),
+	})
+	.strict();
+
+const portableCollectionEnvelopeSchema = z
+	.object({
+		payload: z
+			.object({
+				format: z.literal(COLLECTION_EXPORT_FORMAT),
+				version: z.literal(COLLECTION_EXPORT_VERSION),
+				exportId: z.string().uuid(),
+				issuer: z.object({ id: z.string().url().max(2048), name: z.string().min(1).max(200) }).strict(),
+				subject: z.object({ id: z.string().min(1).max(2048), username: z.string().min(1).max(200) }).strict(),
+				issuedAt: z.string().datetime(),
+				collection: z
+					.object({
+						count: z.number().int().min(0).max(20_000),
+						cards: z.array(portableCardSchema).max(20_000),
+					})
+					.strict(),
+			})
+			.strict(),
+		proof: z
+			.object({
+				type: z.literal("Ed25519Signature"),
+				algorithm: z.literal("Ed25519"),
+				canonicalization: z.literal(COLLECTION_EXPORT_CANONICALIZATION),
+				keyId: z.string().regex(/^ed25519-sha256-[A-Za-z0-9_-]+$/).max(160),
+				payloadHash: z.string().regex(/^[A-Za-z0-9_-]+$/).max(128),
+				signature: z.string().regex(/^[A-Za-z0-9_-]+$/).max(256),
+			})
+			.strict(),
+	})
+	.strict();
+
+const issuerDocumentSchema = z
+	.object({
+		issuer: z.string().url().max(2048),
+		protocol: z.literal(COLLECTION_EXPORT_FORMAT),
+		version: z.literal(COLLECTION_EXPORT_VERSION),
+		keys: z
+			.array(
+				z
+					.object({
+						id: z.string().max(160),
+						use: z.literal("sig"),
+						alg: z.literal("EdDSA"),
+						kty: z.literal("OKP"),
+						crv: z.literal("Ed25519"),
+						x: z.string().regex(/^[A-Za-z0-9_-]+$/).max(128),
+					})
+					.strict()
+			)
+			.max(32),
+	})
+	.passthrough();
+
+function normalizeIssuer(value: string): string {
+	return value.replace(/\/+$/, "");
+}
 
 function base64url(input: Buffer): string {
 	return input.toString("base64url");
@@ -186,6 +276,100 @@ export function verifyCollectionExport(exported: SignedCollectionExport, publicJ
 	}
 }
 
+export type CollectionImportVerification = {
+	verified: true;
+	issuer: string;
+	issuerName: string;
+	subjectId: string;
+	subjectUsername: string;
+	issuedAt: string;
+	cardCount: number;
+	ownershipImportAllowed: false;
+	reason: "IDENTITY_LINK_REQUIRED";
+};
+
+export async function verifyPortableCollectionImport(
+	value: unknown,
+	options: {
+		trustedIssuers?: string[];
+		fetcher?: typeof fetch;
+	} = {}
+): Promise<CollectionImportVerification> {
+	const parsed = portableCollectionEnvelopeSchema.safeParse(value);
+	if (!parsed.success) {
+		throw Object.assign(new Error("Fichier de collection invalide ou version non supportée"), { statusCode: 400 });
+	}
+	const exported = parsed.data as CollectionExportPayload extends infer _T ? SignedCollectionExport : never;
+	const issuer = normalizeIssuer(exported.payload.issuer.id);
+	const trustedIssuers = (options.trustedIssuers ?? env.COLLECTION_IMPORT_TRUSTED_ISSUERS).map(normalizeIssuer);
+	if (!trustedIssuers.includes(issuer)) {
+		throw Object.assign(new Error("Cet émetteur de collection n’est pas approuvé par WikiCard"), { statusCode: 403 });
+	}
+
+	if (exported.payload.collection.count !== exported.payload.collection.cards.length) {
+		throw Object.assign(new Error("Le nombre de cartes annoncé ne correspond pas au contenu du fichier"), { statusCode: 400 });
+	}
+	const instanceIds = new Set<string>();
+	for (const card of exported.payload.collection.cards) {
+		if (instanceIds.has(card.instanceId)) {
+			throw Object.assign(new Error("Le fichier contient des identifiants de cartes dupliqués"), { statusCode: 400 });
+		}
+		instanceIds.add(card.instanceId);
+		const expectedCanonicalId = card.definition.wikidataId
+			? `wikidata:${card.definition.wikidataId}`
+			: `wikipedia:${card.definition.source.language}:${card.definition.source.pageId}`;
+		if (card.definition.canonicalId !== expectedCanonicalId) {
+			throw Object.assign(new Error("Une carte contient une identité canonique incohérente"), { statusCode: 400 });
+		}
+	}
+
+	const issuedAt = Date.parse(exported.payload.issuedAt);
+	if (!Number.isFinite(issuedAt) || issuedAt > Date.now() + 5 * 60_000) {
+		throw Object.assign(new Error("La date de l’export est invalide"), { statusCode: 400 });
+	}
+
+	const fetcher = options.fetcher ?? fetch;
+	let issuerDocumentRaw: unknown;
+	try {
+		const response = await fetcher(`${issuer}/.well-known/wikicard-issuer.json`, {
+			headers: { accept: "application/json" },
+			redirect: "error",
+			signal: AbortSignal.timeout(5_000),
+		});
+		if (!response.ok) throw new Error(`Issuer discovery failed with HTTP ${response.status}`);
+		const body = await response.text();
+		if (body.length > 65_536) throw new Error("Issuer discovery document is too large");
+		issuerDocumentRaw = JSON.parse(body);
+	} catch {
+		throw Object.assign(new Error("Impossible de vérifier l’autorité ayant signé cette collection"), { statusCode: 502 });
+	}
+
+	const issuerDocument = issuerDocumentSchema.safeParse(issuerDocumentRaw);
+	if (!issuerDocument.success || normalizeIssuer(issuerDocument.data.issuer) !== issuer) {
+		throw Object.assign(new Error("Le document d’autorité de l’émetteur est invalide"), { statusCode: 422 });
+	}
+	const signingKey = issuerDocument.data.keys.find((key) => key.id === exported.proof.keyId);
+	if (!signingKey) {
+		throw Object.assign(new Error("La clé utilisée pour signer cet export n’est plus publiée par l’émetteur"), { statusCode: 422 });
+	}
+	const publicJwk: PublicJwk = { kty: "OKP", crv: "Ed25519", x: signingKey.x };
+	if (!verifyCollectionExport(exported, publicJwk)) {
+		throw Object.assign(new Error("La signature de cette collection est invalide"), { statusCode: 422 });
+	}
+
+	return {
+		verified: true,
+		issuer,
+		issuerName: exported.payload.issuer.name,
+		subjectId: exported.payload.subject.id,
+		subjectUsername: exported.payload.subject.username,
+		issuedAt: exported.payload.issuedAt,
+		cardCount: exported.payload.collection.cards.length,
+		ownershipImportAllowed: false,
+		reason: "IDENTITY_LINK_REQUIRED",
+	};
+}
+
 export function getCollectionIssuerDocument() {
 	const privateKey = configuredPrivateKey();
 	const jwk = publicJwkFromPrivateKey(privateKey);
@@ -292,7 +476,6 @@ export const COLLECTION_EXPORT_SCHEMA = {
 									},
 									extensions: {
 										type: "object",
-										required: ["org.wikicard.game.v1"],
 										additionalProperties: true,
 										properties: {
 											"org.wikicard.game.v1": {
