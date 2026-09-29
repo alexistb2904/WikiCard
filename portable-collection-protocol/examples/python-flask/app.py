@@ -4,13 +4,13 @@ import os
 
 from dotenv import load_dotenv
 from flask import Flask, jsonify, redirect, request
-from redis.asyncio import Redis
+from redis import Redis
 from wikicard_portable_collection import (
     AuthorizationServerOptions,
     CollectionAuthorizationServer,
     CollectionDestinationImporter,
     DestinationImporterOptions,
-    RedisProtocolStore,
+    ThreadedRedisProtocolStore,
     private_key_from_base64_pkcs8,
     sign_collection,
 )
@@ -29,7 +29,7 @@ TRUSTED_CLIENTS = {v.strip().rstrip("/") for v in os.getenv("PORTABLE_COLLECTION
 TRUSTED_ISSUERS = {v.strip().rstrip("/") for v in os.getenv("PORTABLE_COLLECTION_TRUSTED_ISSUERS", "").split(",") if v.strip()}
 
 redis = Redis.from_url(os.environ.get("REDIS_URL", "redis://localhost:6379"), decode_responses=True)
-store = RedisProtocolStore(redis, "flask:portable-collection:")
+store = ThreadedRedisProtocolStore(redis, "flask:portable-collection:")
 source = DemoCollectionSource(ISSUER)
 authorization_server = CollectionAuthorizationServer(
     AuthorizationServerOptions(
