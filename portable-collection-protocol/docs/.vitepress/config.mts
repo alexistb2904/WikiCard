@@ -38,6 +38,7 @@ export default defineConfig({
 					{ text: "Partner Onboarding", link: "/partner-onboarding" },
 					{ text: "AI Integration Prompt", link: "/ai-integration-prompt" },
 					{ text: "Troubleshooting", link: "/troubleshooting" },
+					{ text: "FAQ", link: "/faq" },
 				],
 			},
 		],
