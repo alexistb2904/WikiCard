@@ -39,6 +39,7 @@ const schema = z.object({
 	COLLECTION_EXPORT_ISSUER: optionalUrl,
 	COLLECTION_EXPORT_PRIVATE_KEY_BASE64: z.string().optional().default(""),
 	COLLECTION_IMPORT_TRUSTED_ISSUERS: optionalUrlList,
+	COLLECTION_TRANSFER_TRUSTED_CLIENTS: optionalUrlList,
 });
 
 const parsedEnv = schema.parse(process.env);
@@ -51,6 +52,7 @@ const defaultCollectionExportIssuer =
 	callbackOrigin === canonicalWebOrigin ? `${callbackOrigin}/api` : callbackOrigin;
 const collectionExportIssuer = (parsedEnv.COLLECTION_EXPORT_ISSUER ?? defaultCollectionExportIssuer).replace(/\/+$/, "");
 const collectionImportTrustedIssuers = (parsedEnv.COLLECTION_IMPORT_TRUSTED_ISSUERS ?? []).map((issuer) => issuer.replace(/\/+$/, ""));
+const collectionTransferTrustedClients = (parsedEnv.COLLECTION_TRANSFER_TRUSTED_CLIENTS ?? []).map((client) => client.replace(/\/+$/, ""));
 
 export const env = {
 	...parsedEnv,
@@ -58,6 +60,7 @@ export const env = {
 	WEB_ORIGINS: allowedWebOrigins,
 	COLLECTION_EXPORT_ISSUER: collectionExportIssuer,
 	COLLECTION_IMPORT_TRUSTED_ISSUERS: collectionImportTrustedIssuers,
+	COLLECTION_TRANSFER_TRUSTED_CLIENTS: collectionTransferTrustedClients,
 };
 export const isProduction = env.NODE_ENV === "production";
 
