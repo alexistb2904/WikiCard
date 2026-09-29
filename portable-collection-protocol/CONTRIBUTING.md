@@ -25,6 +25,12 @@ pnpm build
 pnpm typecheck
 pnpm test
 pnpm docs:build
+
+python -m venv .venv
+source .venv/bin/activate
+pip install -e "./python-sdk[dev]"
+pytest python-sdk/tests
+python -m compileall python-sdk/src examples/python-fastapi examples/python-flask examples/python-django
 ```
 
 ## Security-sensitive changes
