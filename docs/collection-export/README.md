@@ -1,5 +1,9 @@
 # WikiCard Portable Collection Export v1
 
+> **Protocol source of truth:** https://github.com/alexistb2904/portable-collection-protocol
+>
+> The files in this directory document WikiCard's adapter and deployment choices. The standalone repository defines the normative wire format, security model and conformance requirements.
+
 This document specifies the portable signed collection format exported by WikiCard. The format is designed so that another website, game or trading application can import a WikiCard collection without trusting data that the user can edit locally.
 
 The export is intentionally blockchain-independent. Ownership is attested by the issuing service at the time of export. A future blockchain or federated ownership provider can use the same core identifiers without changing the consumer-facing format.
