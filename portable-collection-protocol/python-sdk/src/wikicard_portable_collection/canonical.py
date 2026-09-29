@@ -1,31 +1,20 @@
 from __future__ import annotations
 
-import json
-import math
 from typing import Any
+
+import rfc8785
+
+
+def canonicalize_json_bytes(value: Any) -> bytes:
+    """
+    Canonicalize a JSON-compatible value using RFC 8785/JCS semantics.
+
+    WIKICARD-C14N-JSON-1 deliberately follows the same key ordering,
+    JSON string encoding and ECMAScript number serialization for valid
+    JSON values, so Node and Python implementations produce identical bytes.
+    """
+    return rfc8785.dumps(value)
 
 
 def canonicalize_json(value: Any) -> str:
-    if value is None:
-        return "null"
-    if value is True:
-        return "true"
-    if value is False:
-        return "false"
-    if isinstance(value, str):
-        return json.dumps(value, ensure_ascii=False, separators=(",", ":"))
-    if isinstance(value, int):
-        return str(value)
-    if isinstance(value, float):
-        if not math.isfinite(value):
-            raise TypeError("Canonical JSON does not support non-finite numbers")
-        return json.dumps(value, ensure_ascii=False, separators=(",", ":"))
-    if isinstance(value, list):
-        return "[" + ",".join(canonicalize_json(item) for item in value) + "]"
-    if isinstance(value, dict):
-        keys = sorted(value.keys())
-        return "{" + ",".join(
-            json.dumps(str(key), ensure_ascii=False) + ":" + canonicalize_json(value[key])
-            for key in keys
-        ) + "}"
-    raise TypeError(f"Unsupported canonical JSON value: {type(value).__name__}")
+    return canonicalize_json_bytes(value).decode("utf-8")
