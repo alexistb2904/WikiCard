@@ -29,6 +29,7 @@ export default defineConfig({
 					{ text: "Conformance", link: "/conformance" },
 					{ text: "Security", link: "/security" },
 					{ text: "Deployment", link: "/deployment" },
+					{ text: "Versioning", link: "/versioning" },
 				],
 			},
 			{
