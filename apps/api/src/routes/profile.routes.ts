@@ -2,6 +2,7 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { prisma } from "../lib/prisma.js";
 import { jsonSafe } from "../lib/json.js";
+import { RATE_LIMITS } from "../lib/rate-limit.js";
 import { requireUser } from "../services/auth.service.js";
 import { getPackBalance } from "../services/pack.service.js";
 import { buildSignedCollectionExport, COLLECTION_EXPORT_SCHEMA, getCollectionIssuerDocument, verifyPortableCollectionImport } from "../services/collection-export.service.js";
@@ -20,7 +21,7 @@ export async function profileRoutes(app: FastifyInstance) {
 		return COLLECTION_EXPORT_SCHEMA;
 	});
 
-	app.get("/me/collection/export", async (request, reply) => {
+	app.get("/me/collection/export", { config: { rateLimit: RATE_LIMITS.collectionExport } }, async (request, reply) => {
 		const user = await requireUser(request);
 		const exported = await buildSignedCollectionExport(user.id);
 		reply.header("Cache-Control", "no-store");
@@ -28,7 +29,7 @@ export async function profileRoutes(app: FastifyInstance) {
 		return exported;
 	});
 
-	app.get("/collection/export", async (request, reply) => {
+	app.get("/collection/export", { config: { rateLimit: RATE_LIMITS.collectionExport } }, async (request, reply) => {
 		const user = await requireUser(request);
 		const exported = await buildSignedCollectionExport(user.id);
 		reply.header("Cache-Control", "no-store");
@@ -36,12 +37,12 @@ export async function profileRoutes(app: FastifyInstance) {
 		return exported;
 	});
 
-	app.post("/me/collection/import/verify", { bodyLimit: 8 * 1024 * 1024 }, async (request) => {
+	app.post("/me/collection/import/verify", { bodyLimit: 8 * 1024 * 1024, config: { rateLimit: RATE_LIMITS.collectionImport } }, async (request) => {
 		await requireUser(request);
 		return verifyPortableCollectionImport(request.body);
 	});
 
-	app.get("/home", async (request) => {
+	app.get("/home", { config: { rateLimit: RATE_LIMITS.heavyRead } }, async (request) => {
 		const auth = await requireUser(request);
 		const [user, packs, quests, recentCards, auctions, notifications] = await Promise.all([
 			prisma.user.findUniqueOrThrow({ where: { id: auth.id }, omit: { passwordHash: true }, include: { wallet: true, guildMemberships: { include: { guild: true } } } }),
@@ -66,7 +67,7 @@ export async function profileRoutes(app: FastifyInstance) {
 		return jsonSafe({ user, packs, quests, recentCards, auctions, notifications, collection: { totalCopies: aggregate._count.id, discovered: distinct.length } });
 	});
 
-	app.get("/user/:username", async (request) => {
+	app.get("/user/:username", { config: { rateLimit: RATE_LIMITS.heavyRead } }, async (request) => {
 		await requireUser(request);
 		const { username } = z.object({ username: z.string().min(3).max(24) }).parse(request.params);
 		const user = await prisma.user.findFirstOrThrow({
@@ -130,7 +131,7 @@ export async function profileRoutes(app: FastifyInstance) {
 		return { publicKey: await getPushPublicKey() };
 	});
 
-	app.post("/push/subscriptions", async (request, reply) => {
+	app.post("/push/subscriptions", { config: { rateLimit: RATE_LIMITS.pushWrite } }, async (request, reply) => {
 		const user = await requireUser(request);
 		const input = z
 			.object({
@@ -155,7 +156,7 @@ export async function profileRoutes(app: FastifyInstance) {
 		return reply.code(201).send({ ok: true });
 	});
 
-	app.delete("/push/subscriptions", async (request) => {
+	app.delete("/push/subscriptions", { config: { rateLimit: RATE_LIMITS.pushWrite } }, async (request) => {
 		const user = await requireUser(request);
 		const { endpoint } = z.object({ endpoint: z.string().url().max(4096) }).parse(request.body);
 		await prisma.pushSubscription.deleteMany({ where: { userId: user.id, endpoint } });
@@ -172,13 +173,13 @@ export async function profileRoutes(app: FastifyInstance) {
 		return { count: await prisma.notification.count({ where: { userId: user.id, readAt: null } }) };
 	});
 
-	app.post("/notifications/read-all", async (request) => {
+	app.post("/notifications/read-all", { config: { rateLimit: RATE_LIMITS.notificationWrite } }, async (request) => {
 		const user = await requireUser(request);
 		const result = await prisma.notification.deleteMany({ where: { userId: user.id } });
 		return { ok: true, count: result.count };
 	});
 
-	app.post("/notifications/:id/read", async (request) => {
+	app.post("/notifications/:id/read", { config: { rateLimit: RATE_LIMITS.notificationWrite } }, async (request) => {
 		const user = await requireUser(request);
 		const { id } = z.object({ id: z.string().uuid() }).parse(request.params);
 		await prisma.notification.deleteMany({ where: { id, userId: user.id } });
