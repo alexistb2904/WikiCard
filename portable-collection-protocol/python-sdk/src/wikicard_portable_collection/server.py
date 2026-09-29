@@ -3,16 +3,15 @@ from __future__ import annotations
 import hashlib
 import json
 import secrets
-import time
 import uuid
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
-from typing import Any, Awaitable, Callable, Protocol
+from typing import Any, Protocol
 from urllib.parse import urlencode, urlparse
 
 import httpx
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
-from pydantic import BaseModel, ConfigDict, Field, HttpUrl, TypeAdapter
+from pydantic import BaseModel, ConfigDict, Field, HttpUrl
 
 from .constants import AUTHORIZATION_PROTOCOL, COLLECTION_FORMAT, COLLECTION_VERSION
 from .crypto import (
@@ -46,6 +45,14 @@ def _pkce_s256(verifier: str) -> str:
 
 def _secure_token(nbytes: int) -> str:
     return secrets.token_urlsafe(nbytes)
+
+
+def _iso_utc(value: datetime) -> str:
+    return value.astimezone(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+
+
+def _parse_datetime(value: str) -> datetime:
+    return datetime.fromisoformat(value.replace("Z", "+00:00"))
 
 
 class CollectionSourceAdapter(Protocol):
@@ -211,8 +218,8 @@ class CollectionAuthorizationServer:
                 destinationAccount=stored["destinationAccount"],
                 requestedExportHash=stored["exportHash"],
                 liveCollectionHash=collection.proof.payloadHash,
-                issuedAt=now,
-                expiresAt=now + timedelta(seconds=self.options.token_ttl_seconds),
+                issuedAt=_iso_utc(now),
+                expiresAt=_iso_utc(now + timedelta(seconds=self.options.token_ttl_seconds)),
             ),
             self.options.private_key,
         )
@@ -423,7 +430,7 @@ class CollectionDestinationImporter:
             raise ValueError("Live subject mismatch")
 
         now = datetime.now(timezone.utc)
-        live_issued = verified_collection.payload.issuedAt
+        live_issued = _parse_datetime(verified_collection.payload.issuedAt)
         if live_issued.tzinfo is None:
             live_issued = live_issued.replace(tzinfo=timezone.utc)
         if live_issued > now + timedelta(minutes=5):
@@ -453,7 +460,13 @@ class CollectionDestinationImporter:
         if payload.liveCollectionHash != verified_collection.proof.payloadHash:
             raise ValueError("Live collection hash mismatch")
 
-        expires_at = payload.expiresAt
+        issued_at = _parse_datetime(payload.issuedAt)
+        if issued_at.tzinfo is None:
+            issued_at = issued_at.replace(tzinfo=timezone.utc)
+        if issued_at > now + timedelta(minutes=5):
+            raise ValueError("Import authorization timestamp is invalid")
+
+        expires_at = _parse_datetime(payload.expiresAt)
         if expires_at.tzinfo is None:
             expires_at = expires_at.replace(tzinfo=timezone.utc)
         if expires_at <= now:
