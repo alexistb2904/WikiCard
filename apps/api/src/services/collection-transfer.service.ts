@@ -362,7 +362,7 @@ export async function consumeLiveCollectionTransfer(accessToken: string) {
 	const stored = JSON.parse(raw) as StoredAccessToken;
 	const collection = await buildSignedCollectionExport(stored.userId);
 	const now = Date.now();
-	const payload = {
+	const payload = authorizationPayloadSchema.parse({
 		format: AUTHORIZATION_FORMAT,
 		version: AUTHORIZATION_VERSION,
 		authorizationId: randomUUID(),
@@ -374,7 +374,7 @@ export async function consumeLiveCollectionTransfer(accessToken: string) {
 		liveCollectionHash: collection.proof.payloadHash,
 		issuedAt: new Date(now).toISOString(),
 		expiresAt: new Date(now + ACCESS_TOKEN_TTL_SECONDS * 1000).toISOString(),
-	};
+	});
 	return { authorization: signAuthorizationPayload(payload), collection };
 }
 
