@@ -14,21 +14,27 @@ import {
 } from "../services/collection-transfer.service.js";
 
 export async function collectionTransferRoutes(app: FastifyInstance) {
-	app.post("/collection-transfer/authorize/preview", async (request) => {
+	app.post("/collection-transfer/authorize/preview", async (request, reply) => {
+		reply.header("Cache-Control", "no-store");
 		const user = await requireUser(request);
 		return inspectCollectionTransferRequest(user.id, request.body);
 	});
 
-	app.post("/collection-transfer/authorize", async (request) => {
+	app.post("/collection-transfer/authorize", async (request, reply) => {
+		reply.header("Cache-Control", "no-store");
 		const user = await requireUser(request);
 		return authorizeCollectionTransfer(user.id, request.body);
 	});
 
-	app.post("/collection-transfer/token", async (request) => {
+	app.post("/collection-transfer/token", async (request, reply) => {
+		reply.header("Cache-Control", "no-store");
+		reply.header("Pragma", "no-cache");
 		return exchangeCollectionTransferCode(request.body);
 	});
 
-	app.get("/collection-transfer/current", async (request) => {
+	app.get("/collection-transfer/current", async (request, reply) => {
+		reply.header("Cache-Control", "no-store");
+		reply.header("Pragma", "no-cache");
 		const authorization = request.headers.authorization;
 		if (!authorization?.startsWith("Bearer ")) {
 			throw Object.assign(new Error("Jeton Bearer requis"), { statusCode: 401 });
