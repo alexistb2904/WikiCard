@@ -13,7 +13,7 @@
     "@wikicard/portable-collection-core": "workspace:*",
     "@wikicard/portable-collection-server": "workspace:*",
     "dotenv": "^17.2.2",
-    "express": "^5.1.0",
+    "express": "^5.2.1",
     "ioredis": "^5.7.0",
     "zod": "^4.1.11"
   },
