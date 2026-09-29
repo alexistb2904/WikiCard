@@ -7,6 +7,7 @@ import {
 	authorizeCollectionTransfer,
 	consumeLiveCollectionTransfer,
 	exchangeCollectionTransferCode,
+	inspectCollectionTransferRequest,
 } from "../src/services/collection-transfer.service.js";
 
 const clientId = "https://partner.example/api";
@@ -126,6 +127,37 @@ test("PKCE mismatch consumes the short-lived authorization code", async () => {
 				code_verifier: verifier,
 			}),
 			/Code d’autorisation invalide ou expiré/
+		);
+	} finally {
+		env.COLLECTION_TRANSFER_TRUSTED_CLIENTS.splice(0, env.COLLECTION_TRANSFER_TRUSTED_CLIENTS.length, ...previousClients);
+	}
+});
+
+
+test("authorization preview matches the portable protocol response shape", () => {
+	const userId = randomUUID();
+	const previousClients = [...env.COLLECTION_TRANSFER_TRUSTED_CLIENTS];
+	env.COLLECTION_TRANSFER_TRUSTED_CLIENTS.splice(0, env.COLLECTION_TRANSFER_TRUSTED_CLIENTS.length, clientId);
+	try {
+		const preview = inspectCollectionTransferRequest(userId, requestFor(userId));
+		assert.equal(preview.clientId, clientId);
+		assert.equal(preview.scope, "collection:read");
+		assert.equal(preview.codeExpiresIn, 180);
+		assert.equal("expiresIn" in preview, false);
+	} finally {
+		env.COLLECTION_TRANSFER_TRUSTED_CLIENTS.splice(0, env.COLLECTION_TRANSFER_TRUSTED_CLIENTS.length, ...previousClients);
+	}
+});
+
+test("authorization requires the exact protocol callback URI", () => {
+	const userId = randomUUID();
+	const previousClients = [...env.COLLECTION_TRANSFER_TRUSTED_CLIENTS];
+	env.COLLECTION_TRANSFER_TRUSTED_CLIENTS.splice(0, env.COLLECTION_TRANSFER_TRUSTED_CLIENTS.length, clientId);
+	try {
+		const request = requestFor(userId);
+		assert.throws(
+			() => inspectCollectionTransferRequest(userId, { ...request, redirect_uri: `${redirectUri}/` }),
+			/URI de retour du client invalide/
 		);
 	} finally {
 		env.COLLECTION_TRANSFER_TRUSTED_CLIENTS.splice(0, env.COLLECTION_TRANSFER_TRUSTED_CLIENTS.length, ...previousClients);
