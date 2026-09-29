@@ -27,9 +27,11 @@ portable-collection-protocol/
 │   ├── core/                Signing, canonicalization, schemas and verification
 │   └── server/              Reference authorization/import orchestration
 ├── examples/
-│   └── fastify/             Minimal end-to-end Node/Fastify integration
+│   ├── fastify/             Backend integration reference
+│   └── browser-ui/          Framework-neutral consent/import UI
 ├── infra/                   Docker deployment examples
-└── scripts/                 Optional maintenance helpers
+├── scripts/                 Maintenance guidance
+└── .github/workflows/       CI template activated when extracted as its own repo
 ```
 
 ## Fastest path for an integrator
