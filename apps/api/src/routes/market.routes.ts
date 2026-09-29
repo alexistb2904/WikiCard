@@ -143,7 +143,7 @@ export async function marketRoutes(app: FastifyInstance) {
 		return jsonSafe(auction);
 	});
 
-	app.post("/market/auctions/batch", { config: { rateLimit: { ...RATE_LIMITS.marketWrite, max: 20 } } }, async (request) => {
+	app.post("/market/auctions/batch", { config: { rateLimit: { ...RATE_LIMITS.marketWrite, max: 20, groupId: "market-batch" } } }, async (request) => {
 		const user = await requireUser(request);
 		const input = z
 			.object({
