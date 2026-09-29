@@ -71,7 +71,7 @@ export type SignedCollectionExport = {
 	};
 };
 
-type PublicJwk = {
+export type PublicJwk = {
 	kty: "OKP";
 	crv: "Ed25519";
 	x: string;
@@ -159,6 +159,16 @@ const issuerDocumentSchema = z
 					.strict()
 			)
 			.max(32),
+		authorization: z
+			.object({
+				protocol: z.literal("WIKICARD-AUTH-CODE-1"),
+				authorizationEndpoint: z.string().url().max(2048),
+				tokenEndpoint: z.string().url().max(2048),
+				collectionEndpoint: z.string().url().max(2048),
+				codeChallengeMethods: z.array(z.literal("S256")).min(1).max(4),
+			})
+			.strict()
+			.optional(),
 	})
 	.passthrough();
 
@@ -313,6 +323,14 @@ export type CollectionImportVerification = {
 	subjectUsername: string;
 	issuedAt: string;
 	cardCount: number;
+	payloadHash: string;
+	authorization: {
+		protocol: "WIKICARD-AUTH-CODE-1";
+		authorizationEndpoint: string;
+		tokenEndpoint: string;
+		collectionEndpoint: string;
+		codeChallengeMethods: ["S256", ...Array<"S256">];
+	} | null;
 	ownershipImportAllowed: false;
 	reason: "IDENTITY_LINK_REQUIRED";
 };
@@ -383,6 +401,8 @@ export async function verifyPortableCollectionImport(
 		subjectUsername: exported.payload.subject.username,
 		issuedAt: exported.payload.issuedAt,
 		cardCount: exported.payload.collection.cards.length,
+		payloadHash: exported.proof.payloadHash,
+		authorization: issuerDocument.authorization ?? null,
 		ownershipImportAllowed: false,
 		reason: "IDENTITY_LINK_REQUIRED",
 	};
@@ -411,6 +431,13 @@ export function getCollectionIssuerDocument() {
 			signatureContext: COLLECTION_EXPORT_SIGNATURE_CONTEXT.trimEnd(),
 			canonicalization: COLLECTION_EXPORT_CANONICALIZATION,
 			schema: `${issuer}/.well-known/wikicard-collection-schema.json`,
+		},
+		authorization: {
+			protocol: "WIKICARD-AUTH-CODE-1",
+			authorizationEndpoint: `${env.WEB_ORIGIN}/collection/authorize`,
+			tokenEndpoint: `${issuer}/collection-transfer/token`,
+			collectionEndpoint: `${issuer}/collection-transfer/current`,
+			codeChallengeMethods: ["S256"],
 		},
 		contact: {
 			discord: "alexistb2904",
