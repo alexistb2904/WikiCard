@@ -19,6 +19,8 @@ The protocol documentation and reference implementation are available in the `po
 - `spec/collection-export.schema.json`
 - `spec/issuer-document.schema.json`
 - `spec/import-authorization.schema.json`
+- `agent-guides/00-audit-first.md`
+- the matching `agent-guides/frameworks/<framework>.md` file
 
 ### Goal
 
