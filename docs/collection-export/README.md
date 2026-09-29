@@ -173,7 +173,7 @@ The newline is part of the signature input.
 
 Extensions are namespaced so another game can use the same portable collection without being forced to use WikiCard battle rules.
 
-WikiCard v1 uses `org.wikicard.game.v1`.
+WikiCard exports its own gameplay metadata under `org.wikicard.game.v1`, but this namespace is not required for third-party issuers. Other applications should use their own stable namespace and consumers must ignore namespaces they do not understand.
 
 ### org.wikicard.game.v1
 
@@ -264,3 +264,45 @@ Consumers should:
 Titles are language-dependent and can change. Wikipedia page IDs are local to a wiki. Wikidata QIDs are therefore the preferred cross-site identifier in this format.
 
 A French WikiCard export for a person can be imported by an English application, which can resolve the same QID and render its own localized title, description and media.
+
+
+## Importing collections into WikiCard
+
+WikiCard exposes a server-side verification endpoint for portable collection files:
+
+```text
+POST /me/collection/import/verify
+```
+
+The endpoint performs the expensive and security-sensitive work on the server:
+
+- validates the v1 envelope and limits the export to 20,000 card instances;
+- rejects duplicate instance identifiers and inconsistent canonical identifiers;
+- checks the issuer against an explicit allowlist before performing any network request;
+- downloads the issuer discovery document only from the exact approved issuer URL;
+- refuses HTTP redirects during issuer discovery;
+- limits issuer discovery documents to 64 KiB and a 5 second timeout;
+- caches approved issuer discovery documents for 5 minutes;
+- verifies the Ed25519 key identifier, payload hash and signature.
+
+Trusted issuers are configured with:
+
+```env
+COLLECTION_IMPORT_TRUSTED_ISSUERS=https://partner.example/api,https://another.example/api
+```
+
+The default is empty. **WikiCard currently trusts no external issuer.** A mathematically valid signature from an unknown website is therefore rejected before WikiCard contacts that website.
+
+### Why verification does not immediately add cards
+
+A signed export proves that an issuer said a subject owned those cards at a given time. The file itself can still be copied and shared.
+
+For that reason WikiCard does not turn a verified file directly into local ownership. Doing so would allow someone to import another player's legitimate export. A future issuer integration must provide an identity-binding or live ownership proof that ties the source subject to the currently authenticated destination account.
+
+Until such a binding exists, successful verification returns `ownershipImportAllowed: false` with `IDENTITY_LINK_REQUIRED`. This is deliberate and prevents the portable format from becoming a duplication mechanism.
+
+## Integration contact
+
+If you want to add support for this collection-sharing protocol to another game, website or service, contact **alexistb2904 on Discord** or **wikicard@alexistb.com**.
+
+When proposing an issuer for WikiCard imports, include the public issuer URL, implementation details, ownership/identity verification model and intended card distribution rules. An issuer is never trusted automatically.
