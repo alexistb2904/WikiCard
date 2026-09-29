@@ -1,5 +1,9 @@
 # WikiCard Collection Authorization Protocol
 
+> **Protocol source of truth:** https://github.com/alexistb2904/portable-collection-protocol
+>
+> The files in this directory document WikiCard's adapter and deployment choices. The standalone repository defines the normative wire format, security model and conformance requirements.
+
 `WIKICARD-AUTH-CODE-1` is the live authorization layer used with the portable signed collection export.
 
 The export file is a signed snapshot. It is useful for interoperability and discovery, but it is never sufficient to prove that the person uploading the file still controls the source account or still owns the cards.
