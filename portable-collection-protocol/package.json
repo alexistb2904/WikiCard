@@ -13,8 +13,7 @@
     "test": "pnpm -r test",
     "docs:dev": "vitepress docs",
     "docs:build": "vitepress build docs",
-    "docs:preview": "vitepress preview docs",
-    "generate:key": "node scripts/generate-ed25519-key.mjs"
+    "docs:preview": "vitepress preview docs"
   },
   "devDependencies": {
     "typescript": "^5.9.3",
