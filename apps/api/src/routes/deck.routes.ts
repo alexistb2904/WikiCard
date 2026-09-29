@@ -2,6 +2,7 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import type { Prisma } from "../../generated/prisma/client.js";
 import { prisma } from "../lib/prisma.js";
+import { RATE_LIMITS } from "../lib/rate-limit.js";
 import { jsonSafe } from "../lib/json.js";
 import { requireUser } from "../services/auth.service.js";
 import { getRuntimeGameConfig } from "../services/config.service.js";
@@ -115,7 +116,7 @@ export async function deckRoutes(app: FastifyInstance) {
 		return jsonSafe(deck);
 	});
 
-	app.post("/decks", async (request, reply) => {
+	app.post("/decks", { config: { rateLimit: RATE_LIMITS.deckWrite } }, async (request, reply) => {
 		const user = await requireUser(request);
 		const config = await getRuntimeGameConfig();
 		const input = z
@@ -158,7 +159,7 @@ export async function deckRoutes(app: FastifyInstance) {
 		reply.code(201).send(jsonSafe(created));
 	});
 
-	app.put("/decks/:id", async (request) => {
+	app.put("/decks/:id", { config: { rateLimit: RATE_LIMITS.deckWrite } }, async (request) => {
 		const user = await requireUser(request);
 		const { id } = z.object({ id: z.string().uuid() }).parse(request.params);
 		const config = await getRuntimeGameConfig();
@@ -189,7 +190,7 @@ export async function deckRoutes(app: FastifyInstance) {
 			.then(jsonSafe);
 	});
 
-	app.put("/decks/:id/cards", async (request) => {
+	app.put("/decks/:id/cards", { config: { rateLimit: RATE_LIMITS.deckWrite } }, async (request) => {
 		const user = await requireUser(request);
 		const { id } = z.object({ id: z.string().uuid() }).parse(request.params);
 		const config = await getRuntimeGameConfig();
@@ -208,7 +209,7 @@ export async function deckRoutes(app: FastifyInstance) {
 			.then(jsonSafe);
 	});
 
-	app.patch("/decks/:id/active", async (request) => {
+	app.patch("/decks/:id/active", { config: { rateLimit: RATE_LIMITS.deckWrite } }, async (request) => {
 		const user = await requireUser(request);
 		const { id } = z.object({ id: z.string().uuid() }).parse(request.params);
 		const config = await getRuntimeGameConfig();
@@ -224,7 +225,7 @@ export async function deckRoutes(app: FastifyInstance) {
 		return { ok: true };
 	});
 
-	app.delete("/decks/:id", async (request) => {
+	app.delete("/decks/:id", { config: { rateLimit: RATE_LIMITS.deckWrite } }, async (request) => {
 		const user = await requireUser(request);
 		const { id } = z.object({ id: z.string().uuid() }).parse(request.params);
 		return prisma.$transaction(async (tx) => {
