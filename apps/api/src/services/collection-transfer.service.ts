@@ -334,7 +334,18 @@ export async function authorizeCollectionTransfer(userId: string, input: unknown
 }
 
 export async function exchangeCollectionTransferCode(input: unknown, requesterIp?: string) {
-	const request = tokenSchema.parse(input);
+	const parsed = tokenSchema.safeParse(input);
+	if (!parsed.success) {
+		if (requesterIp) {
+			await enforceRedisRateLimit({
+				scope: "collection-protocol:untrusted-token",
+				key: requesterIp,
+				max: 60,
+			});
+		}
+		throw parsed.error;
+	}
+	const request = parsed.data;
 	const clientId = normalizeUrl(request.client_id);
 	if (!trustedClient(clientId)) {
 		if (requesterIp) {
