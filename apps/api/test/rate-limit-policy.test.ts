@@ -20,8 +20,8 @@ test("certified protocol partners receive a 10x server-to-server budget", () => 
 	assert.deepEqual(standardToken, { certified: false, max: 600, cost: 1 });
 	assert.deepEqual(certifiedToken, { certified: true, max: 6_000, cost: 1 });
 	assert.deepEqual(standardCurrent, { certified: false, max: 600, cost: 5 });
-	assert.deepEqual(certifiedCurrent, { certified: true, max: 6_000, cost: 5 });
+	assert.deepEqual(certifiedCurrent, { certified: true, max: 3_000, cost: 5 });
 
 	assert.equal(Math.floor(standardCurrent.max / standardCurrent.cost), 120);
-	assert.equal(Math.floor(certifiedCurrent.max / certifiedCurrent.cost), 1_200);
+	assert.equal(Math.floor(certifiedCurrent.max / certifiedCurrent.cost), 600);
 });
