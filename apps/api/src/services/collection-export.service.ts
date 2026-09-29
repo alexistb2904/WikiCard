@@ -166,6 +166,35 @@ function normalizeIssuer(value: string): string {
 	return value.replace(/\/+$/, "");
 }
 
+const issuerDocumentCache = new Map<string, { expiresAt: number; value: z.infer<typeof issuerDocumentSchema> }>();
+
+async function loadIssuerDocument(issuer: string, fetcher: typeof fetch, cacheable: boolean) {
+	if (cacheable) {
+		const cached = issuerDocumentCache.get(issuer);
+		if (cached && cached.expiresAt > Date.now()) return cached.value;
+	}
+	let raw: unknown;
+	try {
+		const response = await fetcher(`${issuer}/.well-known/wikicard-issuer.json`, {
+			headers: { accept: "application/json" },
+			redirect: "error",
+			signal: AbortSignal.timeout(5_000),
+		});
+		if (!response.ok) throw new Error(`Issuer discovery failed with HTTP ${response.status}`);
+		const body = await response.text();
+		if (body.length > 65_536) throw new Error("Issuer discovery document is too large");
+		raw = JSON.parse(body);
+	} catch {
+		throw Object.assign(new Error("Impossible de vérifier l’autorité ayant signé cette collection"), { statusCode: 502 });
+	}
+	const parsed = issuerDocumentSchema.safeParse(raw);
+	if (!parsed.success || normalizeIssuer(parsed.data.issuer) !== issuer) {
+		throw Object.assign(new Error("Le document d’autorité de l’émetteur est invalide"), { statusCode: 422 });
+	}
+	if (cacheable) issuerDocumentCache.set(issuer, { expiresAt: Date.now() + 5 * 60_000, value: parsed.data });
+	return parsed.data;
+}
+
 function base64url(input: Buffer): string {
 	return input.toString("base64url");
 }
@@ -299,7 +328,7 @@ export async function verifyPortableCollectionImport(
 	if (!parsed.success) {
 		throw Object.assign(new Error("Fichier de collection invalide ou version non supportée"), { statusCode: 400 });
 	}
-	const exported = parsed.data as CollectionExportPayload extends infer _T ? SignedCollectionExport : never;
+	const exported = parsed.data as unknown as SignedCollectionExport;
 	const issuer = normalizeIssuer(exported.payload.issuer.id);
 	const trustedIssuers = (options.trustedIssuers ?? env.COLLECTION_IMPORT_TRUSTED_ISSUERS).map(normalizeIssuer);
 	if (!trustedIssuers.includes(issuer)) {
@@ -329,26 +358,8 @@ export async function verifyPortableCollectionImport(
 	}
 
 	const fetcher = options.fetcher ?? fetch;
-	let issuerDocumentRaw: unknown;
-	try {
-		const response = await fetcher(`${issuer}/.well-known/wikicard-issuer.json`, {
-			headers: { accept: "application/json" },
-			redirect: "error",
-			signal: AbortSignal.timeout(5_000),
-		});
-		if (!response.ok) throw new Error(`Issuer discovery failed with HTTP ${response.status}`);
-		const body = await response.text();
-		if (body.length > 65_536) throw new Error("Issuer discovery document is too large");
-		issuerDocumentRaw = JSON.parse(body);
-	} catch {
-		throw Object.assign(new Error("Impossible de vérifier l’autorité ayant signé cette collection"), { statusCode: 502 });
-	}
-
-	const issuerDocument = issuerDocumentSchema.safeParse(issuerDocumentRaw);
-	if (!issuerDocument.success || normalizeIssuer(issuerDocument.data.issuer) !== issuer) {
-		throw Object.assign(new Error("Le document d’autorité de l’émetteur est invalide"), { statusCode: 422 });
-	}
-	const signingKey = issuerDocument.data.keys.find((key) => key.id === exported.proof.keyId);
+	const issuerDocument = await loadIssuerDocument(issuer, fetcher, !options.fetcher);
+	const signingKey = issuerDocument.keys.find((key) => key.id === exported.proof.keyId);
 	if (!signingKey) {
 		throw Object.assign(new Error("La clé utilisée pour signer cet export n’est plus publiée par l’émetteur"), { statusCode: 422 });
 	}
