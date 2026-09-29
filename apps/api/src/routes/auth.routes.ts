@@ -8,6 +8,7 @@ import { jsonSafe } from "../lib/json.js";
 import { hashIp, hashToken, secureToken } from "../lib/security.js";
 import { env, resolveWebOrigin } from "../lib/config.js";
 import { redis } from "../lib/redis.js";
+import { authenticatedRateLimitKey, RATE_LIMITS } from "../lib/rate-limit.js";
 import { disconnectSessionSockets, disconnectUserSockets } from "../lib/realtime.js";
 import { createSession, hashPassword, invalidateUserSessionCache, requireUser, revokeCurrentSession, rotateSession, verifyPassword } from "../services/auth.service.js";
 import { createCaptchaChallenge, verifyCaptchaChallenge, type CaptchaPurpose } from "../services/captcha.service.js";
@@ -179,7 +180,7 @@ export async function authRoutes(app: FastifyInstance) {
 			return reply.redirect(oauthResultUrl(resultWebOrigin, { oauth_error: oauthErrorCode(cause), provider }));
 		}
 	});
-	app.patch("/me/username", async (request) => {
+	app.patch("/me/username", { config: { rateLimit: RATE_LIMITS.profileWrite } }, async (request) => {
 		const auth = await requireUser(request);
 		const { username } = z.object({ username: credentials.shape.username }).parse(request.body);
 		const existing = await prisma.user.findFirst({
@@ -192,7 +193,7 @@ export async function authRoutes(app: FastifyInstance) {
 		return updated;
 	});
 
-	app.patch("/me/privacy", async (request) => {
+	app.patch("/me/privacy", { config: { rateLimit: RATE_LIMITS.profileWrite } }, async (request) => {
 		const auth = await requireUser(request);
 		const input = z
 			.object({
@@ -216,7 +217,7 @@ export async function authRoutes(app: FastifyInstance) {
 		});
 	});
 
-	app.patch("/me/password", { config: { rateLimit: { max: 5, timeWindow: "10 minutes" } } }, async (request) => {
+	app.patch("/me/password", { config: { rateLimit: { max: 5, timeWindow: "10 minutes", groupId: "account-sensitive", keyGenerator: authenticatedRateLimitKey } } }, async (request) => {
 		const auth = await requireUser(request);
 		const { currentPassword, newPassword } = z.object({ currentPassword: z.string().optional().default(""), newPassword: credentials.shape.password }).parse(request.body);
 		const user = await prisma.user.findUniqueOrThrow({ where: { id: auth.id }, select: { passwordHash: true, passwordEnabled: true } });
@@ -245,7 +246,7 @@ export async function authRoutes(app: FastifyInstance) {
 		return prisma.passkey.findMany({ where: { userId: auth.id }, select: { id: true, createdAt: true, lastUsedAt: true }, orderBy: { createdAt: "desc" } });
 	});
 
-	app.post("/me/passkeys/options", { config: { rateLimit: { max: 5, timeWindow: "10 minutes" } } }, async (request) => {
+	app.post("/me/passkeys/options", { config: { rateLimit: { max: 5, timeWindow: "10 minutes", groupId: "account-sensitive", keyGenerator: authenticatedRateLimitKey } } }, async (request) => {
 		const auth = await requireUser(request);
 		const { password } = z.object({ password: z.string().optional().default("") }).parse(request.body);
 		const user = await prisma.user.findUniqueOrThrow({ where: { id: auth.id } });
@@ -269,7 +270,7 @@ export async function authRoutes(app: FastifyInstance) {
 		return { flowId, options };
 	});
 
-	app.post("/me/passkeys/verify", async (request, reply) => {
+	app.post("/me/passkeys/verify", { config: { rateLimit: { max: 10, timeWindow: "10 minutes", groupId: "account-sensitive", keyGenerator: authenticatedRateLimitKey } } }, async (request, reply) => {
 		const auth = await requireUser(request);
 		const { flowId, response } = z.object({ flowId: z.string().uuid(), response: passkeyResponse<RegistrationResponseJSON>() }).parse(request.body);
 		const raw = await redis.getdel(challengeKey(flowId));
@@ -399,12 +400,12 @@ export async function authRoutes(app: FastifyInstance) {
 		return { id: user.id, username: user.username, role: user.role };
 	});
 
-	app.post("/auth/refresh", async (request, reply) => {
+	app.post("/auth/refresh", { config: { rateLimit: RATE_LIMITS.sessionRefresh } }, async (request, reply) => {
 		await rotateSession(request, reply);
 		return { ok: true };
 	});
 
-	app.post("/auth/logout", async (request, reply) => {
+	app.post("/auth/logout", { config: { rateLimit: RATE_LIMITS.profileWrite } }, async (request, reply) => {
 		await revokeCurrentSession(request, reply);
 		return { ok: true };
 	});
@@ -459,7 +460,7 @@ export async function authRoutes(app: FastifyInstance) {
 		return jsonSafe(user);
 	});
 
-	app.delete("/me", async (request, reply) => {
+	app.delete("/me", { config: { rateLimit: { max: 3, timeWindow: "1 hour", groupId: "account-delete", keyGenerator: authenticatedRateLimitKey } } }, async (request, reply) => {
 		const auth = await requireUser(request);
 		const { password } = z.object({ password: z.string().optional().default("") }).parse(request.body);
 		const current = await prisma.user.findUniqueOrThrow({ where: { id: auth.id }, select: { passwordHash: true, passwordEnabled: true } });

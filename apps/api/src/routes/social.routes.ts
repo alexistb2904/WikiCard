@@ -3,6 +3,7 @@ import type { Prisma } from "../../generated/prisma/client.js";
 import { z } from "zod";
 import { prisma } from "../lib/prisma.js";
 import { jsonSafe } from "../lib/json.js";
+import { authenticatedRateLimitKey, RATE_LIMITS } from "../lib/rate-limit.js";
 import { emitToUser } from "../lib/realtime.js";
 import { requireAdmin, requireUser } from "../services/auth.service.js";
 import { createNotification } from "../services/notification.service.js";
@@ -153,7 +154,7 @@ export async function socialRoutes(app: FastifyInstance) {
 		return { friends, incoming, outgoing };
 	});
 
-	app.post("/friends/requests", { config: { rateLimit: { max: 12, timeWindow: "10 minutes" } } }, async (request, reply) => {
+	app.post("/friends/requests", { config: { rateLimit: { max: 12, timeWindow: "10 minutes", groupId: "friend-request", keyGenerator: authenticatedRateLimitKey } } }, async (request, reply) => {
 		const user = await requireUser(request);
 		const { identity } = z.object({ identity: z.string().trim().min(3).max(254) }).parse(request.body);
 		const target = await prisma.user.findFirst({
@@ -196,7 +197,7 @@ export async function socialRoutes(app: FastifyInstance) {
 		reply.code(201).send({ id: friendship.id, username: target.username });
 	});
 
-	app.post("/friends/requests/:id/accept", async (request) => {
+	app.post("/friends/requests/:id/accept", { config: { rateLimit: RATE_LIMITS.socialWrite } }, async (request) => {
 		const user = await requireUser(request);
 		const { id } = z.object({ id: z.string().uuid() }).parse(request.params);
 		const friendship = await prisma.friendship.findUnique({ where: { id } });
@@ -214,7 +215,7 @@ export async function socialRoutes(app: FastifyInstance) {
 		return { ok: true };
 	});
 
-	app.post("/friends/requests/:id/decline", async (request) => {
+	app.post("/friends/requests/:id/decline", { config: { rateLimit: RATE_LIMITS.socialWrite } }, async (request) => {
 		const user = await requireUser(request);
 		const { id } = z.object({ id: z.string().uuid() }).parse(request.params);
 		const result = await prisma.friendship.updateMany({
@@ -225,7 +226,7 @@ export async function socialRoutes(app: FastifyInstance) {
 		return { ok: true };
 	});
 
-	app.delete("/friends/:friendId", async (request) => {
+	app.delete("/friends/:friendId", { config: { rateLimit: RATE_LIMITS.socialWrite } }, async (request) => {
 		const user = await requireUser(request);
 		const { friendId } = z.object({ friendId: z.string().uuid() }).parse(request.params);
 		const friendship = await areFriends(user.id, friendId);
@@ -281,7 +282,7 @@ export async function socialRoutes(app: FastifyInstance) {
 		return { retentionDays: FRIEND_MESSAGE_RETENTION_DAYS, messages: latest.reverse() };
 	});
 
-	app.post("/friends/:friendId/messages", { config: { rateLimit: { max: 30, timeWindow: "1 minute" } } }, async (request, reply) => {
+	app.post("/friends/:friendId/messages", { config: { rateLimit: { max: 30, timeWindow: "1 minute", groupId: "friend-message", keyGenerator: authenticatedRateLimitKey } } }, async (request, reply) => {
 		const user = await requireUser(request);
 		const { friendId } = z.object({ friendId: z.string().uuid() }).parse(request.params);
 		const { body } = z.object({ body: socialMessage }).parse(request.body);
@@ -297,7 +298,7 @@ export async function socialRoutes(app: FastifyInstance) {
 		reply.code(201).send(message);
 	});
 
-	app.get("/friends/:friendId/profile", async (request) => {
+	app.get("/friends/:friendId/profile", { config: { rateLimit: RATE_LIMITS.heavyRead } }, async (request) => {
 		const viewer = await requireUser(request);
 		const { friendId } = z.object({ friendId: z.string().uuid() }).parse(request.params);
 		if (viewer.id !== friendId && viewer.role !== "ADMIN" && !(await areFriends(viewer.id, friendId))) {
@@ -353,7 +354,7 @@ export async function socialRoutes(app: FastifyInstance) {
 		);
 	});
 
-	app.patch("/showcase", async (request) => {
+	app.patch("/showcase", { config: { rateLimit: RATE_LIMITS.profileWrite } }, async (request) => {
 		const user = await requireUser(request);
 		const parsed = z.object({ cardInstanceIds: z.array(z.string().uuid()).max(5) }).parse(request.body);
 		const ids = uniqueIds(parsed.cardInstanceIds);
@@ -385,7 +386,7 @@ export async function socialRoutes(app: FastifyInstance) {
 		);
 	});
 
-	app.post("/trades", async (request, reply) => {
+	app.post("/trades", { config: { rateLimit: RATE_LIMITS.tradeWrite } }, async (request, reply) => {
 		const user = await requireUser(request);
 		const parsed = z.object({ friendId: z.string().uuid(), cardInstanceIds: tradeCardIds.min(1), message: optionalTradeMessage }).parse(request.body);
 		const ids = uniqueIds(parsed.cardInstanceIds);
@@ -433,7 +434,7 @@ export async function socialRoutes(app: FastifyInstance) {
 		reply.code(201).send(jsonSafe(trade));
 	});
 
-	app.post("/trades/:id/respond", async (request) => {
+	app.post("/trades/:id/respond", { config: { rateLimit: RATE_LIMITS.tradeWrite } }, async (request) => {
 		const user = await requireUser(request);
 		const { id } = z.object({ id: z.string().uuid() }).parse(request.params);
 		const parsed = z.object({ accept: z.boolean(), cardInstanceIds: tradeCardIds.default([]), message: optionalTradeMessage }).parse(request.body);
@@ -507,7 +508,7 @@ export async function socialRoutes(app: FastifyInstance) {
 		return jsonSafe(trade);
 	});
 
-	app.post("/trades/:id/confirm", async (request) => {
+	app.post("/trades/:id/confirm", { config: { rateLimit: RATE_LIMITS.tradeWrite } }, async (request) => {
 		const user = await requireUser(request);
 		const { id } = z.object({ id: z.string().uuid() }).parse(request.params);
 
@@ -579,7 +580,7 @@ export async function socialRoutes(app: FastifyInstance) {
 		return jsonSafe(trade);
 	});
 
-	app.post("/trades/:id/cancel", async (request) => {
+	app.post("/trades/:id/cancel", { config: { rateLimit: RATE_LIMITS.tradeWrite } }, async (request) => {
 		const user = await requireUser(request);
 		const { id } = z.object({ id: z.string().uuid() }).parse(request.params);
 		const trade = await prisma.$transaction(async (tx) => {

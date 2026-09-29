@@ -4,6 +4,7 @@ import { env } from "../lib/config.js";
 import { prisma } from "../lib/prisma.js";
 import { redis } from "../lib/redis.js";
 import { hashToken, secureToken } from "../lib/security.js";
+import { enforceProtocolPartnerRateLimit, enforceRedisRateLimit } from "../lib/rate-limit.js";
 import {
 	buildSignedCollectionExport,
 	canonicalizeCollectionJson,
@@ -332,8 +333,32 @@ export async function authorizeCollectionTransfer(userId: string, input: unknown
 	return { redirectUrl: redirect.toString(), expiresIn: AUTH_CODE_TTL_SECONDS };
 }
 
-export async function exchangeCollectionTransferCode(input: unknown) {
-	const request = tokenSchema.parse(input);
+export async function exchangeCollectionTransferCode(input: unknown, requesterIp?: string) {
+	const parsed = tokenSchema.safeParse(input);
+	if (!parsed.success) {
+		if (requesterIp) {
+			await enforceRedisRateLimit({
+				scope: "collection-protocol:untrusted-token",
+				key: requesterIp,
+				max: 60,
+			});
+		}
+		throw parsed.error;
+	}
+	const request = parsed.data;
+	const clientId = normalizeUrl(request.client_id);
+	if (!trustedClient(clientId)) {
+		if (requesterIp) {
+			await enforceRedisRateLimit({
+				scope: "collection-protocol:untrusted-token",
+				key: requesterIp,
+				max: 60,
+			});
+		}
+		throw Object.assign(new Error("Client de transfert non autorisé"), { statusCode: 403 });
+	}
+	await enforceProtocolPartnerRateLimit(clientId, "token");
+
 	const raw = await redis.getdel(authCodeKey(request.code));
 	if (!raw) throw Object.assign(new Error("Code d’autorisation invalide ou expiré"), { statusCode: 400 });
 	const stored = JSON.parse(raw) as StoredAuthCode;
@@ -356,8 +381,23 @@ export async function exchangeCollectionTransferCode(input: unknown) {
 	return { access_token: accessToken, token_type: "Bearer" as const, expires_in: ACCESS_TOKEN_TTL_SECONDS, scope: "collection:read" as const };
 }
 
-export async function consumeLiveCollectionTransfer(accessToken: string) {
-	const raw = await redis.getdel(accessTokenKey(accessToken));
+export async function consumeLiveCollectionTransfer(accessToken: string, requesterIp?: string) {
+	const tokenKey = accessTokenKey(accessToken);
+	const previewRaw = await redis.get(tokenKey);
+	if (!previewRaw) {
+		if (requesterIp) {
+			await enforceRedisRateLimit({
+				scope: "collection-protocol:invalid-current",
+				key: requesterIp,
+				max: 60,
+			});
+		}
+		throw Object.assign(new Error("Jeton de collection invalide ou expiré"), { statusCode: 401 });
+	}
+	const preview = JSON.parse(previewRaw) as StoredAccessToken;
+	await enforceProtocolPartnerRateLimit(preview.clientId, "current");
+
+	const raw = await redis.getdel(tokenKey);
 	if (!raw) throw Object.assign(new Error("Jeton de collection invalide ou expiré"), { statusCode: 401 });
 	const stored = JSON.parse(raw) as StoredAccessToken;
 	const collection = await buildSignedCollectionExport(stored.userId);

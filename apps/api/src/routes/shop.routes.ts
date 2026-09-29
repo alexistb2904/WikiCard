@@ -10,7 +10,7 @@ export async function shopRoutes(app: FastifyInstance) {
 		return jsonSafe(await getShopState(user.id));
 	});
 
-	app.post("/shop/purchase", { config: { rateLimit: { max: 30, timeWindow: "1 minute" } } }, async (request) => {
+	app.post("/shop/purchase", { config: { rateLimit: { max: 30, timeWindow: "1 minute", groupId: "shop-purchase", keyGenerator: authenticatedRateLimitKey } } }, async (request) => {
 		const user = await requireUser(request);
 		const header = request.headers["idempotency-key"];
 		const idempotencyKey = z.string().uuid().parse(Array.isArray(header) ? header[0] : header);

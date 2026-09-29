@@ -3,6 +3,7 @@ import type { FastifyInstance } from "fastify";
 import type { Prisma } from "../../generated/prisma/client.js";
 import { z } from "zod";
 import { prisma } from "../lib/prisma.js";
+import { enforceAdminMutationRateLimit } from "../lib/rate-limit.js";
 import { redis } from "../lib/redis.js";
 import { getAuctionQueue, getBattleQueue, getMaintenanceQueue, getWikipediaQueue, jobKey } from "../lib/queues.js";
 import { jsonSafe } from "../lib/json.js";
@@ -19,6 +20,7 @@ import { createNotification } from "../services/notification.service.js";
 import { getShopCatalog, invalidateShopCatalogCache, shopCatalogSchema } from "../services/shop.service.js";
 
 export async function adminRoutes(app: FastifyInstance) {
+	app.addHook("preHandler", enforceAdminMutationRateLimit);
 	app.get("/admin/dashboard", async (request) => {
 		await requireAdmin(request);
 		const since24h = new Date(Date.now() - 86_400_000);
