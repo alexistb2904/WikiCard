@@ -329,7 +329,7 @@ export type CollectionImportVerification = {
 		authorizationEndpoint: string;
 		tokenEndpoint: string;
 		collectionEndpoint: string;
-		codeChallengeMethods: ["S256", ...Array<"S256">];
+		codeChallengeMethods: Array<"S256">;
 	} | null;
 	ownershipImportAllowed: false;
 	reason: "IDENTITY_LINK_REQUIRED";
