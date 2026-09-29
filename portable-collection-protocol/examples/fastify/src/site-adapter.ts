@@ -8,6 +8,15 @@ export type AuthenticatedSiteUser = {
 	username: string;
 };
 
+function stableUuid(seed: string): string {
+	const chars = createHash("sha256").update(seed).digest("hex").slice(0, 32).split("");
+	chars[12] = "5";
+	const variant = Number.parseInt(chars[16]!, 16);
+	chars[16] = ((variant & 0x3) | 0x8).toString(16);
+	const value = chars.join("");
+	return `${value.slice(0, 8)}-${value.slice(8, 12)}-${value.slice(12, 16)}-${value.slice(16, 20)}-${value.slice(20)}`;
+}
+
 /**
  * Replace this function with the host application's existing authentication.
  *
