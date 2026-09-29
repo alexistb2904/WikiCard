@@ -2,7 +2,7 @@ import type { FastifyInstance } from "fastify";
 import type { Prisma } from "../../generated/prisma/client.js";
 import { z } from "zod";
 import { prisma } from "../lib/prisma.js";
-import { authenticatedRateLimitKey } from "../lib/rate-limit.js";
+import { authenticatedRateLimitKey, enforceAdminMutationRateLimit } from "../lib/rate-limit.js";
 import { jsonSafe } from "../lib/json.js";
 import { requireAdmin, requireUser } from "../services/auth.service.js";
 import { publishNotification } from "../services/notification.service.js";
@@ -167,6 +167,7 @@ async function buildSnapshot(reporterId: string, targetType: z.infer<typeof targ
 }
 
 export async function moderationRoutes(app: FastifyInstance) {
+	app.addHook("preHandler", enforceAdminMutationRateLimit);
 	app.post("/reports", { config: { rateLimit: { max: 12, timeWindow: "10 minutes", groupId: "moderation-report", keyGenerator: authenticatedRateLimitKey } } }, async (request, reply) => {
 		const reporter = await requireUser(request);
 		const input = z.object({
