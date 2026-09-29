@@ -19,6 +19,7 @@ const AUTHORIZATION_CONTEXT = "WikiCard Collection Import Authorization v1\n";
 const AUTH_CODE_TTL_SECONDS = 180;
 const ACCESS_TOKEN_TTL_SECONDS = 300;
 const IMPORT_STATE_TTL_SECONDS = 600;
+const LIVE_COLLECTION_MAX_AGE_MS = 2 * 60_000;
 
 const authorizeSchema = z
 	.object({
@@ -454,6 +455,10 @@ export async function completeCollectionImport(code: string, state: string) {
 	if (!authorization) throw Object.assign(new Error("Autorisation d’import invalide"), { statusCode: 422 });
 
 	const now = Date.now();
+	const liveIssuedAt = Date.parse(verifiedLive.issuedAt);
+	if (!Number.isFinite(liveIssuedAt) || now - liveIssuedAt > LIVE_COLLECTION_MAX_AGE_MS) {
+		throw Object.assign(new Error("La collection renvoyée par l’émetteur n’est pas assez récente"), { statusCode: 422 });
+	}
 	if (
 		normalizeUrl(authorization.payload.issuer) !== stored.issuer ||
 		normalizeUrl(authorization.payload.audience) !== localIssuer() ||
