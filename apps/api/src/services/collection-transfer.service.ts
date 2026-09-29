@@ -49,6 +49,8 @@ const tokenSchema = z
 const issuerKeyDocumentSchema = z
 	.object({
 		issuer: z.string().url(),
+		protocol: z.literal("org.wikicard.collection"),
+		version: z.literal("1.0.0"),
 		keys: z.array(
 			z
 				.object({
@@ -175,6 +177,36 @@ function constantTimeEqual(left: string, right: string) {
 	return a.length === b.length && timingSafeEqual(a, b);
 }
 
+async function readJsonLimited(response: Response, maxBytes: number): Promise<unknown> {
+	const declared = Number(response.headers.get("content-length") ?? "0");
+	if (Number.isFinite(declared) && declared > maxBytes) {
+		throw Object.assign(new Error("Réponse distante trop volumineuse"), { statusCode: 502 });
+	}
+	if (!response.body) {
+		const text = await response.text();
+		if (Buffer.byteLength(text, "utf8") > maxBytes) {
+			throw Object.assign(new Error("Réponse distante trop volumineuse"), { statusCode: 502 });
+		}
+		return JSON.parse(text);
+	}
+
+	const reader = response.body.getReader();
+	const chunks: Uint8Array[] = [];
+	let total = 0;
+	for (;;) {
+		const { done, value } = await reader.read();
+		if (done) break;
+		if (!value) continue;
+		total += value.byteLength;
+		if (total > maxBytes) {
+			await reader.cancel("response too large").catch(() => undefined);
+			throw Object.assign(new Error("Réponse distante trop volumineuse"), { statusCode: 502 });
+		}
+		chunks.push(value);
+	}
+	return JSON.parse(Buffer.concat(chunks.map((chunk) => Buffer.from(chunk))).toString("utf8"));
+}
+
 function configuredPrivateKey() {
 	if (!env.COLLECTION_EXPORT_PRIVATE_KEY_BASE64) {
 		throw Object.assign(new Error("Collection signing is not configured"), { statusCode: 503 });
@@ -256,7 +288,7 @@ function validateAuthorizationRequest(userId: string, input: unknown) {
 	if (env.NODE_ENV === "production" && new URL(clientId).protocol !== "https:") {
 		throw Object.assign(new Error("Le client de transfert doit utiliser HTTPS"), { statusCode: 403 });
 	}
-	if (normalizeUrl(request.redirect_uri) !== expectedCallback(clientId)) {
+	if (request.redirect_uri !== expectedCallback(clientId)) {
 		throw Object.assign(new Error("URI de retour du client invalide"), { statusCode: 400 });
 	}
 	if (!request.destination_account.startsWith(`${clientId}:user:`)) {
@@ -275,7 +307,7 @@ export function inspectCollectionTransferRequest(userId: string, input: unknown)
 		clientId,
 		clientHost: new URL(clientId).hostname,
 		scope: request.scope,
-		expiresIn: AUTH_CODE_TTL_SECONDS,
+		codeExpiresIn: AUTH_CODE_TTL_SECONDS,
 	};
 }
 
@@ -357,7 +389,7 @@ export async function startCollectionImport(userId: string, exported: unknown) {
 			throw Object.assign(new Error("Les endpoints serveur de l’émetteur doivent rester sur son origine approuvée"), { statusCode: 422 });
 		}
 	}
-	if (env.NODE_ENV === "production" && new URL(verified.authorization.authorizationEndpoint).protocol !== "https:") {
+	if (new URL(verified.issuer).protocol === "https:" && new URL(verified.authorization.authorizationEndpoint).protocol !== "https:") {
 		throw Object.assign(new Error("L’endpoint d’autorisation doit utiliser HTTPS"), { statusCode: 422 });
 	}
 	const verifier = secureToken(48);
@@ -404,9 +436,7 @@ async function fetchIssuerPublicKey(issuer: string, proofKeyId: string): Promise
 		signal: AbortSignal.timeout(5_000),
 	});
 	if (!response.ok) throw Object.assign(new Error("Impossible de relire la clé publique de l’émetteur"), { statusCode: 502 });
-	const body = await response.text();
-	if (body.length > 65_536) throw Object.assign(new Error("Document d’émetteur trop volumineux"), { statusCode: 502 });
-	const parsed = issuerKeyDocumentSchema.safeParse(JSON.parse(body));
+	const parsed = issuerKeyDocumentSchema.safeParse(await readJsonLimited(response, 65_536));
 	if (!parsed.success || normalizeUrl(parsed.data.issuer) !== normalizeUrl(issuer)) {
 		throw Object.assign(new Error("Document d’émetteur invalide"), { statusCode: 422 });
 	}
@@ -434,7 +464,7 @@ export async function completeCollectionImport(code: string, state: string) {
 		}),
 	});
 	if (!tokenResponse.ok) throw Object.assign(new Error("L’émetteur a refusé l’échange du code d’autorisation"), { statusCode: 502 });
-	const token = tokenResponseSchema.parse(await tokenResponse.json());
+	const token = tokenResponseSchema.parse(await readJsonLimited(tokenResponse, 65_536));
 
 	const liveResponse = await fetch(stored.collectionEndpoint, {
 		headers: { authorization: `Bearer ${token.access_token}`, accept: "application/json" },
@@ -442,7 +472,7 @@ export async function completeCollectionImport(code: string, state: string) {
 		signal: AbortSignal.timeout(10_000),
 	});
 	if (!liveResponse.ok) throw Object.assign(new Error("Impossible de récupérer la collection actuelle auprès de l’émetteur"), { statusCode: 502 });
-	const live = liveTransferResponseSchema.parse(await liveResponse.json());
+	const live = liveTransferResponseSchema.parse(await readJsonLimited(liveResponse, 16 * 1024 * 1024));
 
 	const verifiedLive = await verifyPortableCollectionImport(live.collection);
 	if (normalizeUrl(verifiedLive.issuer) !== stored.issuer || verifiedLive.subjectId !== stored.subjectId) {
