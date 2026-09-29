@@ -99,7 +99,7 @@ export class CollectionAuthorizationServer {
 		if (this.options.webOrigin.startsWith("https://") && new URL(clientId).protocol !== "https:") {
 			throw new Error("Production destination clients must use HTTPS");
 		}
-		if (normalizeIssuer(request.redirect_uri) !== this.expectedRedirect(clientId)) {
+		if (request.redirect_uri !== this.expectedRedirect(clientId)) {
 			throw new Error("Invalid destination redirect URI");
 		}
 		if (!request.destination_account.startsWith(`${clientId}:user:`)) {
