@@ -1,9 +1,9 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, HttpUrl
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, HttpUrl, TypeAdapter
 
 from .constants import (
     AUTHORIZATION_FORMAT,
@@ -15,6 +15,24 @@ from .constants import (
 )
 
 
+_url_adapter = TypeAdapter(HttpUrl)
+_datetime_adapter = TypeAdapter(datetime)
+
+
+def _validate_url(value: str) -> str:
+    _url_adapter.validate_python(value)
+    return value
+
+
+def _validate_datetime(value: str) -> str:
+    _datetime_adapter.validate_python(value)
+    return value
+
+
+UrlString = Annotated[str, AfterValidator(_validate_url)]
+DateTimeString = Annotated[str, AfterValidator(_validate_datetime)]
+
+
 class StrictModel(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -23,7 +41,7 @@ class ArticleSource(StrictModel):
     provider: Literal["wikipedia"]
     language: str = Field(min_length=2, max_length=16)
     pageId: str = Field(pattern=r"^[0-9]+$")
-    url: HttpUrl
+    url: UrlString
 
 
 class Presentation(StrictModel):
@@ -44,13 +62,13 @@ class PortableCard(StrictModel):
     id: str
     instanceId: str
     serialNumber: str = Field(pattern=r"^[0-9]+$")
-    mintedAt: datetime
+    mintedAt: DateTimeString
     definition: CardDefinition
     extensions: dict[str, Any]
 
 
 class IssuerIdentity(StrictModel):
-    id: HttpUrl
+    id: UrlString
     name: str
 
 
@@ -70,7 +88,7 @@ class CollectionPayload(StrictModel):
     exportId: str
     issuer: IssuerIdentity
     subject: SubjectIdentity
-    issuedAt: datetime
+    issuedAt: DateTimeString
     collection: CollectionBody
 
 
@@ -90,9 +108,9 @@ class SignedCollection(StrictModel):
 
 class AuthorizationCapabilities(StrictModel):
     protocol: Literal["WIKICARD-AUTH-CODE-1"] = AUTHORIZATION_PROTOCOL
-    authorizationEndpoint: HttpUrl
-    tokenEndpoint: HttpUrl
-    collectionEndpoint: HttpUrl
+    authorizationEndpoint: UrlString
+    tokenEndpoint: UrlString
+    collectionEndpoint: UrlString
     codeChallengeMethods: list[Literal["S256"]]
 
 
@@ -108,7 +126,7 @@ class IssuerKey(StrictModel):
 class IssuerDocument(BaseModel):
     model_config = ConfigDict(extra="allow")
 
-    issuer: HttpUrl
+    issuer: UrlString
     protocol: Literal["org.wikicard.collection"] = COLLECTION_FORMAT
     version: Literal["1.0.0"] = COLLECTION_VERSION
     keys: list[IssuerKey]
@@ -120,14 +138,14 @@ class ImportAuthorizationPayload(StrictModel):
     format: Literal["org.wikicard.collection-import-authorization"] = AUTHORIZATION_FORMAT
     version: Literal["1.0.0"] = AUTHORIZATION_VERSION
     authorizationId: str
-    issuer: HttpUrl
+    issuer: UrlString
     subjectId: str
-    audience: HttpUrl
+    audience: UrlString
     destinationAccount: str
     requestedExportHash: str
     liveCollectionHash: str
     issuedAt: datetime
-    expiresAt: datetime
+    expiresAt: DateTimeString
 
 
 class SignedImportAuthorization(StrictModel):
