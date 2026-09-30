@@ -46,6 +46,10 @@ services:
     restart: "no"
 
   api:
+    networks:
+      default:
+        aliases:
+          - wikicard-api-internal
     ulimits:
       nofile:
         soft: 65535
