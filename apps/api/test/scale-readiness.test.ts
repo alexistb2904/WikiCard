@@ -246,6 +246,7 @@ test("10k readiness keeps API upstreams warm and Redis safe for BullMQ", async (
 	assert.doesNotMatch(compose, /ports: \["3001:3001"\]/);
 	for (const source of [compose, externalCompose]) {
 		assert.match(source, /api:[\s\S]*?networks:\s*default:\s*aliases:\s*- wikicard-api-internal/);
+		assert.match(source, /web:[\s\S]*?networks:\s*default:/);
 		assert.match(source, /api:[\s\S]*?nofile:[\s\S]*?soft: 65535[\s\S]*?hard: 65535/);
 		assert.match(source, /web:[\s\S]*?nofile:[\s\S]*?soft: 65535[\s\S]*?hard: 65535/);
 		assert.match(source, /--appendfsync", "everysec"/);

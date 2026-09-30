@@ -103,6 +103,8 @@ services:
       disable: true
 
   web:
+    networks:
+      default: {}
     ulimits:
       nofile:
         soft: 65535
