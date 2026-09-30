@@ -81,6 +81,8 @@ services:
     depends_on:
       api: { condition: service_healthy }
     command: ["pnpm", "--filter", "@wikicard/api", "worker"]
+    healthcheck:
+      disable: true
 
   web:
     networks:
