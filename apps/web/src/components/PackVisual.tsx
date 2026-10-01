@@ -3,14 +3,12 @@ import { PackPreviewCard } from "./PackPreviewCard";
 
 export function PackVisual({
 	cards = 5,
-	action = "OUVRIR",
 	compact = false,
 	torn = false,
 	layoutId,
 	packKey,
 }: {
 	cards?: number;
-	action?: string;
 	compact?: boolean;
 	torn?: boolean;
 	layoutId?: string;
@@ -41,7 +39,6 @@ export function PackVisual({
 						<span>
 							{cards} CARTE{cards > 1 ? "S" : ""}
 						</span>
-						{/* <em>{action}</em> */}
 					</span>
 					<span className="pack-visual-crimp pack-visual-crimp-bottom" />
 				</>
