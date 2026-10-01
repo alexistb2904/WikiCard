@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { Link } from "@tanstack/react-router";
-import { ArrowLeft, ArrowRight, BookOpen, Check, Coins, ExternalLink, Gamepad2, Layers3, ShieldCheck, Sparkles, Swords } from "lucide-react";
+import { ArrowLeft, ArrowRight, BookOpen, Check, Coins, Gamepad2, Layers3, ShieldCheck, Sparkles, Swords } from "lucide-react";
 
 import { BrandMark } from "../components/BrandMark";
 import { SiteFooter } from "../components/SiteFooter";
