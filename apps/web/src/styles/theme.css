@@ -32,16 +32,12 @@
 	--depth-panel: 0 18px 48px rgb(0 0 0 / 18%);
 	--depth-control: 0 4px 12px rgb(0 0 0 / 12%);
 	--bg: var(--brand-ground);
-	--bg-soft: var(--brand-deep);
-	--panel: var(--brand-surface);
-	--panel-strong: var(--brand-raised);
 	--line: var(--brand-line);
 	--line-soft: rgb(177 196 186 / 16%);
 	--muted: var(--brand-muted);
 	--ink: var(--brand-paper);
 	--paper: var(--brand-paper);
 	--accent: var(--brand-gold);
-	--accent-soft: #d5a24b;
 	--gold: var(--brand-gold);
 	--yellow: var(--brand-gold);
 	--shadow: var(--depth-panel);
@@ -49,27 +45,19 @@
 	--casino-ink-black: var(--brand-deep);
 	--casino-felt: var(--brand-surface);
 	--casino-felt-soft: var(--brand-raised);
-	--casino-felt-raised: #2c5043;
 	--casino-ivory: var(--brand-paper);
-	--casino-ivory-dim: #d2ddd5;
 	--casino-gold: var(--brand-gold);
 	--casino-gold-bright: #ffcf74;
 	--casino-muted: var(--brand-muted);
-	--casino-muted-deep: var(--brand-muted);
 	--casino-rule: var(--line-soft);
 	--casino-rule-strong: var(--brand-line);
 	--casino-shadow: var(--depth-panel);
 	--nav-velvet: var(--brand-ground);
-	--nav-velvet-raised: var(--brand-surface);
 	--nav-ruby: var(--brand-gold);
 	--nav-copper: var(--brand-gold);
 	--play-gold: var(--brand-gold);
 	--play-cream: var(--brand-paper);
-	--play-ink: var(--brand-ink);
-	--play-radius-sm: var(--radius-control);
-	--play-radius-md: 14px;
 	--play-radius-lg: var(--radius-panel);
-	--play-radius-xl: 24px;
 	--play-depth: var(--depth-panel);
 	--play-depth-soft: var(--depth-control);
 	--arcade-bg: var(--brand-ground);
@@ -83,7 +71,6 @@
 	--arcade-gold-soft: #d5a24b;
 	--arcade-muted: var(--brand-muted);
 	--arcade-line: var(--brand-line);
-	--arcade-radius-sm: var(--radius-control);
 	--arcade-radius-md: 14px;
 	--arcade-radius-lg: var(--radius-panel);
 	--arcade-radius-xl: 24px;
@@ -204,8 +191,6 @@ table { font-variant-numeric: tabular-nums; }
 	--arena-gold-soft: #ffcf74;
 	--arena-ivory: var(--brand-paper);
 	--arena-muted: var(--brand-muted);
-	--arena-green: var(--brand-raised);
-	--arena-panel: var(--brand-surface);
 	--arena-line: var(--brand-line);
 }
 .arena-hud { font-family: var(--font-text); font-variant-numeric: tabular-nums; }
@@ -275,8 +260,6 @@ table { font-variant-numeric: tabular-nums; }
 .market-view-tabs button, .collection-direction-button { font-size: 13px; }
 .shop-page {
 	--shop-muted: var(--brand-muted);
-	--shop-gold: var(--brand-gold);
-	--shop-cream: var(--brand-paper);
 	--shop-line: var(--brand-line);
 }
 .shop-pack-category, .shop-section-index { font-size: 12px; letter-spacing: .03em; }
