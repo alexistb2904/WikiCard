@@ -757,7 +757,6 @@ object-fit:contain;
 }
 
 .opening-physical-pack {
---open-pack-x:0px;
 left:calc(50% - clamp(185px,18vw,250px));
 width:clamp(240px,18vw,280px);
 height:auto;
