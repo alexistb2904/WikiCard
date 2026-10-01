@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { ArrowRight, Menu, ShoppingBag, X } from "lucide-react";
+import { ArrowRight, Menu, X } from "lucide-react";
 import { LayoutGroup, motion } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent } from "react";
@@ -231,7 +231,7 @@ export function HomePage() {
 									disabled={!canOpen}
 									aria-label={selectedCount ? "Ouvrir " + (selected?.name ?? "ce pack") : "Aucun pack disponible"}
 									whileTap={{ scale: 0.985 }}>
-									<PackVisual cards={selectedCards} action="OUVRIR" packKey={selected?.key ?? "STANDARD"} layoutId="active-pack" />
+									<PackVisual cards={selectedCards} packKey={selected?.key ?? "STANDARD"} layoutId="active-pack" />
 								</motion.button>
 							) : (
 								<div className="home-pack-placeholder" aria-hidden="true" />
