@@ -18,7 +18,6 @@
     "@tanstack/react-query": "5.103.2",
     "@tanstack/react-router": "1.170.38",
     "framer-motion": "^12.23.24",
-    "howler": "^2.2.4",
     "lucide-react": "^0.544.0",
     "react": "19.3.0",
     "react-dom": "19.3.0",
