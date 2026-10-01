@@ -3715,16 +3715,9 @@ height: 36px;
 .social-page,
 .friend-profile-page {
 --social-blue: var(--arcade-gold);
---social-violet: var(--arcade-cream-soft);
---social-pink: var(--arcade-coral);
+
 --social-green: var(--arcade-mint);
---social-surface: var(--arcade-surface);
---social-surface-2: var(--arcade-surface-2);
---social-surface-3: var(--arcade-surface-3);
---social-line: var(--arcade-line);
---social-text: var(--arcade-cream);
---social-muted: var(--arcade-muted);
---social-depth: var(--arcade-depth-soft);
+
 }
 
 .social-hero {
@@ -6858,7 +6851,6 @@ transition: none !important;
 translate: none !important;
 }
 }
-
 
 .profile-linked-collections {
 display: grid;
