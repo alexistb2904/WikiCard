@@ -563,10 +563,10 @@ rotate: 0deg !important;
 }
 
 .moderation-console {
---mod-bg: #0f1c1a;
+
 --mod-surface: #142522;
 --mod-surface-raised: #192d28;
---mod-surface-hover: #203832;
+
 --mod-line: #304841;
 --mod-line-strong: #3e5a50;
 --mod-text: var(--arcade-cream, #fff2d7);
