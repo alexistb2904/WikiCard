@@ -97,7 +97,7 @@ function makeFaceTexture(placement: Placement, definition: CardDefinition | unde
 	ctx.strokeStyle = "rgba(255,255,255,.15)";
 	ctx.stroke();
 	ctx.fillStyle = palette.ink;
-	ctx.font = "900 17px Arial, sans-serif";
+	ctx.font = "700 17px \"WikiCard Text\", sans-serif";
 	ctx.textBaseline = "middle";
 	ctx.fillText(rarityLabel[rarity], 40, 48);
 
@@ -105,7 +105,7 @@ function makeFaceTexture(placement: Placement, definition: CardDefinition | unde
 	roundedRect(ctx, 298, 27, 118, 42, 18);
 	ctx.fill();
 	ctx.fillStyle = "#142019";
-	ctx.font = "900 16px monospace";
+	ctx.font = "700 16px \"WikiCard Text\", sans-serif";
 	ctx.textAlign = "center";
 	ctx.fillText("PWR " + placement.card.power, 357, 48);
 	ctx.textAlign = "left";
@@ -122,7 +122,7 @@ function makeFaceTexture(placement: Placement, definition: CardDefinition | unde
 	ctx.fillRect(24, 82, 392, 302);
 	ctx.fillStyle = palette.accent;
 	ctx.globalAlpha = .18;
-	ctx.font = "italic 900 118px Georgia, serif";
+	ctx.font = "700 118px \"WikiCard Display\", sans-serif";
 	ctx.textAlign = "center";
 	ctx.fillText("W", 220, 241);
 	ctx.globalAlpha = 1;
@@ -135,12 +135,12 @@ function makeFaceTexture(placement: Placement, definition: CardDefinition | unde
 
 	const title = definition?.article.title ?? "WikiCard";
 	ctx.fillStyle = palette.ink;
-	ctx.font = "900 28px Arial, sans-serif";
+	ctx.font = "700 28px \"WikiCard Display\", sans-serif";
 	ctx.fillText(fitText(ctx, title, 390), 26, 425);
 
 	const description = definition?.article.description || "Article Wikipédia";
 	ctx.fillStyle = "rgba(244,237,220,.72)";
-	ctx.font = "500 14px Arial, sans-serif";
+	ctx.font = "500 14px \"WikiCard Text\", sans-serif";
 	ctx.fillText(fitText(ctx, description, 390), 26, 451);
 
 	const stats = [
@@ -155,15 +155,15 @@ function makeFaceTexture(placement: Placement, definition: CardDefinition | unde
 		ctx.lineWidth = 1;
 		ctx.stroke();
 		ctx.fillStyle = palette.ink;
-		ctx.font = "900 29px monospace";
+		ctx.font = "700 29px \"WikiCard Text\", sans-serif";
 		ctx.fillText(String(stat.value), stat.x + 15, 510);
 		ctx.fillStyle = palette.accent;
-		ctx.font = "900 13px monospace";
+		ctx.font = "700 13px \"WikiCard Text\", sans-serif";
 		ctx.fillText(stat.label, stat.x + 15, 538);
 	}
 
 	ctx.fillStyle = "rgba(242,232,211,.56)";
-	ctx.font = "800 11px monospace";
+	ctx.font = "800 11px \"WikiCard Text\", sans-serif";
 	ctx.fillText("WIKICARD · WIKIPÉDIA", 27, 583);
 
 	const texture = new CanvasTexture(canvas);

@@ -16,6 +16,7 @@ const expectedStyles = [
 	"responsive.css",
 	"shell.css",
 	"social.css",
+	"theme.css",
 ];
 
 const legacyStyles = [
@@ -101,11 +102,11 @@ test("external CSS imports are centralized in core.css", async () => {
 		const css = await readFile(new URL(name, stylesUrl), "utf8");
 		const imports = css.match(/^\s*@import\s+.+;\s*$/gm) ?? [];
 		if (name === "core.css") {
-			assert.equal(imports.length, 2);
+			assert.equal(imports.length, 1);
 			assert.match(imports[0] ?? "", /tailwindcss/);
-			assert.match(imports[1] ?? "", /fonts\.googleapis\.com/);
 		} else {
 			assert.equal(imports.length, 0, `${name} should not own global imports`);
 		}
+		assert.doesNotMatch(css, /fonts\.googleapis\.com/, `${name} should use local fonts`);
 	}
 });

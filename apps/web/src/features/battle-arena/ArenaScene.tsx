@@ -79,10 +79,10 @@ function PhysicalDeck() {
 		ctx.lineWidth = 2;
 		ctx.strokeRect(27, 27, 202, 298);
 		ctx.fillStyle = "#dac79a";
-		ctx.font = "bold 125px Georgia";
+		ctx.font = "bold 125px \"WikiCard Display\", sans-serif";
 		ctx.textAlign = "center";
 		ctx.fillText("W", 128, 206);
-		ctx.font = "bold 20px sans-serif";
+		ctx.font = "bold 20px \"WikiCard Text\", sans-serif";
 		ctx.fillText("WIKICARD", 128, 255);
 		const texture = new CanvasTexture(canvas);
 		texture.colorSpace = SRGBColorSpace;
@@ -150,20 +150,20 @@ function BoardPlaque({
 		ctx.textBaseline = "middle";
 		if (variant === "zone") {
 			ctx.fillStyle = "#e9dfca";
-			ctx.font = "900 48px Arial, sans-serif";
+			ctx.font = "700 48px \"WikiCard Text\", sans-serif";
 			ctx.fillText(title, 30, 66);
 			ctx.fillStyle = "#d9bb78";
-			ctx.font = "900 70px Arial, sans-serif";
+			ctx.font = "700 70px \"WikiCard Text\", sans-serif";
 			ctx.textAlign = "right";
 			ctx.fillText(value ?? "", 480, 69);
 			ctx.textAlign = "left";
 			ctx.fillStyle = "#b6c3b7";
-			ctx.font = "800 30px Arial, sans-serif";
+			ctx.font = "700 30px \"WikiCard Text\", sans-serif";
 			ctx.fillText(subtitle ?? "", 30, 139);
 		} else {
 			ctx.textAlign = "center";
 			ctx.fillStyle = variant === "turn" ? "#e2c98f" : "#e9dfca";
-			ctx.font = `900 ${variant === "turn" ? 54 : 48}px Arial, sans-serif`;
+			ctx.font = `700 ${variant === "turn" ? 54 : 48}px \"WikiCard Text\", sans-serif`;
 			ctx.fillText(title, 256, 59);
 		}
 		const result = new CanvasTexture(canvas);

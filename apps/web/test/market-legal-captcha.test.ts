@@ -112,8 +112,9 @@ test("login hero launches the real five-card demo opening without a separate dem
 	assert.match(login, /refetchInterval:\s*60 \* 60_000/);
 	assert.match(login, /demoPack\.data\?\.cards\.length === 5/);
 	assert.match(login, /toDemoOpening/);
-	assert.match(login, /<WikiCard card=\{demoOpening\.cards\[0\]!\.definition\}/);
-	assert.match(login, /landing-hero-demo-card-shell/);
+	assert.match(login, /demoOpening\.cards\.slice\(0, 3\)\.map/);
+	assert.match(login, /<WikiCard card=\{card\.definition\}/);
+	assert.match(login, /login-card-fan/);
 	assert.match(login, /Ouvrir un pack d’exemple/);
 	assert.match(login, /setDemoOpeningVisible\(true\)/);
 	assert.match(login, /<PackOpening/);
@@ -126,8 +127,8 @@ test("login hero launches the real five-card demo opening without a separate dem
 	assert.doesNotMatch(login, /ACCÈS AU JEU/);
 	assert.doesNotMatch(login, /L’ENCYCLOPÉDIE DEVIENT UN JEU DE CARTES/);
 	assert.doesNotMatch(login, /setDemoPackRun/);
-	assert.match(css, /\.landing-hero-demo-card-shell/);
-	assert.match(css, /\.landing-hero-demo-action/);
+	assert.match(css, /\.login-card-fan/);
+	assert.match(css, /\.login-demo-button/);
 });
 
 test("legal pages include community rules and stronger fair-play terms", async () => {

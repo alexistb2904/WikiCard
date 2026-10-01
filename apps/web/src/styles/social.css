@@ -21,8 +21,7 @@ box-shadow: 0 5px 0 #08110f;
 
 .quest-head-stamp span {
 font:
-		800 9px "IBM Plex Mono",
-		monospace;
+		800 9px var(--font-text);
 letter-spacing: 0.14em;
 }
 
@@ -58,8 +57,7 @@ font-size: 10px;
 .quest-section-title > span {
 color: #82958d;
 font:
-		700 9px "IBM Plex Mono",
-		monospace;
+		700 9px var(--font-text);
 }
 
 .quest-section-icon {
@@ -148,8 +146,7 @@ font-size: 10px;
 flex: 0 0 auto;
 color: #b5c2bc;
 font:
-		800 11px "IBM Plex Mono",
-		monospace;
+		800 11px var(--font-text);
 }
 
 .quest-ticket .wc-progress {
@@ -228,8 +225,7 @@ margin-bottom: 22px;
 .leaderboard-switch > span {
 color: #83948d;
 font:
-		700 9px "IBM Plex Mono",
-		monospace;
+		700 9px var(--font-text);
 }
 
 .leader-podium {
@@ -268,8 +264,7 @@ right: -18px;
 bottom: -34px;
 color: rgba(255, 255, 255, 0.025);
 font:
-		900 72px "Bricolage Grotesque",
-		sans-serif;
+		900 72px var(--font-display);
 }
 
 .podium-rank {
@@ -292,8 +287,7 @@ border-radius: 18px;
 background: #1b332b;
 color: var(--arcade-cream);
 font:
-		900 22px "Bricolage Grotesque",
-		sans-serif;
+		900 22px var(--font-display);
 }
 
 .podium-card strong {
@@ -310,8 +304,7 @@ font-size: 9px;
 .podium-card > b {
 color: var(--arcade-gold);
 font:
-		800 10px "IBM Plex Mono",
-		monospace;
+		800 10px var(--font-text);
 }
 
 .leader-list {
@@ -336,8 +329,7 @@ padding: 0 15px;
 border-bottom: 1px solid #2c4039;
 color: #72857d;
 font:
-		700 8px "IBM Plex Mono",
-		monospace;
+		700 8px var(--font-text);
 text-transform: uppercase;
 letter-spacing: 0.09em;
 }
@@ -355,8 +347,7 @@ border-bottom: 0;
 .leader-list-row > strong:first-child {
 color: #6f817a;
 font:
-		800 11px "IBM Plex Mono",
-		monospace;
+		800 11px var(--font-text);
 }
 
 .leader-list-row > b {
@@ -691,8 +682,7 @@ background: #172b25;
 .guild-card-copy span {
 color: var(--arcade-gold);
 font:
-		700 8px "IBM Plex Mono",
-		monospace;
+		700 8px var(--font-text);
 }
 
 .guild-card-copy h3 {
@@ -757,8 +747,7 @@ font-size: 19px;
 .guild-roster-head > span {
 color: #7f9189;
 font:
-		700 8px "IBM Plex Mono",
-		monospace;
+		700 8px var(--font-text);
 }
 
 .guild-member-list {
@@ -912,8 +901,7 @@ margin: 0;
 .guild-dossier-title span {
 color: #7d9088;
 font:
-		700 8px "IBM Plex Mono",
-		monospace;
+		700 8px var(--font-text);
 }
 
 .guild-deck-list {
@@ -998,8 +986,7 @@ text-align: right;
 grid-column: 1 / -1;
 color: #71847c;
 font:
-		700 8px "IBM Plex Mono",
-		monospace;
+		700 8px var(--font-text);
 }
 
 .battle-scoreboard h2 {
@@ -1027,8 +1014,7 @@ color: var(--arcade-gold);
 .battle-scoreboard-center small {
 color: #81938b;
 font:
-		700 8px "IBM Plex Mono",
-		monospace;
+		700 8px var(--font-text);
 }
 
 .battle-scoreboard-center b {
@@ -1117,8 +1103,7 @@ border-radius: 10px;
 background: var(--arcade-gold);
 color: #17221e;
 font:
-		900 9px "IBM Plex Mono",
-		monospace;
+		900 9px var(--font-text);
 }
 
 .battle-locked-banner {
@@ -1192,15 +1177,13 @@ border-radius: 8px;
 background: #1e342c;
 color: #84978e;
 font:
-		800 8px "IBM Plex Mono",
-		monospace;
+		800 8px var(--font-text);
 }
 
 .battle-card-slot > b {
 color: #82d4af;
 font:
-		800 7px "IBM Plex Mono",
-		monospace;
+		800 7px var(--font-text);
 }
 
 .battle-hand-card > .wiki-card {
@@ -1280,8 +1263,7 @@ color: var(--arcade-gold);
 .battle-round-summary > div span {
 color: #70827a;
 font:
-		800 8px "IBM Plex Mono",
-		monospace;
+		800 8px var(--font-text);
 }
 
 .battle-round-summary b {
@@ -1413,8 +1395,7 @@ border-radius: 999px;
 background: #243a32;
 color: #d4ddd8;
 font:
-		800 8px "IBM Plex Mono",
-		monospace;
+		800 8px var(--font-text);
 }
 
 .admin-grade.grade-vip {
@@ -1712,8 +1693,7 @@ background: #f5b84e;
 color: #17221e;
 box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
 font:
-		900 8px/1 "IBM Plex Mono",
-		monospace;
+		900 8px/1 var(--font-text);
 }
 
 .notification-popover {
@@ -1790,8 +1770,7 @@ min-width: 0;
 display: block;
 color: #d3a755;
 font:
-		800 7px/1.1 "IBM Plex Mono",
-		monospace;
+		800 7px/1.1 var(--font-text);
 letter-spacing: 0.13em;
 }
 
@@ -1902,16 +1881,14 @@ border-radius: 999px;
 background: rgba(245, 184, 78, 0.12);
 color: #e9bd68;
 font:
-		800 7px "IBM Plex Mono",
-		monospace;
+		800 7px var(--font-text);
 }
 
 .notification-toolbar > p {
 margin: 0;
 color: #71837c;
 font:
-		700 7px "IBM Plex Mono",
-		monospace;
+		700 7px var(--font-text);
 text-transform: uppercase;
 letter-spacing: 0.06em;
 white-space: nowrap;
@@ -2033,8 +2010,7 @@ border-radius: 999px;
 background: rgba(245, 184, 78, 0.11);
 color: #deb25f;
 font:
-		800 6.5px "IBM Plex Mono",
-		monospace;
+		800 6.5px var(--font-text);
 text-transform: uppercase;
 letter-spacing: 0.04em;
 font-style: normal;
@@ -2066,8 +2042,7 @@ color: #7f918a;
 margin-top: 1px;
 color: #65766f;
 font:
-		700 7px "IBM Plex Mono",
-		monospace;
+		700 7px var(--font-text);
 text-transform: uppercase;
 letter-spacing: 0.04em;
 }
@@ -2162,8 +2137,7 @@ font-size: 7.5px;
 flex: 0 0 auto;
 color: #8fa099;
 font:
-		700 7px "IBM Plex Mono",
-		monospace;
+		700 7px var(--font-text);
 text-transform: uppercase;
 }
 
@@ -3590,8 +3564,7 @@ color: #111510;
 .atlas-mobile-dock .notification-trigger-label {
 display: block;
 font:
-			600 7px "IBM Plex Mono",
-			monospace;
+			600 7px var(--font-text);
 }
 
 .atlas-mobile-dock .notification-badge {
@@ -4366,8 +4339,7 @@ grid-row: 1 / 3;
 .guild-score-total strong {
 color: var(--arcade-cream);
 font:
-		900 21px "Bricolage Grotesque",
-		sans-serif;
+		900 21px var(--font-display);
 line-height: 1;
 }
 
@@ -4494,8 +4466,7 @@ border-radius: 999px;
 background: rgba(245, 184, 78, 0.055);
 color: var(--arcade-gold);
 font:
-		750 8px "IBM Plex Mono",
-		monospace;
+		750 8px var(--font-text);
 }
 
 .guild-quest-grid {
@@ -4526,8 +4497,7 @@ gap: 8px;
 .guild-quest-card strong {
 color: var(--arcade-gold);
 font:
-		800 8px "IBM Plex Mono",
-		monospace;
+		800 8px var(--font-text);
 }
 
 .guild-quest-card p {
@@ -4639,8 +4609,7 @@ display: block;
 .wishlist-card-copy span {
 color: var(--arcade-gold);
 font:
-		750 7px "IBM Plex Mono",
-		monospace;
+		750 7px var(--font-text);
 text-transform: uppercase;
 }
 
@@ -4664,8 +4633,7 @@ border-radius: 999px;
 background: #192f28;
 color: #a8b8b0;
 font:
-		750 8px "IBM Plex Mono",
-		monospace;
+		750 8px var(--font-text);
 white-space: nowrap;
 }
 
@@ -4778,15 +4746,13 @@ gap: 3px;
 .guild-roster-meta span {
 color: #7f9189;
 font:
-		700 8px "IBM Plex Mono",
-		monospace;
+		700 8px var(--font-text);
 }
 
 .guild-roster-meta b {
 color: var(--arcade-gold);
 font:
-		800 8px "IBM Plex Mono",
-		monospace;
+		800 8px var(--font-text);
 }
 
 .guild-member-avatar.has-image,
@@ -4825,8 +4791,7 @@ right: 12px;
 bottom: -9px;
 color: rgba(255, 255, 255, 0.035);
 font:
-		900 48px "Bricolage Grotesque",
-		sans-serif;
+		900 48px var(--font-display);
 }
 
 .leader-avatar {
@@ -5008,8 +4973,7 @@ font-size: 14px;
 .leader-profile-showcase-head > small {
 color: #7d9188;
 font:
-		700 8px "IBM Plex Mono",
-		monospace;
+		700 8px var(--font-text);
 }
 
 .leader-profile-showcase-grid {
@@ -5631,8 +5595,7 @@ border: 1px solid #334a41;
 border-radius: 999px;
 color: #9aaba3;
 font:
-		700 8px "IBM Plex Mono",
-		monospace;
+		700 8px var(--font-text);
 white-space: nowrap;
 }
 
@@ -5664,8 +5627,7 @@ border-radius: 12px;
 background: rgba(224, 181, 83, 0.09);
 color: #e8c46e;
 font:
-		800 11px "IBM Plex Mono",
-		monospace;
+		800 11px var(--font-text);
 letter-spacing: 0.04em;
 }
 
@@ -5683,8 +5645,7 @@ gap: 7px;
 .guild-invite-copy > div span {
 color: #d7b75f;
 font:
-		800 8px "IBM Plex Mono",
-		monospace;
+		800 8px var(--font-text);
 }
 
 .guild-invite-copy strong {
@@ -5777,8 +5738,7 @@ border-radius: 7px;
 background: rgba(8, 18, 15, 0.82);
 color: #e1c06e;
 font:
-		800 7px "IBM Plex Mono",
-		monospace;
+		800 7px var(--font-text);
 pointer-events: none;
 }
 

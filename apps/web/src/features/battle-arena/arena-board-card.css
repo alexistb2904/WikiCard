@@ -16,7 +16,7 @@
 		0 28px 54px rgba(0, 0, 0, .36),
 		inset 0 0 0 2px rgba(255, 255, 255, .14),
 		inset 0 0 0 9px rgba(0, 0, 0, .18);
-	font-family: "Bricolage Grotesque", system-ui, sans-serif;
+	font-family: var(--font-display);
 	backface-visibility: hidden;
 	transform: translateZ(0);
 }
@@ -101,7 +101,7 @@
 	min-width: 0;
 	border: 1px solid var(--arena-card-accent-soft);
 	border-radius: 999px;
-	font-family: "IBM Plex Mono", ui-monospace, monospace;
+	font-family: var(--font-text);
 	font-size: 17px;
 	font-weight: 900;
 	letter-spacing: .055em;
@@ -152,7 +152,7 @@
 }
 
 .arena-board-card-art-fallback span {
-	font-family: Georgia, serif;
+	font-family: var(--font-display);
 	font-size: 124px;
 	font-style: italic;
 	font-weight: 700;
@@ -161,7 +161,7 @@
 
 .arena-board-card-art-fallback small {
 	margin-top: 18px;
-	font: 900 15px "IBM Plex Mono", ui-monospace, monospace;
+	font: 900 15px var(--font-text);
 	letter-spacing: .22em;
 }
 
@@ -214,20 +214,20 @@
 
 .arena-board-card-stats b {
 	overflow: hidden;
-	font: 900 29px "IBM Plex Mono", ui-monospace, monospace;
+	font: 900 29px var(--font-text);
 	line-height: 1;
 	text-overflow: ellipsis;
 }
 
 .arena-board-card-stats small {
 	color: var(--arena-card-accent);
-	font: 900 14px "IBM Plex Mono", ui-monospace, monospace;
+	font: 900 14px var(--font-text);
 	letter-spacing: .08em;
 }
 
 .arena-board-card-brand {
 	margin-top: 11px;
 	color: rgba(241, 232, 211, .58);
-	font: 800 11px "IBM Plex Mono", ui-monospace, monospace;
+	font: 800 11px var(--font-text);
 	letter-spacing: .13em;
 }

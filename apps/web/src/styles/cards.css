@@ -911,7 +911,7 @@ border:4px solid #d2b468;
 border-radius:22%;
 background:#ece6d3;
 color:#17342b;
-font:900 clamp(28px,4vw,54px)/1 Georgia,serif;
+font:900 clamp(28px,4vw,54px)/1 var(--font-display);
 }
 
 .pack-opening-booster.is-opening .pack-cut-body {
@@ -1033,7 +1033,7 @@ border:3px solid #d2b468;
 border-radius:22%;
 background:#ece6d3;
 color:#17342b;
-font:900 clamp(28px,3vw,48px)/1 Georgia,serif;
+font:900 clamp(28px,3vw,48px)/1 var(--font-display);
 }
 
 .opening-hand-front {

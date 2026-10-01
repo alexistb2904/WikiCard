@@ -1,16 +1,8 @@
 @import "tailwindcss";
-@import url("https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700;12..96,800&family=DM+Sans:wght@400;500;600;700;800&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=IBM+Plex+Mono:wght@500;600&family=Instrument+Sans:opsz,wght@9..75,400;9..75,500;9..75,600;9..75,700&family=Space+Grotesk:wght@400;500;600;700&display=swap");
 
 
 :root {
-font-family:
-		Inter,
-		ui-sans-serif,
-		system-ui,
-		-apple-system,
-		BlinkMacSystemFont,
-		"Segoe UI",
-		sans-serif;
+font-family: var(--font-text);
 color: #f8f7ff;
 background: #090714;
 font-synthesis: none;
@@ -2430,7 +2422,7 @@ h1,
 h2,
 h3,
 .brand-lockup b {
-font-family: "Barlow Condensed", Impact, sans-serif;
+font-family: var(--font-display);
 }
 
 .desktop-sidebar {
@@ -2443,7 +2435,7 @@ background: #d4ed89;
 color: #172017;
 border-radius: 9px;
 box-shadow: none;
-font-family: "Barlow Condensed", Impact, sans-serif;
+font-family: var(--font-display);
 }
 
 .brand-lockup b {
@@ -2705,9 +2697,7 @@ color: #aab7a7;
 
 .stock-main strong {
 font:
-		700 42px/0.96 "Barlow Condensed",
-		Impact,
-		sans-serif;
+		700 42px/0.96 var(--font-display);
 color: #f2f3e8;
 white-space: nowrap;
 }
@@ -2725,9 +2715,7 @@ background: #465243;
 
 .stock-timer strong {
 font:
-		700 25px/1.1 "Barlow Condensed",
-		Impact,
-		sans-serif;
+		700 25px/1.1 var(--font-display);
 color: #d4ed89;
 font-variant-numeric: tabular-nums;
 }
@@ -2883,18 +2871,14 @@ gap: 6px;
 display: grid;
 place-items: center;
 font:
-		700 99px/0.9 "Barlow Condensed",
-		Impact,
-		sans-serif;
+		700 99px/0.9 var(--font-display);
 color: #d4ed89;
 text-shadow: 4px 4px #294531;
 }
 
 .hero-pack-inner strong {
 font:
-		700 30px/1 "Barlow Condensed",
-		Impact,
-		sans-serif;
+		700 30px/1 var(--font-display);
 letter-spacing: 0.07em;
 }
 
@@ -3139,9 +3123,7 @@ gap: 3px;
 
 .packet-face strong {
 font:
-		700 35px "Barlow Condensed",
-		Impact,
-		sans-serif;
+		700 35px var(--font-display);
 letter-spacing: 0.1em;
 }
 
@@ -3197,9 +3179,7 @@ animation: tear-shudder 0.85s ease both;
 
 .torn-packet strong {
 font:
-		700 27px "Barlow Condensed",
-		Impact,
-		sans-serif;
+		700 27px var(--font-display);
 letter-spacing: 0.08em;
 }
 
@@ -3727,7 +3707,7 @@ width: 100%;
 }
 
 :root {
-font-family: "DM Sans", sans-serif;
+font-family: var(--font-text);
 color: #f4f0e8;
 background: #101722;
 --bg: #101722;
@@ -3769,7 +3749,7 @@ outline-color: #dfc38a;
 h1,
 h2,
 h3 {
-font-family: "Fraunces", Georgia, serif;
+font-family: var(--font-display);
 font-weight: 600;
 letter-spacing: -0.035em;
 }
@@ -3803,12 +3783,12 @@ border-radius: 7px;
 background: #d7bd88;
 color: #10202d;
 box-shadow: inset 0 0 0 2px #eddaae;
-font-family: "Fraunces", Georgia, serif;
+font-family: var(--font-display);
 font-size: 24px;
 }
 
 .brand-lockup b {
-font-family: "Fraunces", Georgia, serif;
+font-family: var(--font-display);
 font-size: 22px;
 letter-spacing: -0.04em;
 }
@@ -4005,7 +3985,7 @@ border-radius: 10px;
 }
 
 .opening-home h1 {
-font-family: "Fraunces", Georgia, serif;
+font-family: var(--font-display);
 text-transform: none;
 font-size: clamp(53px, 5.5vw, 82px);
 line-height: 1.03;
@@ -4146,7 +4126,7 @@ border-radius: 5px;
 
 .guild-emblem {
 border-radius: 8px;
-font-family: "Fraunces", Georgia, serif;
+font-family: var(--font-display);
 font-weight: 600;
 }
 
@@ -4463,7 +4443,7 @@ background: #d8bd86;
 .opening-sealed h2,
 .draw-copy h2,
 .pack-summary h2 {
-font-family: "Fraunces", Georgia, serif;
+font-family: var(--font-display);
 text-transform: none;
 letter-spacing: -0.04em;
 }
@@ -4617,9 +4597,7 @@ color: #b5c2cb;
 
 .admin-kpis strong {
 font:
-		600 clamp(21px, 2.1vw, 32px)/1.1 "Fraunces",
-		Georgia,
-		serif;
+		600 clamp(21px, 2.1vw, 32px)/1.1 var(--font-display);
 }
 
 .admin-list {
@@ -4986,7 +4964,7 @@ font-weight: 700;
 }
 
 :root {
-font-family: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+font-family: var(--font-text);
 --bg: #0a0c0c;
 --bg-soft: #0f1211;
 --panel: #121615;
@@ -5106,8 +5084,7 @@ border-radius: 11px;
 background: var(--paper);
 color: #101312;
 font:
-		800 18px/1 "Bricolage Grotesque",
-		sans-serif;
+		800 18px/1 var(--font-display);
 box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12);
 }
 
@@ -5148,8 +5125,7 @@ gap: 7px;
 border-radius: 10px;
 color: #8d9792;
 font:
-		600 11px/1 "Space Grotesk",
-		sans-serif;
+		600 11px/1 var(--font-text);
 cursor: pointer;
 transition:
 		background 0.16s ease,
@@ -5206,8 +5182,7 @@ border: 1px solid #303733;
 background: #171b19;
 color: var(--paper);
 font:
-		700 11px "IBM Plex Mono",
-		monospace;
+		700 11px var(--font-text);
 }
 
 .atlas-player > div {
@@ -5222,8 +5197,7 @@ font-size: 10px;
 .atlas-player small {
 color: #6d7772;
 font:
-		600 7px "IBM Plex Mono",
-		monospace;
+		600 7px var(--font-text);
 margin-top: 2px;
 }
 
@@ -5329,8 +5303,7 @@ margin-bottom: 16px;
 .atlas-map-kicker {
 color: var(--accent);
 font:
-		600 8px "IBM Plex Mono",
-		monospace;
+		600 8px var(--font-text);
 letter-spacing: 0.12em;
 }
 
@@ -5425,7 +5398,7 @@ border-radius: 11px;
 border: 1px solid #dfe0d8;
 background: var(--paper);
 color: #111510;
-font-family: "Space Grotesk", sans-serif;
+font-family: var(--font-text);
 font-size: 11px;
 font-weight: 700;
 letter-spacing: 0.01em;
@@ -5555,8 +5528,7 @@ display: flex;
 justify-content: space-between;
 color: #4c554f;
 font:
-		600 7px/1 "IBM Plex Mono",
-		monospace;
+		600 7px/1 var(--font-text);
 letter-spacing: 0.08em;
 }
 
@@ -5573,16 +5545,14 @@ transform: translateY(-10px);
 
 .pack-visual-center b {
 font:
-		800 82px/0.72 "Bricolage Grotesque",
-		sans-serif;
+		800 82px/0.72 var(--font-display);
 letter-spacing: -0.09em;
 }
 
 .pack-visual-center strong {
 margin-top: 16px;
 font:
-		800 22px/1 "Bricolage Grotesque",
-		sans-serif;
+		800 22px/1 var(--font-display);
 letter-spacing: -0.045em;
 }
 
@@ -5590,8 +5560,7 @@ letter-spacing: -0.045em;
 margin-top: 6px;
 color: #5c655f;
 font:
-		600 7px "IBM Plex Mono",
-		monospace;
+		600 7px var(--font-text);
 letter-spacing: 0.1em;
 }
 
@@ -5609,8 +5578,7 @@ padding-left: 18px;
 background: #111411;
 color: #f0efe8;
 font:
-		600 8px "IBM Plex Mono",
-		monospace;
+		600 8px var(--font-text);
 letter-spacing: 0.06em;
 }
 
@@ -5693,8 +5661,7 @@ line-height: 1;
 .home-pack-count span {
 color: #69736e;
 font:
-		600 10px "IBM Plex Mono",
-		monospace;
+		600 10px var(--font-text);
 }
 
 .home-pack-countdown {
@@ -6129,8 +6096,7 @@ align-items: center;
 justify-content: center;
 gap: 3px;
 font:
-			600 7px "IBM Plex Mono",
-			monospace;
+			600 7px var(--font-text);
 cursor: pointer;
 }
 
@@ -6527,8 +6493,7 @@ background: #ece8dc;
 color: #111315;
 box-shadow: none;
 font:
-		700 10px/1 "IBM Plex Mono",
-		monospace;
+		700 10px/1 var(--font-text);
 letter-spacing: 0.065em;
 }
 
@@ -6606,14 +6571,14 @@ height: 8.5%;
 }
 
 .rarity-pill {
-font-family: "IBM Plex Mono", monospace;
+font-family: var(--font-text);
 font-size: clamp(6px, 0.62vw, 9px);
 }
 
 .power-chip {
 border-radius: 2px;
 background: rgba(0, 0, 0, 0.32);
-font-family: "IBM Plex Mono", monospace;
+font-family: var(--font-text);
 }
 
 .card-art {
@@ -6636,7 +6601,7 @@ padding: 4.5% 2% 1%;
 }
 
 .card-copy h3 {
-font-family: "Bricolage Grotesque", sans-serif;
+font-family: var(--font-display);
 font-weight: 700;
 }
 
@@ -6747,8 +6712,7 @@ left: 28px;
 bottom: 28px;
 color: #4f5458;
 font:
-		600 8px "IBM Plex Mono",
-		monospace;
+		600 8px var(--font-text);
 letter-spacing: 0.15em;
 }
 
@@ -7017,8 +6981,7 @@ justify-content: space-between;
 margin-bottom: 10px;
 color: #7f8589;
 font:
-		600 8px "IBM Plex Mono",
-		monospace;
+		600 8px var(--font-text);
 letter-spacing: 0.1em;
 }
 
@@ -7056,15 +7019,13 @@ gap: 3px;
 .reveal-statline small {
 color: #686e72;
 font:
-		600 7px "IBM Plex Mono",
-		monospace;
+		600 7px var(--font-text);
 letter-spacing: 0.12em;
 }
 
 .reveal-statline b {
 font:
-		700 18px "Bricolage Grotesque",
-		sans-serif;
+		700 18px var(--font-display);
 }
 
 .reveal-copy .draw-pips {
@@ -7206,8 +7167,7 @@ gap: 2px;
 .collection-page .catalog-select > span {
 color: #5f6569;
 font:
-		600 7px "IBM Plex Mono",
-		monospace;
+		600 7px var(--font-text);
 letter-spacing: 0.1em;
 text-transform: uppercase;
 }
@@ -7345,8 +7305,7 @@ border-bottom: 1px solid #2b2e31;
 content: counter(quest-counter, decimal-leading-zero);
 color: #3f4448;
 font:
-		700 34px "Bricolage Grotesque",
-		sans-serif;
+		700 34px var(--font-display);
 }
 
 .quests-page .quest-icon {
@@ -7683,8 +7642,7 @@ border-right: 1px solid #2a2d30;
 
 .admin-scan-score strong {
 font:
-		700 24px "Bricolage Grotesque",
-		sans-serif;
+		700 24px var(--font-display);
 color: #e7d198;
 }
 
@@ -7718,8 +7676,7 @@ justify-self: start;
 
 .pack-visual-monogram {
 font:
-		800 82px/0.72 "Bricolage Grotesque",
-		sans-serif;
+		800 82px/0.72 var(--font-display);
 letter-spacing: -0.09em;
 color: #e7d39c;
 text-shadow: 3px 3px 0 #282218;
@@ -7872,8 +7829,7 @@ place-items: center;
 background: #e8e2d6;
 color: #111315;
 font:
-		800 15px "Bricolage Grotesque",
-		sans-serif;
+		800 15px var(--font-display);
 }
 
 .admin-nav-title > div {
@@ -7882,8 +7838,7 @@ display: grid;
 
 .admin-nav-title b {
 font:
-		700 10px "IBM Plex Mono",
-		monospace;
+		700 10px var(--font-text);
 letter-spacing: 0.08em;
 }
 
@@ -7891,8 +7846,7 @@ letter-spacing: 0.08em;
 margin-top: 3px;
 color: #5d6367;
 font:
-		600 6px "IBM Plex Mono",
-		monospace;
+		600 6px var(--font-text);
 letter-spacing: 0.12em;
 }
 
@@ -7907,8 +7861,7 @@ background: transparent;
 color: #777d81;
 text-align: left;
 font:
-		600 10px "Space Grotesk",
-		sans-serif;
+		600 10px var(--font-text);
 cursor: pointer;
 }
 
@@ -7972,8 +7925,7 @@ gap: 2px;
 background: #101214;
 color: #646a6e;
 font:
-		600 7px "IBM Plex Mono",
-		monospace;
+		600 7px var(--font-text);
 text-transform: uppercase;
 letter-spacing: 0.1em;
 }
@@ -7984,8 +7936,7 @@ background: transparent;
 color: #e8e4da;
 padding: 3px 0;
 font:
-		600 10px "Space Grotesk",
-		sans-serif;
+		600 10px var(--font-text);
 }
 
 .admin-search {
@@ -8078,8 +8029,7 @@ overflow: hidden;
 background: #202326;
 color: #d9c27f;
 font:
-		700 12px "IBM Plex Mono",
-		monospace;
+		700 12px var(--font-text);
 }
 
 .admin-mini-art img {
@@ -8112,8 +8062,7 @@ font-size: 8px;
 .admin-item > strong {
 min-width: max-content;
 font:
-		700 12px "IBM Plex Mono",
-		monospace;
+		700 12px var(--font-text);
 }
 
 .admin-tag {
@@ -8123,8 +8072,7 @@ background: #17191b;
 padding: 4px 6px;
 color: #8d9498;
 font:
-		600 7px "IBM Plex Mono",
-		monospace;
+		600 7px var(--font-text);
 letter-spacing: 0.06em;
 }
 
@@ -8164,8 +8112,7 @@ display: inline-flex;
 align-items: center;
 gap: 5px;
 font:
-		600 8px "Space Grotesk",
-		sans-serif;
+		600 8px var(--font-text);
 cursor: pointer;
 }
 
@@ -8223,16 +8170,14 @@ object-fit: cover;
 background: #e6dfd1;
 color: #111315;
 font:
-		800 20px "Bricolage Grotesque",
-		sans-serif;
+		800 20px var(--font-display);
 }
 
 .admin-profile small,
 .admin-card-title small {
 color: #62686c;
 font:
-		600 7px "IBM Plex Mono",
-		monospace;
+		600 7px var(--font-text);
 letter-spacing: 0.1em;
 }
 
@@ -8274,16 +8219,14 @@ gap: 3px;
 .admin-inspector-kpis small {
 color: #62686c;
 font:
-		600 7px "IBM Plex Mono",
-		monospace;
+		600 7px var(--font-text);
 text-transform: uppercase;
 letter-spacing: 0.09em;
 }
 
 .admin-inspector-kpis strong {
 font:
-		700 16px "Bricolage Grotesque",
-		sans-serif;
+		700 16px var(--font-display);
 }
 
 .admin-detail-tabs {
@@ -8299,8 +8242,7 @@ border-right: 1px solid #25282b;
 background: #0f1112;
 color: #6f7579;
 font:
-		600 8px "IBM Plex Mono",
-		monospace;
+		600 8px var(--font-text);
 text-transform: uppercase;
 cursor: pointer;
 }
@@ -8323,8 +8265,7 @@ border-bottom: 1px solid #292c2f;
 .admin-detail-body h4 {
 margin: 0 0 12px;
 font:
-		700 11px "IBM Plex Mono",
-		monospace;
+		700 11px var(--font-text);
 text-transform: uppercase;
 letter-spacing: 0.07em;
 }
@@ -8375,8 +8316,7 @@ gap: 8px;
 padding: 0 11px;
 text-align: left;
 font:
-		600 9px "Space Grotesk",
-		sans-serif;
+		600 9px var(--font-text);
 cursor: pointer;
 }
 
@@ -8450,8 +8390,7 @@ text-overflow: ellipsis;
 min-width: max-content;
 color: #777d81;
 font:
-		600 7px "IBM Plex Mono",
-		monospace;
+		600 7px var(--font-text);
 }
 
 .admin-inventory-row > button:first-child {
@@ -8536,8 +8475,7 @@ grid-template-columns: 86px minmax(0, 1fr) auto;
 
 .admin-ledger > div > span {
 font:
-		700 9px "IBM Plex Mono",
-		monospace;
+		700 9px var(--font-text);
 }
 
 .admin-ledger .positive {
@@ -8608,8 +8546,7 @@ padding: 13px;
 .admin-kpis small {
 color: #6b7175;
 font:
-		600 7px "IBM Plex Mono",
-		monospace;
+		600 7px var(--font-text);
 text-transform: uppercase;
 }
 
@@ -8702,8 +8639,7 @@ place-items: center;
 background: #e6e0d4;
 color: #111315;
 font:
-		800 12px "Bricolage Grotesque",
-		sans-serif;
+		800 12px var(--font-display);
 }
 
 .site-footer-brand > div {
@@ -8719,8 +8655,7 @@ line-height: 1.1;
 .site-footer-brand small {
 margin-top: 3px;
 font:
-		600 6px "IBM Plex Mono",
-		monospace;
+		600 6px var(--font-text);
 letter-spacing: 0.12em;
 }
 
@@ -8829,8 +8764,7 @@ color: #d8d3c9;
 
 .site-footer-contact span {
 font:
-		600 6px "IBM Plex Mono",
-		monospace;
+		600 6px var(--font-text);
 letter-spacing: 0.1em;
 text-transform: uppercase;
 }
@@ -8890,8 +8824,7 @@ padding: 0 max(20px, calc((100vw - 1120px) / 2));
 border-bottom: 1px solid #2a2d30;
 color: #6e7478;
 font:
-		600 7px "IBM Plex Mono",
-		monospace;
+		600 7px var(--font-text);
 letter-spacing: 0.1em;
 }
 
@@ -8950,8 +8883,7 @@ border-bottom: 1px solid #272a2d;
 .legal-grid section > span {
 color: #454a4e;
 font:
-		700 26px "Bricolage Grotesque",
-		sans-serif;
+		700 26px var(--font-display);
 }
 
 .legal-grid h2 {
@@ -9389,16 +9321,14 @@ gap: 4px;
 .wiki-scan-numbers small {
 color: #686e72;
 font:
-		600 7px "IBM Plex Mono",
-		monospace;
+		600 7px var(--font-text);
 text-transform: uppercase;
 letter-spacing: 0.08em;
 }
 
 .wiki-scan-numbers b {
 font:
-		700 18px "Bricolage Grotesque",
-		sans-serif;
+		700 18px var(--font-display);
 }
 
 .wiki-scan-meta {
@@ -9407,8 +9337,7 @@ flex-wrap: wrap;
 gap: 6px 14px;
 color: #777d81;
 font:
-		500 8px "IBM Plex Mono",
-		monospace;
+		500 8px var(--font-text);
 }
 
 .wiki-scan-meta b {
@@ -9444,8 +9373,7 @@ font-size: 8px;
 .wiki-rejection-grid b {
 color: #e3ded3;
 font:
-		700 10px "IBM Plex Mono",
-		monospace;
+		700 10px var(--font-text);
 }
 
 .wiki-scan-error {
@@ -9504,8 +9432,7 @@ text-overflow: ellipsis;
 min-width: max-content;
 color: #6f7579;
 font:
-		600 7px "IBM Plex Mono",
-		monospace;
+		600 7px var(--font-text);
 text-transform: uppercase;
 }
 
@@ -9546,8 +9473,7 @@ text-overflow: ellipsis;
 .wiki-failure-row > span {
 color: #747a7e;
 font:
-		600 7px "IBM Plex Mono",
-		monospace;
+		600 7px var(--font-text);
 }
 
 .wiki-failure-row > button {
@@ -9596,8 +9522,7 @@ border-radius: 8px;
 background: #151a18;
 color: #f1ede2;
 font:
-		700 9px "IBM Plex Mono",
-		monospace;
+		700 9px var(--font-text);
 text-transform: uppercase;
 letter-spacing: 0.02em;
 cursor: pointer;
@@ -9647,8 +9572,7 @@ align-items: center;
 justify-content: center;
 gap: 6px;
 font:
-		700 9px "IBM Plex Mono",
-		monospace;
+		700 9px var(--font-text);
 text-transform: uppercase;
 }
 
@@ -9656,8 +9580,7 @@ text-transform: uppercase;
 display: none;
 color: #7d8782;
 font:
-		600 8px "IBM Plex Mono",
-		monospace;
+		600 8px var(--font-text);
 text-transform: uppercase;
 letter-spacing: 0.04em;
 }
@@ -9788,8 +9711,7 @@ color: #f3efe5;
 
 .pack-trash-warning {
 font:
-		700 10px "IBM Plex Mono",
-		monospace;
+		700 10px var(--font-text);
 text-transform: uppercase;
 color: #8e9692 !important;
 }
@@ -9890,13 +9812,13 @@ grid-template-columns: repeat(2, 1fr);
 --accent-soft: #ad8b3f;
 color: var(--casino-ivory);
 background: var(--casino-black);
-font-family: "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
+font-family: var(--font-text);
 }
 
 body {
 position: relative;
 isolation: isolate;
-font-family: "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
+font-family: var(--font-text);
 }
 
 body::before {
@@ -9933,7 +9855,7 @@ button,
 input,
 select,
 textarea {
-font-family: "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
+font-family: var(--font-text);
 }
 
 button:focus-visible,
@@ -9954,7 +9876,7 @@ h3,
 .home-pack-countdown,
 .stock-main strong,
 .stock-timer strong {
-font-family: "Bricolage Grotesque", ui-sans-serif, sans-serif;
+font-family: var(--font-display);
 letter-spacing: -0.045em;
 }
 
@@ -9965,7 +9887,7 @@ letter-spacing: -0.045em;
 .stock-caption,
 .opening-topline,
 .drawn-rarity {
-font-family: "IBM Plex Mono", ui-monospace, monospace;
+font-family: var(--font-text);
 letter-spacing: 0.075em;
 }
 
@@ -10071,8 +9993,7 @@ padding: 0 13px;
 border-radius: 0;
 color: #7b8a82;
 font:
-		600 11px/1 "Instrument Sans",
-		sans-serif;
+		600 11px/1 var(--font-text);
 transition:
 		color 0.18s ease,
 		translate 0.18s ease,
@@ -10944,8 +10865,7 @@ border-radius: 50%;
 background: #07140e;
 color: var(--casino-gold);
 font:
-		700 8px "IBM Plex Mono",
-		monospace;
+		700 8px var(--font-text);
 letter-spacing: 0.08em;
 }
 
@@ -11020,8 +10940,7 @@ top: 24px;
 width: 52px;
 color: rgba(209, 173, 85, 0.28);
 font:
-		800 34px/1 "Bricolage Grotesque",
-		sans-serif;
+		800 34px/1 var(--font-display);
 }
 
 .quests-page .quest-card:hover {
@@ -11296,7 +11215,7 @@ color: #10130e;
 margin-right: 12px;
 border-radius: 0;
 color: #78877f;
-font-family: "Instrument Sans", sans-serif;
+font-family: var(--font-text);
 transition:
 		color 0.16s ease,
 		translate 0.16s ease,
@@ -11413,7 +11332,7 @@ border: 0;
 border-bottom: 1px solid rgba(236, 220, 180, 0.14);
 border-radius: 0;
 background: transparent;
-font-family: "Instrument Sans", sans-serif;
+font-family: var(--font-text);
 }
 
 .admin-item-actions button:hover,
@@ -11884,8 +11803,7 @@ border-radius: 3px;
 background: #3b2028;
 color: #ffe0b5;
 font:
-		600 11px "IBM Plex Mono",
-		monospace;
+		600 11px var(--font-text);
 white-space: nowrap;
 transition:
 		background 0.18s ease,
@@ -11918,8 +11836,7 @@ padding: 0 13px;
 flex: 1;
 color: #fff0dc;
 font:
-		600 12px "Instrument Sans",
-		sans-serif;
+		600 12px var(--font-text);
 }
 
 .atlas-wallet-menu strong {
@@ -12565,8 +12482,7 @@ box-shadow:
 		0 6px 0 #9f7133,
 		0 13px 24px rgba(0, 0, 0, 0.18);
 font:
-		800 10px/1 "Instrument Sans",
-		sans-serif;
+		800 10px/1 var(--font-text);
 letter-spacing: 0.035em;
 text-transform: uppercase;
 transition:
@@ -13727,8 +13643,7 @@ transition:
 
 .wikicard-logo-front b {
 font:
-		850 21px/0.8 "Bricolage Grotesque",
-		sans-serif;
+		850 21px/0.8 var(--font-display);
 letter-spacing: -0.08em;
 }
 
@@ -13753,8 +13668,7 @@ position: absolute;
 right: 5px;
 top: 3px;
 font:
-		900 9px/1 "IBM Plex Mono",
-		monospace;
+		900 9px/1 var(--font-text);
 font-style: normal;
 }
 
@@ -14343,8 +14257,7 @@ border-radius: 999px;
 background: #1b2e2a;
 color: #aebbb6;
 font:
-		700 8px "IBM Plex Mono",
-		monospace;
+		700 8px var(--font-text);
 text-transform: uppercase;
 letter-spacing: 0.05em;
 }
@@ -14410,8 +14323,7 @@ font-size: 8px;
 overflow: hidden;
 color: var(--arcade-cream);
 font:
-		800 clamp(19px, 2vw, 28px)/1 "Bricolage Grotesque",
-		sans-serif;
+		800 clamp(19px, 2vw, 28px)/1 var(--font-display);
 text-overflow: ellipsis;
 }
 
@@ -14421,8 +14333,7 @@ right: 9px;
 top: 9px;
 color: #61736d;
 font:
-		700 7px "IBM Plex Mono",
-		monospace;
+		700 7px var(--font-text);
 }
 
 .card-player-stats .stat-attack {
@@ -15288,8 +15199,7 @@ right: 8%;
 bottom: -10%;
 color: rgba(244, 233, 205, 0.055);
 font:
-		900 clamp(80px, 9vw, 128px)/1 "Bricolage Grotesque",
-		sans-serif;
+		900 clamp(80px, 9vw, 128px)/1 var(--font-display);
 letter-spacing: -0.09em;
 transform: rotate(-7deg);
 }
@@ -15636,15 +15546,13 @@ align-items: center;
 gap: 6px;
 color: #7ed8ae;
 font:
-		700 8px "IBM Plex Mono",
-		monospace;
+		700 8px var(--font-text);
 letter-spacing: 0.13em;
 }
 
 .audio-settings-head strong {
 font:
-		800 22px/1.05 "Bricolage Grotesque",
-		sans-serif;
+		800 22px/1.05 var(--font-display);
 letter-spacing: -0.035em;
 }
 
@@ -15686,8 +15594,7 @@ font-size: 11px;
 .audio-volume-row small {
 color: #7f938b;
 font:
-		700 9px "IBM Plex Mono",
-		monospace;
+		700 9px var(--font-text);
 }
 
 .audio-volume-row input[type="range"] {
@@ -15783,8 +15690,7 @@ display: none;
 .audio-cue-details > summary small {
 color: #82968e;
 font:
-		700 8px "IBM Plex Mono",
-		monospace;
+		700 8px var(--font-text);
 }
 
 .audio-cue-list {
@@ -16050,8 +15956,7 @@ gap: 2px;
 .atlas-profile-card-copy small {
 color: #7ed8ae;
 font:
-		700 7px "IBM Plex Mono",
-		monospace;
+		700 7px var(--font-text);
 letter-spacing: 0.12em;
 }
 
@@ -16274,8 +16179,7 @@ color: #fff8e7;
 .library-rarity-overview span {
 color: #91a59b;
 font:
-		700 7px/1 "IBM Plex Mono",
-		monospace;
+		700 7px/1 var(--font-text);
 letter-spacing: 0.065em;
 text-transform: uppercase;
 white-space: nowrap;
@@ -16283,8 +16187,7 @@ white-space: nowrap;
 
 .library-rarity-overview strong {
 font:
-		800 11px/1 "IBM Plex Mono",
-		monospace;
+		800 11px/1 var(--font-text);
 letter-spacing: -0.02em;
 white-space: nowrap;
 }
@@ -16458,8 +16361,7 @@ box-shadow: 0 4px 0 var(--arcade-bg-deep);
 display: block;
 color: var(--arcade-muted);
 font:
-		700 8px/1.3 "IBM Plex Mono",
-		monospace;
+		700 8px/1.3 var(--font-text);
 letter-spacing: 0.08em;
 text-transform: uppercase;
 }
@@ -16470,8 +16372,7 @@ margin-top: 6px;
 overflow: hidden;
 color: var(--arcade-cream);
 font:
-		800 clamp(18px, 2vw, 25px)/1 "Bricolage Grotesque",
-		sans-serif;
+		800 clamp(18px, 2vw, 25px)/1 var(--font-display);
 text-overflow: ellipsis;
 white-space: nowrap;
 }
@@ -16530,8 +16431,7 @@ border-radius: 999px;
 background: var(--arcade-bg-deep);
 color: var(--arcade-muted);
 font:
-		700 8px "IBM Plex Mono",
-		monospace;
+		700 8px var(--font-text);
 }
 
 .admin-ops-metric-list {
@@ -16597,8 +16497,7 @@ padding: 8px 10px;
 border-bottom: 1px solid var(--arcade-line);
 color: var(--arcade-muted);
 font:
-		700 8px "IBM Plex Mono",
-		monospace;
+		700 8px var(--font-text);
 letter-spacing: 0.07em;
 text-transform: uppercase;
 }
@@ -16696,8 +16595,7 @@ border-radius: 999px;
 background: var(--arcade-surface-2);
 color: var(--arcade-cream-soft);
 font:
-		700 7px "IBM Plex Mono",
-		monospace;
+		700 7px var(--font-text);
 letter-spacing: 0.07em;
 text-transform: uppercase;
 }
@@ -16793,8 +16691,7 @@ border-radius: 999px;
 background: var(--arcade-surface-2);
 color: var(--arcade-cream-soft);
 font:
-		800 7px "IBM Plex Mono",
-		monospace;
+		800 7px var(--font-text);
 letter-spacing: 0.06em;
 }
 
@@ -17027,8 +16924,7 @@ display: block;
 margin: 8px 0 5px;
 color: var(--arcade-muted);
 font:
-		700 8px "IBM Plex Mono",
-		monospace;
+		700 8px var(--font-text);
 text-transform: uppercase;
 }
 

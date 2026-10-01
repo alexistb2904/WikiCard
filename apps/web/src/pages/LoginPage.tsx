@@ -3,7 +3,7 @@ import { browserSupportsWebAuthn, startAuthentication } from "@simplewebauthn/br
 import type { PublicKeyCredentialRequestOptionsJSON } from "@simplewebauthn/browser";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ArrowRight, BookOpen, KeyRound, Layers3, RefreshCw, ShieldCheck, Sparkles, Swords } from "lucide-react";
+import { ArrowRight, BookOpen, Eye, EyeOff, KeyRound, Layers3, RefreshCw, ShieldCheck, Swords } from "lucide-react";
 import { API_URL, api } from "../lib/api";
 import { BrandMark } from "../components/BrandMark";
 import { PackOpening } from "../components/PackOpening";
@@ -71,6 +71,7 @@ export function LoginPage() {
 	const [mode, setMode] = useState<AuthMode>("login");
 	const [error, setError] = useState("");
 	const [rememberMe, setRememberMe] = useState(false);
+	const [passwordVisible, setPasswordVisible] = useState(false);
 	const [passkeyPending, setPasskeyPending] = useState(false);
 	const [captcha, setCaptcha] = useState<CaptchaChallenge | null>(null);
 	const [captchaAnswer, setCaptchaAnswer] = useState("");
@@ -217,11 +218,12 @@ export function LoginPage() {
 	}
 
 	function changeMode(nextMode: AuthMode) {
-		if (mutation.isPending || nextMode === mode) return;
+		if (mutation.isPending || passkeyPending || nextMode === mode) return;
 		setMode(nextMode);
 		setError("");
 		setCaptchaError("");
 		setAgeConfirmed(false);
+		setPasswordVisible(false);
 		mutation.reset();
 	}
 
@@ -229,11 +231,11 @@ export function LoginPage() {
 		if (nextMode) changeMode(nextMode);
 		const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 		document.getElementById("auth-entry")?.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "start" });
-		window.setTimeout(() => document.querySelector<HTMLInputElement>("#auth-entry input")?.focus({ preventScroll: true }), reducedMotion ? 0 : 250);
+		window.setTimeout(() => document.querySelector<HTMLInputElement>('#auth-entry input[name="identifier"], #auth-entry input[name="username"]')?.focus({ preventScroll: true }), reducedMotion ? 0 : 250);
 	}
 
 	return (
-		<div className="landing-page" id="top">
+		<div className="landing-page login-landing" id="top">
 			<header className="landing-header">
 				<a className="landing-brand" href="#top" aria-label="WikiCard, retour en haut de page">
 					<BrandMark wordmark />
@@ -246,7 +248,7 @@ export function LoginPage() {
 					<a href="#comment-jouer">Comment jouer</a>
 				</nav>
 				<button type="button" className="landing-header-cta" onClick={() => focusForm("register")}>
-					Commencer <ArrowRight size={16} />
+					Créer un compte <ArrowRight size={16} />
 				</button>
 			</header>
 
@@ -255,43 +257,19 @@ export function LoginPage() {
 					<div className="landing-hero-copy">
 						<h1 id="landing-title">
 							Le monde entier
-							<br /> tient dans <em>vos cartes.</em>
+							tient dans <em>vos cartes.</em>
 						</h1>
 						<p>Une découverte peut devenir votre prochaine carte. Ouvrez des packs inspirés de Wikipédia, composez votre collection et défiez d’autres joueurs.</p>
-						<div className="landing-hero-points" aria-label="Points forts">
-							<span>
-								<Sparkles size={17} /> Chaque pack, une découverte
-							</span>
-							<span>
-								<Swords size={17} /> Votre collection prend vie
-							</span>
-						</div>
 						<div className="landing-hero-actions">
-							<button type="button" onClick={() => focusForm("register")}>
-								Créer ma collection <ArrowRight size={17} />
-							</button>
-							<button type="button" className="landing-hero-demo-action" onClick={() => setDemoOpeningVisible(true)} disabled={!demoReady}>
-								{demoPack.isLoading ? "Chargement du pack…" : demoPack.isError ? "Pack indisponible" : "Ouvrir un pack d’exemple"}
-							</button>
+							<a href="#concept">Découvrir le jeu <ArrowRight size={18} /></a>
 						</div>
-						<div className="landing-card-scene landing-demo-hero-scene">
-							<div className="landing-scene-halo" aria-hidden="true" />
-							{demoOpening ? (
-								<div className="landing-hero-demo-card-shell">
-									<WikiCard card={demoOpening.cards[0]!.definition} onClick={() => setDemoOpeningVisible(true)} />
-									<span className="landing-hero-demo-hint">Clique sur la carte pour une surprise</span>
-								</div>
-							) : (
-								<div className="landing-hero-demo-loading" aria-live="polite">
-									<BrandMark compact />
-									<span>{demoPack.isError ? "Pack indisponible" : "Préparation du pack…"}</span>
-								</div>
-							)}
-						</div>
+						<p className="login-source-note"><BookOpen size={17} aria-hidden="true" /> Inspiré de Wikipédia. À vous de jouer.</p>
 					</div>
 
 					<form
 						id="auth-entry"
+						aria-labelledby="auth-title"
+						aria-busy={mutation.isPending || passkeyPending}
 						className="auth-form landing-auth-form"
 						onSubmit={(event) => {
 							event.preventDefault();
@@ -299,7 +277,7 @@ export function LoginPage() {
 							mutation.mutate(new FormData(event.currentTarget));
 						}}>
 						<div className="landing-auth-heading">
-							<h2>{mode === "login" ? "Reprenez votre partie." : "Créez votre collection."}</h2>
+							<h2 id="auth-title">{mode === "login" ? "Reprenez votre partie." : "Créez votre collection."}</h2>
 							<p>{mode === "login" ? "Connectez-vous pour retrouver vos cartes." : "Quelques secondes pour entrer dans le jeu."}</p>
 						</div>
 						<div className="landing-auth-switch" role="group" aria-label="Mode de connexion">
@@ -307,7 +285,7 @@ export function LoginPage() {
 								type="button"
 								aria-pressed={mode === "login"}
 								className={mode === "login" ? "active" : ""}
-								disabled={mutation.isPending}
+								disabled={mutation.isPending || passkeyPending}
 								onClick={() => changeMode("login")}>
 								Connexion
 							</button>
@@ -315,7 +293,7 @@ export function LoginPage() {
 								type="button"
 								aria-pressed={mode === "register"}
 								className={mode === "register" ? "active" : ""}
-								disabled={mutation.isPending}
+								disabled={mutation.isPending || passkeyPending}
 								onClick={() => changeMode("register")}>
 								Inscription
 							</button>
@@ -337,7 +315,7 @@ export function LoginPage() {
 											type="button"
 											className="landing-oauth-button google"
 											onClick={() => continueWithOAuth("google")}
-											disabled={mode === "register" && !ageConfirmed}>
+											disabled={mutation.isPending || passkeyPending || (mode === "register" && !ageConfirmed)}>
 											<svg className="oauth-logo" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
 												<path
 													fill="#4285F4"
@@ -356,7 +334,7 @@ export function LoginPage() {
 													d="M9 3.58c1.322 0 2.508.455 3.442 1.346l2.582-2.582C13.463.891 11.426 0 9 0A9 9 0 0 0 .956 4.962l3.007 2.332C4.672 5.164 6.656 3.58 9 3.58Z"
 												/>
 											</svg>
-											<span>{mode === "login" ? "Continuer avec Google" : "Créer avec Google"}</span>
+											<span>Google</span>
 										</button>
 									)}
 									{discordEnabled && (
@@ -364,14 +342,14 @@ export function LoginPage() {
 											type="button"
 											className="landing-oauth-button discord"
 											onClick={() => continueWithOAuth("discord")}
-											disabled={mode === "register" && !ageConfirmed}>
+											disabled={mutation.isPending || passkeyPending || (mode === "register" && !ageConfirmed)}>
 											<svg className="oauth-logo" width="20" height="20" viewBox="0 0 127.14 96.36" aria-hidden="true">
 												<path
 													fill="#5865F2"
 													d="M107.7 8.07A105.15 105.15 0 0 0 81.47 0a72.06 72.06 0 0 0-3.36 6.83 97.68 97.68 0 0 0-29.11 0A72.37 72.37 0 0 0 45.64 0a105.89 105.89 0 0 0-26.25 8.09C2.79 32.65-1.71 56.6.54 80.21a105.73 105.73 0 0 0 32.17 16.15 77.7 77.7 0 0 0 6.89-11.17 68.42 68.42 0 0 1-10.85-5.18c.91-.66 1.8-1.34 2.66-2a75.57 75.57 0 0 0 64.32 0c.87.71 1.76 1.39 2.66 2a68.68 68.68 0 0 1-10.87 5.19 77.25 77.25 0 0 0 6.89 11.17 105.25 105.25 0 0 0 32.19-16.14c2.64-27.38-4.51-51.11-18.9-72.16ZM42.45 65.69C36.18 65.69 31 59.9 31 52.78S36 39.87 42.45 39.87 54 45.71 53.89 52.78c0 7.12-5.08 12.91-11.44 12.91Zm42.24 0c-6.27 0-11.44-5.79-11.44-12.91s5-12.91 11.44-12.91 11.54 5.84 11.44 12.91c0 7.12-5.08 12.91-11.44 12.91Z"
 												/>
 											</svg>
-											<span>{mode === "login" ? "Continuer avec Discord" : "Créer avec Discord"}</span>
+											<span>Discord</span>
 										</button>
 									)}
 								</div>
@@ -401,14 +379,20 @@ export function LoginPage() {
 							)}
 							<label>
 								Mot de passe
+								<span className="login-password-field">
 								<input
 									name="password"
-									type="password"
+									id="auth-password"
+									type={passwordVisible ? "text" : "password"}
 									autoComplete={mode === "login" ? "current-password" : "new-password"}
 									minLength={mode === "register" ? 10 : 1}
 									required
 									placeholder={mode === "register" ? "10 caractères minimum" : "Votre mot de passe"}
 								/>
+								<button type="button" onClick={() => setPasswordVisible((visible) => !visible)} aria-label={passwordVisible ? "Masquer le mot de passe" : "Afficher le mot de passe"} aria-pressed={passwordVisible} aria-controls="auth-password">
+									{passwordVisible ? <EyeOff size={18} /> : <Eye size={18} />}
+								</button>
+								</span>
 							</label>
 						</div>
 						<input className="auth-honeypot" name="website" type="text" tabIndex={-1} autoComplete="off" aria-hidden="true" />
@@ -424,7 +408,7 @@ export function LoginPage() {
 								</span>
 								<p>
 									<strong>Vérification anti-bot</strong>
-									<small>Recopiez les 5 caractères affichés. Insensible à la casse.</small>
+									<small id="captcha-instructions">5 caractères, majuscules ou minuscules.</small>
 								</p>
 								<button
 									type="button"
@@ -457,11 +441,13 @@ export function LoginPage() {
 									required
 									disabled={!captcha || captchaLoading}
 									aria-label="Code du captcha"
+									aria-describedby={captchaError ? "captcha-instructions captcha-error" : "captcha-instructions"}
+									aria-invalid={Boolean(captchaError)}
 									placeholder="Code"
 								/>
 							</div>
 							{captchaError && (
-								<small className="landing-captcha-error" role="alert">
+								<small id="captcha-error" className="landing-captcha-error" role="alert">
 									{captchaError}
 								</small>
 							)}
@@ -480,7 +466,7 @@ export function LoginPage() {
 						<button
 							className="landing-auth-submit"
 							type="submit"
-							disabled={mutation.isPending || captchaLoading || !captcha || !captchaAnswer.trim() || (mode === "register" && !ageConfirmed)}>
+							disabled={mutation.isPending || passkeyPending || captchaLoading || !captcha || !captchaAnswer.trim() || (mode === "register" && !ageConfirmed)}>
 							{mutation.isPending ? "Un instant…" : mode === "login" ? "Entrer dans WikiCard" : "Créer mon compte"}
 							<ArrowRight size={19} />
 						</button>
@@ -490,17 +476,32 @@ export function LoginPage() {
 								{passkeyPending ? "Vérification de la passkey…" : "Se connecter avec une passkey"}
 							</button>
 						)}
-						<p className="landing-auth-note">
-							{mode === "login" ? (
-								"Votre collection vous attend. Reprenez là où vous en étiez."
-							) : (
-								<>
+						{mode === "register" && (
+							<p className="landing-auth-note">
 									Quelle que soit la méthode choisie, créer un compte signifie accepter les <Link to="/terms">conditions d’utilisation</Link>, les{" "}
 									<Link to="/community-rules">règles de la communauté</Link> et reconnaître avoir lu la <Link to="/privacy">politique de confidentialité</Link>.
-								</>
-							)}
-						</p>
+							</p>
+						)}
 					</form>
+
+					<div className="login-demo" aria-label="Découvrir les cartes WikiCard">
+						<div className="login-card-fan">
+							{demoOpening ? demoOpening.cards.slice(0, 3).map((card) => (
+								<div className="login-card-slot" key={card.id}>
+									<WikiCard card={card.definition} effect="none" onClick={() => setDemoOpeningVisible(true)} />
+								</div>
+							)) : (
+								<div className="login-demo-placeholder" aria-live="polite">
+									<img src="/packs/booster-pack-vert.webp" alt="Pack de cartes WikiCard" width="280" height="420" />
+									<span>{demoPack.isLoading ? "Préparation des cartes…" : "Le pack d’exemple est momentanément indisponible."}</span>
+								</div>
+							)}
+						</div>
+						<h2>Chaque pack,<br />une découverte.</h2>
+						<button type="button" className="login-demo-button" onClick={() => setDemoOpeningVisible(true)} disabled={!demoReady}>
+							{demoPack.isLoading ? "Chargement du pack…" : demoPack.isError ? "Pack indisponible" : "Ouvrir un pack d’exemple"} <ArrowRight size={17} />
+						</button>
+					</div>
 				</section>
 
 				{demoOpeningVisible && demoOpening && (
@@ -520,7 +521,6 @@ export function LoginPage() {
 
 				<section className="landing-features" id="concept" aria-labelledby="features-title">
 					<div className="landing-section-heading">
-						<span className="landing-section-index">01 / LE CONCEPT</span>
 						<h2 id="features-title">
 							La curiosité devient
 							<br />
@@ -533,7 +533,6 @@ export function LoginPage() {
 							<span className="landing-feature-icon">
 								<BookOpen size={25} />
 							</span>
-							<span className="landing-feature-number">01</span>
 							<h3>Explorez</h3>
 							<p>Découvrez des sujets venus de l’encyclopédie, au hasard de vos ouvertures.</p>
 						</article>
@@ -541,7 +540,6 @@ export function LoginPage() {
 							<span className="landing-feature-icon">
 								<Layers3 size={25} />
 							</span>
-							<span className="landing-feature-number">02</span>
 							<h3>Collectionnez</h3>
 							<p>Réunissez vos cartes, trouvez les plus rares et bâtissez un jeu à votre image.</p>
 						</article>
@@ -549,7 +547,6 @@ export function LoginPage() {
 							<span className="landing-feature-icon">
 								<Swords size={25} />
 							</span>
-							<span className="landing-feature-number">03</span>
 							<h3>Affrontez</h3>
 							<p>Donnez vie à votre collection lors de duels contre d’autres joueurs.</p>
 						</article>
@@ -558,7 +555,6 @@ export function LoginPage() {
 
 				<section className="landing-how" id="comment-jouer" aria-labelledby="how-title">
 					<div className="landing-how-copy">
-						<span className="landing-section-index">02 / COMMENT JOUER</span>
 						<h2 id="how-title">
 							Ouvrez. Découvrez.
 							<br />
@@ -596,7 +592,6 @@ export function LoginPage() {
 
 				<section className="landing-seo-copy" aria-labelledby="wikicard-explained-title">
 					<div className="landing-seo-intro">
-						<span className="landing-section-index">03 / WIKICARD EN DÉTAIL</span>
 						<h2 id="wikicard-explained-title">Un jeu de cartes à collectionner construit autour du savoir.</h2>
 						<p>
 							WikiCard transforme des sujets issus de Wikipédia francophone en cartes jouables. Le but n’est pas seulement de compléter une collection : chaque

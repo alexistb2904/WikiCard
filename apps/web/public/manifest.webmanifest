@@ -8,8 +8,8 @@
 	"start_url": "/play",
 	"scope": "/",
 	"display": "standalone",
-	"background_color": "#102824",
-	"theme_color": "#102824",
+	"background_color": "#0e211c",
+	"theme_color": "#0e211c",
 	"categories": [
 		"games",
 		"education",

@@ -15,6 +15,7 @@ import "./styles/battle.css";
 import "./styles/admin.css";
 import "./styles/cards.css";
 import "./styles/responsive.css";
+import "./styles/theme.css";
 
 const CHUNK_RELOAD_KEY = "wikicard:chunk-recovery";
 
