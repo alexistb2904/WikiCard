@@ -42,6 +42,7 @@ jobs:
         with:
           node-version: 22
       - run: pnpm install --no-frozen-lockfile
+      - run: pnpm audit:repo
       - run: pnpm --filter @wikicard/api prisma:generate
       - run: pnpm --filter @wikicard/api prisma:deploy
       - run: pnpm lint
