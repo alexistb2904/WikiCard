@@ -3,8 +3,6 @@
 	--arena-gold-soft: #ffcf74;
 	--arena-ivory: var(--brand-paper);
 	--arena-muted: var(--brand-muted);
-	--arena-green: var(--brand-raised);
-	--arena-panel: var(--brand-surface);
 	--arena-line: var(--brand-line);
 	color: var(--arena-ivory);
 	max-width: 1580px;
