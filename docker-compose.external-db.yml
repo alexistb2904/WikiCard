@@ -46,6 +46,10 @@ services:
     restart: "no"
 
   api:
+    networks:
+      default:
+        aliases:
+          - wikicard-api-internal
     ulimits:
       nofile:
         soft: 65535
@@ -77,8 +81,12 @@ services:
     depends_on:
       api: { condition: service_healthy }
     command: ["pnpm", "--filter", "@wikicard/api", "worker"]
+    healthcheck:
+      disable: true
 
   web:
+    networks:
+      default: {}
     ulimits:
       nofile:
         soft: 65535

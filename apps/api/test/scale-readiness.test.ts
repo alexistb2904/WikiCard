@@ -237,13 +237,18 @@ test("10k readiness keeps API upstreams warm and Redis safe for BullMQ", async (
 	assert.match(nginx, /upstream wikicard_api/);
 	assert.match(nginx, /zone wikicard_api 64k/);
 	assert.match(nginx, /resolver 127\.0\.0\.11 valid=10s ipv6=off/);
-	assert.match(nginx, /server api:3001 resolve/);
+	assert.match(nginx, /server wikicard-api-internal:3001 resolve/);
+	assert.doesNotMatch(nginx, /server api:3001 resolve/);
 	assert.match(nginx, /keepalive 128/);
 	assert.match(nginx, /keepalive_requests 10000/);
 	assert.match(nginx, /location \/api\/[\s\S]*?proxy_set_header Connection ""/);
 	assert.match(compose, /api:[\s\S]*?expose: \["3001"\]/);
 	assert.doesNotMatch(compose, /ports: \["3001:3001"\]/);
 	for (const source of [compose, externalCompose]) {
+		assert.match(source, /api:[\s\S]*?networks:\s*default:\s*aliases:\s*- wikicard-api-internal/);
+		assert.match(source, /web:[\s\S]*?networks:\s*default:/);
+		const workerService = source.split(/\n  worker:\s*\n/)[1]?.split(/\n  web:\s*\n/)[0] ?? String();
+		assert.match(workerService, /healthcheck:\s*disable:\s*true/);
 		assert.match(source, /api:[\s\S]*?nofile:[\s\S]*?soft: 65535[\s\S]*?hard: 65535/);
 		assert.match(source, /web:[\s\S]*?nofile:[\s\S]*?soft: 65535[\s\S]*?hard: 65535/);
 		assert.match(source, /--appendfsync", "everysec"/);
