@@ -211,7 +211,6 @@
 .arena-outcome { padding: 9px; color: #e3cea0; font: 600 16px var(--font-display); letter-spacing: .08em; text-align: center; }
 .arena-ready-error { position: fixed; z-index: 250; left: 50%; bottom: 24px; transform: translateX(-50%); max-width: min(560px, 90vw); }
 
-/* 2D is a real playable board, not a thumbnail gallery. */
 .arena-board-2d {
 	height: 100%;
 	display: grid;
@@ -288,7 +287,6 @@
 	color: #e5dbc3;
 }
 
-/* Mandatory pre-match rules. Rounded DOM UI is intentional; the physical board stays square. */
 .arena-rules-backdrop {
 	position: fixed;
 	inset: 0;
@@ -466,9 +464,6 @@
 	.arena-rules-backdrop { backdrop-filter: none; }
 }
 
-
-/* Canonical DOM face pinned to the physical Three.js card.
-   This bypasses remote-image canvas/CORS failures while keeping the 3D shell and shadows. */
 .arena-physical-dom-card {
 	width: 384px;
 	pointer-events: none;
@@ -487,7 +482,6 @@
 	transform: none !important;
 }
 
-/* 2D mode gets the horizontal room needed for a real tactical board. */
 .arena-page[data-quality="2D"] {
 	max-width: 1980px;
 	width: min(1980px, calc(100vw - 20px));
@@ -509,7 +503,6 @@
 	font-size: 9px;
 }
 
-/* Always-visible quick explanation: enough to act without reopening the tutorial. */
 .arena-quick-rules {
 	display: flex;
 	flex-wrap: wrap;
@@ -532,7 +525,6 @@
 }
 .arena-quick-rules b { color: var(--arena-gold-soft); }
 
-/* Turn history */
 .arena-history {
 	margin: 2px 0 18px;
 	border: 1px solid rgba(189,165,121,.2);
@@ -669,7 +661,6 @@
 .arena-history-zone > div span { color: #69675d; font-size: 9px; }
 .arena-history-zone > small { display: block; margin-top: 2px; color: #aaa28e; font-size: 9px; }
 
-/* Tutorial readability and concrete examples */
 .arena-rules-dialog { width: min(880px, 96vw); }
 .arena-rules-bullets {
 	display: grid;
@@ -818,13 +809,10 @@
 	.arena-rules-stack-example > strong { font-size: 15px; }
 }
 
-
-/* ===== Arena UX pass: HUD, pending lobby, compact 2D board, confirm flow ===== */
 .arena-page {
 	max-width: 1820px;
 }
 
-/* Symmetric score HUD: opponent identity and score stay together on the right. */
 .arena-hud {
 	grid-template-columns: minmax(0, 1fr) 128px minmax(0, 1fr);
 	min-height: 74px;
@@ -884,7 +872,6 @@
 	line-height: 1;
 }
 
-/* The browser image is projected onto the same four corners as the 3D artwork. */
 .arena-physical-artwork {
 	position: absolute;
 	top: 0;
@@ -900,7 +887,6 @@
 	box-shadow: inset 0 0 0 2px rgba(229,219,194,.18), inset 0 -55px 50px rgba(3,10,8,.4);
 }
 
-/* Board controls remain outside the canvas so zooming cannot cover zone labels. */
 .arena-utility-row { flex-wrap: wrap; }
 .arena-view-tools {
 	display: flex;
@@ -1045,7 +1031,6 @@
 	object-fit: cover;
 }
 
-/* Arena-native pending state; legacy duel layout is no longer used for arena-v1. */
 .arena-pending-page {
 	min-height: 72vh;
 }
@@ -1152,7 +1137,6 @@
 }
 .arena-pending-actions button:hover { background: rgba(156,85,66,.1); color: #d69a87; }
 
-/* Compact, tactical 2D board. No giant empty column and no full-height card wall. */
 .arena-page[data-quality="2D"] {
 	max-width: 1960px;
 	width: min(1960px, calc(100vw - 18px));
@@ -1286,7 +1270,6 @@
 	font: 800 8px var(--font-text);
 }
 
-/* The hand must remain immediately reachable before history in both 2D and 3D. */
 .arena-hand-heading {
 	display: flex;
 	align-items: flex-end;
@@ -1311,7 +1294,6 @@
 	font-size: 11px;
 }
 
-/* Zone click now opens an explicit confirm / cancel modal. */
 .arena-confirm-backdrop {
 	position: fixed;
 	inset: 0;
@@ -1436,7 +1418,6 @@
 	.arena-pending-pulse > span { animation: none; }
 	.arena-confirm-backdrop { backdrop-filter: none; }
 }
-
 
 .arena-autoplay-notice {
 	display: flex;
