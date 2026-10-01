@@ -2568,7 +2568,7 @@ function ShopAdmin({ data, pending, error, onSave }: { data: any; pending: boole
 			name: String(form.get("upgrade." + upgrade.sku + ".name") ?? upgrade.name),
 			description: String(form.get("upgrade." + upgrade.sku + ".description") ?? upgrade.description),
 			enabled: form.get("upgrade." + upgrade.sku + ".enabled") === "true",
-			levels: upgrade.levels.map((level: any, index: number) => ({
+			levels: upgrade.levels.map((_level: any, index: number) => ({
 				price: Number(form.get("upgrade." + upgrade.sku + ".level." + index + ".price")),
 				value: Number(form.get("upgrade." + upgrade.sku + ".level." + index + ".value")),
 			})),
