@@ -3,6 +3,7 @@ import { extname, join, posix, relative, resolve, sep } from "node:path";
 
 const root = process.cwd();
 const sourceRoots = ["apps/web/src", "apps/api/src", "apps/api/prisma", "packages/shared/src"];
+const extraSourceFiles = ["apps/api/prisma7.config.ts", "apps/web/vite.config.ts"];
 const cssRoots = ["apps/web/src/styles", "apps/web/src/features/battle-arena"];
 const packageFiles = ["apps/web/package.json", "apps/api/package.json", "packages/shared/package.json"];
 const allowedUnreferenced = new Set([
@@ -40,7 +41,8 @@ function importSpecs(source) {
 function resolveRelative(from, spec, known) {
   if (!spec.startsWith(".")) return null;
   const base = posix.normalize(posix.join(posix.dirname(from), spec));
-  const candidates = [base, base + ".ts", base + ".tsx", base + ".js", base + ".jsx", base + ".css", posix.join(base, "index.ts"), posix.join(base, "index.tsx")];
+  const sourceBase = base.replace(/\\.jsx?$/, "");
+  const candidates = [base, sourceBase + ".ts", sourceBase + ".tsx", base + ".ts", base + ".tsx", base + ".js", base + ".jsx", base + ".css", posix.join(base, "index.ts"), posix.join(base, "index.tsx")];
   return candidates.find((candidate) => known.has(candidate)) ?? null;
 }
 
@@ -100,7 +102,7 @@ function cssRules(source, context = [], offset = 0) {
   return rules;
 }
 
-const sourceFiles = (await Promise.all(sourceRoots.map(walk))).flat().filter((path) => [".ts", ".tsx", ".js", ".jsx"].includes(extname(path)) && !path.includes("/test/") && !path.endsWith(".test.ts") && !path.endsWith(".test.tsx"));
+const sourceFiles = [...(await Promise.all(sourceRoots.map(walk))).flat(), ...extraSourceFiles].filter((path, index, all) => all.indexOf(path) === index && [".ts", ".tsx", ".js", ".jsx"].includes(extname(path)) && !path.includes("/test/") && !path.endsWith(".test.ts") && !path.endsWith(".test.tsx"));
 const cssFiles = (await Promise.all(cssRoots.map(walk))).flat().filter((path) => path.endsWith(".css"));
 const known = new Set([...sourceFiles, ...cssFiles]);
 const contents = new Map();
