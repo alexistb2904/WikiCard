@@ -17,3 +17,4 @@ apps/api/generated/
 apps/api/frwiki-latest.wikicard.ndjson.gz
 .wikicard-frwiki-cache/metadata.sqlite3
 pnpm-lock.yaml
+reports/
