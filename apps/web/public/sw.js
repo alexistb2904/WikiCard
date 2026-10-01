@@ -73,7 +73,7 @@ async function precacheCollectionShell(extraResources = []) {
 		// Offline during installation is acceptable when an older shell is already cached.
 	}
 
-	const staticFiles = ["/manifest.webmanifest", "/icon-192.png", "/icon-512.png", "/apple-touch-icon.png"];
+	const staticFiles = ["/manifest.webmanifest", "/icon-192.png", "/brand-icon.png", "/apple-touch-icon.png"];
 	await Promise.allSettled(staticFiles.map((url) => cacheRequest(cache, url)));
 
 	const safeResources = extraResources
