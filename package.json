@@ -15,6 +15,7 @@
     "db:generate": "pnpm --filter @wikicard/api prisma:generate",
     "db:migrate": "pnpm --filter @wikicard/api prisma:migrate",
     "db:seed": "pnpm --filter @wikicard/api prisma:seed",
-    "predev": "pnpm --filter @wikicard/shared build"
+    "predev": "pnpm --filter @wikicard/shared build",
+    "audit:repo": "node tools/repo-audit.mjs"
   }
 }
