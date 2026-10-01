@@ -30,7 +30,7 @@ transition: transform 0.2s ease;
 .landing-page {
 --landing-ink: #122923;
 --landing-cream: #f5f1e6;
---landing-muted: #66766c;
+
 min-height: 100dvh;
 color: var(--landing-ink);
 background: var(--landing-cream);
@@ -1048,7 +1048,7 @@ animation-duration: 0.01ms !important;
 .landing-page {
 --landing-ink: var(--arcade-cream);
 --landing-cream: var(--arcade-bg);
---landing-muted: var(--arcade-muted);
+
 color: var(--arcade-cream);
 background: var(--arcade-bg);
 }
@@ -2808,7 +2808,7 @@ height: 290px;
 min-height: 100vh;
 --compare-bg: #0b1714;
 --compare-panel: #10231f;
---compare-panel-2: #142b25;
+
 --compare-line: #2d463d;
 --compare-cream: #f4ecd9;
 --compare-muted: #96aaa1;
