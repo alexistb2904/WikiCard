@@ -4,15 +4,6 @@ width: min(1780px, 100%);
 max-width: 1780px;
 }
 
-.atlas-topbar {
-width: min(1680px, calc(100vw - 28px));
-}
-
-.page-header p {
-font-size: 15px;
-line-height: 1.5;
-}
-
 .collection-page .collection-toolbar {
 display: flex;
 flex-wrap: wrap;
@@ -34,12 +25,6 @@ color: #a0b4aa;
 width: 15px;
 height: 15px;
 flex: 0 0 15px;
-}
-
-.collection-page .collection-search input {
-width: 100%;
-min-width: 0;
-font-size: 14px;
 }
 
 .collection-page .collection-search button {
@@ -68,17 +53,6 @@ min-height: 46px;
 padding: 5px 10px;
 }
 
-.collection-page .catalog-select > span {
-font-size: 10px;
-letter-spacing: 0.05em;
-}
-
-.collection-page .catalog-select select {
-width: 100%;
-min-width: 0;
-font-size: 13px;
-}
-
 .collection-page .collection-sort-direction,
 .collection-page .collection-selection-toggle {
 min-height: 46px;
@@ -90,12 +64,6 @@ font-size: 12px;
 min-height: 46px;
 flex: 0 0 auto;
 padding: 3px;
-}
-
-.collection-page .collection-toolbar .wc-tabs button {
-min-width: 34px;
-min-height: 34px;
-padding: 6px;
 }
 
 .market-ticker small,
@@ -275,9 +243,6 @@ grid-template-columns: 1fr;
 grid-template-rows: auto auto auto;
 }
 
-.collection-page .collection-toolbar {
-top: 0;
-}
 }
 
 @media (max-width: 640px) {
