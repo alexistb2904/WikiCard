@@ -94,10 +94,6 @@ font-weight: 700;
 transition: color 0.18s ease;
 }
 
-.landing-header nav a:hover {
-color: #079269;
-}
-
 .landing-header-cta {
 justify-self: end;
 display: inline-flex;
@@ -212,10 +208,6 @@ gap: 7px;
 color: #dde5d3;
 font-size: 11px;
 font-weight: 700;
-}
-
-.landing-hero-points svg {
-color: #f5b84e;
 }
 
 .landing-card-scene {
@@ -458,12 +450,6 @@ transition:
 		color 0.18s ease;
 }
 
-.landing-auth-switch button.active {
-background: #fffdf6;
-color: #193b2e;
-box-shadow: 0 2px 8px rgba(30, 57, 34, 0.08);
-}
-
 .landing-auth-switch button:disabled {
 cursor: wait;
 }
@@ -520,15 +506,6 @@ box-shadow: none;
 color: #193b2e;
 font-size: 13px;
 outline: 0;
-}
-
-.landing-page .landing-auth-form input::placeholder {
-color: #9ba89c;
-}
-
-.landing-page .landing-auth-form input:focus {
-border-color: #379c73;
-box-shadow: 0 0 0 3px rgba(55, 156, 115, 0.16);
 }
 
 .landing-page .landing-auth-form .form-error {
@@ -655,14 +632,6 @@ width: 160px;
 height: 160px;
 border: 1px solid #e6eadc;
 border-radius: 50%;
-}
-
-.landing-feature-grid article:nth-child(2) {
-background: #e8f0e6;
-}
-
-.landing-feature-grid article:nth-child(3) {
-background: #f4e9d4;
 }
 
 .landing-feature-icon {
@@ -826,25 +795,6 @@ color: #587264;
 .landing-page .site-footer-contact:hover {
 border-color: #aebfac;
 color: #135e40;
-}
-
-.landing-page .site-footer-legal-menu {
-border-color: #d5ddd1;
-background: #f7f7f2;
-box-shadow: 0 18px 44px rgba(29, 60, 45, 0.12);
-}
-
-.landing-page .site-footer-legal-menu a {
-color: #587264;
-}
-
-.landing-page .site-footer-legal-menu a:hover {
-background: #e9eee6;
-color: #135e40;
-}
-
-.landing-page .site-footer-bottom {
-border-color: #d8dfd2;
 }
 
 .landing-page .site-footer-bottom small {
