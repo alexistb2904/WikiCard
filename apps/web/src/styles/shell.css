@@ -69,13 +69,6 @@ border-left: 1px solid rgba(255, 242, 215, 0.09);
 gap: 5px;
 }
 
-.atlas-actions > button,
-.atlas-actions > a {
-width: 38px;
-height: 38px;
-border-radius: 13px;
-}
-
 .atlas-actions > button[aria-label="Déconnexion"]:hover {
 color: #f0a493;
 border-color: rgba(240, 164, 147, 0.35);
