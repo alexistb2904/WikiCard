@@ -5960,10 +5960,6 @@ inset: 8px;
 }
 
 .opening-physical-pack {
-
-}
-
-.opening-physical-pack {
 width: 205px;
 height: 292px;
 }
@@ -13165,10 +13161,6 @@ background: #3a2520;
 color: #ffc0ac;
 }
 
-@media (max-width: 860px) {
-
-}
-
 @media (max-width: 480px) {
 .audio-bus-grid {
 grid-template-columns: 1fr;
@@ -13177,10 +13169,6 @@ grid-template-columns: 1fr;
 .audio-settings-popover .audio-bus-toggle {
 min-height: 52px;
 }
-}
-
-.opening-physical-pack {
-
 }
 
 .opening-physical-pack.is-open {
@@ -13219,9 +13207,6 @@ max-width: 520px;
 }
 
 @media (max-width: 1120px) {
-.opening-physical-pack {
-
-}
 
 .opening-reveal-shell {
 width: min(920px, calc(100vw - 48px));
@@ -13239,9 +13224,6 @@ font-size: clamp(32px, 4.6vw, 52px);
 }
 
 @media (max-width: 720px) {
-.opening-physical-pack {
-
-}
 
 .opening-physical-pack.is-open {
 opacity: 0.55 !important;
