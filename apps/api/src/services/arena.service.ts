@@ -1,14 +1,13 @@
 import type { Prisma } from "../../generated/prisma/client.js";
 import {
 	ARENA_ENGINE_VERSION, ARENA_START_FOCUS, ARENA_TURN_MS, ARENA_TURNS, ARENA_ZONES,
-	arenaRulesForTurn, arenaWinner, autoplayArenaAction, resolveArenaTurn, validateArenaAction,
+	arenaRulesForTurn, arenaWinner, autoplayArenaAction, levelFromXp, resolveArenaTurn, validateArenaAction,
 	type ArenaAction, type ArenaCard, type ArenaFocus, type ArenaPlacement, type ArenaZone,
 } from "@wikicard/shared";
 import { prisma } from "../lib/prisma.js";
 import { emitToBattle } from "../lib/realtime.js";
 import { getBattleQueue } from "../lib/queues.js";
 import { buildArenaSnapshot } from "./arena-state.js";
-import { levelFromXp } from "@wikicard/shared";
 import { recordGameEvent } from "./quest.service.js";
 import { recordGuildBattleWin } from "./guild-competition.service.js";
 import { createNotification } from "./notification.service.js";
