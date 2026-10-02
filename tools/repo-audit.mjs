@@ -42,7 +42,7 @@ function importSpecs(source) {
 function resolveRelative(from, spec, known) {
   if (!spec.startsWith(".")) return null;
   const base = posix.normalize(posix.join(posix.dirname(from), spec));
-  const sourceBase = base.replace(/\\.jsx?$/, "");
+  const sourceBase = base.replace(/\.jsx?$/, "");
   const candidates = [base, sourceBase + ".ts", sourceBase + ".tsx", base + ".ts", base + ".tsx", base + ".js", base + ".jsx", base + ".css", posix.join(base, "index.ts"), posix.join(base, "index.tsx")];
   return candidates.find((candidate) => known.has(candidate)) ?? null;
 }
