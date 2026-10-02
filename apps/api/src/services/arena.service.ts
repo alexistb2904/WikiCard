@@ -13,7 +13,6 @@ import { recordGameEvent } from "./quest.service.js";
 import { recordGuildBattleWin } from "./guild-competition.service.js";
 import { createNotification } from "./notification.service.js";
 
-type ArenaDecision = { cardInstanceId: string; zone: ArenaZone; focus?: ArenaFocus | null };
 type ArenaDeck = ArenaCard[];
 type Tx = Prisma.TransactionClient;
 
