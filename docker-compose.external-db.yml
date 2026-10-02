@@ -1,0 +1,113 @@
+x-api-environment: &api-environment
+  NODE_ENV: production
+  DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL to the external PostgreSQL connection URL}
+  DATABASE_POOL_MAX: ${DATABASE_POOL_MAX:-10}
+  DATABASE_POOL_TIMEOUT_MS: ${DATABASE_POOL_TIMEOUT_MS:-5000}
+  DATABASE_POOL_IDLE_MS: ${DATABASE_POOL_IDLE_MS:-30000}
+  REDIS_URL: ${REDIS_URL:-redis://redis:6379}
+  WEB_ORIGIN: ${WEB_ORIGIN:?Set WEB_ORIGIN to the public web origin}
+  WEB_ORIGINS: ${WEB_ORIGINS:-}
+  SESSION_COOKIE_NAME: ${SESSION_COOKIE_NAME:-wikicard_session}
+  REFRESH_COOKIE_NAME: ${REFRESH_COOKIE_NAME:-wikicard_refresh}
+  ACCESS_TTL_SECONDS: ${ACCESS_TTL_SECONDS:-14400}
+  STANDARD_SESSION_TTL_SECONDS: ${STANDARD_SESSION_TTL_SECONDS:-36000}
+  REFRESH_TTL_SECONDS: ${REFRESH_TTL_SECONDS:-2592000}
+  OAUTH_CALLBACK_ORIGIN: ${OAUTH_CALLBACK_ORIGIN:-}
+  GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+  GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+  DISCORD_CLIENT_ID: ${DISCORD_CLIENT_ID:-}
+  DISCORD_CLIENT_SECRET: ${DISCORD_CLIENT_SECRET:-}
+  WIKIMEDIA_USER_AGENT: ${WIKIMEDIA_USER_AGENT:-WikiCard/0.2 (+https://github.com/alexistb2904/WikiCard)}
+  COLLECTION_EXPORT_ISSUER: ${COLLECTION_EXPORT_ISSUER:-}
+  COLLECTION_EXPORT_PRIVATE_KEY_BASE64: ${COLLECTION_EXPORT_PRIVATE_KEY_BASE64:-}
+  COLLECTION_IMPORT_TRUSTED_ISSUERS: ${COLLECTION_IMPORT_TRUSTED_ISSUERS:-}
+  COLLECTION_TRANSFER_TRUSTED_CLIENTS: ${COLLECTION_TRANSFER_TRUSTED_CLIENTS:-}
+  COLLECTION_CERTIFIED_PARTNERS: ${COLLECTION_CERTIFIED_PARTNERS:-}
+
+services:
+  redis:
+    image: redis:8-alpine
+    command: ["redis-server", "--appendonly", "yes", "--appendfsync", "everysec", "--save", "", "--maxmemory-policy", "noeviction", "--tcp-keepalive", "60"]
+    volumes: [wikicard_redis:/data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  migrate:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+      target: build
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL to the external PostgreSQL connection URL}
+    command: ["pnpm", "--filter", "@wikicard/api", "prisma:deploy"]
+    restart: "no"
+
+  api:
+    networks:
+      default:
+        aliases:
+          - wikicard-api-internal
+    ulimits:
+      nofile:
+        soft: 65535
+        hard: 65535
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    environment: *api-environment
+    depends_on:
+      redis: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"fetch('http://localhost:3001/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
+      interval: 10s
+      timeout: 5s
+      start_period: 20s
+      retries: 12
+    expose: ["3001"]
+
+  worker:
+    ulimits:
+      nofile:
+        soft: 65535
+        hard: 65535
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    environment: *api-environment
+    depends_on:
+      api: { condition: service_healthy }
+    command: ["pnpm", "--filter", "@wikicard/api", "worker"]
+    healthcheck:
+      disable: true
+
+  web:
+    networks:
+      default: {}
+    ulimits:
+      nofile:
+        soft: 65535
+        hard: 65535
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args:
+        VITE_API_URL: /api
+        VITE_SITE_URL: ${WEB_ORIGIN}
+    environment:
+      PUBLIC_SITE_URL: ${WEB_ORIGIN}
+    depends_on:
+      api: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/healthz >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      start_period: 20s
+      retries: 12
+    expose: ["80"]
+
+volumes:
+  wikicard_redis:
