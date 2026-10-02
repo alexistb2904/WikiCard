@@ -319,11 +319,6 @@ box-shadow:
 transition: 0.18s ease;
 }
 
-.wc-button:disabled {
-opacity: 0.48;
-cursor: not-allowed;
-}
-
 .text-button {
 border: 0;
 background: transparent;
@@ -600,14 +595,6 @@ background:
 		radial-gradient(circle at var(--mx) var(--my), rgba(255, 255, 255, 0.38), transparent 16%),
 		conic-gradient(from 135deg at var(--mx) var(--my), transparent, #67e8f944, #f0abfc55, #fde68a44, transparent 45%);
 opacity: 0.8;
-}
-
-.wiki-card[data-rarity="MYTHIC"] .card-holo {
-background:
-		radial-gradient(circle at var(--mx) var(--my), rgba(255, 255, 255, 0.72), transparent 11%),
-		conic-gradient(from 0deg at var(--mx) var(--my), #ff76c655, #75eaff55, #c6ff7a44, #ffe77d55, #a97bff55, #ff76c655);
-filter: saturate(1.4);
-animation: mythic-shift 5s linear infinite;
 }
 
 @keyframes mythic-shift{
@@ -1644,16 +1631,6 @@ font-size: 12px;
 color: var(--muted);
 }
 
-.battle-hand {
-display: grid;
-gap: 11px;
-}
-
-.battle-hand-card.used {
-opacity: 0.38;
-filter: grayscale(0.45);
-}
-
 .battle-hand-card .wc-button {
 font-size: 10px;
 padding: 8px;
@@ -1672,19 +1649,10 @@ justify-content: center;
 gap: 8px;
 }
 
-.battle-result {
-max-width: 650px;
-margin: auto;
-}
-
 .battle-result > svg {
 width: 48px;
 height: 48px;
 color: #ffd76a;
-}
-
-.turn-history {
-margin-top: 35px;
 }
 
 .turn-history > div {
@@ -3239,11 +3207,6 @@ font-weight: 600;
 letter-spacing: -0.035em;
 }
 
-.page-header h1 {
-letter-spacing: -0.045em;
-line-height: 1.06;
-}
-
 .eyebrow {
 color: #d8bd86;
 letter-spacing: 0.17em;
@@ -3332,12 +3295,6 @@ background: #111c29;
 
 .page {
 padding-top: 42px;
-}
-
-.wc-modal {
-background: #172432;
-border-color: #506070;
-border-radius: 11px;
 }
 
 .auth-orbit {
@@ -3585,10 +3542,6 @@ display: block;
 .guild-invite small {
 color: #b3c2cc;
 margin-top: 3px;
-}
-
-.leader-avatar {
-border-radius: 7px;
 }
 
 .leader-row {
@@ -4485,15 +4438,6 @@ background: rgba(3, 5, 4, 0.66);
 backdrop-filter: blur(10px);
 }
 
-.atlas-map {
-max-height: calc(100dvh - 110px);
-padding: 18px;
-border: 1px solid #323936;
-border-radius: 20px;
-background: #101412;
-box-shadow: 0 36px 100px rgba(0, 0, 0, 0.62);
-}
-
 .atlas-map-head {
 display: flex;
 justify-content: space-between;
@@ -4565,12 +4509,6 @@ font-family: var(--font-text);
 font-size: 11px;
 font-weight: 700;
 letter-spacing: 0.01em;
-}
-
-.wc-tabs {
-background: #111513;
-border-color: #2c332f;
-border-radius: 12px;
 }
 
 .page-header > svg,
@@ -5006,10 +4944,6 @@ will-change: transform, opacity;
 filter: drop-shadow(0 0 26px rgba(121, 184, 255, 0.24));
 }
 
-.drawn-card[data-rarity="ULTRA_RARE"] {
-filter: drop-shadow(0 0 30px rgba(86, 213, 200, 0.28));
-}
-
 .drawn-card[data-rarity="LEGENDARY"] {
 filter: drop-shadow(0 0 42px rgba(225, 194, 105, 0.34));
 }
@@ -5109,10 +5043,6 @@ min-width: 48px;
 @media (max-width: 860px) {
 .atlas-topbar {
 display: none;
-}
-
-.atlas-main {
-padding-bottom: 84px;
 }
 
 .atlas-mobile-dock {
@@ -5348,25 +5278,6 @@ transition: none !important;
 }
 }
 
-:root {
---bg: #090a0b;
-
---line: #2b2e31;
---line-soft: rgba(242, 238, 226, 0.09);
---muted: #91969b;
---ink: #f4f1e8;
---paper: #ece8dc;
---accent: #dfc47f;
-
---cyan: #83c9d8;
-
---yellow: #dfc47f;
---blue: #82aee5;
---gold: #dfc47f;
---coral: #e98783;
---shadow: 0 30px 80px rgba(0, 0, 0, 0.48);
-}
-
 body {
 background: linear-gradient(90deg, rgba(255, 255, 255, 0.012) 1px, transparent 1px), linear-gradient(rgba(255, 255, 255, 0.012) 1px, transparent 1px), #090a0b;
 background-size: 64px 64px;
@@ -5415,13 +5326,6 @@ border-radius: 0;
 border-radius: 5px;
 }
 
-.wc-panel {
-border-color: #2b2f32;
-border-radius: 8px;
-background: #121416;
-box-shadow: inset 0 1px rgba(255, 255, 255, 0.02);
-}
-
 .wc-button {
 min-height: 42px;
 border-radius: 5px;
@@ -5432,11 +5336,6 @@ box-shadow: none;
 font:
 		700 10px/1 var(--font-text);
 letter-spacing: 0.065em;
-}
-
-.wc-button:hover:not(:disabled) {
-background: #fffaf0;
-transform: translateY(-1px);
 }
 
 .wiki-card {
@@ -5533,12 +5432,6 @@ background: linear-gradient(112deg, transparent 30%, rgba(147, 211, 238, 0.05) 3
 background-position: var(--mx) var(--my);
 }
 
-.wiki-card[data-rarity="LEGENDARY"] .card-holo {
-background:
-		radial-gradient(circle at var(--mx) var(--my), rgba(255, 246, 203, 0.55), transparent 12%),
-		linear-gradient(115deg, transparent 29%, rgba(255, 221, 139, 0.08) 36%, rgba(255, 255, 255, 0.34) 42%, rgba(225, 179, 92, 0.08) 49%, transparent 59%);
-}
-
 .home-pack-chamber:before {
 content: "WIKICARD / SEALED DROP";
 position: absolute;
@@ -5568,10 +5461,6 @@ width: 260px;
 height: 65px;
 background: rgba(213, 187, 118, 0.08);
 filter: blur(30px);
-}
-
-.home-pack-button {
-transform: rotate(-2deg);
 }
 
 .home-open-button {
@@ -7645,10 +7534,6 @@ margin: 30px auto 10px;
 padding-top: 40px;
 }
 
-.legal-grid section {
-grid-template-columns: 42px 1fr;
-gap: 14px;
-}
 }
 
 @media (max-width: 480px) {
@@ -8350,18 +8235,6 @@ background: radial-gradient(ellipse, rgba(40, 118, 76, 0.2) 0%, rgba(40, 118, 76
 pointer-events: none;
 }
 
-::selection {
-background: var(--casino-gold-bright);
-color: #10130e;
-}
-
-button,
-input,
-select,
-textarea {
-font-family: var(--font-text);
-}
-
 button:focus-visible,
 a:focus-visible,
 input:focus-visible,
@@ -8556,10 +8429,6 @@ opacity: 0;
 pointer-events: none;
 }
 
-.wc-button:disabled {
-opacity: 0.42;
-}
-
 .wc-tabs button {
 padding-inline: 12px;
 border-bottom: 1px solid rgba(236, 220, 180, 0.1);
@@ -8745,14 +8614,6 @@ border-color: rgba(236, 220, 180, 0.14);
 background: #0b1a12;
 }
 
-.opening-physical-pack {
-filter: drop-shadow(0 30px 50px rgba(0, 0, 0, 0.52));
-}
-
-.reveal-card-stage {
-filter: drop-shadow(0 30px 48px rgba(0, 0, 0, 0.62));
-}
-
 .reveal-statline {
 gap: 0;
 border-block: 1px solid rgba(236, 220, 180, 0.1);
@@ -8789,12 +8650,6 @@ color: var(--casino-ivory);
 background: transparent;
 }
 
-.wiki-card {
-transition:
-		transform 0.14s ease,
-		filter 0.18s ease;
-}
-
 .wiki-card:hover {
 filter: brightness(1.04) drop-shadow(0 18px 28px rgba(0, 0, 0, 0.25));
 }
@@ -8815,22 +8670,12 @@ box-shadow:
 		inset 0 0 0 4px rgba(0, 0, 0, 0.3);
 }
 
-.wiki-card[data-rarity="RARE"] .card-holo {
-background: linear-gradient(112deg, transparent 31%, rgba(93, 198, 225, 0.07) 37%, rgba(255, 255, 255, 0.24) 44%, rgba(209, 173, 85, 0.07) 49%, transparent 58%);
-}
-
 .wiki-card[data-rarity="ULTRA_RARE"] .card-frame {
 background: #183f43;
 box-shadow:
 		0 24px 58px rgba(74, 181, 198, 0.18),
 		inset 0 0 0 1px rgba(108, 223, 214, 0.55),
 		inset 0 0 0 4px rgba(0, 0, 0, 0.28);
-}
-
-.wiki-card[data-rarity="ULTRA_RARE"] .card-holo {
-background:
-		radial-gradient(circle at var(--mx) var(--my), rgba(255, 255, 255, 0.38), transparent 13%),
-		conic-gradient(from 110deg at var(--mx) var(--my), transparent, rgba(75, 210, 198, 0.17), rgba(92, 174, 232, 0.15), rgba(229, 203, 122, 0.13), transparent 48%);
 }
 
 .wiki-card[data-rarity="LEGENDARY"] .card-frame {
@@ -9273,12 +9118,6 @@ background: var(--casino-black);
 color: var(--casino-ivory);
 }
 
-.legal-topbar,
-.legal-title,
-.legal-grid section {
-border-color: rgba(236, 220, 180, 0.08);
-}
-
 .legal-title > svg,
 .legal-back:hover {
 color: var(--casino-gold);
@@ -9640,17 +9479,6 @@ justify-self: start;
 }
 }
 
-:root {
---casino-gold: #d9a675;
---casino-gold-bright: #f7d6ab;
---casino-acid: #d87564;
---casino-ember: #d65b59;
---nav-velvet: #1a0f14;
-
---nav-ruby: #b94c55;
---nav-copper: #e2af78;
-}
-
 .atlas-topbar {
 top: 0;
 width: 100%;
@@ -9662,20 +9490,6 @@ border-top: 3px solid var(--nav-ruby);
 border-bottom: 1px solid rgba(226, 175, 120, 0.3);
 background: rgba(26, 15, 20, 0.97);
 box-shadow: 0 14px 38px rgba(0, 0, 0, 0.35);
-}
-
-.atlas-route-strip a,
-.atlas-route-strip .atlas-more {
-min-width: 101px;
-height: 42px;
-border: 1px solid transparent;
-border-radius: 3px;
-color: #c6abad;
-font-size: 12px;
-transition:
-		color 0.18s ease,
-		background 0.18s ease,
-		border-color 0.18s ease;
 }
 
 .atlas-route-strip a:hover,
@@ -10194,10 +10008,6 @@ color: var(--play-gold);
 color: var(--play-cream);
 }
 
-.atlas-map-grid {
-grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-
 .atlas-map-grid a {
 min-height: 100px;
 padding: 13px;
@@ -10333,12 +10143,6 @@ padding-bottom: 0;
 border-bottom: 0;
 }
 
-.page-header h1 {
-color: var(--play-cream);
-font-size: clamp(40px, 4.8vw, 68px);
-line-height: 0.92;
-}
-
 .page-header > svg,
 .header-spark {
 width: 52px;
@@ -10422,11 +10226,6 @@ justify-content: flex-start;
 
 .home-pack-countdown {
 color: var(--play-gold);
-}
-
-.home-pack-button {
-rotate: -2deg;
-animation: playhouse-bob 3.8s ease-in-out infinite;
 }
 
 .home-pack-button:hover:not(:disabled) {
@@ -10528,10 +10327,6 @@ box-shadow: 0 4px 0 #0a1211;
 --rarity-accent: #70c7df;
 }
 
-.pack-stage.rarity-ultra-rare {
---rarity-accent: #45b9a4;
-}
-
 .pack-stage.rarity-legendary {
 --rarity-accent: #f3bd63;
 }
@@ -10556,25 +10351,12 @@ background: #25515a;
 background: #2d4b63;
 }
 
-.wiki-card[data-rarity="ULTRA_RARE"] .card-frame {
-background: #245c54;
-}
-
 .wiki-card[data-rarity="LEGENDARY"] .card-frame {
 background: #66522d;
 }
 
 .wiki-card[data-rarity="MYTHIC"] .card-frame {
 background: #6a3f2f;
-}
-
-.collection-page .collection-toolbar {
-top: 94px;
-gap: 7px;
-padding: 7px;
-border: 1px solid #334640;
-background: rgba(18, 30, 28, 0.95);
-box-shadow: 0 7px 0 rgba(5, 11, 10, 0.42);
 }
 
 .collection-page .search-box,
@@ -11254,11 +11036,6 @@ translate: none !important;
 --coral: var(--arcade-coral);
 }
 
-html,
-body {
-background: var(--arcade-bg);
-}
-
 body {
 background: var(--arcade-bg);
 color: var(--arcade-cream);
@@ -11387,16 +11164,6 @@ box-shadow: none;
 backdrop-filter: none;
 }
 
-.atlas-brand,
-.atlas-route-strip,
-.atlas-account {
-min-height: 66px;
-border: 1px solid rgba(255, 242, 215, 0.11);
-background: rgba(19, 35, 32, 0.96);
-box-shadow: var(--arcade-depth-soft);
-backdrop-filter: blur(16px);
-}
-
 .atlas-brand {
 min-width: 215px;
 padding: 7px 14px 7px 10px;
@@ -11459,12 +11226,6 @@ translate: 0 2px;
 scale: 0.98;
 }
 
-.atlas-route-strip a.active {
-background: var(--arcade-cream);
-color: #13231f;
-box-shadow: 0 5px 0 #9d927c;
-}
-
 .atlas-route-strip a.active::after {
 display: none;
 }
@@ -11478,14 +11239,6 @@ border-left: 0;
 background: var(--arcade-gold);
 color: #18241f;
 box-shadow: 0 5px 0 #9f6d24;
-}
-
-.atlas-account {
-min-width: max-content;
-max-width: min(460px, 36vw);
-padding: 7px 9px;
-border-radius: 22px;
-gap: 8px;
 }
 
 .atlas-player {
@@ -11534,10 +11287,6 @@ box-shadow: 0 4px 0 #0a1412;
 max-width: 84px;
 overflow: hidden;
 text-overflow: ellipsis;
-}
-
-.atlas-actions {
-gap: 6px;
 }
 
 .atlas-actions > button,
@@ -11762,10 +11511,6 @@ margin-top: 6px;
 color: var(--arcade-cream);
 }
 
-.page-header p {
-color: var(--arcade-muted);
-}
-
 .header-spark,
 .page-header > svg {
 width: 54px;
@@ -11849,10 +11594,6 @@ background: #172825;
 
 .collection-page .search-box {
 border-left: 1px solid #344943;
-}
-
-.collection-page .catalog-select > span {
-color: #758983;
 }
 
 .collection-page .collection-grid {
@@ -12473,10 +12214,6 @@ background: #182a26;
 border-radius: 24px;
 }
 
-.admin-card-tile {
-background: #152623;
-}
-
 .site-footer-brand > .wikicard-logo-mark,
 .admin-nav-title > .wikicard-logo-mark {
 width: 36px;
@@ -12595,10 +12332,6 @@ color: #16241f;
 border: 0;
 background: var(--arcade-gold);
 color: #16241f;
-}
-
-.battle-page .battle-layout {
-grid-template-columns: 1fr;
 }
 
 .admin-layout {
@@ -13021,11 +12754,6 @@ top: 18px;
 right: clamp(20px, 3vw, 42px);
 }
 
-.opening-sealed-copy {
-left: max(36px, calc(50% - 585px));
-width: min(410px, 34vw);
-}
-
 .opening-sealed-copy h2 {
 font-size: clamp(54px, 5.4vw, 88px);
 }
@@ -13033,12 +12761,6 @@ font-size: clamp(54px, 5.4vw, 88px);
 .opening-sealed-copy p {
 max-width: 360px;
 font-size: 13px;
-}
-
-.opening-physical-pack {
-left: 64%;
-width: clamp(250px, 18vw, 305px);
-aspect-ratio: 248 / 352;
 }
 
 .pack-summary {
@@ -13864,10 +13586,6 @@ white-space: nowrap;
 
 .library-rarity-overview button[data-rarity="RARE"] {
 --rarity-chip: #79b8ff;
-}
-
-.library-rarity-overview button[data-rarity="ULTRA_RARE"] {
---rarity-chip: #56d5c8;
 }
 
 .library-rarity-overview button[data-rarity="LEGENDARY"] {
