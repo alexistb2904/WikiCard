@@ -42,9 +42,6 @@
 	--yellow: var(--brand-gold);
 	--shadow: var(--depth-panel);
 	--casino-black: var(--brand-ground);
-	--casino-ink-black: var(--brand-deep);
-	--casino-felt: var(--brand-surface);
-	--casino-felt-soft: var(--brand-raised);
 	--casino-ivory: var(--brand-paper);
 	--casino-gold: var(--brand-gold);
 	--casino-gold-bright: #ffcf74;
@@ -52,7 +49,6 @@
 	--casino-rule: var(--line-soft);
 	--casino-rule-strong: var(--brand-line);
 	--casino-shadow: var(--depth-panel);
-	--nav-velvet: var(--brand-ground);
 	--nav-ruby: var(--brand-gold);
 	--nav-copper: var(--brand-gold);
 	--play-gold: var(--brand-gold);
@@ -68,7 +64,6 @@
 	--arcade-cream: var(--brand-paper);
 	--arcade-cream-soft: #d2ddd5;
 	--arcade-gold: var(--brand-gold);
-	--arcade-gold-soft: #d5a24b;
 	--arcade-muted: var(--brand-muted);
 	--arcade-line: var(--brand-line);
 	--arcade-radius-md: 14px;
