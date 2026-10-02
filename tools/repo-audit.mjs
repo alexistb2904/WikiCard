@@ -15,6 +15,7 @@ const allowedUnreferenced = new Set([
   "apps/api/prisma/deploy.ts",
   "apps/api/prisma/seed.ts",
   "apps/api/prisma7.config.ts",
+  "apps/web/vite.config.ts",
   "packages/shared/src/index.ts",
 ]);
 const dependencyAllowlist = new Set(["@prisma/client"]);
