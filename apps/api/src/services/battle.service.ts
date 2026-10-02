@@ -1,12 +1,11 @@
 import { randomBytes } from "node:crypto";
 import type { Prisma } from "../../generated/prisma/client.js";
-import { DEFAULT_GAME_CONFIG, LEGACY_BATTLE_ENGINE_VERSION, levelFromXp, resolveBattleRound, resolveLegacyBattleRound } from "@wikicard/shared";
+import { ARENA_ENGINE_VERSION, DEFAULT_GAME_CONFIG, LEGACY_BATTLE_ENGINE_VERSION, levelFromXp, resolveBattleRound, resolveLegacyBattleRound } from "@wikicard/shared";
 import { prisma } from "../lib/prisma.js";
 import { redis } from "../lib/redis.js";
 import { recordGameEvent } from "./quest.service.js";
 import { recordGuildBattleWin } from "./guild-competition.service.js";
 import { createNotification } from "./notification.service.js";
-import { ARENA_ENGINE_VERSION } from "@wikicard/shared";
 import { snapshotArenaDeck } from "./arena.service.js";
 
 async function validateDeck(userId: string, deckId: string, db: Pick<Prisma.TransactionClient, "deck"> = prisma) {
