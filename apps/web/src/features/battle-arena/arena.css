@@ -253,7 +253,6 @@
 	overflow: auto;
 }
 .arena-2d-placement-card { position: relative; min-width: 0; }
-.arena-2d-placement-card .wiki-card { width: 100%; }
 .arena-2d-owner {
 	display: block;
 	margin: 0 0 4px;
@@ -1229,10 +1228,6 @@
 .arena-2d-placement-card {
 	flex: 0 0 clamp(92px, 8.6vw, 124px);
 	width: auto;
-	max-width: none;
-}
-.arena-2d-placement-card .wiki-card {
-	width: 100%;
 	max-width: none;
 }
 .arena-2d-empty-slot {
