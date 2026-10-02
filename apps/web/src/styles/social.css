@@ -402,16 +402,6 @@ font-size: 10px;
 color: #72847d;
 }
 
-.sell-card-modal {
-width: min(1080px, calc(100vw - 36px));
-}
-
-.sell-card-flow {
-grid-template-columns: minmax(0, 1.65fr) minmax(260px, 0.7fr);
-gap: 16px;
-align-items: start;
-}
-
 .sell-card-step,
 .sell-card-config {
 min-width: 0;
@@ -419,53 +409,9 @@ display: grid;
 gap: 13px;
 }
 
-.sell-card-config {
-position: sticky;
-top: 0;
-padding: 15px;
-border: 1px solid #30483f;
-border-radius: 18px;
-background: #12231f;
-}
-
-.sell-card-config:not(.ready) {
-opacity: 0.72;
-}
-
-.sell-step-heading {
-gap: 12px;
-}
-
-.sell-step-heading > div {
-gap: 10px;
-}
-
-.sell-step-heading > div > span {
-width: 28px;
-height: 28px;
-border-radius: 9px;
-}
-
 .sell-step-heading b,
 .sell-step-heading small {
 display: block;
-}
-
-.sell-step-heading b {
-font-size: 12px;
-}
-
-.sell-step-heading small {
-margin-top: 2px;
-}
-
-.sell-step-heading > strong {
-color: #84978f;
-}
-
-.sell-picker-grid {
-grid-template-columns: repeat(4, minmax(0, 1fr));
-gap: 9px;
 }
 
 .sell-card-choice {
@@ -477,12 +423,6 @@ background: #10201c;
 color: inherit;
 text-align: left;
 box-shadow: none;
-}
-
-.sell-card-choice.selected {
-border-color: #72b89c;
-background: #172d26;
-box-shadow: 0 0 0 2px rgba(114, 184, 156, 0.12);
 }
 
 .sell-card-choice > .wiki-card {
@@ -509,28 +449,12 @@ color: #8bd5b4;
 font-size: 8px;
 }
 
-.sell-empty {
-min-height: 180px;
-gap: 6px;
-}
-
 .sell-empty svg {
 color: var(--arcade-gold);
 }
 
 .sell-empty b {
 color: var(--arcade-cream);
-}
-
-.sell-empty span {
-max-width: 36ch;
-}
-
-.sell-quantity {
-gap: 6px;
-padding: 12px;
-border: 1px solid #2e453d;
-background: #0e1e1a;
 }
 
 .sell-quantity > label {
@@ -935,10 +859,6 @@ gap: 8px;
 width: 100%;
 }
 
-.battle-detail-page {
-max-width: 1220px;
-}
-
 .battle-scoreboard {
 display: grid;
 grid-template-columns: minmax(0, 1fr) 120px minmax(0, 1fr);
@@ -997,10 +917,6 @@ color: var(--arcade-gold);
 color: #81938b;
 font:
 		700 8px var(--font-text);
-}
-
-.battle-scoreboard-center b {
-font-size: 13px;
 }
 
 .battle-invite-panel,
@@ -1133,16 +1049,6 @@ background: #10211c;
 box-shadow: 0 5px 0 #07100e;
 }
 
-.battle-hand-card.locked {
-border-color: #74b99d;
-background: #173027;
-}
-
-.battle-hand-card.used {
-opacity: 0.42;
-filter: saturate(0.5);
-}
-
 .battle-card-slot {
 display: flex;
 justify-content: space-between;
@@ -1226,11 +1132,6 @@ border-radius: 16px;
 background: #0f201b;
 }
 
-.battle-round-summary.current {
-border-color: #5f795f;
-background: #172a23;
-}
-
 .battle-round-summary.resolved {
 border-color: #3f5c50;
 }
@@ -1262,11 +1163,6 @@ font-size: 8px;
 line-height: 1.45;
 }
 
-.deck-picker-visual {
-max-height: min(560px, 58vh);
-padding: 4px;
-}
-
 .deck-picker-card {
 padding: 7px;
 display: grid;
@@ -1274,11 +1170,6 @@ gap: 6px;
 border: 1px solid #2e453d;
 border-radius: 15px;
 background: #10211c;
-}
-
-.deck-picker-card.selected {
-border-color: #6aaa90;
-background: #173027;
 }
 
 .deck-picker-card > div {
@@ -1418,9 +1309,6 @@ margin-top: 8px;
 }
 
 @media (max-width: 1080px) {
-.sell-picker-grid {
-grid-template-columns: repeat(3, minmax(0, 1fr));
-}
 
 .guild-card-gallery {
 grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -1523,11 +1411,6 @@ grid-template-columns: 1fr;
 
 .guild-card-gallery {
 grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-.battle-scoreboard {
-grid-template-columns: 1fr 54px 1fr;
-gap: 6px;
 }
 
 .battle-scoreboard > div:first-child,
