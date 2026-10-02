@@ -347,11 +347,6 @@ transition:
 		translate 0.18s ease;
 }
 
-.admin-danger-operation > button:hover {
-border-color: #d76443;
-background: #37170f;
-}
-
 @media (max-width: 1220px) {
 .admin-card-workspace.has-detail {
 grid-template-columns: minmax(500px, 1fr) minmax(370px, 0.82fr);
