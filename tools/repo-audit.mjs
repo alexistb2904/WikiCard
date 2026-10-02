@@ -143,15 +143,16 @@ const unusedVariables = [...variableDefinitions].filter(([name]) => !variableUse
 
 const cssComments = [];
 const duplicateRules = [];
+const seenCssRules = new Map();
 for (const path of cssFiles) {
   const source = contents.get(path);
   const comments = [...source.matchAll(/\/\*[\s\S]*?\*\//g)];
   if (comments.length) cssComments.push(path + ": " + comments.length);
-  const seen = new Map();
   for (const rule of cssRules(source)) {
     const key = rule.context + "||" + rule.header + "||" + rule.body;
-    if (seen.has(key)) duplicateRules.push(path + ": " + rule.header + (rule.context ? " @ " + rule.context : ""));
-    else seen.set(key, rule.start);
+    const previous = seenCssRules.get(key);
+    if (previous) duplicateRules.push(path + ": " + rule.header + (rule.context ? " @ " + rule.context : "") + " (already in " + previous.path + ")");
+    else seenCssRules.set(key, { path, start: rule.start });
   }
 }
 
