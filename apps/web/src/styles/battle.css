@@ -180,20 +180,6 @@ overflow: auto;
 padding-right: 2px;
 }
 
-.deck-builder-modal {
-width: min(1180px, calc(100vw - 24px)) !important;
-max-height: calc(100dvh - 24px) !important;
-overflow: hidden;
-border-color: #486157 !important;
-background: #10201c !important;
-}
-
-.deck-builder-modal .wc-modal-head {
-min-height: 54px;
-padding: 10px 14px;
-background: #132721;
-}
-
 .deck-builder-modal .wc-modal-body {
 overflow: auto;
 padding: 0 !important;
@@ -536,14 +522,6 @@ border-color: #4c685d !important;
 background: #142821 !important;
 }
 
-.deck-picker-card.selected {
-border-color: rgba(130, 216, 183, 0.72) !important;
-background: #173127 !important;
-box-shadow:
-		0 4px 0 rgba(5, 12, 10, 0.55),
-		0 0 0 2px rgba(130, 216, 183, 0.08);
-}
-
 .deck-picker-card > .wiki-card {
 width: 100%;
 }
@@ -642,10 +620,6 @@ font-size: 10px;
 .deck-builder-footer span {
 color: #778a82;
 font-size: 7.5px;
-}
-
-.deck-builder-footer .wc-button {
-min-width: 210px;
 }
 
 .battle-detail-page {
@@ -1295,10 +1269,6 @@ width: 100%;
 padding: 13px !important;
 }
 
-.battle-deck-row {
-grid-template-columns: 34px minmax(0, 1fr);
-}
-
 .battle-deck-index {
 width: 30px;
 height: 30px;
@@ -1325,10 +1295,6 @@ gap: 10px;
 padding: 16px 14px 13px;
 }
 
-.deck-builder-hero h2 {
-font-size: 24px;
-}
-
 .deck-builder-hero p {
 font-size: 8px;
 }
@@ -1347,18 +1313,9 @@ font-size: 26px;
 padding: 8px 14px 0;
 }
 
-.deck-builder-layout {
-gap: 10px;
-padding: 11px 10px;
-}
-
 .deck-loadout,
 	.deck-inventory {
 border-radius: 17px;
-}
-
-.deck-loadout {
-padding: 11px;
 }
 
 .deck-loadout-heading > small {
@@ -1370,39 +1327,16 @@ margin-inline: -2px;
 grid-template-columns: repeat(5, 144px);
 }
 
-.deck-slot {
-min-width: 144px;
-}
-
 .deck-loadout-tip {
 display: none;
-}
-
-.deck-inventory {
-padding: 11px;
 }
 
 .deck-inventory-head > span {
 display: none;
 }
 
-.deck-picker-visual {
-overflow: visible;
-}
-
 .deck-builder-limit {
 padding-inline: 12px;
-}
-
-.deck-builder-footer {
-grid-template-columns: 1fr;
-gap: 9px;
-padding: 10px 12px 13px;
-}
-
-.deck-builder-footer .wc-button {
-width: 100%;
-min-width: 0;
 }
 
 .battle-scoreboard {
@@ -1655,10 +1589,6 @@ letter-spacing: -0.02em;
 display: none;
 }
 
-.deck-builder-hero h2 {
-font-size: 21px;
-}
-
 .deck-picker-visual {
 gap: 6px !important;
 }
@@ -1805,11 +1735,6 @@ font:
 font-style: normal;
 }
 
-.deck-detail-modal {
-width: min(1040px, calc(100vw - 24px)) !important;
-max-height: calc(100dvh - 24px) !important;
-}
-
 .deck-detail-view {
 display: grid;
 gap: 16px;
@@ -1902,11 +1827,6 @@ color: #b3c0ba;
 font-size: 9px;
 font-weight: 800;
 cursor: pointer;
-}
-
-.deck-detail-actions > button.danger {
-border-color: rgba(216, 135, 115, 0.28);
-color: #dca08f;
 }
 
 .deck-detail-loading {
@@ -2081,19 +2001,11 @@ background-clip: padding-box;
 }
 
 @media (max-width: 900px) {
-.deck-detail-cards {
-display: flex;
-gap: 8px;
-padding-bottom: 8px;
-}
 
 .deck-detail-cards::-webkit-scrollbar {
 display: none;
 }
 
-.deck-detail-card {
-flex: 0 0 175px;
-}
 }
 
 @media (max-width: 720px) {
@@ -2126,11 +2038,6 @@ padding: 11px;
 font-size: 21px;
 }
 
-.deck-detail-actions {
-display: grid;
-grid-template-columns: 1fr 1fr;
-}
-
 .deck-detail-actions .wc-button {
 grid-column: 1 / -1;
 }
@@ -2139,25 +2046,6 @@ grid-column: 1 / -1;
 width: calc(100vw - 8px) !important;
 height: calc(100dvh - 8px) !important;
 max-height: calc(100dvh - 8px) !important;
-}
-
-.deck-builder-hero {
-padding: 12px 11px 10px !important;
-}
-
-.deck-builder-hero p {
-display: none;
-}
-
-.deck-builder-layout {
-grid-template-rows: auto minmax(0, 1fr);
-gap: 8px !important;
-padding: 8px !important;
-}
-
-.deck-loadout {
-gap: 7px !important;
-padding: 8px !important;
 }
 
 .deck-name-field {
@@ -2231,10 +2119,6 @@ padding-inline: 7px;
 font-size: 7px;
 }
 
-.deck-filter-reset {
-width: 38px;
-}
-
 .deck-filter-reset span {
 display: none;
 }
@@ -2275,9 +2159,6 @@ font-size: 8px;
 }
 
 @media (max-width: 430px) {
-.deck-builder-hero {
-grid-template-columns: minmax(0, 1fr) 68px !important;
-}
 
 .deck-builder-hero h2 {
 font-size: 18px !important;
@@ -2290,10 +2171,6 @@ height: 56px !important;
 
 .deck-builder-counter strong {
 font-size: 22px !important;
-}
-
-.deck-filter-grid {
-grid-template-columns: 1fr 1fr;
 }
 
 .deck-pagination > span {
