@@ -34,7 +34,8 @@ async function walk(dir) {
 
 function importSpecs(source) {
   const specs = [];
-  for (const match of source.matchAll(/(?:import|export)\s+(?:[\s\S]*?\sfrom\s+)?["']([^"']+)["']/g)) specs.push(match[1]);
+  for (const match of source.matchAll(/import\s+["']([^"']+)["']/g)) specs.push(match[1]);
+  for (const match of source.matchAll(/(?:import|export)\s+[\s\S]*?\sfrom\s+["']([^"']+)["']/g)) specs.push(match[1]);
   for (const match of source.matchAll(/import\(\s*["']([^"']+)["']\s*\)/g)) specs.push(match[1]);
   return specs;
 }
