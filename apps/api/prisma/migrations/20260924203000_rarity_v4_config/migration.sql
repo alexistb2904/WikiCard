@@ -1,0 +1,14 @@
+INSERT INTO "RarityConfig" ("rarity", "dropRate", "minScore", "enabled", "updatedAt")
+VALUES
+  ('BASIC', 42, 0, TRUE, CURRENT_TIMESTAMP),
+  ('COMMON', 30, 0.2065, TRUE, CURRENT_TIMESTAMP),
+  ('ULTRA_COMMON', 17, 0.2762, TRUE, CURRENT_TIMESTAMP),
+  ('RARE', 8, 0.3387, TRUE, CURRENT_TIMESTAMP),
+  ('ULTRA_RARE', 2.5, 0.4155, TRUE, CURRENT_TIMESTAMP),
+  ('LEGENDARY', 0.45, 0.5099, TRUE, CURRENT_TIMESTAMP),
+  ('MYTHIC', 0.05, 0.6226, TRUE, CURRENT_TIMESTAMP)
+ON CONFLICT ("rarity") DO UPDATE SET
+  "dropRate" = EXCLUDED."dropRate",
+  "minScore" = EXCLUDED."minScore",
+  "enabled" = TRUE,
+  "updatedAt" = CURRENT_TIMESTAMP;

@@ -1,0 +1,224 @@
+import { levelFromXp, RARITIES, type Rarity } from "@wikicard/shared";
+import type { Prisma } from "../../generated/prisma/client.js";
+import { prisma } from "../lib/prisma.js";
+import { getRuntimeGameConfig } from "./config.service.js";
+import { sendNotificationPush } from "./push.service.js";
+import { ensureQuestCatalog, questPeriod } from "./quest-catalog.service.js";
+
+function periodKey(cadence: "DAILY" | "WEEKLY" | "ACHIEVEMENT", now = new Date()): string {
+	return cadence === "ACHIEVEMENT" ? "lifetime" : questPeriod(cadence, now);
+}
+
+function questMatches(metadata: Prisma.JsonValue | null, eventMetadata: Prisma.InputJsonValue | undefined): boolean {
+	if (!metadata || typeof metadata !== "object" || Array.isArray(metadata)) return true;
+	if (!eventMetadata || typeof eventMetadata !== "object" || Array.isArray(eventMetadata)) return Object.keys(metadata).length === 0;
+	const condition = metadata as Record<string, unknown>;
+	const event = eventMetadata as Record<string, unknown>;
+	if (typeof condition.rarity === "string" && event.rarity !== condition.rarity) return false;
+	return true;
+}
+
+function isCollectionRarity(value: unknown): value is Rarity {
+	return typeof value === "string" && (RARITIES as readonly string[]).includes(value);
+}
+
+type CollectionQuestMetadata =
+	| { scope: "ALL" }
+	| { scope: "RARITY"; rarity: Rarity };
+
+function collectionQuestMetadata(metadata: Prisma.JsonValue | null): CollectionQuestMetadata | null {
+	if (!metadata || typeof metadata !== "object" || Array.isArray(metadata)) return null;
+	const value = metadata as Record<string, unknown>;
+	if (value.collectionScope === "ALL") return { scope: "ALL" };
+	if (value.collectionScope === "RARITY" && isCollectionRarity(value.rarity)) return { scope: "RARITY", rarity: value.rarity };
+	return null;
+}
+
+async function setCollectionProgress(
+	tx: Prisma.TransactionClient,
+	userId: string,
+	quest: { id: string; cadence: "DAILY" | "WEEKLY" | "ACHIEVEMENT"; target: number; title: string },
+	progress: number,
+	existing?: { id: string; progress: number; status: "ACTIVE" | "COMPLETED" | "CLAIMED" }
+) {
+	const key = periodKey(quest.cadence);
+	const desired = Math.min(quest.target, progress);
+	let current = existing;
+
+	if (!current) {
+		if (desired <= 0) return null;
+		current = await tx.questProgress.upsert({
+			where: { userId_questId_periodKey: { userId, questId: quest.id, periodKey: key } },
+			create: { userId, questId: quest.id, periodKey: key, progress: desired },
+			update: {},
+			select: { id: true, progress: true, status: true },
+		});
+	}
+
+	if (current.status !== "ACTIVE") {
+		if (current.progress !== quest.target) {
+			await tx.questProgress.update({ where: { id: current.id }, data: { progress: quest.target } });
+		}
+		return null;
+	}
+
+	if (desired >= quest.target) {
+		const completed = await tx.questProgress.updateMany({
+			where: { id: current.id, status: "ACTIVE" },
+			data: { progress: quest.target, status: "COMPLETED" },
+		});
+		if (completed.count === 0) return null;
+		await tx.notification.create({ data: { userId, type: "QUEST_COMPLETE", title: "Quête terminée", body: quest.title, metadata: { questId: quest.id } } });
+		return quest.id;
+	}
+
+	if (current.progress !== desired) {
+		await tx.questProgress.updateMany({
+			where: { id: current.id, status: "ACTIVE" },
+			data: { progress: desired },
+		});
+	}
+	return null;
+}
+
+export async function synchronizeCollectionQuests(userId: string): Promise<string[]> {
+	const completed = await prisma.$transaction(async (tx) => {
+		const quests = await tx.quest.findMany({
+			where: { active: true, eventType: { in: ["COLLECT_RARITY_SET", "COLLECT_ALL_CARDS"] } },
+		});
+		const completed: string[] = [];
+		const [rarityStats, existingProgress] = await Promise.all([
+			tx.userCollectionRarityStat.findMany({
+				where: { userId },
+				select: { rarity: true, distinctCount: true },
+			}),
+			tx.questProgress.findMany({
+				where: { userId, questId: { in: quests.map((quest) => quest.id) }, periodKey: "lifetime" },
+				select: { id: true, questId: true, progress: true, status: true },
+			}),
+		]);
+		const ownedByRarity = new Map(rarityStats.map((entry) => [entry.rarity, entry.distinctCount]));
+		const ownedTotal = rarityStats.reduce((sum, entry) => sum + entry.distinctCount, 0);
+		const progressByQuestId = new Map(existingProgress.map((entry) => [entry.questId, entry]));
+		for (const quest of quests) {
+			const metadata = collectionQuestMetadata(quest.metadata);
+			if (!metadata) continue;
+			const progress = metadata.scope === "ALL" ? ownedTotal : ownedByRarity.get(metadata.rarity) ?? 0;
+			const completedQuestId = await setCollectionProgress(tx, userId, quest, progress, progressByQuestId.get(quest.id));
+			if (completedQuestId) completed.push(completedQuestId);
+		}
+		return completed;
+	});
+	if (completed.length) {
+		const quests = await prisma.quest.findMany({ where: { id: { in: completed } }, select: { id: true, title: true } });
+		for (const quest of quests) {
+			void sendNotificationPush({
+				userId,
+				type: "QUEST_COMPLETE",
+				title: "Quête terminée",
+				body: quest.title,
+				metadata: { questId: quest.id },
+			}).catch(() => undefined);
+		}
+	}
+	return completed;
+}
+
+export async function recordGameEvent(input: { userId: string; eventType: string; amount?: number; idempotencyKey: string; metadata?: Prisma.InputJsonValue }) {
+	await ensureQuestCatalog();
+	const completed = await prisma.$transaction(async (tx) => {
+		const exists = await tx.gameEvent.findUnique({ where: { idempotencyKey: input.idempotencyKey } });
+		if (exists) return [];
+		await tx.gameEvent.create({
+			data: {
+				userId: input.userId,
+				eventType: input.eventType,
+				amount: input.amount ?? 1,
+				idempotencyKey: input.idempotencyKey,
+				...(input.metadata !== undefined ? { metadata: input.metadata } : {}),
+			},
+		});
+		const quests = await tx.quest.findMany({ where: { active: true, eventType: input.eventType } });
+		const completed: string[] = [];
+		for (const quest of quests) {
+			if (!questMatches(quest.metadata, input.metadata)) continue;
+			const key = periodKey(quest.cadence);
+			const current = await tx.questProgress.upsert({
+				where: { userId_questId_periodKey: { userId: input.userId, questId: quest.id, periodKey: key } },
+				create: { userId: input.userId, questId: quest.id, periodKey: key, progress: Math.min(quest.target, input.amount ?? 1) },
+				update: { progress: { increment: input.amount ?? 1 } },
+			});
+			const progress = Math.min(quest.target, current.progress);
+			if (progress >= quest.target && current.status === "ACTIVE") {
+				await tx.questProgress.update({ where: { id: current.id }, data: { progress: quest.target, status: "COMPLETED" } });
+				await tx.notification.create({
+					data: { userId: input.userId, type: "QUEST_COMPLETE", title: "Quête terminée", body: quest.title, metadata: { questId: quest.id } },
+				});
+				completed.push(quest.id);
+			} else if (current.progress > quest.target) {
+				await tx.questProgress.update({ where: { id: current.id }, data: { progress: quest.target } });
+			}
+		}
+		return completed;
+	});
+	if (completed.length) {
+		const quests = await prisma.quest.findMany({ where: { id: { in: completed } }, select: { id: true, title: true } });
+		for (const quest of quests) {
+			void sendNotificationPush({
+				userId: input.userId,
+				type: "QUEST_COMPLETE",
+				title: "Quête terminée",
+				body: quest.title,
+				metadata: { questId: quest.id },
+			}).catch(() => undefined);
+		}
+	}
+	return completed;
+}
+
+export async function claimQuest(userId: string, progressId: string) {
+	const config = await getRuntimeGameConfig();
+	return prisma.$transaction(async (tx) => {
+		await tx.$queryRaw`SELECT id FROM "QuestProgress" WHERE id = ${progressId}::uuid FOR UPDATE`;
+		const progress = await tx.questProgress.findUniqueOrThrow({ where: { id: progressId }, include: { quest: true } });
+		if (progress.userId !== userId) throw Object.assign(new Error("Quest does not belong to you"), { statusCode: 403 });
+		if (progress.status !== "COMPLETED") throw Object.assign(new Error("Quest is not claimable"), { statusCode: 409 });
+		const quest = progress.quest;
+
+		if (quest.creditReward > 0n) {
+			await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId}::uuid FOR UPDATE`;
+			await tx.wallet.upsert({ where: { userId }, create: { userId }, update: {} });
+			await tx.$queryRaw`SELECT id FROM "Wallet" WHERE "userId" = ${userId}::uuid FOR UPDATE`;
+			const wallet = await tx.wallet.findUniqueOrThrow({ where: { userId } });
+			const after = wallet.balance + quest.creditReward;
+			await tx.wallet.update({ where: { id: wallet.id }, data: { balance: after, version: { increment: 1 } } });
+			await tx.walletTransaction.create({
+				data: {
+					walletId: wallet.id,
+					amount: quest.creditReward,
+					balanceBefore: wallet.balance,
+					balanceAfter: after,
+					type: "QUEST_REWARD",
+					originType: "QuestProgress",
+					originId: progress.id,
+					idempotencyKey: `quest-claim:${progress.id}`,
+				},
+			});
+		}
+		const user = await tx.user.findUniqueOrThrow({ where: { id: userId }, select: { packCount: true, xp: true, role: true } });
+		const nextXp = user.xp + quest.xpReward;
+		const packRule = config.packRulesByRole[user.role];
+		const permanentReward = quest.cadence === "ACHIEVEMENT";
+		await tx.user.update({
+			where: { id: userId },
+			data: {
+				xp: nextXp,
+				level: levelFromXp(nextXp),
+				...(permanentReward
+					? { bonusPackCount: { increment: quest.packReward } }
+					: { packCount: Math.min(packRule.maxPacks, user.packCount + quest.packReward) }),
+			},
+		});
+		return tx.questProgress.update({ where: { id: progress.id }, data: { status: "CLAIMED", claimedAt: new Date() } });
+	});
+}
