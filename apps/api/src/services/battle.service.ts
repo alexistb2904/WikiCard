@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import type { Prisma } from "../../generated/prisma/client.js";
-import { BATTLE_ENGINE_VERSION, DEFAULT_GAME_CONFIG, LEGACY_BATTLE_ENGINE_VERSION, levelFromXp, resolveBattleRound, resolveLegacyBattleRound } from "@wikicard/shared";
+import { DEFAULT_GAME_CONFIG, LEGACY_BATTLE_ENGINE_VERSION, levelFromXp, resolveBattleRound, resolveLegacyBattleRound } from "@wikicard/shared";
 import { prisma } from "../lib/prisma.js";
 import { redis } from "../lib/redis.js";
 import { recordGameEvent } from "./quest.service.js";
