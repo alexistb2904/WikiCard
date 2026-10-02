@@ -8180,9 +8180,6 @@ grid-template-columns: repeat(2, 1fr);
 
 :root {
 --casino-black: #040806;
---casino-ink-black: #07100c;
---casino-felt: #081710;
---casino-felt-soft: #0d2117;
 
 --casino-ivory: #f0eadb;
 
@@ -9780,9 +9777,6 @@ width: 100%;
 
 :root {
 --casino-black: #0c1516;
---casino-ink-black: #101b1b;
---casino-felt: #152321;
---casino-felt-soft: #1a2a27;
 
 --casino-ivory: #f8f1df;
 
@@ -9818,9 +9812,7 @@ width: 100%;
 --cyan: var(--casino-cyan);
 
 --yellow: var(--casino-gold-bright);
---blue: var(--casino-blue);
 --gold: var(--casino-gold);
---coral: var(--casino-ember);
 --shadow: var(--casino-shadow);
 }
 
@@ -11010,7 +11002,6 @@ translate: none !important;
 --arcade-cream: #fff2d7;
 --arcade-cream-soft: #d9cfb9;
 --arcade-gold: #f5b84e;
---arcade-gold-soft: #d79838;
 --arcade-mint: #65d5a5;
 --arcade-sky: #69c8e2;
 --arcade-coral: #f07a59;
@@ -11033,7 +11024,6 @@ translate: none !important;
 --cyan: var(--arcade-sky);
 
 --yellow: var(--arcade-gold);
---coral: var(--arcade-coral);
 }
 
 body {
