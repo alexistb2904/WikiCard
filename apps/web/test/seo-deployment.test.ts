@@ -92,6 +92,12 @@ test("nginx publishes stable liveness, deep readiness and crawler controls", asy
 	assert.match(nginx, /max-age=31536000, immutable/);
 });
 
+test("nginx enforces HSTS only for requests originally received over HTTPS", async () => {
+	const nginx = await readFile(nginxUrl, "utf8");
+	assert.match(nginx, /map \$external_scheme \$wikicard_hsts[\s\S]*?https "max-age=31536000; includeSubDomains"/);
+	assert.match(nginx, /add_header Strict-Transport-Security \$wikicard_hsts always/);
+});
+
 test("containers and compose expose healthchecks usable by Coolify", async () => {
 	const [webDocker, apiDocker, compose] = await Promise.all([
 		readFile(webDockerUrl, "utf8"),
