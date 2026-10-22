@@ -1,4 +1,4 @@
-FROM node:22-bookworm-slim AS build
+FROM node:22.23.4-bookworm-slim AS build
 ENV PNPM_HOME=/pnpm PATH=/pnpm:$PATH
 RUN corepack enable
 WORKDIR /app
@@ -14,7 +14,7 @@ ENV VITE_API_URL=$VITE_API_URL
 ENV VITE_SITE_URL=$VITE_SITE_URL
 RUN pnpm --filter @wikicard/web build
 
-FROM nginx:1.29-alpine
+FROM nginx:1.30.6-alpine
 ARG VITE_SITE_URL=http://localhost
 ENV PUBLIC_SITE_URL=$VITE_SITE_URL
 COPY infra/nginx/nginx.conf /etc/nginx/nginx.conf

@@ -40,7 +40,7 @@ jobs:
           version: 10.17.1
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 22.23.4
       - run: pnpm install --no-frozen-lockfile
       - run: pnpm audit:repo
       - run: pnpm --filter @wikicard/api prisma:generate
@@ -59,8 +59,8 @@ jobs:
       - name: Validate Nginx production config
         run: |
           docker run --rm \
-            --add-host api:127.0.0.1 \
+            --add-host wikicard-api-internal:127.0.0.1 \
             -e PUBLIC_SITE_URL=http://localhost:5173 \
             -v "$PWD/infra/nginx/nginx.conf:/etc/nginx/nginx.conf:ro" \
           -v "$PWD/infra/nginx/default.conf:/etc/nginx/templates/default.conf.template:ro" \
-          nginx:1.29-alpine nginx -t
+          nginx:1.30.6-alpine nginx -t
